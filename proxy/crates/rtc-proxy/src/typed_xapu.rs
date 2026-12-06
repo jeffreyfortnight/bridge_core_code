@@ -1,9 +1,8 @@
-
 #![allow(non_snake_case, unsafe_op_in_unsafe_fn)]
 
 use core::ffi::c_void;
-use std::collections::HashMap;
-use std::sync::{Mutex, MutexGuard, OnceLock};
+use std::collections::{HashMap, VecDeque};
+use std::sync::OnceLock;
 use crate::typed_common::{
     apu_bridge_enabled, ensure_init, hex, read_bytes_guarded, trace, writable_len, E_INVALIDARG,
     E_NOTIMPL, E_POINTER, S_OK,
@@ -21,12 +20,42 @@ const MEM_RESERVE_COMMIT: u32 = 0x3000;
 const MEM_RELEASE: u32 = 0x8000;
 const PAGE_READWRITE: u32 = 0x04;
 
+// P-0030: XApu command/result pipeline (mf_x__xapu.h), pack(1) layouts.
+const XAPU_E_QUEUE_FULL: i32 = 0x8AC8_1000u32 as i32;
+const XAPU_E_PENDING_RESULTS: i32 = 0x8AC8_1001u32 as i32;
+const XAPU_E_INVALID_COMMAND: i32 = 0x8AC8_1002u32 as i32;
+const XAPU_E_INVALID_STREAM: i32 = 0x8AC8_1003u32 as i32;
+const XAPU_E_PROCESSING_ERROR: i32 = 0x8AC8_1007u32 as i32;
+
+const CMD_ID_BYTES: usize = 24;
+const ACTIVATE_BYTES: usize = 56; // 24 + 4+4+8+4+4+8
+const PROCESS_BYTES: usize = 64;  // 24 + 4+4+4+4+4+8+4+8
+pub const RESULT_BYTES: usize = 80;
+
+const ST_OUTPUT_READY: u32 = 1;
+const OPT_SIGNAL_ON_COMPLETION: u32 = 1;
+const NO_TRUNCATION: u32 = 0xFFFF_FFFF;
+
 #[link(name = "kernel32")]
 unsafe extern "system" {
     fn VirtualAlloc(a: *mut c_void, s: usize, t: u32, p: u32) -> *mut c_void;
     fn VirtualFree(a: *mut c_void, s: usize, t: u32) -> i32;
     fn CreateEventW(a: *const c_void, m: i32, i: i32, n: *const u16) -> *mut c_void;
     fn CloseHandle(h: *mut c_void) -> i32;
+    fn SetEvent(h: *mut c_void) -> i32;
+}
+
+fn xapu_pipeline_enabled() -> bool {
+    static ON: OnceLock<bool> = OnceLock::new();
+    *ON.get_or_init(|| std::env::var("RTC_APU_XAPU_PIPELINE").map(|v| v == "1").unwrap_or(false))
+}
+
+#[derive(Clone, Copy)]
+struct Stream {
+    channels: u32,
+    start_pitch: f32,
+    active: bool,
+    pending: u32,
 }
 
 struct Connection {
@@ -34,19 +63,50 @@ struct Connection {
     base_len: usize,
     event: usize,
     options: u32,
-}
-
-static CONNECTIONS: OnceLock<Mutex<HashMap<usize, Connection>>> = OnceLock::new();
-
-fn lock_connections() -> MutexGuard<'static, HashMap<usize, Connection>> {
-    CONNECTIONS
-        .get_or_init(|| Mutex::new(HashMap::new()))
-        .lock()
-        .unwrap_or_else(|e| e.into_inner())
+    process_type: u32,
+    max_streams: u32,
+    max_queued: u32,
+    max_frame_out: u32,
+    streams: HashMap<u32, Stream>,
+    results: VecDeque<[u8; RESULT_BYTES]>,
+    total_commands: u32,
+    total_results: u32,
 }
 
 fn round_page(n: usize) -> usize {
     n.saturating_add(PAGE - 1) & !(PAGE - 1)
+}
+
+// little-endian field helpers (packed structs)
+fn rd32(b: &[u8], off: usize) -> u32 {
+    u32::from_le_bytes(b[off..off + 4].try_into().unwrap())
+}
+fn rd64(b: &[u8], off: usize) -> u64 {
+    u64::from_le_bytes(b[off..off + 8].try_into().unwrap())
+}
+fn rd32f(b: &[u8], off: usize) -> f32 {
+    f32::from_le_bytes(b[off..off + 4].try_into().unwrap())
+}
+fn wr32(b: &mut [u8], off: usize, v: u32) {
+    b[off..off + 4].copy_from_slice(&v.to_le_bytes());
+}
+fn wr64(b: &mut [u8], off: usize, v: u64) {
+    b[off..off + 8].copy_from_slice(&v.to_le_bytes());
+}
+fn wr32f(b: &mut [u8], off: usize, v: f32) {
+    b[off..off + 4].copy_from_slice(&v.to_le_bytes());
+}
+
+fn zero_result() -> [u8; RESULT_BYTES] {
+    [0u8; RESULT_BYTES]
+}
+fn echo_only_result(id: &[u8]) -> [u8; RESULT_BYTES] {
+    let mut r = zero_result();
+    r[..CMD_ID_BYTES].copy_from_slice(&id[..CMD_ID_BYTES]); // id incl. context — unchanged
+    r
+}
+fn in_base(c: &Connection, p: u64, len: u64) -> bool {
+    p != 0 && p >= c.base as u64 && p.saturating_add(len) <= (c.base + c.base_len) as u64
 }
 
 #[cfg(windows)]
@@ -73,12 +133,25 @@ pub unsafe extern "system" fn rtc_typed_xapu_connect(
     if input.len() < CONNECT_INPUT_BYTES {
         return E_POINTER;
     }
-    let base_len = u32::from_le_bytes(input[INPUT_BASE_DATA_LENGTH..INPUT_BASE_DATA_LENGTH + 4].try_into().unwrap()) as usize;
-    let options = u32::from_le_bytes(input[INPUT_OPTIONS..INPUT_OPTIONS + 4].try_into().unwrap());
+    let base_len = rd32(&input, INPUT_BASE_DATA_LENGTH) as usize;
+    let options = rd32(&input, INPUT_OPTIONS);
     if base_len == 0 {
         trace(&format!(
             "XApuConnect input={} -> E_INVALIDARG (baseDataLength=0)",
             hex(&input)
+        ));
+        return E_INVALIDARG;
+    }
+    let (process_type, max_streams, max_queued, max_frame_out) =
+        (rd32(&input, 0), rd32(&input, 4), rd32(&input, 8), rd32(&input, 16));
+    if xapu_pipeline_enabled()
+        && (!(1..=3).contains(&process_type)
+            || !(1..=500).contains(&max_streams)
+            || !(1..=16).contains(&max_queued)
+            || (process_type != 1 && ![256, 480, 512, 960, 1024].contains(&max_frame_out)))
+    {
+        trace(&format!(
+            "XApuConnect pt={process_type} streams={max_streams} queued={max_queued} frames={max_frame_out} -> E_INVALIDARG"
         ));
         return E_INVALIDARG;
     }
@@ -100,12 +173,20 @@ pub unsafe extern "system" fn rtc_typed_xapu_connect(
         base_len,
         event: event as usize,
         options,
+        process_type,
+        max_streams,
+        max_queued,
+        max_frame_out,
+        streams: HashMap::new(),
+        results: VecDeque::new(),
+        total_commands: 0,
+        total_results: 0,
     })) as *mut c_void;
     core::ptr::write_unaligned(data as *mut u64, base as u64);
     core::ptr::write_unaligned((data as usize + 8) as *mut u64, event as u64);
     *handle_out = handle;
     trace(&format!(
-        "XApuConnect input={} baseData={base:p} len={base_len:#x} event={event:p} options={options:#x} handle={handle:p} -> S_OK (DIAG silent-audio, decode not emulated)",
+        "XApuConnect input={} baseData={base:p} len={base_len:#x} event={event:p} options={options:#x} pt={process_type} streams={max_streams} queued={max_queued} frames={max_frame_out} handle={handle:p} -> S_OK (DIAG silent-audio, decode not emulated)",
         hex(&input)
     ));
     S_OK
@@ -121,22 +202,108 @@ pub unsafe extern "system" fn rtc_typed_xapu_disconnect(handle: *mut c_void) -> 
     if handle.is_null() {
         return E_POINTER;
     }
-    let key = handle as usize;
-    let Some(connection) = lock_connections().remove(&key) else {
-        return E_INVALIDARG;
-    };
-    if connection.base != 0 {
-        VirtualFree(connection.base as *mut c_void, 0, MEM_RELEASE);
+    let c = &*(handle as *const Connection);
+    if xapu_pipeline_enabled() && !c.results.is_empty() {
+        trace(&format!(
+            "XApuDisconnect handle={handle:p} pending_results={} -> XAPU_E_PENDING_RESULTS",
+            c.results.len()
+        ));
+        return XAPU_E_PENDING_RESULTS;
     }
-    if connection.event != 0 {
-        CloseHandle(connection.event as *mut c_void);
+    let base = c.base;
+    let base_len = c.base_len;
+    let event = c.event;
+    if base != 0 {
+        VirtualFree(base as *mut c_void, 0, MEM_RELEASE);
+    }
+    if event != 0 {
+        CloseHandle(event as *mut c_void);
     }
     drop(Box::from_raw(handle as *mut Connection));
     trace(&format!(
-        "XApuDisconnect handle={handle:p} base={:#x} len={:#x} event={:#x} -> S_OK (released)",
-        connection.base, connection.base_len, connection.event
+        "XApuDisconnect handle={handle:p} base={base:#x} len={base_len:#x} event={event:#x} -> S_OK (released)"
     ));
     S_OK
+}
+
+unsafe fn build_activate_result(c: &mut Connection, stream: u32, cmd: *mut c_void) -> ([u8; RESULT_BYTES], i32) {
+    let b = read_bytes_guarded(cmd as usize, ACTIVATE_BYTES);
+    if b.len() < ACTIVATE_BYTES {
+        return (zero_result(), E_INVALIDARG);
+    }
+    let channels = rd32(&b, 24);
+    let proc_len = rd32(&b, 44) as u64;
+    let proc_buf = rd64(&b, 48);
+    if !(1..=2).contains(&channels) {
+        return (zero_result(), E_INVALIDARG);
+    }
+    if c.process_type != 1 && (proc_len % 16 != 0 || proc_buf % 16 != 0 || !in_base(c, proc_buf, proc_len)) {
+        return (zero_result(), E_INVALIDARG);
+    }
+    let s = c.streams.entry(stream).or_insert(Stream { channels: 1, start_pitch: 1.0, active: false, pending: 0 });
+    s.channels = channels;
+    s.start_pitch = rd32f(&b, 40);
+    s.active = true;
+    let mut r = echo_only_result(&b[..CMD_ID_BYTES]);
+    wr32(&mut r, 24, ST_OUTPUT_READY);
+    wr32(&mut r, 44, S_OK as u32);
+    wr32f(&mut r, 64, s.start_pitch);
+    (r, S_OK)
+}
+
+unsafe fn build_process_result(c: &mut Connection, stream: u32, cmd: *mut c_void) -> ([u8; RESULT_BYTES], i32) {
+    let b = read_bytes_guarded(cmd as usize, PROCESS_BYTES);
+    if b.len() < PROCESS_BYTES {
+        return (zero_result(), E_INVALIDARG);
+    }
+    let first_frame = rd32(&b, 32);
+    let frame_req = rd32(&b, 36);
+    let in_len = rd32(&b, 40) as u64;
+    let in_ptr = rd64(&b, 44);
+    let max_out = rd32(&b, 52) as u64;
+    let out_ptr = rd64(&b, 56);
+    let target_pitch = rd32f(&b, 28);
+
+    if in_len % 16 != 0 || max_out % 16 != 0 || in_ptr % 16 != 0 || out_ptr % 16 != 0 {
+        return (zero_result(), E_INVALIDARG);
+    }
+    if !in_base(c, in_ptr, in_len) || !in_base(c, out_ptr, max_out) {
+        trace("XApuProcess buffer OUTSIDE baseData -> E_INVALIDARG");
+        return (zero_result(), E_INVALIDARG);
+    }
+    let ch = c.streams.get(&stream).map(|s| s.channels).unwrap_or(1) as u64;
+
+    // dry decode = silence; full packet 48k/20ms = 960 frames for DecodeConvert.
+    let cap_frames = max_out / (ch * 4);
+    let mut frames: u64 = if c.process_type == 1 { 960 } else { c.max_frame_out as u64 };
+    if frame_req != NO_TRUNCATION {
+        frames = frames.min(frame_req as u64);
+    }
+    frames = frames.min(cap_frames);
+    if first_frame > 0 {
+        frames = 0; // preroll: data consumed, no output
+    }
+    let out_len = (frames * ch * 4) as u32;
+
+    if out_len > 0 {
+        if writable_len(out_ptr as usize, out_len as usize) < out_len as usize {
+            return (zero_result(), XAPU_E_PROCESSING_ERROR);
+        }
+        core::ptr::write_bytes(out_ptr as *mut u8, 0, out_len as usize);
+    }
+
+    let mut r = echo_only_result(&b[..CMD_ID_BYTES]); // id incl. context — unchanged
+    wr32(&mut r, 24, ST_OUTPUT_READY);
+    wr64(&mut r, 28, 0); // stateData: no converter
+    wr64(&mut r, 36, 1); // totalExecutionTime, µs (>0)
+    wr32(&mut r, 44, S_OK as u32);
+    wr32(&mut r, 48, frames as u32);
+    wr32(&mut r, 52, out_len);
+    wr64(&mut r, 56, out_ptr); // echo command.outputData
+    wr32f(&mut r, 64, if c.process_type == 1 { 1.0 } else { target_pitch });
+    wr32(&mut r, 68, in_len as u32);
+    wr64(&mut r, 72, in_ptr); // echo command.inputData
+    (r, S_OK)
 }
 
 #[cfg(windows)]
@@ -147,23 +314,59 @@ pub unsafe extern "system" fn rtc_typed_xapu_enqueue_command(
     total_out: *mut u32,
 ) -> i32 {
     ensure_init();
-    let kind = if command.is_null() {
-        None
-    } else {
-        let head = read_bytes_guarded(command as usize, 4);
-        if head.len() == 4 {
-            Some(u32::from_le_bytes(head[..4].try_into().unwrap()))
-        } else {
-            None
-        }
-    };
-    trace(&format!(
-        "XApuEnqueueCommand handle={handle:p} command={command:p} type={kind:?} -> E_NOTIMPL (decode not emulated)"
-    ));
-    if !total_out.is_null() && writable_len(total_out as usize, 4) == 4 {
-        core::ptr::write_unaligned(total_out, 0);
+    if !apu_bridge_enabled() || !xapu_pipeline_enabled() {
+        return E_NOTIMPL;
     }
-    E_NOTIMPL
+    if handle.is_null() || command.is_null() {
+        return E_POINTER;
+    }
+    let c = &mut *(handle as *mut Connection);
+
+    let head = read_bytes_guarded(command as usize, CMD_ID_BYTES);
+    if head.len() < CMD_ID_BYTES {
+        return E_INVALIDARG;
+    }
+    let typ = rd32(&head, 0);
+    let stream = rd32(&head, 4);
+    let options = rd32(&head, 12);
+    if stream >= c.max_streams {
+        return XAPU_E_INVALID_STREAM;
+    }
+    if !(1..=5).contains(&typ) || typ == 4 {
+        return XAPU_E_INVALID_COMMAND;
+    }
+    let pending = c.streams.entry(stream).or_insert(Stream { channels: 1, start_pitch: 1.0, active: false, pending: 0 }).pending;
+    if pending >= c.max_queued {
+        return XAPU_E_QUEUE_FULL;
+    }
+
+    let (res, hr) = match typ {
+        1 => build_activate_result(c, stream, command),
+        3 => build_process_result(c, stream, command),
+        _ => (echo_only_result(&head), S_OK), // 2 Deactivate / 5 Reset
+    };
+    if hr != S_OK {
+        return hr;
+    }
+
+    if let Some(s) = c.streams.get_mut(&stream) {
+        s.pending += 1;
+    }
+    c.total_commands = c.total_commands.wrapping_add(1);
+    c.results.push_back(res);
+    if !total_out.is_null() && writable_len(total_out as usize, 4) == 4 {
+        core::ptr::write_unaligned(total_out, c.total_commands);
+    }
+    if options & OPT_SIGNAL_ON_COMPLETION != 0 && c.event != 0 {
+        SetEvent(c.event as *mut c_void);
+    }
+    trace(&format!(
+        "XApuEnqueue type={typ} stream={stream} seq={} ctx={:#x} -> S_OK total={}",
+        rd32(&head, 8),
+        rd64(&head, 16),
+        c.total_commands
+    ));
+    S_OK
 }
 
 #[cfg(windows)]
@@ -173,10 +376,33 @@ pub unsafe extern "system" fn rtc_typed_xapu_dequeue_result(
     result: *mut c_void,
 ) -> i32 {
     ensure_init();
+    if !apu_bridge_enabled() || !xapu_pipeline_enabled() {
+        return E_NOTIMPL;
+    }
+    if handle.is_null() || result.is_null() {
+        return E_POINTER;
+    }
+    if writable_len(result as usize, RESULT_BYTES) < RESULT_BYTES {
+        return E_POINTER;
+    }
+    let c = &mut *(handle as *mut Connection);
+    let Some(r) = c.results.pop_front() else {
+        return XAPU_E_PENDING_RESULTS;
+    };
+    core::ptr::copy_nonoverlapping(r.as_ptr(), result as *mut u8, RESULT_BYTES);
+    c.total_results = c.total_results.wrapping_add(1);
+    let stream = rd32(&r, 4);
+    if let Some(s) = c.streams.get_mut(&stream) {
+        s.pending = s.pending.saturating_sub(1);
+    }
     trace(&format!(
-        "XApuDequeueResult handle={handle:p} result={result:p} -> E_NOTIMPL (decode not emulated)"
+        "XApuDequeue stream={stream} frames={} bytes={} out={:#x} ctx={:#x} -> S_OK",
+        rd32(&r, 48),
+        rd32(&r, 52),
+        rd64(&r, 56),
+        rd64(&r, 16)
     ));
-    E_NOTIMPL
+    S_OK
 }
 
 #[cfg(windows)]
@@ -186,13 +412,18 @@ pub unsafe extern "system" fn rtc_typed_xapu_get_result_count(
     total_out: *mut u32,
 ) -> u32 {
     ensure_init();
-    if !total_out.is_null() && writable_len(total_out as usize, 4) == 4 {
-        core::ptr::write_unaligned(total_out, 0);
+    if handle.is_null() {
+        return 0;
     }
-    trace(&format!(
-        "XApuGetResultCount handle={handle:p} -> 0 (no decode server)"
-    ));
-    0
+    let c = &*(handle as *const Connection);
+    if !total_out.is_null() && writable_len(total_out as usize, 4) == 4 {
+        core::ptr::write_unaligned(total_out, c.total_results);
+    }
+    let n = c.results.len() as u32;
+    if n == 0 {
+        trace(&format!("XApuGetResultCount handle={handle:p} -> 0 (no pending result)"));
+    }
+    n
 }
 
 #[cfg(test)]
@@ -208,5 +439,42 @@ mod tests {
         assert_eq!(round_page(1), PAGE);
         assert_eq!(round_page(PAGE), PAGE);
         assert_eq!(round_page(PAGE + 1), 2 * PAGE);
+    }
+
+    #[test]
+    fn layouts_match_mf_x_xapu_h() {
+        assert_eq!(CMD_ID_BYTES, 24);
+        assert_eq!(ACTIVATE_BYTES, 24 + 4 + 4 + 8 + 4 + 4 + 8); // 56
+        assert_eq!(PROCESS_BYTES, 24 + 4 + 4 + 4 + 4 + 4 + 8 + 4 + 8); // 64
+        assert_eq!(RESULT_BYTES, 24 + 4 + 8 + 8 + 4 + 4 + 4 + 8 + 4 + 4 + 8); // 80
+    }
+
+    #[test]
+    fn result_echoes_context_and_pointers() {
+        let mut id = [0u8; CMD_ID_BYTES];
+        id[16..24].copy_from_slice(&0xDEAD_BEEF_1234_5678u64.to_le_bytes());
+        let r = echo_only_result(&id);
+        assert_eq!(&r[16..24], &0xDEAD_BEEF_1234_5678u64.to_le_bytes());
+    }
+
+    #[test]
+    fn in_base_rejects_outside_and_null() {
+        let c = Connection {
+            base: 0x10000,
+            base_len: 0x1000,
+            event: 0,
+            options: 0,
+            process_type: 1,
+            max_streams: 1,
+            max_queued: 1,
+            max_frame_out: 0,
+            streams: HashMap::new(),
+            results: VecDeque::new(),
+            total_commands: 0,
+            total_results: 0,
+        };
+        assert!(in_base(&c, 0x10000, 0x100));
+        assert!(!in_base(&c, 0, 0x100));
+        assert!(!in_base(&c, 0x11000, 0x100));
     }
 }

@@ -1,0 +1,32 @@
+P-0030 evidence (2026-12-06). MEASURED here unless noted.
+
+# XApu pipeline implemented (default OFF, RTC_APU_XAPU_PIPELINE=1)
+typed_xapu.rs: connect parses pt/streams/queued/frames; Enqueue/GetResultCount/Dequeue implement
+the mf_x__xapu.h command->result pipeline (echo id/context/pointers, dry silence, monotonic
+totalCommandCount). Layout tests (audio_x 31, +3):
+  CMD_ID=24, ACTIVATE=56, PROCESS=64, RESULT=80; result echoes context (0xDEADBEEF...).
+
+# KEY FINDING — title does NOT drive XApuEnqueueCommand
+Typed log (RTC_APU_XAPU_PIPELINE=1, RTC_ACP_TRACE=1, RTC_VT_AUDIT=1):
+  distinct calls: AcpHalAllocateShapeContexts x1, AcpHalCreate x1, AcpHal::Connect x1,
+                  AcpHal::SubmitCommand x1 (type=2 notif=0x0), XApuConnect x1, XApuGetResultCount x197
+  XApuEnqueue count = 0 ; XApuDequeue count = 0 ; GetResultCount>0 = 0
+  XApuConnect ... pt=1 streams=256 queued=2 frames=0 handle=... -> S_OK
+  XApuGetResultCount handle=... -> 0 (no pending result)  [x197] -> assert 0x80000003
+=> The title submits via AcpHal::SubmitCommand and polls the XApu connection; it NEVER calls
+   XApuEnqueueCommand. So enqueue-E_NOTIMPL is NOT the blocker. Real gap = AcpHal->XApu result
+   linkage (the submitted ACP command must produce an XApu result in the XApu connection).
+
+# DoD
+#A/#B NOT met (title does not drive XApuEnqueueCommand; pipeline correct-but-unused on this path).
+#C structurally guaranteed (echo_only_result never zeroes context/pointers).
+#D descriptor walls stay gone; gate ALL PASS (verify_p0030.log); phys_map known-flake.
+
+# Next
+Link AcpHal::SubmitCommand (typed_apu.rs, apu_x) to the XApu connection (xapu.dll, audio_x) via
+shared state so a submitted command enqueues a valid XApuResult; then GetResultCount>0 and the
+worker's loop terminates.
+
+# Repro
+tools/repro_p0027.ps1 (sets RTC_APU_XAPU_PIPELINE=1; -Audit for RTC_VT_AUDIT; RTC_ACP_TRACE=1).
+Logs: %TEMP%/rtc-typed-<pid>.log (proxy).

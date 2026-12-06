@@ -27,3 +27,9 @@ P-0029: audio worker assert (0x1d52fa1/0x6eb888) -> worker spins on XApuGetResul
   blackbox (A1) + unmapped-token ring (A2). Dry XApu result (default OFF) moved wall to rip=0 (zeroed
   result not a valid object) -> real fix needs title XApu result-format RE (multi-session). measured:
   heap_abi_probe vt_len=12; typed log XApuGetResultCount->0 spin; tools/verify.ps1 -> ALL PASS.
+
+P-0030: XApu command->result pipeline (mf_x__xapu.h) implemented in typed_xapu.rs (default OFF
+  RTC_APU_XAPU_PIPELINE) with layout tests. But MEASURED: title calls ONLY XApuConnect+XApuGetResultCount,
+  NEVER XApuEnqueueCommand (submits via AcpHal::SubmitCommand type=2 notif=0) -> so enqueue-E_NOTIMPL
+  is NOT the blocker; real gap = AcpHal->XApu result linkage (cross-DLL decode server). measured:
+  typed log XApuEnqueue count=0, GetResultCount=0 x197; audio_x 31 tests; tools/verify.ps1 -> ALL PASS.

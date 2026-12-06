@@ -123,6 +123,26 @@ crashing run). `IDENT` and `PATCH` are confirmed.
   passes init) NOT met — needs result-format RE. #C: descriptor walls (555e3b1/rip=0/6eb888-
   descriptor) stay gone; gate below.
 
+## MEASURED launch (P-0030, 2026-12-06)
+
+- **XApu pipeline IMPLEMENTED (default OFF, RTC_APU_XAPU_PIPELINE=1).** MEASURED: `typed_xapu.rs`
+  now parses the connect input (pt/streams/queued/frames), and `XApuEnqueueCommand` /
+  `XApuGetResultCount` / `XApuDequeueResult` implement the mf_x__xapu.h command→result pipeline
+  (echo id/context/pointers, dry silence, monotonic totalCommandCount). Layout tests pass
+  (CMD_ID=24, ACTIVATE=56, PROCESS=64, RESULT=80; context echoed). Gate ALL PASS.
+- **KEY FINDING (contradicts the spec's root-cause hypothesis).** MEASURED (typed log): the title
+  imports only 5 XApu exports and calls **only `XApuConnect` + `XApuGetResultCount` (197×)** — it
+  NEVER calls `XApuEnqueueCommand` or `XApuDequeueResult`. It submits via
+  `AcpHal::SubmitCommand type=2 notif=0x0` (acphal.dll) and then polls the XApu connection
+  (xapu.dll). So `enqueue` returning E_NOTIMPL is NOT the blocker (it is never called); the real
+  gap is the **AcpHal→XApu result linkage**: the submitted ACP command must produce an XApu result
+  in the XApu connection (a real/dry decode server shared across the two DLLs).
+- **DoD.** #A/#B NOT met — the title does not drive `XApuEnqueueCommand`, so the pipeline is
+  correct-but-unused on this path. #C (no zeroed result) structurally guaranteed by echo_only_result
+  (context/pointers never zeroed). #D: descriptor walls stay gone; gate ALL PASS.
+- **Next.** Link AcpHal::SubmitCommand (typed_apu.rs) to the XApu connection (shared state) so a
+  submitted command enqueues a valid XApuResult; then the worker's GetResultCount loop terminates.
+
 ## Current wall (REPORTED — carried from the snapshot; not re-run this session)
 
 The image boots through its streaming setup (99776-page pool, 6.1 GiB reserve+map, 17 storage queues,

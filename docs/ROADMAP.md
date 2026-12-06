@@ -20,12 +20,12 @@ Reconstruct the flat snapshot into `rtc/` + `proxy/`; green build/test/check. Ro
 GATE PASSED 2026-12-06: `tools/verify.ps1` ALL PASS (MEASURED).
 
 ## P1 — First frame (E1k) — current
-Survive the first tick on all threads. Current wall (MEASURED, P-0029): heap ABI calibrated
-(12-slot D3D12Core, GetCPU=9/GetGPU=10 out-param — P-0028 fix confirmed); descriptor walls
-(`555e3b1`/`rip=0`) stay gone; the image reaches `Game Init`/`Frame 0` and the AUDIO worker
-asserts (`0x1d52fa1`/`0x6eb888`) because `XApuGetResultCount` never yields a decode result.
-Real fix = title XApu result-format RE (multi-session). Rollback: drop the last flag. GATE:
-`E1K firsttick` + ≥ 2 s survival, all threads.
+Survive the first tick on all threads. Current wall (MEASURED, P-0030): heap ABI calibrated
+(12-slot D3D12Core, GetCPU=9/GetGPU=10 out-param); descriptor walls stay gone; the image reaches
+`Game Init`/`Frame 0` and the AUDIO worker spins on `XApuGetResultCount=0` — it submits via
+`AcpHal::SubmitCommand` (not `XApuEnqueueCommand`) and the AcpHal→XApu result linkage is missing
+(cross-DLL decode server). XApu pipeline implemented (default OFF) for when enqueue is driven.
+Rollback: drop the last flag. GATE: `E1K firsttick` + ≥ 2 s survival, all threads.
 
 ## P2 — Present (E2)
 Present hook and honest frame metrics (p50/p95/p99). GATE: a frame log with the three buckets.
