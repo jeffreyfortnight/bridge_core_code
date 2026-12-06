@@ -602,6 +602,16 @@ struct ConsoleRequest {
     name: usize,
 }
 const _: () = assert!(core::mem::size_of::<ConsoleRequest>() == 0x48);
+// P-0033: lock every offset against the documented console request (0x48 bytes).
+const _: () = assert!(core::mem::offset_of!(ConsoleRequest, options) == 0x00);
+const _: () = assert!(core::mem::offset_of!(ConsoleRequest, dest) == 0x08);
+const _: () = assert!(core::mem::offset_of!(ConsoleRequest, dest_size) == 0x18);
+const _: () = assert!(core::mem::offset_of!(ConsoleRequest, file) == 0x20);
+const _: () = assert!(core::mem::offset_of!(ConsoleRequest, file_offset) == 0x28);
+const _: () = assert!(core::mem::offset_of!(ConsoleRequest, source_size) == 0x30);
+const _: () = assert!(core::mem::offset_of!(ConsoleRequest, intermediate) == 0x34);
+const _: () = assert!(core::mem::offset_of!(ConsoleRequest, tag) == 0x38);
+const _: () = assert!(core::mem::offset_of!(ConsoleRequest, name) == 0x40);
 
 impl ConsoleRequest {
     fn from_bytes(b: &[u8; 0x48]) -> Self {

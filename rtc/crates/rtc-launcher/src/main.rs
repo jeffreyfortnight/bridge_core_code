@@ -79,6 +79,43 @@ struct LIST_ENTRY64 {
     Blink: usize,
 }
 
+/// P-0033: commit budget probe. `ullAvailPageFile` is the commit the host can still hand out.
+#[repr(C)]
+struct MemoryStatusEx {
+    len: u32,
+    load: u32,
+    total_phys: u64,
+    avail_phys: u64,
+    total_page_file: u64,
+    avail_page_file: u64,
+    total_virtual: u64,
+    avail_virtual: u64,
+    avail_extended_virtual: u64,
+}
+
+fn free_commit_bytes() -> u64 {
+    let mut s = MemoryStatusEx {
+        len: core::mem::size_of::<MemoryStatusEx>() as u32,
+        load: 0,
+        total_phys: 0,
+        avail_phys: 0,
+        total_page_file: 0,
+        avail_page_file: 0,
+        total_virtual: 0,
+        avail_virtual: 0,
+        avail_extended_virtual: 0,
+    };
+    if unsafe { GlobalMemoryStatusEx(&mut s) } != 0 {
+        s.avail_page_file
+    } else {
+        0
+    }
+}
+
+fn mib(bytes: u64) -> u64 {
+    bytes / (1024 * 1024)
+}
+
 #[repr(C)]
 #[derive(Clone, Copy)]
 struct UNICODE_STRING64 {
@@ -105,6 +142,7 @@ unsafe extern "system" {
     fn ResumeThread(h: HANDLE) -> u32;
     fn SuspendThread(h: HANDLE) -> u32;
     fn GetThreadContext(h: HANDLE, ctx: *mut CONTEXT) -> i32;
+    fn GlobalMemoryStatusEx(out: *mut MemoryStatusEx) -> i32;
     fn ReadProcessMemory(
         p: HANDLE,
         addr: *const c_void,
@@ -620,6 +658,23 @@ fn run() -> Result<i32, String> {
         .map(|block| block.as_ptr() as *const c_void)
         .unwrap_or(null());
 
+    // P-0033 (W3): a run that starts with too little commit dies at System Init in ~7 s and
+    // is not a measurement. Refuse it instead of recording a misleading wall.
+    let required_mb: u64 = std::env::var("RTC_PREFLIGHT_COMMIT_MB")
+        .ok()
+        .and_then(|v| v.trim().parse().ok())
+        .unwrap_or(0);
+    let free_before = free_commit_bytes();
+    println!(
+        "PREFLIGHT free_commit={free_before:#x} free_mb={} required_mb={required_mb}",
+        mib(free_before)
+    );
+    if required_mb > 0 && mib(free_before) < required_mb {
+        println!("PREFLIGHT verdict=REFUSE (not a measurement run)");
+        return Ok(3);
+    }
+    println!("PREFLIGHT verdict=OK");
+
     unsafe {
         let mut startup: STARTUPINFOW = std::mem::zeroed();
         startup.cb = size_of::<STARTUPINFOW>() as u32;
@@ -660,6 +715,18 @@ fn run() -> Result<i32, String> {
         CloseHandle(process.hProcess);
         if got_exit_code == 0 {
             return Err(format!("GetExitCodeProcess failed (err {})", GetLastError()));
+        }
+        // P-0033 (W3): does the commit come back after our process is gone?
+        println!(
+            "COMMIT free_before_mb={} free_after_mb={}",
+            mib(free_before),
+            mib(free_commit_bytes())
+        );
+        if std::env::var("RTC_COMMIT_TRACE").ok().as_deref() == Some("1") {
+            std::thread::sleep(std::time::Duration::from_secs(5));
+            println!("COMMIT free_after_5s_mb={}", mib(free_commit_bytes()));
+            std::thread::sleep(std::time::Duration::from_secs(55));
+            println!("COMMIT free_after_60s_mb={}", mib(free_commit_bytes()));
         }
         Ok(exit_code as i32)
     }

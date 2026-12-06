@@ -375,6 +375,9 @@ mod win {
         if rq5_policy().oneshot {
             unsafe { oneshot_extras(info, address) };
         }
+        if rq5_policy().fault_ctx {
+            unsafe { fault_ctx(info, rec, address) };
+        }
         let ctx = unsafe { (*info).context } as *const u8;
         if !ctx.is_null() {
 
@@ -614,6 +617,103 @@ mod win {
                 "ONESHOT bag[{i}]={p:#x} word+0xe={tag:#x} bytes={}",
                 dump_hex(p, 0x48)
             ));
+        }
+    }
+
+    /// P-0033 (RTC_DIAG_FAULT_CTX, default OFF): at an access violation, find out WHO
+    /// holds the faulting address. No locks and no heap: one-shot flag, stack scan and a
+    /// bounded scan of every readable general register.
+    unsafe fn fault_ctx(info: *mut ExceptionPointers, rec: *mut ExceptionRecord, address: usize) {
+        static DONE: AtomicU32 = AtomicU32::new(0);
+        if DONE.swap(1, Ordering::SeqCst) != 0 {
+            return;
+        }
+        let code = unsafe { (*rec).code };
+        if code != 0xC000_0005 {
+            return;
+        }
+        let nparam = unsafe { *((rec as *const u8).add(24) as *const u32) };
+        if nparam < 2 {
+            return;
+        }
+        let kind = unsafe { *((rec as *const u8).add(32) as *const usize) };
+        let target = unsafe { *((rec as *const u8).add(40) as *const usize) };
+        let ctx = unsafe { (*info).context } as *const u8;
+        if ctx.is_null() {
+            trace_try("FAULTCTX no context record");
+            return;
+        }
+        let r = |off: usize| unsafe { core::ptr::read_unaligned(ctx.add(off) as *const u64) } as usize;
+        let (rip, rsp) = (r(0xF8), r(0x98));
+        trace_try(&format!(
+            "FAULTCTX code=0x{code:08X} access={} target={target:#x} rip={} rsp={rsp:#x} tid={}",
+            if kind == 0 { "read" } else { "write" },
+            describe_addr(rip),
+            current_tid()
+        ));
+
+        let mut hits = 0usize;
+        let words = 0x400 / 8;
+        for i in 0..words {
+            let a = rsp + i * 8;
+            if readable_len(a, 8) < 8 {
+                break;
+            }
+            let v = unsafe { core::ptr::read_unaligned(a as *const usize) };
+            if v == target {
+                trace_try(&format!("FAULTCTX HIT where=stack off=+{:#x} at={a:#x}", i * 8));
+                hits += 1;
+                if hits >= 16 {
+                    break;
+                }
+            }
+        }
+
+        let regs = [
+            ("rax", 0x78),
+            ("rcx", 0x80),
+            ("rdx", 0x88),
+            ("rbx", 0x90),
+            ("rbp", 0xA0),
+            ("rsi", 0xA8),
+            ("rdi", 0xB0),
+            ("r8", 0xB8),
+            ("r9", 0xC0),
+            ("r10", 0xC8),
+            ("r11", 0xD0),
+            ("r12", 0xD8),
+            ("r13", 0xE0),
+            ("r14", 0xE8),
+            ("r15", 0xF0),
+        ];
+        for (name, off) in regs {
+            let v = r(off);
+            let base = v & !7;
+            if base < 0x10000 || readable_len(base, 0x100) < 0x100 {
+                continue;
+            }
+            let mut found = 0usize;
+            for i in 0..(0x100 / 8) {
+                let a = base + i * 8;
+                let w = unsafe { core::ptr::read_unaligned(a as *const usize) };
+                if w == target {
+                    trace_try(&format!("FAULTCTX HIT where={name} off=+{:#x} base={base:#x}", i * 8));
+                    found += 1;
+                }
+            }
+            if found == 0 {
+                trace_try(&format!(
+                    "FAULTCTX MEM reg={name} base={base:#x} bytes={}",
+                    dump_hex(base, 0x100)
+                ));
+            }
+        }
+        trace_try(&format!("FAULTCTX INSN base={} bytes={}", describe_addr(rip & !7), dump_hex(rip & !7, 0x40)));
+        trace_try(&format!("FAULTCTX STACK base={rsp:#x} bytes={}", dump_hex(rsp, 0x400)));
+        trace_try(&format!("FAULTCTX hits={hits}"));
+        #[cfg(rtc_module = "alloc_shim")]
+        {
+            crate::page_ledger::dump_covering(target, 0);
         }
     }
 

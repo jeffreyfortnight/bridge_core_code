@@ -67,6 +67,10 @@ mod null_ring;
 #[cfg(rtc_module = "alloc_shim")]
 mod page_pool;
 #[cfg(rtc_module = "alloc_shim")]
+mod abi_pages;
+#[cfg(rtc_module = "alloc_shim")]
+mod page_ledger;
+#[cfg(rtc_module = "alloc_shim")]
 mod phys_map;
 #[cfg(rtc_module = "alloc_shim")]
 mod typed_xmem_phys;

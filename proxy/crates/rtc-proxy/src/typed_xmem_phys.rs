@@ -155,26 +155,71 @@ pub unsafe extern "system" fn rtc_typed_xmem_map_physical_pages_scatter(
 
     let vas = read_all_words(virtual_address_array as usize, number_of_pages);
     let pages = read_all_words(page_array as usize, number_of_pages);
+    let kind = if page_array.is_null() {
+        crate::abi_pages::ArrayKind::Null
+    } else {
+        crate::abi_pages::classify_words(&pages)
+    };
+    let plan = crate::phys_map::plan_scatter(kind, number_of_pages);
     let mut mapped = 0usize;
     let mut error = 0u32;
+    let mut failed_at: Option<(usize, usize, usize, u32)> = None;
     if vas.len() == number_of_pages && pages.len() == number_of_pages {
-        for (va, number) in vas.iter().zip(pages.iter()) {
-            if *number == 0 {
-                // Console "clear" semantics (larp xmem): a zero page clears/unmaps
-                // that VA and is a success, not an error. The title scatters runs of
-                // zeros to tear a mapping down.
-                let _ = crate::phys_map::unmap(*va as *mut c_void, 1);
-                mapped += 1;
-                continue;
+        match plan {
+            crate::phys_map::MapOp::Fail { gle } => error = gle,
+            crate::phys_map::MapOp::Unmap { .. } => {
+                // Console "clear": a zero page tears the mapping down (MEASURED, P-0027:
+                // returning FALSE here made the title assert at IMG+0xf2cc4b).
+                for va in vas.iter() {
+                    let _ = crate::phys_map::unmap(*va as *mut c_void, 1);
+                    mapped += 1;
+                }
             }
-            match crate::phys_map::map_contiguous(*va as *mut c_void, &[*number]) {
-                Ok(_) => mapped += 1,
-                Err(e) => { error = e; break; }
+            crate::phys_map::MapOp::Map { .. } => {
+                for (i, (va, number)) in vas.iter().zip(pages.iter()).enumerate() {
+                    if *number == 0 {
+                        let _ = crate::phys_map::unmap(*va as *mut c_void, 1);
+                        mapped += 1;
+                        continue;
+                    }
+                    match crate::phys_map::map_contiguous(*va as *mut c_void, &[*number]) {
+                        Ok(_) => mapped += 1,
+                        Err(e) => {
+                            error = e;
+                            failed_at = Some((i, *va, *number, e));
+                            break;
+                        }
+                    }
+                }
             }
         }
     } else {
         error = 87;
     }
+    if let Some((i, va, number, e)) = failed_at {
+        // P-0033: name the exact element that failed instead of only the call.
+        crate::typed_common::trace(&format!(
+            "SCATTERFAIL i={i}/{number_of_pages} va={va:#x} page={number:#x} gle={e} \
+             kind={kind:?} mapped_before={mapped} va_region={}",
+            describe_region(va, &regions)
+        ));
+        crate::page_ledger::dump_covering(va, number);
+        // All-or-nothing: undo what this call already mapped, so the title never sees a
+        // half-applied batch (it treats FALSE as "nothing happened").
+        for (j, va2) in vas.iter().enumerate().take(i) {
+            let _ = crate::phys_map::unmap(*va2 as *mut c_void, 1);
+            let _ = j;
+        }
+    }
+    crate::page_ledger::record(
+        crate::page_ledger::SITE_SCATTER,
+        kind_code(kind),
+        page_array as usize,
+        pages.len(),
+        &pages,
+        if error == 0 { 1 } else { 0 },
+        error,
+    );
     if error == 0 {
         ledger_ret(seq, 1);
         trace(&format!("{head} | ret=1 gle=0 grade=MEASURED-MAPPING mapped={mapped} | caller={}", crate::diag_veh::backtrace_string(0, 6)));
@@ -202,6 +247,29 @@ pub unsafe extern "system" fn rtc_typed_xmem_allocate_physical_pages(
         if let Some(n) = n_in {
             match crate::page_pool::allocate(n, page_array) {
                 Ok(a) => {
+                    // P-0033 (H2.1): read the array back, so "we returned TRUE without the
+                    // numbers" is measurable instead of assumed. Also feeds the page ledger.
+                    let back = read_all_words(page_array as usize, n);
+                    let all_valid = back.len() == n
+                        && back.iter().all(|&v| crate::abi_pages::page_number_ok(v));
+                    crate::page_ledger::record(
+                        crate::page_ledger::SITE_READBACK,
+                        if all_valid { 4 } else { 3 },
+                        page_array as usize,
+                        back.len(),
+                        &back,
+                        if all_valid { 1 } else { 0 },
+                        0,
+                    );
+                    if !all_valid {
+                        trace(&format!(
+                            "PAGENUM alloc readback MISMATCH n={n} back_len={} first={:#x} \
+                             invalid={} -> contract violation",
+                            back.len(),
+                            back.first().copied().unwrap_or(0),
+                            back.iter().filter(|&&v| !crate::abi_pages::page_number_ok(v)).count()
+                        ));
+                    }
                     ledger_ret(seq, 1);
                     trace(&format!(
                         "CALL typed XMemAllocatePhysicalPages a0={xmem_flags:#x} a1={:#x} a2={:#x} | \
@@ -263,9 +331,18 @@ pub unsafe extern "system" fn rtc_typed_xmem_transfer_memory(transfer_type: u32,
     )
 }
 
+fn kind_code(kind: crate::abi_pages::ArrayKind) -> u8 {
+    use crate::abi_pages::ArrayKind;
+    match kind {
+        ArrayKind::Null => 1,
+        ArrayKind::AllZero => 2,
+        ArrayKind::Mixed => 3,
+        ArrayKind::Filled => 4,
+    }
+}
+
 #[cfg(test)]
-mod tests {
-    use super::*;
+mod tests {    use super::*;
 
     fn reg(base: usize, size: usize, flags: u64) -> Region {
         Region { base, size, xmem_flags: flags, orig_type: 0x2040_2000, host_type: 0x2000 }

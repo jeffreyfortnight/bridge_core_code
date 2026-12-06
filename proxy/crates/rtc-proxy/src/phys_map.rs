@@ -225,8 +225,30 @@ fn convert_reservation_to_placeholder(base: usize, size: usize) -> Result<(), u3
     Ok(())
 }
 
-pub fn map_contiguous(base: *mut c_void, pages: &[usize]) -> Result<usize, u32> {
-    if base.is_null() {
+/// P-0033: what a scatter request means, decided from the array shape alone.
+#[derive(Copy, Clone, PartialEq, Eq, Debug)]
+pub enum MapOp {
+    Unmap { pages: usize },
+    Map { pages: usize },
+    Fail { gle: u32 },
+}
+
+/// Console semantics, measured here rather than assumed:
+/// - NULL array = unmap the whole range (GDKX `xmem.h`: PageArray is optional).
+/// - all-zero array = unmap (MEASURED, P-0027: answering FALSE here made the title assert
+///   at `IMG+0xf2cc4b`; treating zeros as "clear" moved the wall away).
+/// - fully filled = map.
+/// - mixed = not a form the console produces; refuse honestly instead of guessing.
+pub fn plan_scatter(kind: crate::abi_pages::ArrayKind, pages: usize) -> MapOp {
+    use crate::abi_pages::ArrayKind;
+    match kind {
+        ArrayKind::Null | ArrayKind::AllZero => MapOp::Unmap { pages },
+        ArrayKind::Filled => MapOp::Map { pages },
+        ArrayKind::Mixed => MapOp::Fail { gle: ERROR_INVALID_PARAMETER },
+    }
+}
+
+pub fn map_contiguous(base: *mut c_void, pages: &[usize]) -> Result<usize, u32> {    if base.is_null() {
         return Err(ERROR_INVALID_PARAMETER);
     }
     if pages.is_empty() {
@@ -427,6 +449,16 @@ mod tests {
     #[test]
     fn empty_input_has_no_runs() {
         assert!(group_runs(&[]).is_empty());
+    }
+
+    #[test]
+    fn scatter_plan_matches_the_measured_console_forms() {
+        use crate::abi_pages::ArrayKind;
+        assert_eq!(plan_scatter(ArrayKind::Null, 4), MapOp::Unmap { pages: 4 });
+        assert_eq!(plan_scatter(ArrayKind::AllZero, 4136), MapOp::Unmap { pages: 4136 });
+        assert_eq!(plan_scatter(ArrayKind::Filled, 2), MapOp::Map { pages: 2 });
+        assert_eq!(plan_scatter(ArrayKind::Mixed, 3), MapOp::Fail { gle: ERROR_INVALID_PARAMETER });
+        assert_eq!(plan_scatter(ArrayKind::Filled, 0), MapOp::Map { pages: 0 });
     }
 
     #[test]

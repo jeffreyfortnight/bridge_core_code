@@ -116,7 +116,16 @@ fn free_commit() -> u64 {
 }
 
 const PAGE_READWRITE: u32 = 0x04;
+/// P-0033: SEC_RESERVE — pages are reserved, committed on first touch.
+const SEC_RESERVE: u32 = 0x0400_0000;
 const INVALID_HANDLE_VALUE: *mut c_void = usize::MAX as *mut c_void;
+
+/// `RTC_POOL_COMMIT=demand` (default `whole` = current behaviour): the pool section is
+/// created SEC_RESERVE, so a 6.1 GiB pool costs no commit until the title touches a page.
+fn pool_commit_demand() -> bool {
+    static FLAG: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
+    *FLAG.get_or_init(|| matches!(std::env::var("RTC_POOL_COMMIT").ok().as_deref(), Some("demand")))
+}
 
 struct Section {
     handle: usize,
@@ -136,6 +145,20 @@ struct Pool {
 }
 
 static POOL: std::sync::OnceLock<Mutex<Pool>> = std::sync::OnceLock::new();
+
+/// P-0033: census of issued page numbers (PAGENUM line).
+static CENSUS: Mutex<crate::abi_pages::Census> = Mutex::new(crate::abi_pages::Census {
+    issued_total: 0,
+    min: 0,
+    max: 0,
+    unaligned: 0,
+    over_ceiling: 0,
+    zero_issued: 0,
+});
+
+pub fn census_line() -> String {
+    CENSUS.lock().map(|c| c.line()).unwrap_or_else(|e| e.into_inner().line())
+}
 
 fn pool() -> &'static Mutex<Pool> {
     POOL.get_or_init(|| {
@@ -193,6 +216,20 @@ pub fn allocate(pages: usize, out: *mut usize) -> Result<Allocated, u32> {
     }
     pool.next_page = first + span + FRAMES;
 
+    // P-0033: every number we hand out must survive the title's 21-bit frame field
+    // (page number = 16 frames, stored as number >> 4). Counted here, reported as PAGENUM.
+    {
+        let mut census = CENSUS.lock().unwrap_or_else(|e| e.into_inner());
+        for i in 0..pages {
+            census.note(first + i * FRAMES);
+        }
+        if census.issued_total < 64 || census.issued_total % 4096 < pages as u64 {
+            let line = census.line();
+            drop(census);
+            crate::typed_common::trace(&line);
+        }
+    }
+
     crate::typed_common::trace(&format!(
         "page_pool reserve pages={pages} bytes={bytes:#x} first={first:#x} free_commit={:#x} -> ok (section deferred)",
         free_commit()
@@ -207,11 +244,13 @@ fn ensure_section(pool: &mut Pool, alloc: usize) -> Result<usize, u32> {
     let pages = *pool.allocations.get(alloc).ok_or(87u32)?;
     let bytes = pages.checked_mul(PAGE).ok_or(87u32)?;
     let free_before = free_commit();
+    let demand = pool_commit_demand();
+    let protect = PAGE_READWRITE | if demand { SEC_RESERVE } else { 0 };
     let handle = unsafe {
         CreateFileMappingW(
             INVALID_HANDLE_VALUE,
             core::ptr::null(),
-            PAGE_READWRITE,
+            protect,
             (bytes >> 32) as u32,
             bytes as u32,
             core::ptr::null(),
@@ -220,12 +259,16 @@ fn ensure_section(pool: &mut Pool, alloc: usize) -> Result<usize, u32> {
     if handle.is_null() {
         let err = unsafe { GetLastError() };
         crate::typed_common::trace(&format!(
-            "page_pool section alloc={alloc} pages={pages} bytes={bytes:#x} free_commit={free_before:#x} -> err={err}"
+            "page_pool section alloc={alloc} pages={pages} bytes={bytes:#x} mode={} \
+             free_commit={free_before:#x} -> err={err}",
+            if demand { "demand" } else { "whole" }
         ));
         return Err(err);
     }
     crate::typed_common::trace(&format!(
-        "page_pool section alloc={alloc} pages={pages} bytes={bytes:#x} free_commit={free_before:#x} free_after={:#x} -> ok",
+        "page_pool section alloc={alloc} pages={pages} bytes={bytes:#x} mode={} \
+         free_commit={free_before:#x} free_after={:#x} -> ok",
+        if demand { "demand" } else { "whole" },
         free_commit()
     ));
     if let Some(slot) = pool.sections.get_mut(alloc) {

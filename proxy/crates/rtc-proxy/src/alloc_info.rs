@@ -26,6 +26,20 @@ pub struct ResourceDesc {
 }
 
 const _: () = assert!(core::mem::size_of::<ResourceDesc>() == 56);
+// P-0033: these offsets are the PC D3D12_RESOURCE_DESC ones (Alignment is UINT64 at 0x08,
+// so the struct is 56 bytes, not 44). devwrap writes flags through offset 0x30; keep both
+// the typed view and the raw view honest.
+const _: () = assert!(core::mem::offset_of!(ResourceDesc, dimension) == 0x00);
+const _: () = assert!(core::mem::offset_of!(ResourceDesc, alignment) == 0x08);
+const _: () = assert!(core::mem::offset_of!(ResourceDesc, width) == 0x10);
+const _: () = assert!(core::mem::offset_of!(ResourceDesc, height) == 0x18);
+const _: () = assert!(core::mem::offset_of!(ResourceDesc, depth_or_array_size) == 0x1c);
+const _: () = assert!(core::mem::offset_of!(ResourceDesc, mip_levels) == 0x1e);
+const _: () = assert!(core::mem::offset_of!(ResourceDesc, format) == 0x20);
+const _: () = assert!(core::mem::offset_of!(ResourceDesc, sample_count) == 0x24);
+const _: () = assert!(core::mem::offset_of!(ResourceDesc, sample_quality) == 0x28);
+const _: () = assert!(core::mem::offset_of!(ResourceDesc, layout) == 0x2c);
+const _: () = assert!(core::mem::offset_of!(ResourceDesc, flags) == 0x30);
 
 impl ResourceDesc {
 
