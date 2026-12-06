@@ -70,6 +70,10 @@ Run through the launcher: `rtc-launcher rtc/config/layer.toml`. Logs: `%LOCALAPP
    allocation returning 0. Next: find why 0x320090 returns 0 (exhausted heap? wrong heap size/increment?
    the descriptor heap is the title's, created via 0x85 OpenExistingHeapFromAddress, not slot 14).
    Consult larp descriptor.rs for the heap/increment contract.
+- SLOT 0xf (MEASURED): added RTC_DEV_SLOT15_FWD (default OFF) forwarding GetDescriptorHandleIncrementSize
+   to the real PC device -> crash UNCHANGED (still 0x6eb888). So the descriptor increment is not the
+   root; 0x320090 returns 0 for another reason (heap exhausted / offset 0). Kept behind the flag (correct
+   ABI translation) but not the fix.
 2. Regression guard: race stays gone (P-0017, 3 runs); 0xf2cc4b-from-zero-page not recur (P-0014);
    verify.ps1 each commit.
 3. Then E2: present hook, `F` line, p50/p95/p99.

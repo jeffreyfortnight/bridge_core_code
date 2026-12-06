@@ -265,6 +265,24 @@ extern "system" fn high_slot_hit(slot: u32, regs: *const u64, frame: *const u64)
         }
         pso_deserialize_probe(r[0], r[1], r[2], r[3]);
     }
+    // Console GetDescriptorHandleIncrementSize (0xf): forward to the real PC device
+    // (console and PC descriptor-heap types match for the standard types). Without it
+    // the title's descriptor increment is undefined -> NULL descriptors. DIAG flag.
+    if i == 0xf && flag_is_on(std::env::var("RTC_DEV_SLOT15_FWD").ok().as_deref()) {
+        let r = unsafe { core::slice::from_raw_parts(regs, 4) };
+        let this = r[0] as *mut c_void;
+        let real = if this as usize == WRAPPER.load(Relaxed) {
+            unsafe { *(this.add(8) as *const *mut c_void) }
+        } else {
+            this
+        };
+        if !real.is_null() {
+            let vt = unsafe { *(real as *const *const usize) };
+            let f: unsafe extern "system" fn(*mut c_void, u32) -> u32 =
+                unsafe { core::mem::transmute(*vt.add(15)) };
+            return unsafe { f(real, r[1] as u32) } as i32;
+        }
+    }
     E_NOTIMPL
 }
 
