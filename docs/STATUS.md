@@ -63,10 +63,12 @@ Run through the launcher: `rtc-launcher rtc/config/layer.toml`. Logs: `%LOCALAPP
 
 ## Next
 
-1. The wall (MEASURED): the 4th `XMemMapPhysicalPagesScatter` gets an all-zero physical page array.
-   Find the producing `XMemAllocatePhysicalPages` path (alloc_shim `typed_alloc_xmem.rs` / `page_pool.rs`)
-   that returns success without filling the caller's page array, and fill it. Do NOT skip the
-   `IMG+0xf2cc4b` assert — it guards a real mapping. Re-run with `RTC_APU_SKIP_ASSERT=1` to exercise it.
+1. The wall (MEASURED): the 4th `XMemMapPhysicalPagesScatter` gets an all-zero physical page array
+   -> image asserts at `IMG+0xf2cc4b`. ROOT CAUSE (MEASURED, `rtc-typed`): immediately before, the
+   image busy-loops ~78000x on CONSOLE device slot `0x39` (57, beyond the 46-slot PC vtable) which our
+   wrapper answers `E_NOTIMPL`; the page array never fills, so the scatter gets zeros. The zero-page
+   scatter is the SYMPTOM, not the bug. Next: name console slot 0x39 from GDKX `d3d12_xs.h` and
+   translate/implement it. Do NOT skip the `IMG+0xf2cc4b` assert.
 2. Characterise the `IMG+0x1d52fa1` audio worker/job assert (rax=thread id, two 0x40-byte audio objects at
    `IMG+0x5b1b6fe`): job-pool limit vs audio object contract. `RTC_APU_SKIP_ASSERT` is a DIAG only.
 3. Then E2: present hook, `F` line, p50/p95/p99 frame metrics.
