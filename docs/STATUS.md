@@ -63,13 +63,14 @@ Run through the launcher: `rtc-launcher rtc/config/layer.toml`. Logs: `%LOCALAPP
 
 ## Next
 
-1. The wall (MEASURED): IMG+0x6eb888 int3 = `test rcx,rcx; je 0x6eb888` at function 0x6eb740 entry ->
-   rcx (this) = NULL. The title calls a method on an object that was NOT created because our device
-   answered E_NOTIMPL. Typed-log candidates (larp IMPLEMENTS these, we E_NOTIMPL): DEV slot 0x46
-   (0x230 CreatePlacedSrvX), DEV slot 0x51 (0x288 GetFrameStatisticsX). Consult larp device.rs
-   (f[70]=descriptor::create_placed_srv, f[81]=frame::statistics) and implement the missing one.
-2. Regression guard: 0xf2cc4b must NOT recur (P-0014 scatter fix); re-run tools/verify.ps1 each commit.
-3. Then E2: present hook, `F` line, p50/p95/p99 frame metrics.
+1. The wall (MEASURED) is a RACE, not a fixed assert: across runs it lands on EITHER 0xf2cc4b (scatter
+   with a NON-zero invalid page; stack 0xf2c4bb->0xf2c4d1->0xf2c545->int3) OR 0x6eb888 (NULL this at
+   function 0x6eb740 entry `test rcx,rcx; je int3`). The P-0014 zero-page scatter fix is correct but a
+   non-zero garbage page still races. Root is likely our TIMING emulation (slot-80 frame clock
+   RTC_FRAMEPACE_X, fence value mirror) being slightly off -> the title's page-token distribution races
+   the scatter. Consult larp frame.rs (frame clock) + queue/fence timing and align ours.
+2. Regression guard: 0xf2cc4b-from-zero-page must NOT recur (P-0014); verify.ps1 each commit.
+3. Then E2: present hook, `F` line, p50/p95/p99.
 4. Keep every new path default OFF.
 - WALL NATURE (MEASURED, GDKX `d3d12_xs.h`): `D3D12XBOX_DESERIALIZE_GRAPHICS_PIPELINE_STATE` =
   `{ pRootSignature, pPacket/PacketSize, pMetaData/MetaDataSize, PS/VS/GS/ES/HS/LS/FS }`, each shader =
