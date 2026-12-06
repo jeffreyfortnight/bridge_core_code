@@ -70,9 +70,12 @@ Run through the launcher: `rtc-launcher rtc/config/layer.toml`. Logs: `%LOCALAPP
    scatter is the SYMPTOM, not the bug. NAMED (MEASURED, GDKX `d3d12_xs.h` `D3D12Device_Function_Table`
    index 50): console slot 0x39 = `DeserializeGraphicsPipelineStateX` (graphics PSO deserialization).
    HYPOTHESIS (not proven): the failed PSO deserialization leaves the stream such that the page array is
-   not filled. Next: confirm causation (does the game fall back on E_NOTIMPL, or is the zero page array
-   independent?) BEFORE implementing the large console PSO-deserialization translation. Do NOT skip the
-   `IMG+0xf2cc4b` assert.
+   not filled. MEASURED (typed log): only 3 `XMemAllocatePhysicalPages` total, NONE wrote the crash page
+   array `0xa49dcee950` -> the image fills that stack buffer ITSELF from the pool tokens, and for the
+   crash it stayed zero. So the zero array is image-side token distribution, likely disrupted by the
+   ~78k PSO `E_NOTIMPL` loop (causation still UNPROVEN). Next: confirm causation (does the game fall
+   back on E_NOTIMPL, or is the zero page array independent?) BEFORE implementing the large console
+   PSO-deserialization translation. Do NOT skip the `IMG+0xf2cc4b` assert.
 2. Characterise the `IMG+0x1d52fa1` audio worker/job assert (rax=thread id, two 0x40-byte audio objects at
    `IMG+0x5b1b6fe`): job-pool limit vs audio object contract. `RTC_APU_SKIP_ASSERT` is a DIAG only.
 3. Then E2: present hook, `F` line, p50/p95/p99 frame metrics.
