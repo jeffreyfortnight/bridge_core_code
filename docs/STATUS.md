@@ -63,12 +63,11 @@ Run through the launcher: `rtc-launcher rtc/config/layer.toml`. Logs: `%LOCALAPP
 
 ## Next
 
-1. The wall (MEASURED, deterministic): IMG+0x6eb888 NULL this. Culprit = DEV slot 0x46 (0x230
-   CreatePlacedSrvX): the title loops statistics(0x51)+create_placed_srv(0x46) (rdx counter 0xdb..0xdf),
-   we E_NOTIMPL both -> the SRV view is not created -> 0x6eb740 gets NULL this. Implement slot 0x46
-   (larp descriptor::create_placed_srv: record the view at the handle; placed_record). Study our heapwrap
-   view storage first. statistics (0x51) is trivial (count=0, S_OK) but P-0016 showed it alone is not the
-   fix and can perturb flow -> add it WITH 0x46, not alone.
+1. The wall (MEASURED, deterministic): IMG+0x6eb888 NULL this (rcx=0). RULED OUT: slot 0x46
+   CreatePlacedSrvX + 0x51 statistics (implemented view registry + count=0 -> crash UNCHANGED, reverted
+   P-0020). So the NULL is deeper: function 0x6ebaa0 (called at 0x5b04073) returns eax=NULL -> rcx -> the
+   0x6eb740 assert. Next: disassemble 0x6ebaa0's return path to find which allocation/creation yields NULL
+   (NOT a device slot we E_NOTIMPL). Consult larp for the contract once identified.
 2. Regression guard: race stays gone (P-0017, 3 runs); 0xf2cc4b-from-zero-page not recur (P-0014);
    verify.ps1 each commit.
 3. Then E2: present hook, `F` line, p50/p95/p99.
