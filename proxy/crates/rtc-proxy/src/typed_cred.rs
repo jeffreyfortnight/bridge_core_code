@@ -1343,16 +1343,30 @@ fn finish_inflate(src: &[u8], dst: &mut [u8]) -> i32 {
 }
 
 // DIAG (RTC_DXIL_DUMP, default OFF): capture DXIL shaders that flow through the
-// DStorage inflate path, to build the DXIL->PC-PSO bridge. Dumps the first 4 blobs.
+// DStorage inflate path, to build the DXIL->PC-PSO bridge. Scans the whole output
+// for the "DXIL" magic (it may sit inside a RAGE page, not at offset 0). Dumps first 4.
 fn dxil_capture(dst: &[u8], n: usize) {
     static ON: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
     if !*ON.get_or_init(|| std::env::var("RTC_DXIL_DUMP").map(|v| v == "1").unwrap_or(false)) {
         return;
     }
-    if n >= 4 && &dst[..4] == b"DXIL" {
+    if n < 4 {
+        return;
+    }
+    let buf = &dst[..n];
+    let mut k = 0usize;
+    let mut found = None;
+    while k + 4 <= buf.len() {
+        if &buf[k..k + 4] == b"DXIL" {
+            found = Some(k);
+            break;
+        }
+        k += 1;
+    }
+    if let Some(off) = found {
         static COUNT: std::sync::atomic::AtomicUsize = std::sync::atomic::AtomicUsize::new(0);
         let c = COUNT.fetch_add(1, std::sync::atomic::Ordering::Relaxed) + 1;
-        trace(&format!("DXIL capture #{c} size={n:#x}"));
+        trace(&format!("DXIL capture #{c} size={n:#x} at_offset={off:#x}"));
         if c <= 4 {
             let dir = std::env::var("RTC_PROXY_TRACE_DIR")
                 .ok()
@@ -1360,7 +1374,7 @@ fn dxil_capture(dst: &[u8], n: usize) {
                 .or_else(|| std::env::var("LOCALAPPDATA").ok().map(|d| format!("{d}\\rtc\\logs")));
             if let Some(dir) = dir {
                 let _ = std::fs::create_dir_all(&dir);
-                let _ = std::fs::write(format!("{dir}\\dxil_{c}.bin"), &dst[..n]);
+                let _ = std::fs::write(format!("{dir}\\dxil_{c}.bin"), buf);
             }
         }
     }

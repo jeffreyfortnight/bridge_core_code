@@ -101,12 +101,12 @@ Run through the launcher: `rtc-launcher rtc/config/layer.toml`. Logs: `%LOCALAPP
   independently (capture DXIL from the DStorage inflate path, compile PC PSOs, return on deserialize).
   This is a full graphics-layer reimplementation (multi-session). The RDNA2 cache is unusable, confirmed.
 - DXIL CAPTURE (MEASURED, RTC_DXIL_DUMP): 0 DXIL blobs flow through the DStorage zlib inflate path
-  (inflate output never starts with "DXIL"). So shaders.rpf shaders are NOT zlib-DXIL via our queue;
-  the shader codec/container is different (UNKNOWN). Capturing DXIL needs a different hook (the RPF/DStorage
-  read of shaders.rpf, not the zlib inflate). DIAG NOTE: with PSO+DXIL dumps ON the crash moves from
-  0x80000003@0xf2cc4b to 0xC0000005 (file I/O in hot paths perturbs timing) -> the wall may be
-  TIMING-SENSITIVE (a race on the page buffer), not pure logic. Dumps are default OFF; production runs
-  are unaffected.
+  (the "DXIL" magic is NOT anywhere in the 64KB inflate outputs). So shaders.rpf shaders are read
+  OUTSIDE our zlib queue (direct ReadFile / MapViewOfFile on the shaders.rpf handle) — the shader
+  codec/container is different (UNKNOWN). Capturing DXIL needs a ReadFile hook filtered to the
+  shaders.rpf handle. DIAG NOTE: with PSO+DXIL dumps ON the crash moves from 0x80000003@0xf2cc4b to
+  0xC0000005 (file I/O in hot paths perturbs timing) -> the wall may be TIMING-SENSITIVE (a race on the
+  page buffer), not pure logic. Dumps are default OFF; production runs are unaffected.
 2. Characterise the `IMG+0x1d52fa1` audio worker/job assert (rax=thread id, two 0x40-byte audio objects at
    `IMG+0x5b1b6fe`): job-pool limit vs audio object contract. `RTC_APU_SKIP_ASSERT` is a DIAG only.
 3. Then E2: present hook, `F` line, p50/p95/p99 frame metrics.
