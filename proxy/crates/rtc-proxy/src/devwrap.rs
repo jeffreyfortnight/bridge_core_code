@@ -257,6 +257,12 @@ extern "system" fn high_slot_hit(slot: u32, regs: *const u64, frame: *const u64)
         dlog!("DEV slot=0x2b0 out_stale={stale:#x}");
     }
     if i == 0x39 {
+        // Console contract (larp unknown_pipeline): on failure write *out = null so
+        // the title falls back to a creation method it implements. Leaving it
+        // uninitialised feeds the title a stale pointer.
+        if r[3] != 0 && readable(r[3] as usize, 8) {
+            unsafe { *(r[3] as *mut usize) = 0 };
+        }
         pso_deserialize_probe(r[0], r[1], r[2], r[3]);
     }
     E_NOTIMPL

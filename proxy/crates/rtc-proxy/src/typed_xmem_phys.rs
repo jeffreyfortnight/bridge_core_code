@@ -159,6 +159,14 @@ pub unsafe extern "system" fn rtc_typed_xmem_map_physical_pages_scatter(
     let mut error = 0u32;
     if vas.len() == number_of_pages && pages.len() == number_of_pages {
         for (va, number) in vas.iter().zip(pages.iter()) {
+            if *number == 0 {
+                // Console "clear" semantics (larp xmem): a zero page clears/unmaps
+                // that VA and is a success, not an error. The title scatters runs of
+                // zeros to tear a mapping down.
+                let _ = crate::phys_map::unmap(*va as *mut c_void, 1);
+                mapped += 1;
+                continue;
+            }
             match crate::phys_map::map_contiguous(*va as *mut c_void, &[*number]) {
                 Ok(_) => mapped += 1,
                 Err(e) => { error = e; break; }
