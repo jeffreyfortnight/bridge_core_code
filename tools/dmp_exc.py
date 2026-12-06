@@ -135,6 +135,20 @@ def main(argv):
         names = ["rax", "rcx", "rdx", "rbx", "rsp", "rbp", "rsi", "rdi"]
         for index, name in enumerate(names):
             (ctx[name],) = struct.unpack_from("<Q", buf, ctx_rva + 0x78 + index * 8)
+        # P-0028: name zero registers as NULL-base candidates for a small write.
+        allnames = ["rax", "rcx", "rdx", "rbx", "rsp", "rbp", "rsi", "rdi",
+                    "r8", "r9", "r10", "r11", "r12", "r13", "r14", "r15"]
+        zero = []
+        for index, name in enumerate(allnames):
+            (v,) = struct.unpack_from("<Q", buf, ctx_rva + 0x78 + index * 8)
+            if v == 0 and name != "rsp":
+                zero.append(name)
+        if zero:
+            print("zero regs (NULL-base candidates): " + ", ".join(zero))
+        (rip,) = struct.unpack_from("<Q", buf, ctx_rva + 0x78 + 16 * 8)
+        code = read_va(ranges, buf, rip, 16)
+        if code:
+            print("code@rip " + " ".join("%02x" % b for b in code))
     stack = scan_stack(ranges, buf, mods, ctx.get("rsp", 0)) if ctx.get("rsp") else []
     print("stack    %d candidate frame(s)" % len(stack))
     for slot, value, name, offset in stack[:_MAX_FRAMES]:

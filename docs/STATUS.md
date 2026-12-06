@@ -68,6 +68,33 @@ crashing run). `IDENT` and `PATCH` are confirmed.
   wall in the chain (the proxy NULL-slot is gone). Repro: `tools/repro_p0027.ps1` (clean),
   dump analysed with `tools/dmp_exc.py`. The historical `+0x33080` path is guarded should it recur.
 
+## MEASURED launch (P-0028, 2026-12-06)
+
+- **Config (Task A).** The REPORTED flag stack is applied 1:1 (launcher copies parent env; no
+  `[env]` layer.toml support needed). MEASURED: `CFG fingerprint=0xeeaa2c71c1bf56fa count=30` in
+  `%TEMP%/rtc-typed-<pid>.log`, `RTC_DESC_HEAP_ABI=1` present; `DEV CreateDescriptorHeap … hr=0x0`
+  logged -> the heap path IS reached. No config drift.
+- **Wall `IMG+0x555e3b1` characterised (Task B).** MEASURED: instruction `mov [rax], r8d`
+  (bytes `44 89 00`), base `rax=0x1`; `rax` came from `HEAP GetCPUDescriptorHandleForHeapStart -> 0x1`
+  (the game wrote a descriptor through the returned CPU base). `NULLRING` empty -> no layer
+  `create_*` returned null; the bad pointer was the heap CPU handle, not a failed create.
+- **Root cause = type confusion / wrong slot (Task D).** MEASURED: `HEAP REALTYPE … vt_len=12
+  is_ID3D12DescriptorHeap=true`. PC `ID3D12DescriptorHeap` vtable = 12 slots: 8=GetDesc,
+  9=GetCPU, 10=GetGPU. `heapwrap` forwarded to slots 11/12 (11 returned 0x1, 12 OOB) — the P-0025
+  "slots 11/12" was wrong. GetCPU/GetGPU write the handle through a hidden out-param (rdx):
+  `mov rax,[rcx+off]; mov [rdx],rax; mov rax,rdx; ret`. Fix: forward to real slots 9/10 AND pass
+  rdx=&out. MEASURED after fix: `GetCPU -> 0x267d5350000`, `GetGPU -> 0x5678a01000000` (valid,
+  non-zero); `NULLSLOT` does not fire; `IMG+0x555e3b1` gone (count 0); `rip=0` gone.
+- **New current wall.** The image now passes System Init and reaches `Game Init` `Frame 0`, then the
+  game handler exits `0x80000003` (known full-stack endpoint, no frame yet). MEASURED: crash.log
+  `Game State: Game Init`; exit `-2147483645` (0x80000003). The `0x6eb888` int3 now surfaces as a
+  WORKER-THREAD audio assert (`chad_x`/`audio_x`, `last_typed_call=none`) — the next layer (P3 audio),
+  previously masked by the System-Init crash. So DoD #4 "0x6eb888 not recur" is only PARTIAL: rip=0
+  gone, but 0x6eb888 recurs as the audio worker assert (not the descriptor issue).
+- **DoD.** #1 (config+heap reached) MEASURED. #2 (555e3b1 + culprit named) MEASURED. #3 (real
+  classified, valid handles, NULLSLOT live-once-then-gone) MEASURED. #4 partial (rip=0 gone;
+  0x6eb888 recurs as audio worker assert). Gate: tools/verify.ps1 (see below).
+
 ## Current wall (REPORTED — carried from the snapshot; not re-run this session)
 
 The image boots through its streaming setup (99776-page pool, 6.1 GiB reserve+map, 17 storage queues,

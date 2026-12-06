@@ -200,8 +200,11 @@ unsafe fn caller_desc() -> String {
     "?".to_string()
 }
 
-/// P-0027: forward a real-vtable slot, but turn a NULL/non-exe target into an
-/// honest NULLSLOT log + 0 instead of a rip=0 access violation.
+/// P-0027/P-0028: forward a real handle getter, but turn a NULL/non-exe target
+/// into an honest NULLSLOT log + 0 instead of a rip=0 access violation.
+/// The PC D3D12Core GetCPU/GetGPUDescriptorHandleForHeapStart write the handle
+/// through a hidden out-param (rdx) and return rdx in rax: `mov rax,[rcx+off];
+/// mov [rdx],rax; mov rax,rdx; ret`. So we MUST pass rdx=&out, not garbage.
 unsafe fn call_slot(this: *mut c_void, slot: usize, console_slot: u32) -> usize {
     let w = &*(this as *const HeapWrap);
     if w.real.is_null() {
@@ -222,18 +225,24 @@ unsafe fn call_slot(this: *mut c_void, slot: usize, console_slot: u32) -> usize 
         ));
         return 0;
     }
-    let f: unsafe extern "system" fn(*mut c_void) -> usize = core::mem::transmute(target);
-    f(w.real)
+    let f: unsafe extern "system" fn(*mut c_void, *mut usize) -> usize = core::mem::transmute(target);
+    let mut out: usize = 0;
+    f(w.real, &mut out);
+    out
 }
 
 unsafe extern "system" fn heap_get_cpu_handle(this: *mut c_void) -> usize {
-    let handle = call_slot(this, 11, 9);
+    // PC ID3D12DescriptorHeap (IUnknown+ID3D12Object+ID3D12DeviceChild+ID3D12Pageable):
+    // 8=GetDesc 9=GetCPUDescriptorHandleForHeapStart 10=GetGPUDescriptorHandleForHeapStart.
+    // The handle is returned BY VALUE in RAX (no out-param). Forward to the REAL slot 9.
+    let handle = call_slot(this, 9, 9);
     log(&format!("HEAP GetCPUDescriptorHandleForHeapStart -> {:#x}", handle));
     handle
 }
 
 unsafe extern "system" fn heap_get_gpu_handle(this: *mut c_void) -> usize {
-    let handle = call_slot(this, 12, 10);
+    // Real PC slot 10 = GetGPUDescriptorHandleForHeapStart (by value in RAX).
+    let handle = call_slot(this, 10, 10);
     log(&format!("HEAP GetGPUDescriptorHandleForHeapStart -> {:#x}", handle));
     handle
 }
@@ -264,7 +273,30 @@ fn vtbl() -> *const usize {
     .as_ptr()
 }
 
+/// Classify the real object: (exe vtable length, is it a PC ID3D12DescriptorHeap?).
+unsafe fn classify_real(real: *mut c_void) -> (usize, bool) {
+    let len = crate::vt_audit::real_len(real, 64);
+    let mut is_desc = false;
+    if !real.is_null() {
+        let vt = *(real as *const *const usize);
+        let qi: unsafe extern "system" fn(*mut c_void, *const Guid, *mut *mut c_void) -> i32 =
+            core::mem::transmute(*vt);
+        let mut p: *mut c_void = null_mut();
+        if qi(real, &IID_DESC_HEAP, &mut p) >= 0 && !p.is_null() {
+            is_desc = true;
+            let rvt = *(p as *const *const usize);
+            let rel: unsafe extern "system" fn(*mut c_void) -> u32 = core::mem::transmute(*rvt.add(2));
+            rel(p);
+        }
+    }
+    (len, is_desc)
+}
+
 pub unsafe fn wrap(real: *mut c_void) -> *mut c_void {
+    if crate::vt_audit::is_on() {
+        let (len, is_desc) = classify_real(real);
+        log(&format!("HEAP REALTYPE real={real:p} vt_len={len} is_ID3D12DescriptorHeap={is_desc}"));
+    }
     let w = Box::into_raw(Box::new(HeapWrap {
         vtbl: vtbl(),
         real,

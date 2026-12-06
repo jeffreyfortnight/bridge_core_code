@@ -222,6 +222,24 @@ fn env_flag(names: &[&str]) -> bool {
     names.iter().any(|n| flag_is_on(std::env::var(n).ok().as_deref()))
 }
 
+/// P-0028: log the EFFECTIVE RTC_/BRIDGE_ environment at device creation, so the
+/// actual flag stack (not the REPORTED one) is on record before the first crash.
+fn dump_effective_flags() {
+    let mut v: Vec<(String, String)> = std::env::vars()
+        .filter(|(k, _)| k.starts_with("RTC_") || k.starts_with("BRIDGE_"))
+        .collect();
+    v.sort();
+    let mut hash: u64 = 0xcbf2_9ce4_8422_2325;
+    for (k, val) in &v {
+        for b in k.bytes().chain(val.bytes()) {
+            hash ^= b as u64;
+            hash = hash.wrapping_mul(0x100000001b3);
+        }
+        dlog!("CFG {k}={val}");
+    }
+    dlog!("CFG fingerprint={hash:#x} count={}", v.len());
+}
+
 fn slot85_impl_enabled() -> bool {
     static FLAG: OnceLock<bool> = OnceLock::new();
     *FLAG.get_or_init(|| env_flag(&["RTC_DEV_SLOT85_IMPL", "BRIDGE_SLOT85_IMPL"]))
@@ -283,6 +301,7 @@ extern "system" fn high_slot_hit(slot: u32, regs: *const u64, frame: *const u64)
             return unsafe { f(real, r[1] as u32) } as i32;
         }
     }
+    crate::null_ring::note(i as u32, E_NOTIMPL, 0);
     E_NOTIMPL
 }
 
@@ -973,6 +992,7 @@ unsafe extern "system" fn create_descriptor_heap_x(
             asked, hr as u32, raw
         ),
     }
+    crate::null_ring::note(14, hr, unsafe { *out as usize });
     hr
 }
 
@@ -1048,6 +1068,7 @@ unsafe extern "system" fn create_fence_x(
         subst_log(&format!("fence wrap={wrapped:p} real={raw:p}"));
         unsafe { *out = wrapped };
     }
+    crate::null_ring::note(36, hr, unsafe { *out as usize });
     hr
 }
 
@@ -1452,6 +1473,7 @@ unsafe extern "system" fn create_committed3_x(
             unsafe { resource_gpu_va(*out) }
         ));
     }
+    crate::null_ring::note(0x7f, hr, unsafe { *out as usize });
     hr
 }
 
@@ -2396,6 +2418,7 @@ fn memory_line() -> String {
 }
 
 pub fn install_overrides() {
+    dump_effective_flags();
     if env_flag(&["RTC_VT_AUDIT", "BRIDGE_VT_AUDIT"]) {
         crate::vt_audit::enable();
     }
@@ -2573,6 +2596,7 @@ unsafe extern "system" fn create_list_x(
         let rel: unsafe extern "system" fn(*mut c_void) -> u32 = unsafe { core::mem::transmute(*fvt.add(2)) };
         unsafe { rel(private_alloc) };
     }
+    crate::null_ring::note(73, hr, unsafe { *out as usize });
     hr
 }
 

@@ -13,3 +13,10 @@ P-0027: rip=0 at d3d12_xs.dll+0x33080 (NULL descriptor-heap real vtable slot) ->
   vt_audit (default OFF) + /MAP symbolizer — measured: tools/resolve_rva.py ... 0x33080 ->
   heapwrap::heap_get_gpu_handle+0x10; tools/verify.ps1 -> ALL PASS; repro (tools/repro_p0027.ps1) ->
   0x6eb888 stays gone, new wall IMG+0x555e3b1 (write 0x1, System Init).
+
+P-0028: IMG+0x555e3b1 write 0x1 (System Init) -> heap CPU/GPU handle getters forwarded to WRONG real
+  slots (11/12; real PC ID3D12DescriptorHeap has 12 slots: 9=GetCPU,10=GetGPU, both via rdx out-param)
+  -> returned 0x1 -> title wrote descriptor through it. Fix: forward to real slots 9/10 and pass
+  rdx=&out; add null_ring + CFG dump + REALTYPE + VEH WRITE_SMALL. measured: heap GetCPU->0x267d5350000,
+  GetGPU->0x5678a01000000 (valid), 555e3b1 gone, rip=0 gone, reaches Game Init Frame 0 (exit 0x80000003);
+  tools/verify.ps1 -> ALL PASS. 0x6eb888 now surfaces as worker audio assert (next layer, P3).

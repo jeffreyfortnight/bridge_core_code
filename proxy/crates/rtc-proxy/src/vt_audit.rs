@@ -20,6 +20,11 @@ fn on() -> bool {
     ON.load(Relaxed) != 0
 }
 
+/// Public: is the audit flag enabled?
+pub fn is_on() -> bool {
+    on()
+}
+
 #[link(name = "kernel32")]
 unsafe extern "system" {
     fn VirtualQuery(a: *const c_void, b: *mut u8, l: usize) -> usize;

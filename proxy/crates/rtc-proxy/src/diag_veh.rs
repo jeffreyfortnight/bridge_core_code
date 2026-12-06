@@ -437,6 +437,16 @@ mod win {
                     _ => "unknown",
                 };
                 trace_try(&format!("VEH av kind={k} target={va:#x}"));
+                // P-0028: a write to a tiny address is a NULL struct-pointer the
+                // title wrote through; name the last layer call that returned null.
+                #[cfg(rtc_module = "gfx_x")]
+                if kind == 1 && va <= 0x1000 {
+                    trace_try(&format!(
+                        "VEH WRITE_SMALL rip={} addr={va:#x} — last layer null/fail returns:",
+                        describe_addr(address)
+                    ));
+                    crate::null_ring::dump_last("WRITE_SMALL");
+                }
             }
         }
         if rq5_policy().veh_bytes {

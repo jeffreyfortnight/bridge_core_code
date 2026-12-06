@@ -1,0 +1,43 @@
+P-0028 evidence (2026-12-06). MEASURED here unless noted.
+
+# Task A — config reaches the heap
+Effective flags dumped at device creation (CFG lines in %TEMP%/rtc-typed-<pid>.log):
+  CFG fingerprint=0xeeaa2c71c1bf56fa count=30   (RTC_DESC_HEAP_ABI=1 present)
+  DEV CreateDescriptorHeap desc=[0x1,0x80,0x0,0x1,...] hr=0x0 raw=...
+=> no config drift; heap path reached. (launcher copies parent env; no [env] toml needed.)
+
+# Task B — IMG+0x555e3b1 characterised
+tools/pe_rva.py <image> 0x555e3b1 --func:
+  function [0x555e340,0x555e3cf); faulting insn at 0x555e3b1 = 44 89 00 = mov [rax], r8d
+  rax=0x1 (base), r8d=1 written. rax loaded from [rsp+0x20] after game call 0x156c220 (->0x156c240).
+Correlated in typed log: the value 0x1 is the heap CPU handle:
+  HEAP GetCPUDescriptorHandleForHeapStart -> 0x1
+NULLRING empty -> no layer create_* returned null/fail. Culprit = heap CPU handle, not a failed create.
+
+# Task D — type confusion / wrong real slots (the fix)
+HEAP REALTYPE real=... vt_len=12 is_ID3D12DescriptorHeap=true
+D3D12Core disasm (slot 8/9/10):
+  +0x6fd40 (8): mov rax,[rcx+0xd8]; movups xmm0,[rax]; mov rax,rdx; movups [rdx],xmm0; ret  (GetDesc)
+  +0x5c0c0 (9): mov rax,[rcx+0xe0]; mov [rdx],rax; mov rax,rdx; ret                    (GetCPU, out=rdx)
+  +0x5f260 (10):mov rax,[rcx+0xe8]; mov [rdx],rax; mov rax,rdx; ret                    (GetGPU, out=rdx)
+Old heapwrap forwarded console GetCPU/GPU to real slots 11/12 (11 -> 0x1, 12 OOB). Fixed to 9/10 + rdx=&out.
+After fix (typed log):
+  HEAP GetCPUDescriptorHandleForHeapStart -> 0x267d5350000
+  HEAP GetGPUDescriptorHandleForHeapStart -> 0x5678a01000000   (valid, non-zero)
+  NULLSLOT count = 0 ; IMG+0x555e3b1 count = 0 ; rip=0 count = 0
+
+# DoD #4 — regression
+rip=0 gone. 0x6eb888 REAPPEARS as a worker-thread AUDIO assert (chad_x/audio_x, last_typed_call=none),
+not the descriptor issue; game still reaches Game Init Frame 0 (exit 0x80000003). => #4 PARTIAL.
+
+# New current wall
+crash.log: Game State: Game Init, Frame 0. launcher exit -2147483645 (0x80000003, game handler).
+Next layer: audio worker asserts (0x6eb888, 0x1d52fa1) -> P3.
+
+# Gate
+tools/verify.ps1 -> ALL PASS (see verify_p0028.log). phys_map::a_reserved_section_maps_and_is_writable
+is a known flake under host commit pressure (STATUS), not a P-0028 regression.
+
+# Repro
+tools/repro_p0027.ps1  (add -Audit for RTC_VT_AUDIT=1). Logs: %TEMP%/rtc-typed-<pid>.log (proxy),
+%LOCALAPPDATA%/rtc/logs (substitute, rtc-<pid>).
