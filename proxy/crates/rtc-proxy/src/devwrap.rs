@@ -256,7 +256,119 @@ extern "system" fn high_slot_hit(slot: u32, regs: *const u64, frame: *const u64)
         let stale = unsafe { *(r[2] as *const usize) };
         dlog!("DEV slot=0x2b0 out_stale={stale:#x}");
     }
+    if i == 0x39 {
+        pso_deserialize_probe(r[0], r[1], r[2], r[3]);
+    }
     E_NOTIMPL
+}
+
+fn fnv1a(data: &[u8]) -> u64 {
+    let mut h: u64 = 0xcbf2_9ce4_8422_2325;
+    for &b in data {
+        h ^= b as u64;
+        h = h.wrapping_mul(0x0000_0100_0000_01b3);
+    }
+    h
+}
+
+// DIAG (RTC_PSO_DUMP, default OFF): dump the console PSO-deserialize blob so the
+// DXIL-vs-microcode question can be answered offline. slot 0x39 =
+// DeserializeGraphicsPipelineStateX(pDevice, pDeserializeState, riid, ppState).
+fn pso_probe_log(line: &str) {
+    if let Some(dir) = trace_dir() {
+        let _ = std::fs::create_dir_all(&dir);
+        if let Ok(mut f) = std::fs::OpenOptions::new()
+            .create(true)
+            .append(true)
+            .open(format!("{dir}\\pso_probe.log"))
+        {
+            use std::io::Write as _;
+            let _ = writeln!(f, "{line}");
+        }
+    }
+}
+
+fn pso_deserialize_probe(_p_device: u64, state: u64, riid: u64, out: u64) {
+    static ON: OnceLock<bool> = OnceLock::new();
+    if !*ON.get_or_init(|| env_flag(&["RTC_PSO_DUMP"])) {
+        return;
+    }
+    static COUNT: std::sync::atomic::AtomicUsize = std::sync::atomic::AtomicUsize::new(0);
+    let n = COUNT.fetch_add(1, std::sync::atomic::Ordering::Relaxed) + 1;
+    const HDR: usize = 0x28;
+    const SH: usize = 0x20;
+    const NSH: usize = 7;
+    let total = HDR + SH * NSH;
+    if state == 0 || !readable(state as usize, total) {
+        pso_probe_log(&format!("#{n} state={state:#x} unreadable"));
+        return;
+    }
+    let bytes = unsafe { core::slice::from_raw_parts(state as *const u8, total) };
+    let rd = |off: usize| -> u64 { u64::from_le_bytes(bytes[off..off + 8].try_into().unwrap()) };
+    let root = rd(0);
+    let packet = rd(8);
+    let packet_size = rd(0x10);
+    let meta = rd(0x18);
+    let meta_size = rd(0x20);
+    let names = ["PS", "VS", "GS", "ES", "HS", "LS", "FS"];
+    pso_probe_log(&format!(
+        "#{n} root={root:#x} packet={packet:#x}/{packet_size:#x} meta={meta:#x}/{meta_size:#x} out={out:#x} riid={riid:#x}"
+    ));
+    for i in 0..NSH {
+        let off = HDR + i * SH;
+        let gp = rd(off);
+        let gp_size = rd(off + 8);
+        let sm = rd(off + 0x10);
+        let sm_size = rd(off + 0x18);
+        let head = if gp != 0 && readable(gp as usize, 16) {
+            hex(&unsafe { core::slice::from_raw_parts(gp as *const u8, 16) })
+        } else {
+            format!("<unreadable({gp:#x})>")
+        };
+        let hash = if gp != 0 && gp_size != 0 && readable(gp as usize, gp_size as usize) {
+            fnv1a(&unsafe { core::slice::from_raw_parts(gp as *const u8, gp_size as usize) })
+        } else {
+            0
+        };
+        pso_probe_log(&format!(
+            "  {} gp={gp:#x}/{gp_size:#x} meta={sm:#x}/{sm_size:#x} head={head} fnv={hash:#x}",
+            names[i]
+        ));
+        if n == 1 {
+            if let Some(dir) = trace_dir() {
+                let _ = std::fs::create_dir_all(&dir);
+                if gp != 0 && gp_size != 0 && readable(gp as usize, gp_size as usize) {
+                    let _ = std::fs::write(
+                        format!("{dir}\\pso_{}_gp.bin", names[i]),
+                        unsafe { core::slice::from_raw_parts(gp as *const u8, gp_size as usize) },
+                    );
+                }
+                if sm != 0 && sm_size != 0 && readable(sm as usize, sm_size as usize) {
+                    let _ = std::fs::write(
+                        format!("{dir}\\pso_{}_meta.bin", names[i]),
+                        unsafe { core::slice::from_raw_parts(sm as *const u8, sm_size as usize) },
+                    );
+                }
+            }
+        }
+    }
+    if n == 1 {
+        if let Some(dir) = trace_dir() {
+            let _ = std::fs::create_dir_all(&dir);
+            if packet != 0 && packet_size != 0 && readable(packet as usize, packet_size as usize) {
+                let _ = std::fs::write(
+                    format!("{dir}\\pso_packet.bin"),
+                    unsafe { core::slice::from_raw_parts(packet as *const u8, packet_size as usize) },
+                );
+            }
+            if meta != 0 && meta_size != 0 && readable(meta as usize, meta_size as usize) {
+                let _ = std::fs::write(
+                    format!("{dir}\\pso_meta.bin"),
+                    unsafe { core::slice::from_raw_parts(meta as *const u8, meta_size as usize) },
+                );
+            }
+        }
+    }
 }
 
 fn compute_pso_probe(n: usize, this: u64, desc: u64, ext_count: u64, ext: u64, iid: u64, out: u64) {

@@ -92,6 +92,14 @@ Run through the launcher: `rtc-launcher rtc/config/layer.toml`. Logs: `%LOCALAPP
   loads (shaders.rpf) and `DeserializeGraphicsPipelineStateX`, and rebuild PC PSOs from DXIL (match cache
   entries to DXIL by name/hash). This is a major subsystem (multi-session). Slot 86 (top method, beyond
   the 76-entry device table) still to name if it proves PSO-relevant.
+- PSO CACHE FORMAT (MEASURED, RTC_PSO_DUMP blobs): `D3D12XBOX_DESERIALIZE_GRAPHICS_PIPELINE_STATE` =
+  packet(0x184, RDNA2 pipeline config) + meta(0xbc, vertex layout: ASCII POSITION/COLOR/TEXCOORD) +
+  per-shader { GpuInstructions (RDNA2 microcode, 0x140-0x200), meta (0x30-0xd0) }. The 16-byte "hash"
+  at the end of each shader meta = the EVEN bytes of that shader's microcode (a microcode signature),
+  NOT a DXIL hash. There is NO DXIL and NO link to any DXIL shader in the cache. So a cache PSO CANNOT
+  be matched to a DXIL shader in shaders.rpf by identifier. The bridge must build PC PSOs from DXIL
+  independently (capture DXIL from the DStorage inflate path, compile PC PSOs, return on deserialize).
+  This is a full graphics-layer reimplementation (multi-session). The RDNA2 cache is unusable, confirmed.
 2. Characterise the `IMG+0x1d52fa1` audio worker/job assert (rax=thread id, two 0x40-byte audio objects at
    `IMG+0x5b1b6fe`): job-pool limit vs audio object contract. `RTC_APU_SKIP_ASSERT` is a DIAG only.
 3. Then E2: present hook, `F` line, p50/p95/p99 frame metrics.
