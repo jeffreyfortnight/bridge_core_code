@@ -8,6 +8,7 @@ const FILE_MAP_ALL_ACCESS: u32 = 0x000F_001F;
 const MEM_RELEASE: u32 = 0x8000;
 const ERROR_INVALID_PARAMETER: u32 = 87;
 const MEM_COMMIT: u32 = 0x1000;
+const MEM_FREE: u32 = 0x1_0000;
 const MEM_RESERVE: u32 = 0x2000;
 const MEM_RESERVE_PLACEHOLDER: u32 = 0x0004_0000;
 const PAGE_NOACCESS: u32 = 0x01;
@@ -248,7 +249,8 @@ pub fn plan_scatter(kind: crate::abi_pages::ArrayKind, pages: usize) -> MapOp {
     }
 }
 
-pub fn map_contiguous(base: *mut c_void, pages: &[usize]) -> Result<usize, u32> {    if base.is_null() {
+pub fn map_contiguous(base: *mut c_void, pages: &[usize]) -> Result<usize, u32> {
+    if base.is_null() {
         return Err(ERROR_INVALID_PARAMETER);
     }
     if pages.is_empty() {
@@ -259,14 +261,29 @@ pub fn map_contiguous(base: *mut c_void, pages: &[usize]) -> Result<usize, u32> 
     let mut resolved = Vec::with_capacity(pages.len());
     for (i, number) in pages.iter().enumerate() {
         let desired = first.and_then(|d| d.checked_add(i));
-        resolved.push(page_pool::bind(*number, desired).ok_or(ERROR_INVALID_PARAMETER)?);
+        match page_pool::bind(*number, desired) {
+            Some(r) => resolved.push(r),
+            None => {
+                crate::typed_common::trace(&format!(
+                    "PHYS bind fail i={i} number={number:#x} va={:#x} desired={desired:?}",
+                    base as usize
+                ));
+                return Err(ERROR_INVALID_PARAMETER);
+            }
+        }
     }
 
     if crate::typed_alloc_xmem::placeholder_enabled() {
 
         if let Some(rec) = crate::typed_alloc_xmem::enclosing_region_record(base as usize) {
             if rec.host_type & MEM_RESERVE_PLACEHOLDER == 0 && !was_converted(rec.base) {
-                convert_reservation_to_placeholder(rec.base, rec.size)?;
+                if let Err(e) = convert_reservation_to_placeholder(rec.base, rec.size) {
+                    crate::typed_common::trace(&format!(
+                        "PHYS convert fail base={:#x} size={:#x} host_type={:#x} gle={e} va={:#x}",
+                        rec.base, rec.size, rec.host_type, base as usize
+                    ));
+                    return Err(e);
+                }
                 mark_converted(rec.base);
                 crate::typed_common::trace(&format!(
                     "PHYS convert base={:#x} size={:#x} -> placeholder",
@@ -304,7 +321,22 @@ pub fn map_contiguous(base: *mut c_void, pages: &[usize]) -> Result<usize, u32> 
         } else {
             for (i, (section, index)) in resolved.iter().enumerate() {
                 let target = unsafe { base.add(i * PAGE) };
-                unsafe { VirtualFree(target, PAGE, MEM_RELEASE | MEM_PRESERVE_PLACEHOLDER) };
+                let mut split = unsafe { VirtualFree(target, PAGE, MEM_RELEASE | MEM_PRESERVE_PLACEHOLDER) };
+                if split == 0 {
+                    // The page is not a placeholder any more (a previous clear freed it).
+                    // Rebuild a one-page placeholder instead of failing the whole batch.
+                    match unsafe { ensure_placeholder_page(target as usize) } {
+                        Ok(()) => split = 1,
+                        Err(e) => {
+                            let (st, ty) = unsafe { query_state(target as usize) };
+                            crate::typed_common::trace(&format!(
+                                "PHYS placeholder fail i={i} va={:#x} gle={e} vq_state={st:#x} vq_type={ty:#x}",
+                                target as usize
+                            ));
+                            return Err(e);
+                        }
+                    }
+                }
                 let view = unsafe {
                     f(
                         *section as *mut c_void,
@@ -319,7 +351,16 @@ pub fn map_contiguous(base: *mut c_void, pages: &[usize]) -> Result<usize, u32> 
                     )
                 };
                 if view.is_null() {
-                    return Err(unsafe { GetLastError() });
+                    let err = unsafe { GetLastError() };
+                    // P-0033: name the step that failed, not just the call.
+                    let (st, ty) = unsafe { query_state(target as usize) };
+                    crate::typed_common::trace(&format!(
+                        "PHYS map3 fail i={i} va={:#x} off={:#x} split={split} gle={err} \
+                         vq_state={st:#x} vq_type={ty:#x}",
+                        target as usize,
+                        index * PAGE
+                    ));
+                    return Err(err);
                 }
             }
         }
@@ -372,6 +413,102 @@ pub fn map_contiguous(base: *mut c_void, pages: &[usize]) -> Result<usize, u32> 
     Ok(pages.len())
 }
 
+/// `(state, type, region size)` for a VA, used only in the failure path.
+unsafe fn query_state_full(addr: usize) -> (u32, u32, usize) {
+    let mut mbi = Mbi {
+        base: 0,
+        alloc_base: 0,
+        alloc_protect: 0,
+        partition_id: 0,
+        _pad1: 0,
+        region_size: 0,
+        state: 0,
+        protect: 0,
+        ty: 0,
+        _pad2: 0,
+    };
+    if unsafe { VirtualQuery(addr as *const c_void, &mut mbi, core::mem::size_of::<Mbi>()) } == 0 {
+        return (0, 0, 0);
+    }
+    (mbi.state, mbi.ty, mbi.region_size)
+}
+
+unsafe fn query_state(addr: usize) -> (u32, u32) {
+    let (s, t, _) = unsafe { query_state_full(addr) };
+    (s, t)
+}
+
+/// P-0033: make `target` a one-page placeholder again. A plain unmap (or a `VirtualFree` that
+/// did not preserve the placeholder) leaves MEM_FREE, and `MapViewOfFile3` with
+/// `MEM_REPLACE_PLACEHOLDER` then fails with `ERROR_INVALID_ADDRESS` (MEASURED:
+/// `split=0 ... vq_state=0x10000` at `IMG+0xf2cc4b`). Re-reserving one page restores the form.
+unsafe fn ensure_placeholder_page(target: usize) -> Result<(), u32> {
+    let (state, _ty, size) = unsafe { query_state_full(target) };
+    match state {
+        MEM_COMMIT => {
+            if unsafe { UnmapViewOfFile(target as *mut c_void) } == 0 {
+                return Err(unsafe { GetLastError() });
+            }
+        }
+        MEM_RESERVE => {
+            // A placeholder we could not split (MEASURED: the last page of a large
+            // placeholder). Rebuild it only when it is exactly one page, so a failed
+            // split can never release a larger range.
+            if size != PAGE {
+                return Err(ERROR_INVALID_ADDRESS);
+            }
+            if unsafe { VirtualFree(target as *mut c_void, 0, MEM_RELEASE) } == 0 {
+                return Err(unsafe { GetLastError() });
+            }
+        }
+        MEM_FREE => {}
+        _ => return Err(ERROR_INVALID_ADDRESS),
+    }
+    let f = crate::typed_alloc_xmem::virtual_alloc2().ok_or(ERROR_NOT_SUPPORTED)?;
+    let p = unsafe {
+        f(
+            -1isize,
+            target as *mut c_void,
+            PAGE,
+            MEM_RESERVE | MEM_RESERVE_PLACEHOLDER,
+            PAGE_NOACCESS,
+            core::ptr::null_mut(),
+            0,
+        )
+    };
+    if p.is_null() {
+        return Err(unsafe { GetLastError() });
+    }
+    if p as usize != target {
+        unsafe { VirtualFree(p, 0, MEM_RELEASE) };
+        return Err(ERROR_INVALID_ADDRESS);
+    }
+    Ok(())
+}
+
+/// P-0033: release one page view. When the view replaced a placeholder, `VirtualFree` with
+/// `MEM_PRESERVE_PLACEHOLDER` puts the placeholder back, so the same VA can be mapped again.
+/// A plain `UnmapViewOfFile` leaves a hole and the next `MapViewOfFile3` fails with
+/// `ERROR_INVALID_ADDRESS` (MEASURED: map -> zero-page clear -> map failed at IMG+0xf2cc4b).
+fn release_one(view: usize) -> Result<(), u32> {
+    if crate::typed_alloc_xmem::placeholder_enabled() {
+        if unsafe { VirtualFree(view as *mut c_void, PAGE, MEM_RELEASE | MEM_PRESERVE_PLACEHOLDER) } != 0 {
+            return Ok(());
+        }
+        let first_err = unsafe { GetLastError() };
+        if unsafe { UnmapViewOfFile(view as *mut c_void) } != 0 {
+            return Ok(());
+        }
+        let second = unsafe { GetLastError() };
+        return Err(if second != 0 { second } else { first_err });
+    }
+    if unsafe { UnmapViewOfFile(view as *mut c_void) } != 0 {
+        Ok(())
+    } else {
+        Err(unsafe { GetLastError() })
+    }
+}
+
 pub fn unmap(base: *mut c_void, pages: usize) -> Result<usize, u32> {
     if base.is_null() {
         return Err(ERROR_INVALID_PARAMETER);
@@ -402,21 +539,14 @@ pub fn unmap(base: *mut c_void, pages: usize) -> Result<usize, u32> {
             if got == 0 || mbi.state != MEM_COMMIT || mbi.region_size == 0 {
                 return Err(unsafe { GetLastError() });
             }
-            let ok = unsafe { UnmapViewOfFile(view) };
-            if ok == 0 {
-                return Err(unsafe { GetLastError() });
-            }
+            release_one(view as usize)?;
             offset += mbi.region_size;
         }
         return Ok(n);
     }
 
     for i in 0..n {
-        let view = unsafe { base.add(i * PAGE) };
-        let ok = unsafe { UnmapViewOfFile(view) };
-        if ok == 0 {
-            return Err(unsafe { GetLastError() });
-        }
+        release_one(unsafe { base.add(i * PAGE) } as usize)?;
     }
     Ok(n)
 }

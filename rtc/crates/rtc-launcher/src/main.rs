@@ -703,7 +703,25 @@ fn run() -> Result<i32, String> {
             return Err(error);
         }
 
-        let wait = WaitForSingleObject(process.hProcess, INFINITE);
+        // P-0033: a hang is a result, not a reason to block the series forever.
+        let run_timeout_s: u64 = std::env::var("RTC_RUN_TIMEOUT_S")
+            .ok()
+            .and_then(|v| v.parse().ok())
+            .unwrap_or(0);
+        let wait = if run_timeout_s > 0 {
+            let w = WaitForSingleObject(process.hProcess, (run_timeout_s * 1000) as u32);
+            if w != WAIT_OBJECT_0 {
+                println!("RUN_TIMEOUT after {run_timeout_s}s (no exit; terminating)");
+                TerminateProcess(process.hProcess, 4);
+                WaitForSingleObject(process.hProcess, 10000);
+                CloseHandle(process.hThread);
+                CloseHandle(process.hProcess);
+                return Ok(4);
+            }
+            w
+        } else {
+            WaitForSingleObject(process.hProcess, INFINITE)
+        };
         if wait != WAIT_OBJECT_0 {
             CloseHandle(process.hThread);
             CloseHandle(process.hProcess);

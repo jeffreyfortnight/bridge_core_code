@@ -1,0 +1,80 @@
+# P-0034 evidence — W2 closed: the scatter never fails any more
+
+Spec: QWEN_OUTPUT8.md §3 (DATA). Series: `tools/repro_p0033.ps1`, 5 runs, one configuration,
+all diagnostics on. Logs: `%TEMP%/rtc-typed-<pid>.log`.
+
+## Wall before (MEASURED, pids 20368/23832/14604/22716/16136, and 23264 earlier)
+
+    SCATTERFAIL i=0/134 va=0x2ad43390000 page=0x62870 gle=487 kind=Filled mapped_before=0
+    VEH code=0x80000003 at=IMG+0xf2cc4b   (6 events per run, the title's assert right after the call)
+    caller of the failing call = IMG+0xf2cc43, i.e. `call scatter; test eax,eax; jne ok; int3`
+
+The 134-page batch was the third request for the SAME virtual range: the two earlier ones
+(`a1=0x2 va_array[0x...390000]`, pages `0x625f0,0x62600`) succeeded, the second of them carried
+`pages[0x0,0x0]` — the console "clear" form.
+
+## Root cause (MEASURED, two separate defects in our mapping)
+
+1. **A cleared page was left MEM_FREE.** `unmap()` used `UnmapViewOfFile`, which drops a view that
+   replaced a placeholder without putting the placeholder back. The next `MapViewOfFile3` with
+   `MEM_REPLACE_PLACEHOLDER` then has no placeholder to replace:
+       PHYS map3 fail i=0 va=0x1e270670000 off=0x2a940000 split=0 gle=487 vq_state=0x10000 vq_type=0x0
+   (`0x10000` = MEM_FREE, `split=0` = the pre-split `VirtualFree` also failed).
+2. **The last page of a large placeholder cannot be split.** In the 99 776-page pool map the
+   pre-split failed on the final page only:
+       PHYS placeholder fail i=99775 va=0x225057b0000 gle=487 vq_state=0x2000 vq_type=0x20000
+   (`MEM_RESERVE|MEM_MAPPED` = a placeholder; the range is one page, so it is safe to rebuild).
+
+## Fix (code)
+
+- `phys_map::release_one`: release a page with `VirtualFree(addr, PAGE, MEM_RELEASE |
+  MEM_PRESERVE_PLACEHOLDER)` so the placeholder comes back; fall back to `UnmapViewOfFile` only
+  when that is refused.
+- `phys_map::ensure_placeholder_page`: before mapping, make the target a one-page placeholder —
+  unmap a live view, rebuild a free page, or rebuild a one-page placeholder that refused to split
+  (never releases a range larger than one page).
+- `phys_map::map_contiguous`: the pre-split result is no longer ignored; a failed split goes
+  through `ensure_placeholder_page`, and a failed map logs `PHYS map3 fail ... split= vq_state=
+  vq_type=` so the step, not just the call, is named.
+- `typed_xmem_phys`: `SCATTERFAIL i/n va page gle kind` + ledger on a failing element, and the
+  batch is rolled back (all-or-nothing).
+
+## Result (MEASURED, 5/5 runs, pids 5296/24112/7432/19584/24524)
+
+    guard img+0xf2cc4b events     0      (was 6 per run)
+    scatter calls                11/11 ret=1, gle=0
+    SCATTERFAIL                  0
+    PHYS placeholder fail        0
+    guard img+0x1d52fa1 events   0      (P-0032 holds)
+    guard img+0x555e3b1 events   0
+    slot85 placed ok             7, committed textures 30/30
+    PAGENUM min=0x10 max=0x1bdb20 unaligned=0 over_ceiling=0 zero_issued=0 issued_total=114096
+    readback MISMATCH            0      (XMemAllocatePhysicalPages always writes what it claims)
+
+So H2.1 (success without the out-parameter), H2.2 (numbering outside the 21-bit field) and H2.3
+(we write into a buffer we then unmap) are all REFUTED by measurement; the cause was our own
+placeholder bookkeeping, exactly as the ledger's address match suggested.
+
+## New wall after W2 (MEASURED, deterministic 5/5)
+
+    guard img+0x6eb888 events    6      (the NULL-descriptor assert, back on a path that is now reachable)
+    fault                        0xC0000005 write to 0xffffffff00000001, rip = the same value
+                                 (an indirect call through a garbage pointer, not a data write)
+
+The game now creates more resources than before (7 placed creates vs 1) and dies there in ~10 s of
+game time. `0x1712b25` (W1) is NOT reached in these runs, so W1 stays open and unmeasured.
+
+## W3 (commit budget) — measured, mitigation not shippable yet
+
+`docs/evidence/p-0033/commit.csv` (21 runs, mode=whole): free commit before the first run 48 858 MiB,
+before the last 44 303 MiB; one late run dropped it from 45 135 to 33 995 MiB and the next run
+started at 33 995 + 1 114 — i.e. the commit is NOT returned when our process exits, exactly the
+"heap over a pool section costs commit until reboot" effect.
+
+`RTC_POOL_COMMIT=demand` (SEC_RESERVE) does what it says — the 2.9 GB section reports
+`free_commit` unchanged before/after — but the image then dies at `IMG+0x19f4f58` right after
+`D3D12XboxCreateDevice`/`D3D12ConfigureVirtualMemoryX` (3/3 runs, ~5 s), so the mode is NOT enabled
+and stays a measured dead end until the device path is understood.
+
+`RTC_PREFLIGHT_COMMIT_MB=8192` refused nothing in this session (commit was always ≥ 44 GB), which is
+the point: a starved run is now rejected instead of recorded as a wall.

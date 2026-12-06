@@ -54,3 +54,19 @@ P-0032: audio one-shot init re-entry assert (IMG+0x1d52fa1, 6 events/run) -> our
   OFF). measured: 1d52fa1 6 -> 0 events across 5 runs (pids 37040/12852/36484/36924/37400), 0x6eb888
   absent, slot 0x85 30/30 committed hr=0x0, no skip-assert, image unpatched; new wall = 0xf2cc4b (zero
   page array) / 0xC0000005 memset 0x217800; tools/verify.ps1 -> ALL PASS (docs/evidence/p-0032/).
+
+P-0033: no wall closed — offline phase for W1/W2 (page-number invariant, ABI audit, fault context,
+  page ledger, commit preflight). measured: PAGENUM unaligned=0 over_ceiling=0 zero_issued=0
+  (issued_total=114096); DStorage request 0x48 and D3D12_RESOURCE_DESC 56 match field for field and
+  are locked with offset_of asserts; free commit is consumed by a run and not returned
+  (docs/evidence/p-0033/commit.csv); tools/verify.ps1 -> ALL PASS.
+
+P-0034: IMG+0xf2cc4b (the title asserts after XMemMapPhysicalPagesScatter returns FALSE) -> our own
+  placeholder bookkeeping: a zero-page "clear" unmapped with UnmapViewOfFile and left the page
+  MEM_FREE (split=0, vq_state=0x10000), and the last page of a large placeholder cannot be split
+  (vq_state=0x2000) -> release with VirtualFree(MEM_RELEASE|MEM_PRESERVE_PLACEHOLDER) so the
+  placeholder returns, rebuild a one-page placeholder when the split is refused, log the failing
+  step and roll the batch back. measured: 0xf2cc4b 6 -> 0 events in 5/5 runs (pids
+  5296/24112/7432/19584/24524), 11/11 scatters ret=1, 0 SCATTERFAIL, 1d52fa1/555e3b1 stay 0;
+  new wall = 6x IMG+0x6eb888 + garbage call 0xffffffff00000001; tools/verify.ps1 -> ALL PASS
+  (docs/evidence/p-0034/).

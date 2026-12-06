@@ -29,6 +29,8 @@ $env:RTC_APU_XAPU_PIPELINE = "1"; $env:RTC_APU_ACP_XAPU_BRIDGE = "1"; $env:RTC_A
 $env:RTC_DIAG_FAULT_CTX = "1"
 $env:RTC_DIAG_PAGE_LEDGER = "1"
 $env:RTC_PREFLIGHT_COMMIT_MB = "8192"
+# a hang is recorded as RUN_TIMEOUT (exit 4) instead of blocking the series
+$env:RTC_RUN_TIMEOUT_S = "240"
 $env:RTC_POOL_COMMIT = $Pool
 if ($CommitTrace) { $env:RTC_COMMIT_TRACE = "1" } else { Remove-Item Env:RTC_COMMIT_TRACE -ErrorAction SilentlyContinue }
 Remove-Item Env:RTC_APU_SKIP_ASSERT -ErrorAction SilentlyContinue
@@ -68,9 +70,9 @@ for ($i = 1; $i -le $Runs; $i++) {
   $out = & $launcher $cfg 2>&1 | ForEach-Object { $_.ToString() }
   $out | Set-Content -Encoding utf8 (Join-Path $evid "run$i.launcher.log")
 
-  $pid = ""
+  $gamePid = ""
   $m = [regex]::Match(($out -join "`n"), "target pid (\d+)")
-  if ($m.Success) { $pid = $m.Groups[1].Value }
+  if ($m.Success) { $gamePid = $m.Groups[1].Value }
   $freeBefore = ""
   $m = [regex]::Match(($out -join "`n"), "PREFLIGHT free_commit=0x[0-9a-f]+ free_mb=(\d+)")
   if ($m.Success) { $freeBefore = $m.Groups[1].Value }
@@ -79,12 +81,12 @@ for ($i = 1; $i -le $Runs; $i++) {
   if ($m.Success) { $freeAfter = $m.Groups[1].Value }
   $exit = $LASTEXITCODE
 
-  if (-not $pid) {
+  if (-not $gamePid) {
     "$i,,$Pool,$freeBefore,,$exit,NO_PID,0,0,0,0,0,LAUNCH_FAILED" | Add-Content -Encoding utf8 $csv
     Write-Host "  no pid (launcher failed)"; continue
   }
 
-  $typed = Join-Path $env:TEMP "rtc-typed-$pid.log"
+  $typed = Join-Path $env:TEMP "rtc-typed-$gamePid.log"
   $g1 = GuardEvents $typed "1d52fa1"
   $g2 = GuardEvents $typed "6eb888"
   $g3 = GuardEvents $typed "555e3b1"
@@ -99,9 +101,9 @@ for ($i = 1; $i -le $Runs; $i++) {
   if ($fault) { $wall = $fault }
   if (-not $wall) { $wall = "unknown" }
 
-  "$i,$pid,$Pool,$freeBefore,$freeAfter,$exit,$wall,$g1,$g2,$g3,$ok,$cm," |
+  "$i,$gamePid,$Pool,$freeBefore,$freeAfter,$exit,$wall,$g1,$g2,$g3,$ok,$cm," |
     Add-Content -Encoding utf8 $csv
   Write-Host ("  RUNSUM run={0} pid={1} wall={2} g1d52fa1={3} g6eb888={4} g555e3b1={5} slot85_ok={6} committed={7} free_before_mb={8}" -f `
-      $i, $pid, $wall, $g1, $g2, $g3, $ok, $cm, $freeBefore)
+      $i, $gamePid, $wall, $g1, $g2, $g3, $ok, $cm, $freeBefore)
 }
 Write-Host "series done -> $csv"

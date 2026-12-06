@@ -1,6 +1,6 @@
 # STATUS — bridge_core_2
 
-Updated: 2026-12-06 (P-0032). This file wins over every other document. One line per closed wall lives in
+Updated: 2026-12-07 (P-0034). This file wins over every other document. One line per closed wall lives in
 `docs/HISTORY.md`; the code history is `git log`.
 
 ## Phase
@@ -210,14 +210,58 @@ crashing run). `IDENT` and `PATCH` are confirmed.
   "heap over a pool section costs commit until reboot" effect after 7 runs, NOT a regression
   (same binaries, `proxy-out` built 16:51, no relink). A reboot frees it.
 
-## Current wall (MEASURED, P-0032)
+## MEASURED launch (P-0033, 2026-12-07) — diagnostics, ABI audit, commit budget
 
-The image boots through its streaming setup (99776-page pool, 6.1 GiB reserve+map, 17 storage queues,
-3677 inflated reads), creates resources and root signatures, resets and records command lists, reaches
-the game's own `Game Init` `Frame 0` state, and dies there. Two endpoints, both after the audio guard:
-`IMG+0xf2cc4b` (all-zero physical page array; 3 of 5 runs) and `0xC0000005` write `0x217800` in
-`IMG+0x1712b25`'s `memset` (1 run, inside the init that now runs further). No frame yet. The audio
-worker assert `IMG+0x1d52fa1` is closed (P-0032). Thirty-one walls are closed (HISTORY).
+- **Page numbering (A1) is sound.** `abi_pages.rs` encodes the console rule (64 KiB pages counted
+  in 4 KiB frames, so a number is a multiple of 16 and must survive `>> 4` / 21 bits / `<< 4`) and
+  `page_pool` counts every issued number: MEASURED `PAGENUM min=0x10 max=0x1bdb20 unaligned=0
+  over_ceiling=0 zero_issued=0 issued_total=114096`, and the allocator's own out-array read-back
+  never mismatched. H2.1/H2.2 refuted.
+- **ABI audit (A2)**: the DStorage request (0x48) and `D3D12_RESOURCE_DESC` (56) match field for
+  field and are now locked with `offset_of!` asserts (`docs/evidence/p-0033/abi_audit.md`). H1.1 and
+  H1.4 (struct shift, title reading our file object) are refuted by reading; the reference's
+  bit22/bit23 source-flag split disagrees with our code and is recorded as an open discrepancy.
+- **Diagnostics (A3)**: `RTC_DIAG_FAULT_CTX` (one-shot dump at an access violation: registers,
+  0x40 code bytes at rip, 0x400 of stack, a 0x100 scan of every readable register for the faulting
+  value, plus the page ledger) and `RTC_DIAG_PAGE_LEDGER` (512-record ring of page-array events),
+  both default OFF; `tools/fault_ctx.py` reads them offline.
+- **Commit budget (W3) is real and measured.** Over 21 runs in `whole` mode the free commit fell
+  from 48.9 to 44.3 GiB and one run ate 11 GiB that never came back after exit
+  (`docs/evidence/p-0033/commit.csv`). The launcher now refuses a starved run
+  (`RTC_PREFLIGHT_COMMIT_MB`, exit 3) instead of recording it as a wall. `RTC_POOL_COMMIT=demand`
+  (SEC_RESERVE) does keep the commit flat but the image dies at `IMG+0x19f4f58` right after
+  `D3D12XboxCreateDevice` in 3/3 runs, so it is NOT enabled.
+
+## MEASURED launch (P-0034, 2026-12-07) — W2 closed, `IMG+0xf2cc4b` gone
+
+- **Cause (MEASURED, two defects in our own mapping).** The title re-scatters over a range it
+  already mapped: after a zero-page "clear" our `unmap` used `UnmapViewOfFile`, which leaves the
+  page `MEM_FREE` instead of restoring the placeholder, so the next `MapViewOfFile3` with
+  `MEM_REPLACE_PLACEHOLDER` failed with `ERROR_INVALID_ADDRESS`:
+  `PHYS map3 fail i=0 ... split=0 gle=487 vq_state=0x10000`. Second defect: the LAST page of a
+  large placeholder cannot be split, `PHYS placeholder fail i=99775 va=... vq_state=0x2000`.
+- **Fix.** `release_one` releases a page with `VirtualFree(addr, PAGE, MEM_RELEASE |
+  MEM_PRESERVE_PLACEHOLDER)` so the placeholder returns; `ensure_placeholder_page` rebuilds a
+  one-page placeholder when the split is refused (never releasing more than one page); the
+  pre-split result is no longer ignored and a failure logs the exact step. The scatter also rolls
+  back a partially applied batch and logs `SCATTERFAIL i/n va page gle kind`.
+- **Result: 5/5 runs, deterministic.** `IMG+0xf2cc4b` 6 events -> **0**, scatter calls 11/11
+  `ret=1`, 0 `SCATTERFAIL`, 0 placeholder failures; `1d52fa1`/`555e3b1` stay 0; slot 0x85 7 placed
+  + 30/30 committed textures. MEASURED (pids 5296/24112/7432/19584/24524,
+  `docs/evidence/p-0034/`).
+- **New wall (MEASURED, deterministic 5/5).** `IMG+0x6eb888` fires 6 times and the process dies on
+  a garbage indirect call: `0xC0000005` write to `0xffffffff00000001` with `rip` equal to it. The
+  game now creates more resources than before (7 placed vs 1) and dies in ~10 s of game time. The
+  W1 memset (`IMG+0x1712b25`) is NOT reached in these runs, so W1 remains open and unmeasured.
+
+## Current wall (MEASURED, P-0034)
+
+The image boots through its streaming setup (99776-page pool, 6.1 GiB reserve+map, every scatter
+now maps), creates resources and root signatures, and dies on a garbage indirect call:
+`0xC0000005` write to `0xffffffff00000001` with `rip` equal to it, after 6 `IMG+0x6eb888`
+NULL-descriptor asserts, in ~10 s of game time. No frame yet. Closed on the way: the audio guard
+`IMG+0x1d52fa1` (P-0032) and the scatter wall `IMG+0xf2cc4b` (P-0034). Thirty-two walls are closed
+(HISTORY).
 
 ## Reproduction (REPORTED — the measured flag stack that reaches the wall)
 
@@ -237,20 +281,22 @@ Run through the launcher: `rtc-launcher rtc/config/layer.toml` (or `tools/repro_
 
 ## Next
 
-1. The wall (MEASURED, P-0032): the audio one-shot init at `IMG+0x1d52ec0` no longer re-enters, so the
-   process now dies further inside it. Two named candidates: (a) `IMG+0x1712b25`'s
-   `memset(rdi, 0, [r15+0x20])` with `rdi=0x217800` and size `0x2173a0` — a size used as a pointer;
-   find where that struct's pointer field is filled (the caller is `IMG+0xfee491`, the function mixes a
-   name hash `0xf3a0d52cba872337`, i.e. an asset/streaming path); (b) `IMG+0xf2cc4b`, the all-zero
-   physical page array (P-0027 memory bug, still open). Neither has a proxy frame on the stack.
-2. Host commit must be free before a run series: `page_pool reserve ... free_commit=` in the typed log
-   is the direct reading; after ~7 runs it drops to ~2.7 GiB and the image dies at `System Init` in 7 s.
-   A reboot is the only reset found. Do not read that early death as a regression.
-3. Regression guard: 0x6eb888 must NOT recur (P-0025); `IMG+0x1d52fa1` must stay at 0 events;
-   race stays gone (P-0017); verify.ps1 each commit.
-4. Then E2: present hook, `F` line, p50/p95/p99.
-5. Keep every new path default OFF (`RTC_APU_ACP_XAPU_BRIDGE`, `RTC_APU_BRIDGE_FRAMES`,
-   `RTC_DIAG_APU_ONESHOT`).
+1. The wall (MEASURED, P-0034): the process dies calling `0xffffffff00000001` right after 6
+   `IMG+0x6eb888` NULL-descriptor asserts. `0x6eb888` is the P-0025 wall, so a descriptor slot is
+  NULL again on a path that only became reachable once the scatter mapped. Next: take the
+  0x6eb888 register/stack dump from the same run (the assert is not an AV, so FAULTCTX does not
+   fire) and compare the descriptor source with the P-0025 fix; the garbage call is almost
+   certainly the same NULL slot plus an offset.
+2. W1 (`IMG+0x1712b25`, memset of 2.19 MB to `0x217800`) is NOT reached now. It stays open and
+   unmeasured; do not close it from the P-0032 observation.
+3. Host commit is consumed by every run and not returned (`docs/evidence/p-0033/commit.csv`): check
+   `free_commit` before a series (`PREFLIGHT` line), expect a reboot after ~20 runs. `demand` mode is
+   measured NOT viable yet (`IMG+0x19f4f58` after `D3D12XboxCreateDevice`).
+4. Regression guards per run: `0x1d52fa1` = 0, `0x555e3b1` = 0, `0xf2cc4b` = 0, slot 0x85 committed
+   30/30, PAGENUM unaligned = 0. `0x6eb888` is now expected 6 and must go to 0 with the next fix.
+5. Then E2: present hook, `F` line, p50/p95/p99.
+6. Keep every new path default OFF (`RTC_APU_ACP_XAPU_BRIDGE`, `RTC_DIAG_APU_ONESHOT`,
+   `RTC_DIAG_FAULT_CTX`, `RTC_DIAG_PAGE_LEDGER`, `RTC_POOL_COMMIT=demand`).
 - WALL NATURE (MEASURED, GDKX `d3d12_xs.h`): `D3D12XBOX_DESERIALIZE_GRAPHICS_PIPELINE_STATE` =
   `{ pRootSignature, pPacket/PacketSize, pMetaData/MetaDataSize, PS/VS/GS/ES/HS/LS/FS }`, each shader =
   `D3D12XBOX_DESERIALIZE_SHADER { pGpuInstructions/GpuInstructionsSize, pMetaData/MetaDataSize }`. The

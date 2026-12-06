@@ -1,0 +1,4 @@
+﻿run,pid,mode,free_before_mb,free_after_mb,exit_code,wall,guard_1d52fa1,guard_6eb888,guard_555e3b1,slot85_ok,slot85_committed,verdict
+1,9408,demand,44354,44327,-2147483645,IMG+0x19f4f58,0,0,0,0,0,
+2,19348,demand,44315,44305,-2147483645,IMG+0x19f4f58,0,0,0,0,0,
+3,6028,demand,44304,44276,-2147483645,IMG+0x19f4f58,0,0,0,0,0,
