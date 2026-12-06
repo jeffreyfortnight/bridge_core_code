@@ -113,6 +113,13 @@ Run through the launcher: `rtc-launcher rtc/config/layer.toml`. Logs: `%LOCALAPP
   proprietary RPF container and only materialises after the game's own RPF decompression (no hook point
   we own). CONCLUSION: the clean-room PSO wall requires cracking the RPF shader format AND the cache has
   no DXIL link -> a full graphics-layer reimplementation, the hard core of Xbox->PC. Honest wall.
+- REFERENCE (larp @84241f6, GPL, UNTRUSTED, read-only): confirms the shader format = DXBC container whose
+  DXIL part carries LLVM bitcode + XDAT table + zlib-compressed GFX10 microcode. larp does NOT use the
+  cache or raw DXIL: it TRANSLATES the GFX10 microcode to host HLSL (full RDNA2 ISA translator, gfx10.rs),
+  compiles with dxc, and creates PC PSOs via device.CreateGraphicsPipelineState. So the PSO wall == a GFX10
+  ISA translator (larp's core, 299 files, GPL). Cannot copy (GPL vs MIT); reimplementing is multi-month.
+  The clean-room path to the first frame runs through building a GFX10 translator (or a DXIL-reuse shortcut
+  if any shaders' DXIL is host-valid). This is the hard core, confirmed by the owner's reference.
 2. Characterise the `IMG+0x1d52fa1` audio worker/job assert (rax=thread id, two 0x40-byte audio objects at
    `IMG+0x5b1b6fe`): job-pool limit vs audio object contract. `RTC_APU_SKIP_ASSERT` is a DIAG only.
 3. Then E2: present hook, `F` line, p50/p95/p99 frame metrics.

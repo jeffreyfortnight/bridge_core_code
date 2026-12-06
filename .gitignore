@@ -9,3 +9,6 @@
 # local editor / OS
 .DS_Store
 Thumbs.db
+
+# untrusted reference repos (quarantine, never executed)
+/quarantine/
