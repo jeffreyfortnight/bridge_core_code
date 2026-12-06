@@ -13,13 +13,13 @@ export_name = "__XMemAllocationHooks__"
 expect_export_rva = "0x6844380"
 
 [layer]
-dll = "C:/unreal_project/bridge_core/rtc/target/x86_64-pc-windows-msvc/release/rtc_layer.dll"
+dll = "C:/unreal_project/bridge_core_2/rtc/target/x86_64-pc-windows-msvc/release/rtc_layer.dll"
 log_dir = "%LOCALAPPDATA%/rtc/logs"
 inject_timeout_ms = 15000
 modules = "alloc_shim,gfx_x,apu_x"
 scan_only = "false"
 tick_ms = 250
-proxy_dir = "C:/unreal_project/bridge_core/proxy-out"
+proxy_dir = "C:/unreal_project/bridge_core_2/proxy-out"
 
 [proxy]
 modules = "alloc_shim,gfx_x,apu_x,audio_x,chad_x,gfx_extra,cred_x"

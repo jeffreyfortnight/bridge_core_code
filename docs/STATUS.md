@@ -1,6 +1,6 @@
 # STATUS — bridge_core_2
 
-Updated: 2026-12-06. This file wins over every other document. One line per closed wall lives in
+Updated: 2026-12-06 (P-0001). This file wins over every other document. One line per closed wall lives in
 `docs/HISTORY.md`; the code history is `git log`.
 
 ## Phase
@@ -19,6 +19,17 @@ crashing run). `IDENT` and `PATCH` are confirmed.
 - Proxy DLL build: 7 DLLs produced in `proxy-out`. MEASURED.
 - `check --exe <image>`: 68 imported modules (47 api-set), 0 missing imports in 7 modules, `check: OK`.
   MEASURED.
+
+## MEASURED launch (this session, 2026-12-06)
+
+- The layer injects and patches on this machine: `IDENT ok=true`, 15 IAT hooks + file_trace, all 7
+  proxies loaded. MEASURED (`rtc-<pid>.log`).
+- Default launch (no `RTC_*` flags) stops at `IMG+0x1e1cfe9` `E_NOTIMPL` (slot 12
+  `D3D12ConfigureVirtualMemoryX`) — the known FALSE wall. MEASURED.
+- Full reproduction stack: the image boots through streaming (TileHeap 678/6236 MiB), records command
+  lists (`ResetX hr=0x0`), creates CBVs, signals fences, reaches the game's own `Game Init / Frame 0`
+  state, then crashes (game handler, exit `0x80000003`). No frame is rendered. E1k stays open. MEASURED
+  (`substitute.log`, `rtc-<pid>.log`, game `*.crash.log`).
 
 ## Current wall (REPORTED — carried from the snapshot; not re-run this session)
 
