@@ -1,0 +1,61 @@
+# STATUS — bridge_core_2
+
+Updated: 2026-12-06. This file wins over every other document. One line per closed wall lives in
+`docs/HISTORY.md`; the code history is `git log`.
+
+## Phase
+
+E1k — the image must live past its first tick. Exit criterion: the process living ≥ 2 s past the
+`E1K firsttick` marker on ALL threads. The per-export `PFIRST` line is NOT it (it appears in every
+crashing run). `IDENT` and `PATCH` are confirmed.
+
+## What is MEASURED here (this session)
+
+- Reconstructed the flat snapshot into the `rtc/` + `proxy/` workspaces. MEASURED: 75 files placed,
+  0 missing.
+- `rtc` build + test: 6/6 tests pass. MEASURED.
+- `proxy` seven module tests: alloc_shim 62, gfx_x 91, gfx_extra 30, apu_x 33, audio_x 28, chad_x 28,
+  cred_x 28 — 300/300 pass. MEASURED.
+- Proxy DLL build: 7 DLLs produced in `proxy-out`. MEASURED.
+- `check --exe <image>`: 68 imported modules (47 api-set), 0 missing imports in 7 modules, `check: OK`.
+  MEASURED.
+
+## Current wall (REPORTED — carried from the snapshot; not re-run this session)
+
+The image boots through its streaming setup (99776-page pool, 6.1 GiB reserve+map, 17 storage queues,
+3677 inflated reads), creates resources and root signatures, resets and records command lists, reaches
+the first frame wait (`E1K firsttick`), then aborts in an audio worker/job assert at `IMG+0x1d52fa1`
+in the `chad_x` path, before `XDspActivate`. No frame yet. Thirty walls are closed (HISTORY, REPORTED).
+
+## Reproduction (REPORTED — the measured flag stack that reaches the wall)
+
+    RTC_FRAMEPACE_X=1 RTC_GFX_DEVICE=real RTC_GFX_VM=precedent RTC_CRED_FACTORY=object \
+    RTC_DEV_SLOT85_IMPL=1 RTC_SLOT85_HEAP=section RTC_SLOT85_LAYOUT=swizzle \
+    RTC_SLOT85_MSAA=committed RTC_PHYS_MAP_ALIGN=reservation RTC_DEV_ALLOC2=1 \
+    RTC_DESC_HEAP_ABI=1 RTC_DESC_HEAP_SKIP_ASSERT=1 RTC_SLOT25_ARGS=1 RTC_DEV_COMMITTED3=1 \
+    RTC_SPAN_SKIP_ASSERT=1 RTC_DIAG_CPP_THROW=1 RTC_DEV_COMPUTE_PSO=1 \
+    RTC_DEV_COMPUTE_PSO_SUBSTITUTE=0x9568 RTC_DEV_CMDSIG_XLAT=1 RTC_DEV_PAGE_POOL=1 \
+    RTC_DEV_SAMPLER_UNBOUNDED=1 RTC_PROXY_FWD_GFX_X_D3D12SERIALIZEVERSIONEDROOTSIGNATURE=1 \
+    RTC_DIAG_ROOT_SIG=1 RTC_DEV_CBV_RAW=1 RTC_TEX_COMPUTER=linear RTC_MAP_PLACEHOLDER=late \
+    RTC_APU=2
+
+Run through the launcher: `rtc-launcher rtc/config/layer.toml`. Logs: `%LOCALAPPDATA%/rtc/logs`
+(`substitute.log` is the interesting one) and `%TEMP%/rtc-typed-<pid>.log`.
+
+## Next
+
+1. Characterise the `IMG+0x1d52fa1` audio worker/job assert (register `rax=0x7694`, two 0x40-byte audio
+   objects at `IMG+0x5b1b6fe`) and decide: job-pool limit vs audio object contract. No DSP command has
+   been submitted yet, so the dry sink is unexercised.
+2. Then E2: present hook, `F` line, p50/p95/p99 frame metrics.
+3. Keep every new path default OFF; re-run `tools/verify.ps1` before each commit.
+
+## Risks (top)
+
+- `RTC_APU=1|2` is a DIAG silent-audio bridge, not audio support: no decode, no reverb, no ACP messages.
+  Default OFF. Answering S_OK without a real APU heap is forbidden.
+- The slot-80 frame clock (`RTC_FRAMEPACE_X`) is timing emulation; wrong cadence can stall the loop.
+- `RTC_DEV_COMPUTE_PSO_SUBSTITUTE` computes garbage if dispatched; DIAG only, RT-only, gone before E5.
+- A run that opens a heap over a pool section costs the host that section's commit until reboot; check
+  free commit before a series of runs.
+- The 32x `0xE06D7363` D3D12Core throws are non-fatal but unexplained (Phase H).

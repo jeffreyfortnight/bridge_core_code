@@ -1,0 +1,11 @@
+# build artifacts
+**/target/
+/proxy-out/
+
+# runtime / diagnostics
+*.log
+*.dmp
+
+# local editor / OS
+.DS_Store
+Thumbs.db
