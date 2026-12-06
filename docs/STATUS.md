@@ -63,13 +63,14 @@ Run through the launcher: `rtc-launcher rtc/config/layer.toml`. Logs: `%LOCALAPP
 
 ## Next
 
-1. The wall (MEASURED, deterministic after P-0017): IMG+0x6eb888 int3 = NULL this. Chain: caller
-   0x5b04092 `call 0x6eb740`; rcx=NULL comes from `mov ecx,eax` at 0x5b04080, eax = return of the call
-   at 0x5b04075 (a device/resource creation we answer E_NOTIMPL -> NULL out). Identify that callee and
-   implement it (consult larp device.rs). Typed-log E_NOTIMPL candidates: 0x46 create_placed_srv,
-   0x23 queue, 0x9 allocator. The 0x6eb740 function processes a descriptor (rbx+0xc, rsi).
-2. Regression guard: race must stay gone (3 runs -> 0x6eb888, P-0017); 0xf2cc4b-from-zero-page must
-   NOT recur (P-0014); verify.ps1 each commit.
+1. The wall (MEASURED, deterministic): IMG+0x6eb888 NULL this. Culprit = DEV slot 0x46 (0x230
+   CreatePlacedSrvX): the title loops statistics(0x51)+create_placed_srv(0x46) (rdx counter 0xdb..0xdf),
+   we E_NOTIMPL both -> the SRV view is not created -> 0x6eb740 gets NULL this. Implement slot 0x46
+   (larp descriptor::create_placed_srv: record the view at the handle; placed_record). Study our heapwrap
+   view storage first. statistics (0x51) is trivial (count=0, S_OK) but P-0016 showed it alone is not the
+   fix and can perturb flow -> add it WITH 0x46, not alone.
+2. Regression guard: race stays gone (P-0017, 3 runs); 0xf2cc4b-from-zero-page not recur (P-0014);
+   verify.ps1 each commit.
 3. Then E2: present hook, `F` line, p50/p95/p99.
 4. Keep every new path default OFF.
 - WALL NATURE (MEASURED, GDKX `d3d12_xs.h`): `D3D12XBOX_DESERIALIZE_GRAPHICS_PIPELINE_STATE` =
