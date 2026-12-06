@@ -1125,6 +1125,8 @@ pub unsafe fn wrap_with_iid(kind: Kind, real: *mut c_void, asked: Guid) -> *mut 
         aux: 0,
     }));
     olog!("OBJ {} wrap={:p} real={:p} vtbl={:p} pc_slots={}", kind.name(), w, real, t.vtbl.as_ptr(), t.pc_slots.load(Relaxed));
+    crate::vt_audit::register(w as usize, real as usize, kind.name());
+    crate::vt_audit::audit(kind.name(), w as usize, t.vtbl.as_ptr() as *const usize, MAX_SLOTS);
     w as *mut c_void
 }
 

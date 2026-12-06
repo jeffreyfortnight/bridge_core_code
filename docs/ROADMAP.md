@@ -20,10 +20,10 @@ Reconstruct the flat snapshot into `rtc/` + `proxy/`; green build/test/check. Ro
 GATE PASSED 2026-12-06: `tools/verify.ps1` ALL PASS (MEASURED).
 
 ## P1 — First frame (E1k) — current
-Survive the first tick on all threads. Current wall (MEASURED): with the audio assert skipped
-DIAGNOSTICALLY (`RTC_APU_SKIP_ASSERT=1`), the 4th `XMemMapPhysicalPagesScatter` gets an all-zero
-physical page array and the image asserts at `IMG+0xf2cc4b` — a real mapping bug, not skipped.
-Rollback: drop the last flag. GATE: `E1K firsttick` + ≥ 2 s survival, all threads.
+Survive the first tick on all threads. Current wall (MEASURED, P-0027): the proxy NULL-slot
+`d3d12_xs.dll+0x33080` is symbolised (heap_get_gpu_handle -> real heap vtable slot 12) and guarded;
+`0x6eb888` stays gone; the image now faults earlier at `IMG+0x555e3b1` (write to `0x1`, System Init
+Frame 0, game-side). Rollback: drop the last flag. GATE: `E1K firsttick` + ≥ 2 s survival, all threads.
 
 ## P2 — Present (E2)
 Present hook and honest frame metrics (p50/p95/p99). GATE: a frame log with the three buckets.

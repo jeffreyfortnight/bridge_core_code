@@ -8,4 +8,8 @@ default-members = ["crates/rtc-proxy-build"]
 opt-level = 2
 panic = "abort"
 codegen-units = 1
+# P-0027: the /MAP link arg (build.rs) emits the symbol map; a PDB is not needed
+# for tools/resolve_rva.py. Keep codegen identical to the original release build
+# (debug=false) so timing-sensitive walls are not perturbed by line tables.
 debug = false
+strip = false

@@ -150,6 +150,15 @@ fn cmd_build(root: &Path, args: &[String]) -> Result<(), String> {
         let built = td.join("release").join("rtc_proxy.dll");
         let dst = out.join(&dll);
         fs::copy(&built, &dst).map_err(|e| format!("copy {} -> {}: {e}", built.display(), dst.display()))?;
+        // P-0027: ship the link map next to the DLL so RVAs resolve offline.
+        // The linker writes it to release/deps/<crate>.map (and sometimes release/).
+        for cand in [td.join("release").join("deps").join("rtc_proxy.map"), td.join("release").join("rtc_proxy.map")] {
+            if cand.exists() {
+                fs::copy(&cand, out.join(format!("{dll}.map")))
+                    .map_err(|e| format!("copy {} -> {dll}.map: {e}", cand.display()))?;
+                break;
+            }
+        }
     }
     println!("done: {}", out.display());
     Ok(())

@@ -60,6 +60,8 @@ mod typed_gfx;
 mod typed_gfx_device;
 #[cfg(rtc_module = "gfx_x")]
 mod typed_root_sig;
+#[cfg(rtc_module = "gfx_x")]
+mod vt_audit;
 #[cfg(rtc_module = "alloc_shim")]
 mod page_pool;
 #[cfg(rtc_module = "alloc_shim")]

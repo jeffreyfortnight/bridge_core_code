@@ -384,6 +384,23 @@ mod win {
                 unsafe { core::ptr::read_unaligned(at as *const u64) }
             };
             let rip = r(0xF8) as usize;
+            // P-0027: a call/jmp through a NULL pointer faults fetching address 0.
+            // Name the caller and dump return addresses so resolve_rva.py can symbolise.
+            if code == 0xC000_0005 {
+                let np = unsafe { (*rec).num_params };
+                if np >= 2 && unsafe { (*rec).info[0] } == 8 && unsafe { (*rec).info[1] } == 0 {
+                    let mut words = Vec::new();
+                    for i in 0..8 {
+                        words.push(format!("{:#x}", stack_at(rsp, i * 8)));
+                    }
+                    trace_try(&format!(
+                        "VEH RIP0 caller={} rsp={rsp:#x} stack=[{}] — NULL function pointer; \
+                         see NULLSLOT/VTAUDIT above",
+                        describe_addr(rip),
+                        words.join(",")
+                    ));
+                }
+            }
             trace_try(&format!(
                 "VEH regs rip={} rsp={rsp:#x} rax={:#x} rcx={:#x} rdx={:#x} r8={:#x} r9={:#x} rbx={:#x} rbp={:#x} \
                  rsi={:#x} rdi={:#x} eflags={eflags:#x} [rsp]={} [rsp+8]={} [rsp+0x70]={:#x} [rsp+0x78]={:#x}",

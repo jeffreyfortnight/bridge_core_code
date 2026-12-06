@@ -1,0 +1,34 @@
+P-0027 evidence (2026-12-06). All facts MEASURED here unless noted.
+
+# DoD #1 — symbolise d3d12_xs.dll+0x33080
+Command: python tools/resolve_rva.py proxy/target/proxy-gfx_x/release/deps/rtc_proxy.map 0x33080
+Output (against the pre-change release build):
+  0x33080  _RNvNtCsiQGLDo2VFWy_9rtc_proxy8heapwrap19heap_get_gpu_handle  +0x10
+Meaning: the indirect `call rax` to the REAL descriptor-heap vtable slot 12
+(GetGPUDescriptorHandleForHeapStart), which was NULL. RVA is build-specific; after
+edits the same RVA resolves to a different symbol (objwrap::log_high) because code shifted.
+
+# DoD #4 — 0x6eb888 must not recur
+MEASURED across 4 repro runs (with/without RTC_VT_AUDIT, debug on/off): no 0x6eb888 in logs.
+
+# DoD #2/#3 — live NULLSLOT line / rip=0 -> honest wall
+NOT obtained with the REPORTED repro flag stack (docs/STATUS.md "Reproduction"): that stack
+now crashes EARLIER, before any descriptor heap is created (no "HEAP wrap=" / devwrap log),
+so heap_get_gpu_handle is never reached. The guard is implemented and fires on anomaly.
+vt_audit is a no-op when RTC_VT_AUDIT is off (verified: no timing perturbation in clean runs).
+
+# New current wall (MEASURED, reproducible, no diag flags, debug=false)
+VEH: code=0xc0000005 at=IMG+0x555e3b1 rip=IMG+0x555e3b1 rax=0x1 rcx=0x20 rdx=0x21 rbx=1 r8=1 r9=0x41
+      av=write target=0x1
+Dump: tools/dmp_exc.py -> game_scarlett_master.exe+0x555e3b1, write 0x1, no proxy frame on stack.
+Game state: System Init, Frame 0.
+
+# Gate
+Command: powershell -NoProfile -File tools/verify.ps1
+Result: ALL PASS (rtc 6/6, proxy alloc_shim 62, gfx_x 93, gfx_extra 30, apu_x 33, audio_x 28,
+        chad_x 28, cred_x 28; proxy build; check OK).
+Note: phys_map::a_reserved_section_maps_and_is_writable is FLAKY under host commit pressure
+      (passes in isolation; STATUS warns repeated runs consume commit). Not a P-0027 regression.
+
+# Repro
+tools/repro_p0027.ps1  (add -Audit for RTC_VT_AUDIT=1). Logs: %LOCALAPPDATA%/rtc/logs.

@@ -152,25 +152,88 @@ unsafe extern "system" fn heap_get_desc(a0: usize, a1: usize, a2: usize, a3: usi
     ));
 }
 
+#[link(name = "kernel32")]
+unsafe extern "system" {
+    fn GetModuleHandleExW(flags: u32, addr: *const c_void, out: *mut *mut c_void) -> i32;
+    fn GetModuleFileNameW(m: *mut c_void, out: *mut u16, len: u32) -> u32;
+}
+#[link(name = "ntdll")]
+unsafe extern "system" {
+    fn RtlCaptureStackBackTrace(skip: u32, count: u32, frames: *mut *mut c_void, hash: *mut u32) -> u16;
+}
+
+const FROM_ADDR_NOREF: u32 = 0x6;
+const HEAP_VT_SLOP: usize = 0x10_0000; // our DLL is < 1 MB; frames inside are skipped
+
+unsafe fn own_module_base() -> usize {
+    let mut m: *mut c_void = null_mut();
+    let ok = GetModuleHandleExW(FROM_ADDR_NOREF, own_module_base as *const () as *const c_void, &mut m);
+    if ok != 0 && !m.is_null() { m as usize } else { 0 }
+}
+
+unsafe fn module_of(addr: usize) -> (String, usize) {
+    let mut m: *mut c_void = null_mut();
+    if GetModuleHandleExW(FROM_ADDR_NOREF, addr as *const c_void, &mut m) == 0 || m.is_null() {
+        return ("?".to_string(), addr);
+    }
+    let base = m as usize;
+    let mut buf = [0u16; 260];
+    let n = GetModuleFileNameW(m, buf.as_mut_ptr(), buf.len() as u32) as usize;
+    let full = if n > 0 { String::from_utf16_lossy(&buf[..n.min(buf.len())]) } else { "?".to_string() };
+    let name = full.rsplit(['\\', '/']).next().unwrap_or("?").to_string();
+    (name, addr.wrapping_sub(base))
+}
+
+/// First stack return address outside our own proxy module, as "module.dll+0xrva".
+unsafe fn caller_desc() -> String {
+    let own = own_module_base();
+    let mut frames = [null_mut::<c_void>(); 8];
+    let n = RtlCaptureStackBackTrace(1, 8, frames.as_mut_ptr(), null_mut()) as usize;
+    for f in frames.iter().take(n) {
+        let a = *f as usize;
+        if own != 0 && a >= own && a < own + HEAP_VT_SLOP {
+            continue;
+        }
+        let (m, rva) = module_of(a);
+        return format!("{m}+{rva:#x}");
+    }
+    "?".to_string()
+}
+
+/// P-0027: forward a real-vtable slot, but turn a NULL/non-exe target into an
+/// honest NULLSLOT log + 0 instead of a rip=0 access violation.
+unsafe fn call_slot(this: *mut c_void, slot: usize, console_slot: u32) -> usize {
+    let w = &*(this as *const HeapWrap);
+    if w.real.is_null() {
+        log(&format!(
+            "NULLSLOT kind=HEAP this={this:p} real=NULL console_slot={console_slot} pc_slot={slot} -> 0 (honest)"
+        ));
+        return 0;
+    }
+    let vt = *(w.real as *const *const usize);
+    let target = if vt.is_null() { 0 } else { *vt.add(slot) as usize };
+    if target == 0 || !crate::vt_audit::is_executable(target) {
+        let rlen = crate::vt_audit::real_len(w.real, 256);
+        log(&format!(
+            "NULLSLOT kind=HEAP this={this:p} real={:p} console_slot={console_slot} pc_slot={slot} \
+             target={target:#x} real_vt_len={rlen} caller={} -> 0 (honest, was rip=0)",
+            w.real,
+            caller_desc()
+        ));
+        return 0;
+    }
+    let f: unsafe extern "system" fn(*mut c_void) -> usize = core::mem::transmute(target);
+    f(w.real)
+}
+
 unsafe extern "system" fn heap_get_cpu_handle(this: *mut c_void) -> usize {
-    let w = unsafe { &*(this as *const HeapWrap) };
-    let vt = unsafe { *(w.real as *const *const usize) };
-    // PC ID3D12DescriptorHeap (base ID3D12Pageable): 8=Evict 9=MakeResident 10=GetDesc
-    //   11=GetCPUDescriptorHandleForHeapStart 12=GetGPUDescriptorHandleForHeapStart.
-    // The handle is returned BY VALUE in RAX (no out-param).
-    let f: unsafe extern "system" fn(*mut c_void) -> usize =
-        unsafe { core::mem::transmute(*vt.add(11)) };
-    let handle = unsafe { f(w.real) };
+    let handle = call_slot(this, 11, 9);
     log(&format!("HEAP GetCPUDescriptorHandleForHeapStart -> {:#x}", handle));
     handle
 }
 
 unsafe extern "system" fn heap_get_gpu_handle(this: *mut c_void) -> usize {
-    let w = unsafe { &*(this as *const HeapWrap) };
-    let vt = unsafe { *(w.real as *const *const usize) };
-    let f: unsafe extern "system" fn(*mut c_void) -> usize =
-        unsafe { core::mem::transmute(*vt.add(12)) };
-    let handle = unsafe { f(w.real) };
+    let handle = call_slot(this, 12, 10);
     log(&format!("HEAP GetGPUDescriptorHandleForHeapStart -> {:#x}", handle));
     handle
 }
@@ -210,6 +273,8 @@ pub unsafe fn wrap(real: *mut c_void) -> *mut c_void {
         magic: HEAP_MAGIC,
     }));
     log(&format!("HEAP wrap={:p} real={:p} vtbl={:p} pc_slots=11", w, real, vtbl()));
+    crate::vt_audit::register(w as usize, real as usize, "HEAP");
+    crate::vt_audit::audit("HEAP", w as usize, vtbl(), 160);
     w as *mut c_void
 }
 

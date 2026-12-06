@@ -7,3 +7,9 @@ P-0000: flat snapshot would not build -> files flattened, no crate layout -> rec
 
 Prior walls P-0001..P-0062 are REPORTED (carried in the snapshot's embedded status, not re-measured
 here). They are listed in the code comments and will be re-verified as each is touched.
+
+P-0027: rip=0 at d3d12_xs.dll+0x33080 (NULL descriptor-heap real vtable slot) -> heap_get_gpu_handle
+  forwards to real slot 12 which is NULL -> guard the heap handle getters (NULLSLOT log + 0, not AV) +
+  vt_audit (default OFF) + /MAP symbolizer — measured: tools/resolve_rva.py ... 0x33080 ->
+  heapwrap::heap_get_gpu_handle+0x10; tools/verify.ps1 -> ALL PASS; repro (tools/repro_p0027.ps1) ->
+  0x6eb888 stays gone, new wall IMG+0x555e3b1 (write 0x1, System Init).

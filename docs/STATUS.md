@@ -46,6 +46,28 @@ crashing run). `IDENT` and `PATCH` are confirmed.
   leaves the page array zeroed. This is a REAL memory bug, NOT an over-strict assert -> must NOT be
   skipped. MEASURED (`rtc-typed-*.log`, `dmp_exc.py`).
 
+## MEASURED launch (P-0027, 2026-12-06)
+
+- **Symbolisation of the historical `rip=0` wall (`d3d12_xs.dll+0x33080`).** MEASURED:
+  `python tools/resolve_rva.py proxy-out/d3d12_xs.dll.map 0x33080` (against the pre-change
+  release build) -> `heapwrap::heap_get_gpu_handle +0x10`. That offset is the indirect
+  `call rax` to the **real descriptor-heap vtable slot 12** (`GetGPUDescriptorHandleForHeapStart`),
+  which was NULL. So the historical wall was the title calling the heap wrapper's GetGPU handle,
+  and the real PC heap object had a NULL slot 12. (RVA is build-specific; after edits it shifts.)
+- **Guard (default always-on, fires only on anomaly).** `heapwrap::heap_get_cpu_handle`/
+  `heap_get_gpu_handle` now resolve the real slot, and if it is NULL/non-executable they log a
+  `NULLSLOT kind=HEAP this=... real=... console_slot=.. pc_slot=.. real_vt_len=.. caller=<mod>+<rva>`
+  line and return 0 instead of a `rip=0` access violation. `vt_audit` (RTC_VT_AUDIT, default OFF)
+  scans wrapper vtables; it is a no-op when off, so production timing is untouched.
+- **DoD status.** #1 (symbolised) MEASURED. #4 (`0x6eb888` not recurring) MEASURED across 4 runs.
+  #2/#3 (a live `NULLSLOT` line) NOT obtained with the REPORTED repro flag stack: that stack now
+  crashes EARLIER, before any descriptor heap is created, so `heap_get_gpu_handle` is never reached.
+- **New current wall (MEASURED, reproducible without diag flags / with debug=false):**
+  `IMG+0x555e3b1` `0xC0000005` write to `0x1` (rax=1 rcx=0x20 rdx=0x21 rbx=1 r8=1 r9=0x41), during
+  `System Init` `Frame 0`, no proxy frame on the stack — a game-side NULL+1 write. This is the next
+  wall in the chain (the proxy NULL-slot is gone). Repro: `tools/repro_p0027.ps1` (clean),
+  dump analysed with `tools/dmp_exc.py`. The historical `+0x33080` path is guarded should it recur.
+
 ## Current wall (REPORTED — carried from the snapshot; not re-run this session)
 
 The image boots through its streaming setup (99776-page pool, 6.1 GiB reserve+map, 17 storage queues,

@@ -190,6 +190,14 @@ fn main() {
     println!("cargo:rustc-env=RTC_PROXY_MODULE={alias}");
 
     println!("cargo:rustc-env=RTC_PROXY_ALIAS={alias}");
+
+    // P-0027: emit a link map (+exports) and keep a PDB so proxy RVAs (e.g. the
+    // rip=0 caller d3d12_xs.dll+0x33080) resolve to functions offline via
+    // tools/resolve_rva.py. Default build artefact; no runtime effect.
+    println!("cargo:rustc-link-arg=/MAP");
+    println!("cargo:rustc-link-arg=/MAPINFO:EXPORTS");
+    println!("cargo:rustc-link-arg=/DEBUG");
+
     for a in &link_args {
         println!("cargo:rustc-cdylib-link-arg={a}");
     }

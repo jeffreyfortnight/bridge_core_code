@@ -814,6 +814,8 @@ pub unsafe extern "system" fn d3d12_xbox_create_device(
     }));
     WRAPPER.store(w as usize, Relaxed);
     dlog!("wrapper={:p} real={:p} vtbl={:p} (160 slots)", w, real, vtbl_ptr());
+    crate::vt_audit::register(w as usize, real as usize, "DEV");
+    crate::vt_audit::audit("DEV", w as usize, vtbl_ptr(), SLOT_COUNT);
 
     self_test(w);
 
@@ -2394,6 +2396,9 @@ fn memory_line() -> String {
 }
 
 pub fn install_overrides() {
+    if env_flag(&["RTC_VT_AUDIT", "BRIDGE_VT_AUDIT"]) {
+        crate::vt_audit::enable();
+    }
     set_override(8, create_queue_base_x as usize);
     set_override(9, create_allocator_base_x as usize);
 
