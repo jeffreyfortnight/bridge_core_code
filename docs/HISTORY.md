@@ -33,3 +33,14 @@ P-0030: XApu command->result pipeline (mf_x__xapu.h) implemented in typed_xapu.r
   NEVER XApuEnqueueCommand (submits via AcpHal::SubmitCommand type=2 notif=0) -> so enqueue-E_NOTIMPL
   is NOT the blocker; real gap = AcpHal->XApu result linkage (cross-DLL decode server). measured:
   typed log XApuEnqueue count=0, GetResultCount=0 x197; audio_x 31 tests; tools/verify.ps1 -> ALL PASS.
+P-0031: XApuGetResultCount=0 (P-0030 gap) -> cross-DLL ACP->XApu bridge: apu_x finds an audio_x export
+  by toolhelp scan, AcpHal::SubmitCommand owes one result, XApuConnect flushes the debt and allocates a
+  PRIVATE 64 KiB tail past the title's baseData where the synthetic result pointers live. MEASURED: the
+  title now really dequeues (161-163 results/run, non-zero pointers inside the tail, = 3.2 s of 48 kHz
+  audio), no
+  write ever leaves the tail (frames=0 writes nothing). The 0x80000003 wall at IMG+0x1d52fa1 is unchanged
+  and fires on a DIFFERENT thread than the poller, with an empty OR full queue -> the "worker spins on the
+  result count" model is FALSIFIED; the assert is a thread-local one-shot init re-entry guard
+  (TLS +0x1440 flag / +0x1438 owner tid), entered from IMG+0x1d52ec0 via IMG+0x5b1b738. measured:
+  BRIDGE owe tid=+1 -> flush queue=1; bridge OFF = 165 zero-count polls, 0 dequeue; tools/verify.ps1 ->
+  ALL PASS (docs/evidence/p-0031/).

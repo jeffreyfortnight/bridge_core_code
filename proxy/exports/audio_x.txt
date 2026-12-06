@@ -5,3 +5,5 @@ XApuDequeueResult typed=rtc_typed_xapu_dequeue_result
 XApuDisconnect typed=rtc_typed_xapu_disconnect
 XApuEnqueueCommand typed=rtc_typed_xapu_enqueue_command
 XApuGetResultCount typed=rtc_typed_xapu_get_result_count
+rtc_xapu_bridge_owe typed=rtc_xapu_bridge_owe
+rtc_xapu_bridge_live typed=rtc_xapu_bridge_live

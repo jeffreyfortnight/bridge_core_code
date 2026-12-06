@@ -11,6 +11,11 @@ use crate::typed_common::{
 };
 
 const E_OUTOFMEMORY: i32 = 0x8007_000E_u32 as i32;
+
+fn bridge_on() -> bool {
+    static F: OnceLock<bool> = OnceLock::new();
+    *F.get_or_init(|| std::env::var("RTC_APU_ACP_XAPU_BRIDGE").map(|v| v == "1").unwrap_or(false))
+}
 const FACILITY_APU: u32 = 0xACA;
 const FACILITY_ACP: u32 = 0xAC8;
 const fn hr(facility: u32, code: u32) -> i32 {
@@ -426,6 +431,45 @@ pub unsafe extern "system" fn rtc_typed_acphal_release_shape_contexts() -> i32 {
     S_OK
 }
 
+// P-0031: ACP->XApu bridge client. Finds rtc_xapu_bridge_owe in audio_x (re-scan until found).
+#[repr(C)]
+struct ModuleEntry32W {
+    dw_size: u32, th32_module_id: u32, th32_process_id: u32, glblcnt_usage: u32,
+    proccnt_usage: u32, mod_base_addr: *mut u8, mod_base_size: u32,
+    h_module: *mut c_void, sz_module: [u16; 256], sz_exe_path: [u16; 260],
+}
+#[link(name = "kernel32")]
+unsafe extern "system" {
+    fn CreateToolhelp32Snapshot(flags: u32, pid: u32) -> *mut c_void;
+    fn Module32FirstW(s: *mut c_void, e: *mut ModuleEntry32W) -> i32;
+    fn Module32NextW(s: *mut c_void, e: *mut ModuleEntry32W) -> i32;
+    fn GetCurrentProcessId() -> u32;
+    fn CloseHandle(h: *mut c_void) -> i32;
+    fn GetProcAddress(m: *mut c_void, n: *const u8) -> *mut c_void;
+}
+type OweFn = unsafe extern "system" fn(u32) -> u32;
+static BRIDGE_OWE: std::sync::atomic::AtomicUsize = std::sync::atomic::AtomicUsize::new(0);
+unsafe fn bridge_owe() -> Option<OweFn> {
+    let c = BRIDGE_OWE.load(std::sync::atomic::Ordering::Relaxed);
+    if c == usize::MAX { return None; }
+    if c != 0 { return Some(core::mem::transmute(c)); }
+    let snap = CreateToolhelp32Snapshot(0x8, GetCurrentProcessId());
+    let mut found = 0usize;
+    if !snap.is_null() && snap as isize != -1 {
+        let mut e: ModuleEntry32W = core::mem::zeroed();
+        e.dw_size = core::mem::size_of::<ModuleEntry32W>() as u32;
+        let mut ok = Module32FirstW(snap, &mut e);
+        while ok != 0 {
+            let p = GetProcAddress(e.h_module, b"rtc_xapu_bridge_owe\0".as_ptr());
+            if !p.is_null() { found = p as usize; break; }
+            ok = Module32NextW(snap, &mut e);
+        }
+        CloseHandle(snap);
+    }
+    BRIDGE_OWE.store(if found == 0 { usize::MAX } else { found }, std::sync::atomic::Ordering::Relaxed);
+    if found == 0 { None } else { Some(core::mem::transmute(found)) }
+}
+
 struct AcpCommand {
     typ: u32,
     id: u64,
@@ -558,6 +602,7 @@ unsafe extern "system" fn acphal_submit(
             "AcpHal::SubmitCommand type={command} id={command_id:#x} frame={audio_frame:#x} notif={notification:#x} data={} -> S_OK (NULLCODEC DIAG sink, NO decode, NO message)",
             hex(&payload)
         ));
+        if bridge_on() { if let Some(owe) = bridge_owe() { owe(1); } }
         return S_OK;
     }
     trace(&format!(

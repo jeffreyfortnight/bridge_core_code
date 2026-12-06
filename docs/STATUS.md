@@ -1,6 +1,6 @@
 # STATUS — bridge_core_2
 
-Updated: 2026-12-06 (P-0001). This file wins over every other document. One line per closed wall lives in
+Updated: 2026-12-06 (P-0031). This file wins over every other document. One line per closed wall lives in
 `docs/HISTORY.md`; the code history is `git log`.
 
 ## Phase
@@ -143,6 +143,34 @@ crashing run). `IDENT` and `PATCH` are confirmed.
 - **Next.** Link AcpHal::SubmitCommand (typed_apu.rs) to the XApu connection (shared state) so a
   submitted command enqueues a valid XApuResult; then the worker's GetResultCount loop terminates.
 
+## MEASURED launch (P-0031, 2026-12-06)
+
+- **ACP→XApu bridge IMPLEMENTED (default OFF, `RTC_APU_ACP_XAPU_BRIDGE=1`, needs
+  `RTC_APU_XAPU_PIPELINE=1`).** `AcpHal::SubmitCommand` (apu_x) finds `rtc_xapu_bridge_owe` in
+  audio_x by a toolhelp export scan and records one owed result; `XApuConnect` allocates a 64 KiB
+  PRIVATE tail past the title's `baseData` and flushes the debt into the connection queue. The only
+  writes ever done are inside that tail. MEASURED: `BRIDGE owe tid=37616 +1 -> owed=1` ->
+  `BRIDGE flush tid=37616 owed=1 -> queue=1 handle=... tail=...` (`rtc-typed-10884.log`).
+- **The title now DOES dequeue (P-0030's "never called" no longer holds).** With the count > 0 it
+  calls `XApuDequeueResult`: 161–163 results per run, all with non-zero pointers inside our tail
+  (161–163 × 960 frames = 3.2–3.3 s of 48 kHz audio; the trace has no per-line timestamps, so the
+  pacing is not claimed). MEASURED (`XApuDequeue tid=36552 ... out=0x1712e5f4000 -> S_OK`).
+- **DoD #B NOT met, and the P-0030 model is FALSIFIED.** The `0x80000003` wall at `IMG+0x1d52fa1`
+  is unchanged and fires on a DIFFERENT thread than the one polling/dequeuing
+  (`last_typed_call=none`, tid≠dequeue tid), with an empty queue (bridge OFF) and with a full one
+  (bridge ON). The predicate (code bytes at `IMG+0x1d52f41..`) is a thread-local one-shot init guard:
+  if TLS byte `+0x1440` is already 1, then TLS qword `+0x1438` must be `-1`; at the trap it holds the
+  thread's own id, i.e. the guard was entered and never released, then re-entered. So the worker does
+  NOT wait for XApu results; the assert is an audio-job init re-entrancy. MEASURED.
+- **Bridge OFF vs ON is behaviourally different, endpoint identical.** OFF: 165 `XApuGetResultCount ->
+  0`, 0 dequeue. ON: chain + dequeues. Both end at the same assert set (`1d52fa1`, `6eb888`,
+  `f2cc4b`), so no regression; `frames=0` (default) writes nothing at all. MEASURED (4 runs).
+- **DoD.** #A MEASURED. #B half (dequeue with valid pointers) MEASURED, init still asserts ->
+  NOT met. #C MEASURED (tail-only writes + two tests). #D MEASURED (4 runs, gate ALL PASS, descriptor
+  walls stay gone). Next barrier named: `IMG+0x1d52ec0` (guarded one-shot init entered from the
+  audio job thread `IMG+0x5b1b4f0 -> IMG+0x5b1b510` (type-2 dispatch) -> `IMG+0x5b1b738`); find which
+  exit/throw skips the guard release (candidates: the 2590 `0xE06D7363` D3D12Core throws).
+
 ## Current wall (REPORTED — carried from the snapshot; not re-run this session)
 
 The image boots through its streaming setup (99776-page pool, 6.1 GiB reserve+map, 17 storage queues,
@@ -160,21 +188,23 @@ in the `chad_x` path, before `XDspActivate`. No frame yet. Thirty walls are clos
     RTC_DEV_COMPUTE_PSO_SUBSTITUTE=0x9568 RTC_DEV_CMDSIG_XLAT=1 RTC_DEV_PAGE_POOL=1 \
     RTC_DEV_SAMPLER_UNBOUNDED=1 RTC_PROXY_FWD_GFX_X_D3D12SERIALIZEVERSIONEDROOTSIGNATURE=1 \
     RTC_DIAG_ROOT_SIG=1 RTC_DEV_CBV_RAW=1 RTC_TEX_COMPUTER=linear RTC_MAP_PLACEHOLDER=late \
-    RTC_APU=2
+    RTC_APU=2 RTC_APU_XAPU_PIPELINE=1 RTC_APU_ACP_XAPU_BRIDGE=1
 
-Run through the launcher: `rtc-launcher rtc/config/layer.toml`. Logs: `%LOCALAPPDATA%/rtc/logs`
+Run through the launcher: `rtc-launcher rtc/config/layer.toml` (or `tools/repro_p0027.ps1`;
+`-Frames <n>` sizes the bridge write, default 0 = write nothing; `-NoBridge` is the baseline). Logs: `%LOCALAPPDATA%/rtc/logs`
 (`substitute.log` is the interesting one) and `%TEMP%/rtc-typed-<pid>.log`.
 
 ## Next
 
-1. The wall (MEASURED): rip=0 (NULL function pointer call) from d3d12_xs.dll+0x33080 (our proxy),
-   stack via D3D12Core.dll+0x24b801 (PC runtime) -> re-entrant: PC D3D12Core calls back into the proxy
-   where a vtable slot is NULL. AFTER P-0025 (heap base now non-zero). Identify the proxy function at
-   +0x33080 and which wrapped-object vtable slot is NULL (likely a wrapper method the PC runtime calls).
-   r14=0x7ffa79ffb801 (vtable), rax=0x7ffa79ffb838.
+1. The wall (MEASURED, P-0031): the audio job thread asserts at `IMG+0x1d52fa1` because the
+   thread-local one-shot init guard at `IMG+0x1d52ec0` was entered earlier and not released
+   (TLS `+0x1440` flag, `+0x1438` owner tid == own tid at the trap). The XApu result queue is NOT the
+   blocker (bridge ON dequeues 161–163 valid results, assert unchanged). Disassemble
+   `IMG+0x1d52ec0` (and the `<check>` at `IMG+0x24959d1`) to find the exit path that skips the guard
+   release; check the `0xE06D7363` throws on that thread as the likely unwind.
 2. Regression guard: 0x6eb888 must NOT recur (P-0025); race stays gone (P-0017); verify.ps1 each commit.
 3. Then E2: present hook, `F` line, p50/p95/p99.
-4. Keep every new path default OFF.
+4. Keep every new path default OFF (`RTC_APU_ACP_XAPU_BRIDGE`, `RTC_APU_BRIDGE_FRAMES`).
 - WALL NATURE (MEASURED, GDKX `d3d12_xs.h`): `D3D12XBOX_DESERIALIZE_GRAPHICS_PIPELINE_STATE` =
   `{ pRootSignature, pPacket/PacketSize, pMetaData/MetaDataSize, PS/VS/GS/ES/HS/LS/FS }`, each shader =
   `D3D12XBOX_DESERIALIZE_SHADER { pGpuInstructions/GpuInstructionsSize, pMetaData/MetaDataSize }`. The

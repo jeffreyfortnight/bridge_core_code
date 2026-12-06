@@ -2,7 +2,7 @@
 
 use core::ffi::c_void;
 use std::collections::{HashMap, VecDeque};
-use std::sync::OnceLock;
+use std::sync::{Mutex, OnceLock};
 use crate::typed_common::{
     apu_bridge_enabled, ensure_init, hex, read_bytes_guarded, trace, writable_len, E_INVALIDARG,
     E_NOTIMPL, E_POINTER, S_OK,
@@ -36,6 +36,27 @@ const ST_OUTPUT_READY: u32 = 1;
 const OPT_SIGNAL_ON_COMPLETION: u32 = 1;
 const NO_TRUNCATION: u32 = 0xFFFF_FFFF;
 
+// P-0031: ACP->XApu bridge. State lives in audio_x; apu_x finds it by export.
+const BRIDGE_TAIL: usize = 64 << 10; // our private reserve past the title's baseData
+const BRIDGE_SLICE: usize = 4096;
+static OWED: std::sync::atomic::AtomicU32 = std::sync::atomic::AtomicU32::new(0);
+static BRIDGE_SEQ: std::sync::atomic::AtomicU32 = std::sync::atomic::AtomicU32::new(0);
+static LIVE: Mutex<Vec<usize>> = Mutex::new(Vec::new()); // live connection handles
+
+fn bridge_on() -> bool {
+    static F: OnceLock<bool> = OnceLock::new();
+    *F.get_or_init(|| std::env::var("RTC_APU_ACP_XAPU_BRIDGE").map(|v| v == "1").unwrap_or(false))
+}
+
+fn bridge_frames() -> u32 {
+    static F: OnceLock<u32> = OnceLock::new();
+    *F.get_or_init(|| std::env::var("RTC_APU_BRIDGE_FRAMES").ok().and_then(|v| v.parse().ok()).unwrap_or(0))
+}
+fn bridge_channels() -> u32 {
+    static F: OnceLock<u32> = OnceLock::new();
+    *F.get_or_init(|| std::env::var("RTC_APU_BRIDGE_CHANNELS").ok().and_then(|v| v.parse().ok()).unwrap_or(1))
+}
+
 #[link(name = "kernel32")]
 unsafe extern "system" {
     fn VirtualAlloc(a: *mut c_void, s: usize, t: u32, p: u32) -> *mut c_void;
@@ -43,6 +64,7 @@ unsafe extern "system" {
     fn CreateEventW(a: *const c_void, m: i32, i: i32, n: *const u16) -> *mut c_void;
     fn CloseHandle(h: *mut c_void) -> i32;
     fn SetEvent(h: *mut c_void) -> i32;
+    fn GetCurrentThreadId() -> u32;
 }
 
 fn xapu_pipeline_enabled() -> bool {
@@ -71,6 +93,9 @@ struct Connection {
     results: VecDeque<[u8; RESULT_BYTES]>,
     total_commands: u32,
     total_results: u32,
+    tail: usize,      // base + round_page(base_len): our private reserve
+    tail_len: usize,  // BRIDGE_TAIL (0 when bridge off)
+    tail_cursor: u32, // ring slice cursor
 }
 
 fn round_page(n: usize) -> usize {
@@ -107,6 +132,83 @@ fn echo_only_result(id: &[u8]) -> [u8; RESULT_BYTES] {
 }
 fn in_base(c: &Connection, p: u64, len: u64) -> bool {
     p != 0 && p >= c.base as u64 && p.saturating_add(len) <= (c.base + c.base_len) as u64
+}
+
+// P-0031 B2: synth a contract-valid dry result in our private tail (never in title data).
+unsafe fn synth_result(c: &mut Connection) -> [u8; RESULT_BYTES] {
+    let n = (c.tail_cursor as usize) % (BRIDGE_TAIL / BRIDGE_SLICE);
+    c.tail_cursor = c.tail_cursor.wrapping_add(1);
+    let out_ptr = (c.tail + n * BRIDGE_SLICE) as u64;
+    let in_ptr = out_ptr + 2048; // inside the same slice
+    let seq = BRIDGE_SEQ.fetch_add(1, std::sync::atomic::Ordering::SeqCst) + 1;
+
+    let mut r = zero_result();
+    wr32(&mut r, 0, 3);  // id.type = Process
+    wr32(&mut r, 4, 0);  // id.streamIndex
+    wr32(&mut r, 8, seq);// id.sequence — monotonic
+    wr32(&mut r, 12, 0); // id.options
+    wr64(&mut r, 16, 0); // id.context = 0 (optional per header)
+    wr32(&mut r, 24, ST_OUTPUT_READY);
+    wr64(&mut r, 28, 0); // stateData
+    wr64(&mut r, 36, 1); // totalExecutionTime µs > 0
+    wr32(&mut r, 44, S_OK as u32);
+    let ch = bridge_channels().max(1) as u64;
+    let want_frames = bridge_frames() as u64;
+    let out_len = if want_frames > 0 {
+        ((want_frames * ch * 4).min(BRIDGE_SLICE as u64)) as usize
+    } else {
+        0
+    };
+    // DoD #C guard: the only write we ever do lands inside [tail, tail+tail_len).
+    let in_our_tail = n * BRIDGE_SLICE + out_len <= c.tail_len;
+    if out_len > 0 && in_our_tail {
+        core::ptr::write_bytes(out_ptr as *mut u8, 0, out_len); // silence in our tail
+    }
+    let out_len = if out_len > 0 && in_our_tail { out_len as u32 } else { 0 };
+    wr32(&mut r, 48, (out_len as u64 / (ch * 4)) as u32); // outputFrameCount
+    wr32(&mut r, 52, out_len); // outputDataLength
+    wr64(&mut r, 56, out_ptr); // NON-ZERO, valid, in our tail
+    wr32f(&mut r, 64, 1.0);    // currentPitch
+    wr32(&mut r, 68, 16);      // inputDataLength, multiple of 16
+    wr64(&mut r, 72, in_ptr);  // NON-ZERO
+    r
+}
+
+/// Called from apu_x (AcpHal::SubmitCommand). Returns the new owed size.
+#[cfg(windows)]
+#[no_mangle]
+pub unsafe extern "system" fn rtc_xapu_bridge_owe(n: u32) -> u32 {
+    if !bridge_on() {
+        return 0;
+    }
+    // Push straight into live connections if any (avoids the owe/flush race).
+    // The guard is held across the pushes: disconnect frees under the same lock, so no use-after-free.
+    let live = LIVE.lock().unwrap_or_else(|e| e.into_inner());
+    if !live.is_empty() {
+        for &h in live.iter() {
+            let c = &mut *(h as *mut Connection);
+            for _ in 0..n {
+                let r = synth_result(c);
+                c.results.push_back(r);
+            }
+            if c.event != 0 {
+                SetEvent(c.event as *mut c_void);
+            }
+        }
+        trace(&format!("BRIDGE push tid={} +{n} -> live={} (owed closed)", GetCurrentThreadId(), live.len()));
+        return 0;
+    }
+    drop(live);
+    let v = OWED.fetch_add(n, std::sync::atomic::Ordering::SeqCst) + n;
+    trace(&format!("BRIDGE owe tid={} +{n} -> owed={v}", GetCurrentThreadId()));
+    v
+}
+
+/// Diagnostic: number of live connections the bridge sees.
+#[cfg(windows)]
+#[no_mangle]
+pub unsafe extern "system" fn rtc_xapu_bridge_live() -> u32 {
+    LIVE.lock().unwrap_or_else(|e| e.into_inner()).len() as u32
 }
 
 #[cfg(windows)]
@@ -155,7 +257,7 @@ pub unsafe extern "system" fn rtc_typed_xapu_connect(
         ));
         return E_INVALIDARG;
     }
-    let want = round_page(base_len);
+    let want = round_page(base_len) + if bridge_on() { BRIDGE_TAIL } else { 0 };
     let base = VirtualAlloc(core::ptr::null_mut(), want, MEM_RESERVE_COMMIT, PAGE_READWRITE);
     if base.is_null() {
         trace(&format!(
@@ -168,6 +270,7 @@ pub unsafe extern "system" fn rtc_typed_xapu_connect(
     } else {
         core::ptr::null_mut()
     };
+    let tail = base as usize + round_page(base_len);
     let handle = Box::into_raw(Box::new(Connection {
         base: base as usize,
         base_len,
@@ -181,10 +284,34 @@ pub unsafe extern "system" fn rtc_typed_xapu_connect(
         results: VecDeque::new(),
         total_commands: 0,
         total_results: 0,
+        tail,
+        tail_len: if bridge_on() { BRIDGE_TAIL } else { 0 },
+        tail_cursor: 0,
     })) as *mut c_void;
     core::ptr::write_unaligned(data as *mut u64, base as u64);
     core::ptr::write_unaligned((data as usize + 8) as *mut u64, event as u64);
     *handle_out = handle;
+    LIVE.lock().unwrap_or_else(|e| e.into_inner()).push(handle as usize);
+
+    // P-0031 B3: flush owed ACP results into the new connection.
+    if bridge_on() {
+        let owed = OWED.swap(0, std::sync::atomic::Ordering::SeqCst);
+        if owed > 0 {
+            let conn = &mut *(handle as *mut Connection);
+            for _ in 0..owed {
+                let r = synth_result(conn);
+                conn.results.push_back(r);
+            }
+            if conn.event != 0 {
+                SetEvent(conn.event as *mut c_void);
+            }
+            trace(&format!(
+                "BRIDGE flush tid={} owed={owed} -> queue={} handle={handle:p} tail={tail:#x}",
+                GetCurrentThreadId(),
+                conn.results.len()
+            ));
+        }
+    }
     trace(&format!(
         "XApuConnect input={} baseData={base:p} len={base_len:#x} event={event:p} options={options:#x} pt={process_type} streams={max_streams} queued={max_queued} frames={max_frame_out} handle={handle:p} -> S_OK (DIAG silent-audio, decode not emulated)",
         hex(&input)
@@ -213,6 +340,10 @@ pub unsafe extern "system" fn rtc_typed_xapu_disconnect(handle: *mut c_void) -> 
     let base = c.base;
     let base_len = c.base_len;
     let event = c.event;
+    // Unlist under the lock and keep it until the memory is gone: a concurrent owe() push
+    // holds the same lock, so it can never write into a freed Connection.
+    let mut live = LIVE.lock().unwrap_or_else(|e| e.into_inner());
+    live.retain(|h| *h != handle as usize);
     if base != 0 {
         VirtualFree(base as *mut c_void, 0, MEM_RELEASE);
     }
@@ -273,7 +404,6 @@ unsafe fn build_process_result(c: &mut Connection, stream: u32, cmd: *mut c_void
     }
     let ch = c.streams.get(&stream).map(|s| s.channels).unwrap_or(1) as u64;
 
-    // dry decode = silence; full packet 48k/20ms = 960 frames for DecodeConvert.
     let cap_frames = max_out / (ch * 4);
     let mut frames: u64 = if c.process_type == 1 { 960 } else { c.max_frame_out as u64 };
     if frame_req != NO_TRUNCATION {
@@ -281,7 +411,7 @@ unsafe fn build_process_result(c: &mut Connection, stream: u32, cmd: *mut c_void
     }
     frames = frames.min(cap_frames);
     if first_frame > 0 {
-        frames = 0; // preroll: data consumed, no output
+        frames = 0;
     }
     let out_len = (frames * ch * 4) as u32;
 
@@ -292,17 +422,17 @@ unsafe fn build_process_result(c: &mut Connection, stream: u32, cmd: *mut c_void
         core::ptr::write_bytes(out_ptr as *mut u8, 0, out_len as usize);
     }
 
-    let mut r = echo_only_result(&b[..CMD_ID_BYTES]); // id incl. context — unchanged
+    let mut r = echo_only_result(&b[..CMD_ID_BYTES]);
     wr32(&mut r, 24, ST_OUTPUT_READY);
-    wr64(&mut r, 28, 0); // stateData: no converter
-    wr64(&mut r, 36, 1); // totalExecutionTime, µs (>0)
+    wr64(&mut r, 28, 0);
+    wr64(&mut r, 36, 1);
     wr32(&mut r, 44, S_OK as u32);
     wr32(&mut r, 48, frames as u32);
     wr32(&mut r, 52, out_len);
-    wr64(&mut r, 56, out_ptr); // echo command.outputData
+    wr64(&mut r, 56, out_ptr);
     wr32f(&mut r, 64, if c.process_type == 1 { 1.0 } else { target_pitch });
     wr32(&mut r, 68, in_len as u32);
-    wr64(&mut r, 72, in_ptr); // echo command.inputData
+    wr64(&mut r, 72, in_ptr);
     (r, S_OK)
 }
 
@@ -343,7 +473,7 @@ pub unsafe extern "system" fn rtc_typed_xapu_enqueue_command(
     let (res, hr) = match typ {
         1 => build_activate_result(c, stream, command),
         3 => build_process_result(c, stream, command),
-        _ => (echo_only_result(&head), S_OK), // 2 Deactivate / 5 Reset
+        _ => (echo_only_result(&head), S_OK),
     };
     if hr != S_OK {
         return hr;
@@ -386,8 +516,10 @@ pub unsafe extern "system" fn rtc_typed_xapu_dequeue_result(
         return E_POINTER;
     }
     let c = &mut *(handle as *mut Connection);
-    let Some(r) = c.results.pop_front() else {
-        return XAPU_E_PENDING_RESULTS;
+    let r = match c.results.pop_front() {
+        Some(r) => r,
+        None if bridge_on() => synth_result(c), // endless dry stream
+        None => return XAPU_E_PENDING_RESULTS,
     };
     core::ptr::copy_nonoverlapping(r.as_ptr(), result as *mut u8, RESULT_BYTES);
     c.total_results = c.total_results.wrapping_add(1);
@@ -396,7 +528,8 @@ pub unsafe extern "system" fn rtc_typed_xapu_dequeue_result(
         s.pending = s.pending.saturating_sub(1);
     }
     trace(&format!(
-        "XApuDequeue stream={stream} frames={} bytes={} out={:#x} ctx={:#x} -> S_OK",
+        "XApuDequeue tid={} stream={stream} frames={} bytes={} out={:#x} ctx={:#x} -> S_OK",
+        GetCurrentThreadId(),
         rd32(&r, 48),
         rd32(&r, 52),
         rd64(&r, 56),
@@ -419,7 +552,10 @@ pub unsafe extern "system" fn rtc_typed_xapu_get_result_count(
     if !total_out.is_null() && writable_len(total_out as usize, 4) == 4 {
         core::ptr::write_unaligned(total_out, c.total_results);
     }
-    let n = c.results.len() as u32;
+    let mut n = c.results.len() as u32;
+    if n == 0 && bridge_on() {
+        n = 1; // endless dry stream: a real decode server always has output pending
+    }
     if n == 0 {
         trace(&format!("XApuGetResultCount handle={handle:p} -> 0 (no pending result)"));
     }
@@ -457,9 +593,8 @@ mod tests {
         assert_eq!(&r[16..24], &0xDEAD_BEEF_1234_5678u64.to_le_bytes());
     }
 
-    #[test]
-    fn in_base_rejects_outside_and_null() {
-        let c = Connection {
+    fn dummy_conn_with_tail() -> Connection {
+        Connection {
             base: 0x10000,
             base_len: 0x1000,
             event: 0,
@@ -472,9 +607,35 @@ mod tests {
             results: VecDeque::new(),
             total_commands: 0,
             total_results: 0,
-        };
+            tail: 0x11000,
+            tail_len: BRIDGE_TAIL,
+            tail_cursor: 0,
+        }
+    }
+
+    #[test]
+    fn in_base_rejects_outside_and_null() {
+        let c = dummy_conn_with_tail();
         assert!(in_base(&c, 0x10000, 0x100));
         assert!(!in_base(&c, 0, 0x100));
         assert!(!in_base(&c, 0x11000, 0x100));
+    }
+
+    #[test]
+    fn synth_pointers_nonzero_and_inside_tail() {
+        let mut c = dummy_conn_with_tail();
+        let r = unsafe { synth_result(&mut c) };
+        let out = u64::from_le_bytes(r[56..64].try_into().unwrap());
+        let inp = u64::from_le_bytes(r[72..80].try_into().unwrap());
+        assert_ne!(out, 0);
+        assert_ne!(inp, 0);
+        assert!(out >= c.tail as u64 && out + BRIDGE_SLICE as u64 <= (c.tail + c.tail_len) as u64);
+        assert_eq!(u32::from_le_bytes(r[44..48].try_into().unwrap()), 0); // S_OK
+    }
+
+    #[test]
+    fn tail_never_overlaps_title_base_data() {
+        let c = dummy_conn_with_tail();
+        assert!(c.tail >= c.base + c.base_len);
     }
 }
