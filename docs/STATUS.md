@@ -63,14 +63,13 @@ Run through the launcher: `rtc-launcher rtc/config/layer.toml`. Logs: `%LOCALAPP
 
 ## Next
 
-1. The wall (MEASURED, deterministic): IMG+0x6eb888 NULL this. DUMP REGISTERS: rbx=0 (the
-   DESCRIPTOR arg is NULL), rcx=0 (this NULL), rsi=0x52303fef2c (stack). So the title passes a NULL
-   descriptor to 0x6ebaa0 -> returns NULL -> 0x6eb740 `test rcx,rcx; je int3`. Root = a NULL
-   descriptor from a failed creation (NOT a device slot we E_NOTIMPL: 0x46/0x51 ruled out P-0020;
-   GetDesc/heapwrap ruled out P-0021). Next: find which creation yields the NULL descriptor (the
-   descriptor is rbx, callee-saved from the caller chain 0x5b04092 <- ...). A runtime VEH register
-   log at 0x6eb888 (one-shot, no re-arm) is the reliable trace (the int3 BP at 0x6eb740 was too
-   fragile and is reverted).
+1. The wall (MEASURED, deterministic): IMG+0x6eb888 NULL this. TRACE: 0x6eb740 this=NULL <- 0x6ebaa0
+   returns NULL (branch `test al,al; je` at 0x6ebb33) <- call 0x6ebb25 -> IMG+0x320090 (a DESCRIPTOR
+   PACK function: `mov [rcx+8],edx; and..; or..; mov [rcx+0xc],dx; ..`) returns eax=0. So the title's
+   DESCRIPTOR ALLOCATOR returned 0 (NULL offset) -> NULL descriptor -> assert. Root = descriptor-heap
+   allocation returning 0. Next: find why 0x320090 returns 0 (exhausted heap? wrong heap size/increment?
+   the descriptor heap is the title's, created via 0x85 OpenExistingHeapFromAddress, not slot 14).
+   Consult larp descriptor.rs for the heap/increment contract.
 2. Regression guard: race stays gone (P-0017, 3 runs); 0xf2cc4b-from-zero-page not recur (P-0014);
    verify.ps1 each commit.
 3. Then E2: present hook, `F` line, p50/p95/p99.
