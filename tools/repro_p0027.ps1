@@ -1,5 +1,5 @@
 # P-0027 diagnostics (opt-in via -Audit):
-param([switch]$Audit, [int]$Frames = 960, [switch]$NoBridge)
+param([switch]$Audit, [switch]$Oneshot, [int]$Frames = 960, [switch]$NoBridge)
 $ErrorActionPreference = 'Continue'
 $env:RTC_FRAMEPACE_X = '1'
 $env:RTC_GFX_DEVICE = 'real'
@@ -35,6 +35,8 @@ $env:RTC_APU_XAPU_PIPELINE = '1'
 # P-0031: ACP->XApu bridge (SubmitCommand owes a result; XApuConnect flushes it).
 $env:RTC_APU_ACP_XAPU_BRIDGE = if ($NoBridge) { '0' } else { '1' }
 $env:RTC_APU_BRIDGE_FRAMES = "$Frames"
+# P-0032: per-thread one-shot latch + thrown-object context at the int3 (default OFF).
+if ($Oneshot) { $env:RTC_DIAG_APU_ONESHOT = '1' }
 $root = Split-Path -Parent $PSScriptRoot
 & "$root/rtc/target/x86_64-pc-windows-msvc/release/rtc-launcher.exe" "$root/rtc/config/layer.toml"
 Write-Host "launcher exit: $LASTEXITCODE"

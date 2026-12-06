@@ -8,7 +8,7 @@ Progress is honest: a phase is at 100% only when its gate is MEASURED here, not 
 | Phase | Goal | Gate (MEASURED) | Progress |
 |---|---|---|---|
 | P0 Foundation | Reconstructed, builds, tests, check | `tools/verify.ps1` ALL PASS | 100% |
-| P1 First frame (E1k) | Image lives ≥ 2 s past `E1K firsttick` | marker + 2 s survival, all threads | ~65% (est.) |
+| P1 First frame (E1k) | Image lives ≥ 2 s past `E1K firsttick` | marker + 2 s survival, all threads | ~70% (est.) |
 | P1b PSO path | PC PSOs from DXIL (console cache is RDNA2 microcode) | PSOs created, no 0xf2cc4b | 0% |
 | P2 Present (E2) | Present hook, `F` line, p50/p95/p99 | frame log with metrics | 0% |
 | P3 Audio | Real APU/DSP decode (replace silent bridge) | audible output, no assert | 0% |
@@ -20,14 +20,14 @@ Reconstruct the flat snapshot into `rtc/` + `proxy/`; green build/test/check. Ro
 GATE PASSED 2026-12-06: `tools/verify.ps1` ALL PASS (MEASURED).
 
 ## P1 — First frame (E1k) — current
-Survive the first tick on all threads. Current wall (MEASURED, P-0031): the ACP→XApu bridge is live
-(default OFF, `RTC_APU_ACP_XAPU_BRIDGE=1`) — a submitted `AcpHal::SubmitCommand` produces an XApu
-result in a 64 KiB PRIVATE tail past the title's `baseData`, and the title now really calls
-`XApuDequeueResult` (161–163 valid results/run, non-zero pointers in the tail). The `0x80000003` wall did NOT move:
-it is a thread-local one-shot init re-entry guard at `IMG+0x1d52fa1` (entered from `IMG+0x1d52ec0`
-via the audio job thread `IMG+0x5b1b738`), on a different thread than the poller, and it fires with
-an empty or a full result queue. So the audio blocker is NOT the XApu result count; next is the
-guard's skipped release path. Descriptor walls stay gone.
+Survive the first tick on all threads. Current wall (MEASURED, P-0032): the audio one-shot init
+re-entry assert at `IMG+0x1d52fa1` is CLOSED — it fired because our `slot 0x85
+CreatePlacedResourceX` passed the title's console create state `0x3`/`0x6` to PC
+`CreatePlacedResource`, which answers `E_INVALIDARG` for every texture. Creating in COMMON and
+sending unplaceable textures to the committed pool removed it in 5/5 runs (6 -> 0 events), with no
+skip-assert and no image patch. The process now dies further inside the same init: `IMG+0xf2cc4b`
+(all-zero physical page array, 3 of 5 runs) or a `memset` of 2.19 MB to `0x217800`
+(`IMG+0x1712b25`, a size used as a pointer, 1 run). Descriptor walls stay gone.
 Rollback: drop the last flag. GATE: `E1K firsttick` + ≥ 2 s survival, all threads.
 
 ## P2 — Present (E2)

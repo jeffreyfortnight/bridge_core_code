@@ -5,6 +5,7 @@
 # runtime / diagnostics
 *.log
 *.dmp
+__pycache__/
 
 # local editor / OS
 .DS_Store

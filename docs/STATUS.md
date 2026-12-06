@@ -1,6 +1,6 @@
 # STATUS — bridge_core_2
 
-Updated: 2026-12-06 (P-0031). This file wins over every other document. One line per closed wall lives in
+Updated: 2026-12-06 (P-0032). This file wins over every other document. One line per closed wall lives in
 `docs/HISTORY.md`; the code history is `git log`.
 
 ## Phase
@@ -171,12 +171,53 @@ crashing run). `IDENT` and `PATCH` are confirmed.
   audio job thread `IMG+0x5b1b4f0 -> IMG+0x5b1b510` (type-2 dispatch) -> `IMG+0x5b1b738`); find which
   exit/throw skips the guard release (candidates: the 2590 `0xE06D7363` D3D12Core throws).
 
-## Current wall (REPORTED — carried from the snapshot; not re-run this session)
+## MEASURED launch (P-0032, 2026-12-06) — the audio init guard is CLOSED
+
+- **DoD #C — the culprit is named (MEASURED by intervention).** Our `slot 0x85
+  CreatePlacedResourceX` (d3d12_xs.dll) called PC `CreatePlacedResource` with the title's
+  console initial state `0x3`/`0x6`; PC rejected it with `E_INVALIDARG` (0x80070057) for
+  30/30 textures (1x1 samples=4, 3840x2160, 2560x1440, 2048x2048, 1280x720, 640x360), while
+  3/3 buffers (state `0xffffffff`) and every COMMON create succeeded. That failure is what the
+  one-shot init took as "attempt returned NULL". Fix: create ALWAYS in COMMON (the first
+  barrier carries the real state), and every texture that still cannot be placed goes to the
+  committed pool (`state_for_layout`, gated by `RTC_SLOT85_MSAA=committed`). After the fix
+  30/30 committed creates return hr=0x0 and slot 0x85 has no honest failure left.
+- **DoD #D — the assert is GONE in 5/5 runs (MEASURED).** `IMG+0x1d52fa1` fired 6 distinct
+  events per run before the fix (pids 35452, 18140) and **0** after it (pids 37040, 12852,
+  36484, 36924, 37400); `0x6eb888` does not appear at all. `RTC_APU_SKIP_ASSERT` is not used
+  and the image is never patched. Descriptor walls (`0x555e3b1`, `rip=0`) stay gone.
+- **DoD #A — latch timeline (MEASURED, partial).** The P-0031 TLS latch is readable per thread
+  (`TEB->[0]+0x1440` byte, `+0x1438` owner tid) and it discriminates: on slot-0x85 calls the
+  DEV line prints `guard=0/0x0` on a thread that never entered and `guard=1/<own tid>` on one
+  that did (6 / 19 / 8 occurrences in pid 37400). A set latch at OUR call site means "init in
+  progress", not "failed". The release (`owner -> -1`) was never observed at a later fault
+  site, so the closing fact is the re-entry trap, not the latch value — stated as such in the
+  code. Reading it from a watcher thread is impossible: the latch is per-thread.
+- **DoD #B — every `0xE06D7363` decoded to a type name (MEASURED).** 302 decoded lines, all
+  the same type: `.?AV_com_error@@` from D3D12Core, `cta=+0x2fb010 n=1`, with the HRESULT in
+  the thrown object's `+8` (`0x80070057` E_INVALIDARG, `0x8007000e` E_OUTOFMEMORY). `IN_INIT`
+  (is the 3-attempt init helper's call frame on the stack) is `yes` on 36 lines, all on the
+  root-signature/PSO thread (tid 35848); on the thread that died (25576) the last throw is
+  `IN_INIT=no`. So H2 (unwind through the init frame) is NOT what closed this wall; H1 is.
+- **New wall after the guard (MEASURED, open).** (a) `IMG+0xf2cc4b` in 3 of 5 runs — the P-0027
+  all-zero physical page array (a real allocation failure, must not be skipped). (b) pid 37400
+  got past it and died `0xC0000005` writing `0x217800` via `memset` (`VCRUNTIME140+0x1989`,
+  `rep stosb`, size `0x2173a0`, caller `IMG+0x1712b25`): the destination and the size are the
+  same order, i.e. a SIZE used as a pointer. No proxy frame on the stack, and `0x217800` never
+  appears in our logs as a value we returned. It dies INSIDE the same init that now runs further.
+- **Host state (MEASURED, blocks a new series).** Two retries at 23:17 died at `System Init` in
+  7 s with free commit `0xaa944000` (2.7 GiB) vs `0x1bc89c000` (7.4 GiB) at 16:55 — the known
+  "heap over a pool section costs commit until reboot" effect after 7 runs, NOT a regression
+  (same binaries, `proxy-out` built 16:51, no relink). A reboot frees it.
+
+## Current wall (MEASURED, P-0032)
 
 The image boots through its streaming setup (99776-page pool, 6.1 GiB reserve+map, 17 storage queues,
 3677 inflated reads), creates resources and root signatures, resets and records command lists, reaches
-the first frame wait (`E1K firsttick`), then aborts in an audio worker/job assert at `IMG+0x1d52fa1`
-in the `chad_x` path, before `XDspActivate`. No frame yet. Thirty walls are closed (HISTORY, REPORTED).
+the game's own `Game Init` `Frame 0` state, and dies there. Two endpoints, both after the audio guard:
+`IMG+0xf2cc4b` (all-zero physical page array; 3 of 5 runs) and `0xC0000005` write `0x217800` in
+`IMG+0x1712b25`'s `memset` (1 run, inside the init that now runs further). No frame yet. The audio
+worker assert `IMG+0x1d52fa1` is closed (P-0032). Thirty-one walls are closed (HISTORY).
 
 ## Reproduction (REPORTED — the measured flag stack that reaches the wall)
 
@@ -196,15 +237,20 @@ Run through the launcher: `rtc-launcher rtc/config/layer.toml` (or `tools/repro_
 
 ## Next
 
-1. The wall (MEASURED, P-0031): the audio job thread asserts at `IMG+0x1d52fa1` because the
-   thread-local one-shot init guard at `IMG+0x1d52ec0` was entered earlier and not released
-   (TLS `+0x1440` flag, `+0x1438` owner tid == own tid at the trap). The XApu result queue is NOT the
-   blocker (bridge ON dequeues 161–163 valid results, assert unchanged). Disassemble
-   `IMG+0x1d52ec0` (and the `<check>` at `IMG+0x24959d1`) to find the exit path that skips the guard
-   release; check the `0xE06D7363` throws on that thread as the likely unwind.
-2. Regression guard: 0x6eb888 must NOT recur (P-0025); race stays gone (P-0017); verify.ps1 each commit.
-3. Then E2: present hook, `F` line, p50/p95/p99.
-4. Keep every new path default OFF (`RTC_APU_ACP_XAPU_BRIDGE`, `RTC_APU_BRIDGE_FRAMES`).
+1. The wall (MEASURED, P-0032): the audio one-shot init at `IMG+0x1d52ec0` no longer re-enters, so the
+   process now dies further inside it. Two named candidates: (a) `IMG+0x1712b25`'s
+   `memset(rdi, 0, [r15+0x20])` with `rdi=0x217800` and size `0x2173a0` — a size used as a pointer;
+   find where that struct's pointer field is filled (the caller is `IMG+0xfee491`, the function mixes a
+   name hash `0xf3a0d52cba872337`, i.e. an asset/streaming path); (b) `IMG+0xf2cc4b`, the all-zero
+   physical page array (P-0027 memory bug, still open). Neither has a proxy frame on the stack.
+2. Host commit must be free before a run series: `page_pool reserve ... free_commit=` in the typed log
+   is the direct reading; after ~7 runs it drops to ~2.7 GiB and the image dies at `System Init` in 7 s.
+   A reboot is the only reset found. Do not read that early death as a regression.
+3. Regression guard: 0x6eb888 must NOT recur (P-0025); `IMG+0x1d52fa1` must stay at 0 events;
+   race stays gone (P-0017); verify.ps1 each commit.
+4. Then E2: present hook, `F` line, p50/p95/p99.
+5. Keep every new path default OFF (`RTC_APU_ACP_XAPU_BRIDGE`, `RTC_APU_BRIDGE_FRAMES`,
+   `RTC_DIAG_APU_ONESHOT`).
 - WALL NATURE (MEASURED, GDKX `d3d12_xs.h`): `D3D12XBOX_DESERIALIZE_GRAPHICS_PIPELINE_STATE` =
   `{ pRootSignature, pPacket/PacketSize, pMetaData/MetaDataSize, PS/VS/GS/ES/HS/LS/FS }`, each shader =
   `D3D12XBOX_DESERIALIZE_SHADER { pGpuInstructions/GpuInstructionsSize, pMetaData/MetaDataSize }`. The

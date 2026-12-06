@@ -1,0 +1,82 @@
+P-0032 evidence (2026-12-06). MEASURED here unless marked. Logs: %TEMP%/rtc-typed-<pid>.log,
+launcher: tools/repro_p0027.ps1, dump reader: tools/dmp_exc.py. Spec: QWEN_OUTPUT7.md (DATA).
+
+# What was built (all default OFF)
+diag_veh.rs
+  - guard_state(): reads the per-thread one-shot latch the P-0031 disassembly found
+    (TEB->[0]+0x1440 byte = entered, +0x1438 qword = owner tid; release = owner -1).
+  - oneshot_extras() behind RTC_DIAG_APU_ONESHOT=1: at a fatal exception logs the latch,
+    the wrapper's arg bag ([rsp+0x60..0x98]) and a hexdump of every plausible pointer in it.
+  - CPPTHROW decode: ThrowInfo -> pCatchableTypeArray -> TypeDescriptor name, plus
+    IN_INIT (is the 3-attempt init helper's call frame on the stack) and bt_mods.
+    Also records LAST_THROW_PLUS8 (the thrown object's +8 = the HRESULT) and IN_INIT.
+devwrap.rs
+  - slot 0x85 CreatePlacedResourceX: the create state is ALWAYS COMMON (the title's
+    0x3/0x6 are console states PC rejects at create); the real state arrives at the first
+    barrier. Every placed TEXTURE that still fails takes the committed path
+    (gated by the existing RTC_SLOT85_MSAA=committed, default OFF).
+typed_common.rs: Rq5Policy.oneshot + RTC_DIAG_APU_ONESHOT parse (0|1, default 0) + tests.
+tools/repro_p0027.ps1: -Oneshot switch (adds RTC_DIAG_APU_ONESHOT=1).
+
+# DoD #A - latch timeline (MEASURED)
+The latch read discriminates: on every slot-0x85 call the DEV line prints guard=<byte>/<owner>.
+  pid 37400: guard=0/0x0 x6 (thread that never entered), guard=1/0x8f70 x19, guard=1/0xf60 x8
+  (owner == that thread's own tid: the call is made from INSIDE the one-shot init, so a set
+  latch there means "in progress", not "failed").
+At the fatal sites the latch still reads 1/<own tid> -> the process dies inside the init.
+The release (owner -> -1) was NOT observed at any later fault site; what closed is the
+re-entry trap, not the latch value. Stated as such in the code comment.
+
+# DoD #B - every 0xE06D7363 decoded to a type name (MEASURED)
+  CPPTHROW info=[0x0,0x7349c,0x0,0x2fb010] cta=+0x2fb010 n=1 base=0x7ffa79db0000
+    pType0=+0x3089f0 type0=".?AV_com_error@@" cluster@+0x308a28=".?AVexception@std@@"
+  302 decoded lines, ALL the same type: D3D12Core's _com_error.
+  obj_plus8 carries the HRESULT: 0x80070057 (E_INVALIDARG) and 0x8007000e (E_OUTOFMEMORY).
+  IN_INIT=yes on 36 lines (tid 35848, the root-signature/PSO path); on the thread that died
+  (tid 25576) the last throw is IN_INIT=no. So the H2 "unwind through the init frame" branch
+  is NOT the one that closed the wall; the H1 branch (our call returns a failure, the init
+  exits on its error path) is.
+
+# DoD #C - the culprit call (MEASURED, by intervention)
+  slot 0x85 CreatePlacedResourceX (d3d12_xs.dll) -> PC CreatePlacedResource hr=0x80070057
+  for 30/30 textures the title created with console initial state 0x3 or 0x6, while 3/3
+  buffers with state 0xffffffff succeeded and every COMMON create succeeded:
+    DEV slot=0x85 (#2) ... state=0x6 ... REAL CreatePlacedResource hr=0x80070057
+  Textures affected: 1x1 samples=4, 3840x2160, 2560x1440, 2048x2048, 1280x720, 640x360.
+  Fix: create in COMMON; a texture that cannot be placed goes to the committed pool
+  (state_for_layout of the console state, i.e. 0x6 -> 0xc0, 0x3 -> 0x8).
+  After the fix 30/30 committed creates return hr=0x0 and slot 0x85 has no honest failure.
+
+# DoD #D - runs (5 after the fix), gate, walls
+  run  pid   1d52fa1 events  6eb888  slot85 E_INVALIDARG  texture->committed  endpoint
+  pre  35452 6               0       47 lines            22/22 (MSAA/RT only) assert
+  pre  18140 6               0       47 lines            22/22               assert
+  post 37040 0               0       60 lines (30 real)  30/30 hr=0x0        0x80000003 @0xf2cc4b
+  post 12852 0               0       60 lines            30/30 hr=0x0        0x80000003 @0xf2cc4b
+  post 36484 0               0       60 lines            30/30 hr=0x0        0x80000003 @0xf2cc4b
+  post 36924 0               0       52 lines            26/26 hr=0x0        crash (0-byte dump)
+  post 37400 0               0       60 lines            30/30 hr=0x0        0xC0000005 memset
+  ("60 lines" = 30 REAL CreatePlacedResource + the 30 echo lines of the same creates.)
+  The audio re-entry assert IMG+0x1d52fa1 is GONE in 5/5 post-fix runs (6 events -> 0) and
+  0x6eb888 does not appear at all. Descriptor walls (0x555e3b1, rip=0) stay gone.
+  RTC_APU_SKIP_ASSERT is NOT used in any of these runs; the image is never patched.
+
+# New wall after the guard (MEASURED, not yet root-caused)
+  a) IMG+0xf2cc4b, 3 of 5 runs: XMemMapPhysicalPagesScatter with an all-zero page array
+     (the P-0027 memory bug, still open; it is a REAL allocation failure, not an assert to skip).
+  b) pid 37400 got past it and died 0xC0000005 write to 0x217800 (thread 25576):
+       rip=VCRUNTIME140.dll+0x1989 (rep stosb), rdi=0x217800, rcx=0x2173a0
+       caller IMG+0x1712b25: if (rdi) memset(rdi, 0, [r15+0x20]);  size=0x2173a0
+     The destination and the size are the same order (0x217800 vs 0x2173a0) -> a SIZE is used
+     as a pointer. 0x217800 never appears in our logs as a value we returned; no proxy frame
+     is on the stack. Game-side, inside the init that now runs further than before.
+
+# Host state (MEASURED, blocks further runs tonight)
+  Two retries at 23:17 died at System Init in 7 s: free commit was 0xaa944000 (2.7 GiB) vs
+  0x1bc89c000 (7.4 GiB) during the 16:55 run; the log's page_pool reserve reports it directly.
+  That is the known "heap over a pool section costs commit until reboot" effect (7 runs).
+  It is NOT a code regression: the binaries are the same (proxy-out built 16:51, no relink).
+  A reboot frees the commit; further run series need it.
+
+# Gate
+  tools/verify.ps1 -> ALL PASS (docs/evidence/p-0032/verify.log).

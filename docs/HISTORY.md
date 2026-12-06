@@ -44,3 +44,13 @@ P-0031: XApuGetResultCount=0 (P-0030 gap) -> cross-DLL ACP->XApu bridge: apu_x f
   (TLS +0x1440 flag / +0x1438 owner tid), entered from IMG+0x1d52ec0 via IMG+0x5b1b738. measured:
   BRIDGE owe tid=+1 -> flush queue=1; bridge OFF = 165 zero-count polls, 0 dequeue; tools/verify.ps1 ->
   ALL PASS (docs/evidence/p-0031/).
+
+P-0032: audio one-shot init re-entry assert (IMG+0x1d52fa1, 6 events/run) -> our slot 0x85
+  CreatePlacedResourceX passed the title's console initial state 0x3/0x6 to PC CreatePlacedResource,
+  which returns E_INVALIDARG for 30/30 textures (buffers and every COMMON create succeed); the init
+  took that as a failed attempt and left the latch set -> create ALWAYS in COMMON, send every
+  unplaceable texture to the committed pool (state_for_layout, RTC_SLOT85_MSAA=committed), and add a
+  per-thread latch reader + C++ throw type decoding (?AV_com_error@@) + RTC_DIAG_APU_ONESHOT (default
+  OFF). measured: 1d52fa1 6 -> 0 events across 5 runs (pids 37040/12852/36484/36924/37400), 0x6eb888
+  absent, slot 0x85 30/30 committed hr=0x0, no skip-assert, image unpatched; new wall = 0xf2cc4b (zero
+  page array) / 0xC0000005 memset 0x217800; tools/verify.ps1 -> ALL PASS (docs/evidence/p-0032/).

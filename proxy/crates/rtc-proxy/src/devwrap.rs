@@ -2622,7 +2622,6 @@ const PC_OPEN_EXISTING_HEAP_FROM_FILE_MAPPING: usize = 49;
 const PC_CREATE_RESERVED_RESOURCE: usize = 30;
 
 const D3D12_RESOURCE_STATE_COMMON: u32 = 0;
-const STATE_SENTINEL: u32 = 0xFFFF_FFFF;
 const RESOURCE_DESC_PC_BYTES: usize = 56;
 
 const PC_RESOURCE_FLAGS_MASK: u32 = 0x1FF;
@@ -2669,8 +2668,12 @@ type PlacedFn = unsafe extern "system" fn(
 type QiFn = unsafe extern "system" fn(*mut c_void, *const Guid, *mut *mut c_void) -> i32;
 type ReleaseFn = unsafe extern "system" fn(*mut c_void) -> u32;
 
-fn translate_initial_state(state: u32) -> u32 {
-    if state == STATE_SENTINEL { D3D12_RESOURCE_STATE_COMMON } else { state }
+/// P-0032 (MEASURED): the title passes 0x3/0x6 here for textures; PC D3D12
+/// rejects those with E_INVALIDARG while every COMMON create succeeded. The
+/// create state is unobservable - the first barrier carries the real state -
+/// so always create in COMMON.
+fn translate_initial_state(_state: u32) -> u32 {
+    D3D12_RESOURCE_STATE_COMMON
 }
 
 fn heap_offset(va: usize, allocation_base: usize) -> Option<u64> {
@@ -2795,9 +2798,12 @@ unsafe extern "system" fn create_placed_resource_x(
     *out = null_mut();
 
     let asked = unsafe { guid_at(iid as usize) };
+    let guard = crate::diag_veh::guard_state()
+        .map(|(b, o)| format!("{b}/{o:#x}"))
+        .unwrap_or_else(|| "?".into());
     dlog!(
-        "DEV slot=0x85 CreatePlacedResourceX? (#{}) this={:p} va={:#x} desc={:p} state={:#x} clear={:p} riid={} out={:p}",
-        n, this, va, desc, state, clear, asked.as_deref().unwrap_or("<unreadable>"), out
+        "DEV slot=0x85 CreatePlacedResourceX? (#{}) this={:p} va={:#x} desc={:p} state={:#x} clear={:p} riid={} out={:p} guard={}",
+        n, this, va, desc, state, clear, asked.as_deref().unwrap_or("<unreadable>"), out, guard
     );
 
     if this.is_null() || desc.is_null() || iid.is_null() || asked.is_none() {
@@ -2924,7 +2930,7 @@ unsafe extern "system" fn create_placed_resource_x(
 
     let st = translate_initial_state(state);
     if st != state {
-        dlog!("DEV slot=0x85 (#{}) state {:#x} -> {:#x} (HYPOTHESIS: sentinel means unspecified)", n, state, st);
+        dlog!("DEV slot=0x85 (#{}) state {:#x} -> COMMON (PC rejects non-COMMON at create; P-0032)", n, state);
     }
     let old_flags = unsafe { *(desc as *const u32).add(12) };
     let (pc_flags, dropped) = translate_resource_flags(old_flags, heap_flags);
@@ -2984,10 +2990,11 @@ unsafe extern "system" fn create_placed_resource_x(
         let sample_count = unsafe { *(desc as *const u32).add(9) };
         let width = unsafe { *(desc as *const u64).add(2) };
         let height = unsafe { *(desc as *const u32).add(6) };
-        let res_flags = unsafe { *(desc as *const u32).add(12) };
 
-        let gpu_rendered = res_flags & 0x7 != 0;
-        if slot85_msaa_committed() && dimension != 1 && (sample_count > 1 || gpu_rendered) {
+        // P-0032 (MEASURED): an address heap is buffers-only on PC - 25/25
+        // placed textures returned E_INVALIDARG, 3/3 buffers succeeded - so
+        // every texture that cannot be placed takes the committed pool path.
+        if slot85_msaa_committed() && dimension != 1 {
             let mut committed = [0u64; RESOURCE_DESC_PC_BYTES / 8];
             unsafe {
                 core::ptr::copy_nonoverlapping(
@@ -3005,6 +3012,8 @@ unsafe extern "system" fn create_placed_resource_x(
             let heap_props: [u32; 5] = [1, 0, 0, 0, 0];
             let commit: CommitFn = core::mem::transmute(*rvt.add(27));
 
+            // The console state doubles as the layout index here (0x6 -> 0xc0, 0x3 -> 0x8);
+            // both are valid PC states and the title barriers the resource before use.
             let committed_state = state_for_layout(state);
             let mut res2: *mut c_void = null_mut();
             let hr2 = commit(
@@ -3038,7 +3047,7 @@ unsafe extern "system" fn create_placed_resource_x(
             }
         }
 
-        if dimension != 1 && !(slot85_msaa_committed() && (sample_count > 1 || gpu_rendered)) {
+        if dimension != 1 && !slot85_msaa_committed() {
             let fmt = unsafe { *(desc as *const u32).add(8) };
             let flags = unsafe { *(desc as *const u32).add(12) };
             crate::devwrap::diag_line(&format!(
@@ -3084,11 +3093,11 @@ mod slot85_tests {
     }
 
     #[test]
-    fn sentinel_state_becomes_common_only_for_all_ones() {
-        assert_eq!(translate_initial_state(0xFFFF_FFFF), 0);
-        assert_eq!(translate_initial_state(0), 0);
-        assert_eq!(translate_initial_state(0x4), 0x4);
-        assert_eq!(translate_initial_state(0xFFFF_FFFE), 0xFFFF_FFFE);
+    fn create_state_is_always_common() {
+        // P-0032: 0x3/0x6 came from the title for textures and PC rejected them.
+        for s in [0xFFFF_FFFF, 0, 0x3, 0x4, 0x6, 0xFFFF_FFFE] {
+            assert_eq!(translate_initial_state(s), 0);
+        }
     }
 
     #[test]

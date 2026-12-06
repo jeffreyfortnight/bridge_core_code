@@ -141,14 +141,24 @@ pub fn backtrace_string(_skip: u32, _n: u32) -> String {
 }
 
 #[cfg(windows)]
-
 #[allow(unused_imports)]
 pub use win::{backtrace_string, install};
+
+/// P-0032: the per-thread one-shot latch of the audio init (see `win::guard_state`).
+/// Read it on the current thread only — a watcher thread sees its own slot.
+#[cfg(windows)]
+pub(crate) fn guard_state() -> Option<(u8, u64)> {
+    win::guard_state()
+}
+#[cfg(not(windows))]
+pub(crate) fn guard_state() -> Option<(u8, u64)> {
+    None
+}
 
 #[cfg(windows)]
 mod win {
     use core::ffi::c_void;
-    use std::sync::atomic::{AtomicU32, AtomicUsize, Ordering};
+    use std::sync::atomic::{AtomicU32, AtomicU64, AtomicUsize, Ordering};
     use std::sync::{Mutex, OnceLock};
 
     use super::{alloc_class, exception_class, exception_flag_names, is_fatalish, level_for, KeyTable, Level};
@@ -362,6 +372,9 @@ mod win {
     }
 
     unsafe fn fatal_extras(info: *mut ExceptionPointers, rec: *mut ExceptionRecord, code: u32, address: usize) {
+        if rq5_policy().oneshot {
+            unsafe { oneshot_extras(info, address) };
+        }
         let ctx = unsafe { (*info).context } as *const u8;
         if !ctx.is_null() {
 
@@ -503,6 +516,107 @@ mod win {
         hex(b)
     }
 
+    static LAST_THROW_PLUS8: AtomicU64 = AtomicU64::new(0);
+    static LAST_THROW_IN_INIT: AtomicU32 = AtomicU32::new(0);
+
+    /// P-0032: per-thread one-shot latch = TEB->[0]+0x1440 (byte) / +0x1438 (owner tid).
+    /// MEASURED: the read discriminates by thread (0/0x0 on a thread that never entered,
+    /// 1/<own tid> on one that did), and our slot-0x85 calls run INSIDE the init, so a
+    /// set latch there means "in progress", not "failed". It is per-thread TLS, so read
+    /// it on the current thread only (a watcher thread sees its own slot). The release
+    /// point (owner -> -1) was NOT observed at later fault sites; the wall that closed is
+    /// the re-entry trap at 0x1d52fa1, not the latch value.
+    pub(crate) fn guard_state() -> Option<(u8, u64)> {
+        #[cfg(target_arch = "x86_64")]
+        let teb: usize = unsafe {
+            let p: usize;
+            core::arch::asm!("mov {}, gs:[0x58]", out(reg) p, options(nostack, readonly, preserves_flags));
+            p
+        };
+        #[cfg(not(target_arch = "x86_64"))]
+        let teb: usize = 0;
+        if teb == 0 {
+            return None;
+        }
+        let base = unsafe { read_u64(teb) }? as usize;
+        if base == 0 || readable_len(base + 0x1438, 9) < 9 {
+            return None;
+        }
+        let owner = unsafe { core::ptr::read_unaligned((base + 0x1438) as *const u64) };
+        let byte = unsafe { core::ptr::read_unaligned((base + 0x1440) as *const u8) };
+        Some((byte, owner))
+    }
+
+    /// True when `frame` is the return address of the `call` to the 3-attempt init
+    /// helper inside the one-shot wrapper. Matched by the bytes after the call
+    /// (`test al,al; jne; mov rax,gs:[0x58]`), so no image RVA is hard-coded.
+    fn is_oneshot_init_frame(frame: usize) -> bool {
+        if frame < 32 {
+            return false;
+        }
+        let at = frame - 5;
+        if readable_len(at, 15) < 15 {
+            return false;
+        }
+        let b = unsafe { core::slice::from_raw_parts(at as *const u8, 15) };
+        b[0] == 0xE8 && b[5..15] == [0x84, 0xC0, 0x75, 0x2F, 0x65, 0x48, 0x8B, 0x04, 0x25, 0x58]
+    }
+
+    unsafe fn oneshot_extras(info: *mut ExceptionPointers, address: usize) {
+        let ctx = unsafe { (*info).context } as *const u8;
+        if ctx.is_null() {
+            return;
+        }
+        let r = |off: usize| unsafe { core::ptr::read_unaligned(ctx.add(off) as *const u64) };
+        let (rsp, rdi) = (r(0x98) as usize, r(0xB0) as usize);
+        match guard_state() {
+            Some((byte, owner)) => trace_try(&format!(
+                "ONESHOT at={} tid={} guard_byte={byte} guard_owner={owner:#x} owner_is_tid={} \
+                 last_cpp_throw_plus8={:#x} last_cpp_throw_in_init={}",
+                describe_addr(address),
+                current_tid(),
+                owner == current_tid() as u64,
+                LAST_THROW_PLUS8.load(Ordering::SeqCst),
+                LAST_THROW_IN_INIT.load(Ordering::SeqCst),
+            )),
+            None => trace_try(&format!("ONESHOT at={} guard=unreadable (no TLS slot)", describe_addr(address))),
+        }
+        let mut slots = Vec::new();
+        for i in 0..3 {
+            let p = rdi.wrapping_add(8 * i);
+            let v = if readable_len(p, 8) >= 8 { unsafe { core::ptr::read_unaligned(p as *const u64) } } else { 0 };
+            let vt = if v != 0 && readable_len(v as usize, 8) >= 8 {
+                unsafe { core::ptr::read_unaligned(v as usize as *const u64) }
+            } else {
+                0
+            };
+            slots.push(format!("[{i}]={v:#x} vt={}", if vt != 0 { describe_addr(vt as usize) } else { "0".into() }));
+        }
+        trace_try(&format!("ONESHOT arg1 rdi={rdi:#x} {}", slots.join(" ")));
+        // The wrapper builds a 7-pointer argument bag at [rsp+0x60]; [0] is the
+        // descriptor it hands to the failing job (arg3 of the one-shot call).
+        if readable_len(rsp + 0x60, 7 * 8) < 7 * 8 {
+            return;
+        }
+        let mut bag = Vec::new();
+        for i in 0..7 {
+            let v = unsafe { core::ptr::read_unaligned((rsp + 0x60 + 8 * i) as *const u64) };
+            bag.push(format!("{v:#x}"));
+        }
+        trace_try(&format!("ONESHOT wrapper_args [rsp+0x60..0x98]=[{}]", bag.join(",")));
+        for (i, s) in bag.iter().enumerate() {
+            let Ok(p) = usize::from_str_radix(s.trim_start_matches("0x"), 16) else { continue };
+            if p < 0x10000 || readable_len(p, 0x48) < 0x48 {
+                continue;
+            }
+            let tag = unsafe { core::ptr::read_unaligned((p + 0xe) as *const u16) };
+            trace_try(&format!(
+                "ONESHOT bag[{i}]={p:#x} word+0xe={tag:#x} bytes={}",
+                dump_hex(p, 0x48)
+            ));
+        }
+    }
+
     unsafe fn cpp_names_near(lo: usize, hi: usize) -> Vec<(usize, String)> {
         let mut out: Vec<(usize, String)> = Vec::new();
         let mut p = lo;
@@ -626,6 +740,9 @@ mod win {
         let mut frames: [*mut c_void; 32] = [core::ptr::null_mut(); 32];
         let mut hash: u32 = 0;
         let n = unsafe { RtlCaptureStackBackTrace(0, 32, frames.as_mut_ptr(), &mut hash) } as usize;
+        let in_init = frames[..n].iter().any(|f| is_oneshot_init_frame(*f as usize));
+        LAST_THROW_PLUS8.store(unsafe { read_u64(object.wrapping_add(8)).unwrap_or(0) }, Ordering::SeqCst);
+        LAST_THROW_IN_INIT.store(in_init as u32, Ordering::SeqCst);
         let count = match KEYS.try_lock() {
             Ok(mut g) => g.hit(0xE06D_7363, hash, address).unwrap_or(1),
             Err(_) => 1,
@@ -641,10 +758,12 @@ mod win {
 
         trace_try(&format!(
             "CPPTHROW code=0xe06d7363 magic={magic:#x} nparam={np} object={object:#x} throw_info={} \
-             image_base={} veh_owner={PROXY_ALIAS} tid={} n={count}",
+             image_base={} veh_owner={PROXY_ALIAS} tid={} n={count} IN_INIT={} obj_plus8={:#x}",
             describe_addr(throw_info),
             if image_base == 0 { "0".into() } else { describe_addr(image_base) },
-            current_tid()
+            current_tid(),
+            if in_init { "yes" } else { "no" },
+            unsafe { read_u64(object.wrapping_add(8)).unwrap_or(0) },
         ));
         if let Some(vtbl) = argument_object_vtbl(object) {
             trace_try(&format!("CPPTHROW object_vtbl={}", describe_addr(vtbl)));
@@ -656,6 +775,14 @@ mod win {
         ));
         trace_try(&format!("CPPTHROW throw_module={}", module_basename(throw_info)));
         trace_try(&unsafe { throw_info_line(throw_info, image_base) });
+        let mut mods: Vec<String> = Vec::new();
+        for f in frames[..n].iter().take(10) {
+            let m = module_basename(*f as usize);
+            if !mods.contains(&m) {
+                mods.push(m);
+            }
+        }
+        trace_try(&format!("CPPTHROW bt_mods={}", mods.join(",")));
         let bt: Vec<String> = frames[..n].iter().map(|f| describe_addr(*f as usize)).collect();
         trace_try(&format!("CPPTHROW bt[{n}]: {}", bt.join(" <- ")));
     }
