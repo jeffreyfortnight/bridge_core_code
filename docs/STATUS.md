@@ -120,6 +120,11 @@ Run through the launcher: `rtc-launcher rtc/config/layer.toml`. Logs: `%LOCALAPP
   ISA translator (larp's core, 299 files, GPL). Cannot copy (GPL vs MIT); reimplementing is multi-month.
   The clean-room path to the first frame runs through building a GFX10 translator (or a DXIL-reuse shortcut
   if any shaders' DXIL is host-valid). This is the hard core, confirmed by the owner's reference.
+- RPF9 ENCRYPTED (MEASURED): shaders.rpf magic = "RPF9" (0x52504639), entryCount 0x8640, namesLen
+  0x8620; entry table (0x40+) and names block (0x86410) are high-entropy / non-ASCII -> the archive is
+  ENCRYPTED (GTA V Enhanced / VI RPF9). The game decrypts with its own key. So the clean-room "shader
+  reader" step 1 is BLOCKED by RPF9 encryption (a major RE task: crack the cipher+key-derivation, or hook
+  the game's internal RPF decode). larp does not parse RPF (it memory-maps like the game). Honest wall.
 2. Characterise the `IMG+0x1d52fa1` audio worker/job assert (rax=thread id, two 0x40-byte audio objects at
    `IMG+0x5b1b6fe`): job-pool limit vs audio object contract. `RTC_APU_SKIP_ASSERT` is a DIAG only.
 3. Then E2: present hook, `F` line, p50/p95/p99 frame metrics.
