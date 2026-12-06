@@ -80,7 +80,7 @@ def main():
         base = int(stack.split("base=", 1)[1].split()[0], 16)
         chain = 0
         for i, q in enumerate(qwords(blob)):
-            if 0x140000000 <= q <= 0x180000000:
+            if (0x140000000 <= q <= 0x180000000) or (0x7FF000000000 <= q <= 0x800000000000):
                 print(f"  +{i * 8:#06x} {q:#x}")
                 chain += 1
                 if chain >= 24:
