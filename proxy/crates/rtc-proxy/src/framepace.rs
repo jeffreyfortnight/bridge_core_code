@@ -7,7 +7,9 @@ use std::time::{Duration, Instant};
 use crate::devwrap::log;
 
 const S_OK: i32 = 0;
+const S_FALSE: i32 = 1;
 const E_NOTIMPL: i32 = 0x8000_4001u32 as i32;
+const TOKEN_ON_TIMEOUT: u32 = 2;
 
 pub const SLOT_SET_FRAME_INTERVAL: usize = 78;
 pub const SLOT_SCHEDULE_FRAME_EVENT: usize = 79;
@@ -64,6 +66,10 @@ pub struct FrameEvent {
 #[derive(Debug, Default)]
 pub struct State {
     pub interval: Option<Interval>,
+    pub start: Option<Instant>,
+    pub first: u64,
+    pub frame: u64,
+    pub last: [u64; 3],
     pub events: Vec<FrameEvent>,
     pub dropped_events: u64,
     pub wait_calls: u64,
@@ -95,6 +101,9 @@ pub fn set_frame_interval(st: &mut State, level: Level, iv: Interval) -> (i32, S
         return (E_NOTIMPL, format!("{head} -> 0x{:x} (control off)", E_NOTIMPL as u32));
     }
     st.interval = Some(iv);
+    // A new interval starts from now, after the last tick handed out (larp set_interval).
+    st.first = st.last.iter().copied().max().unwrap_or(0);
+    st.start = Some(Instant::now());
 
     (S_OK, format!("{head} -> 0x0 ({})", hz_text(iv.length_us)))
 }
@@ -115,43 +124,49 @@ pub fn schedule_frame_event(st: &mut State, level: Level, ev: FrameEvent) -> (i3
     (S_OK, format!("{head} -> 0x0"))
 }
 
-pub fn wait_frame_event(st: &mut State, level: Level, timeout_ms: u32) -> (i32, Option<String>, u64) {
+pub fn wait_frame_event(st: &mut State, level: Level, kind: u32, timeout_ms: u32, flags: u32) -> (i32, Option<String>, u64) {
     st.wait_calls += 1;
     if level < Level::Intervals {
-        return (E_NOTIMPL, None, 0);
+        return (E_NOTIMPL, None, st.frame);
     }
-    let period_us = st
-        .interval
-        .map(|i| i.length_us as u64)
-        .filter(|v| *v > 0)
-        .unwrap_or(16_667);
-    let first = frame_token(period_us);
-    let token = if timeout_ms == 0 {
-        first
+    // Console frame clock (larp frame::wait): absolute ticks, one event per tick per
+    // kind, token = consecutive frame count for the origin event.
+    let interval_us = st.interval.map(|i| i.length_us as u64).filter(|v| *v > 0).unwrap_or(16_667);
+    let start = *st.start.get_or_insert_with(Instant::now);
+    let elapsed = start.elapsed().as_micros() as u64;
+    let ki = (kind as usize).min(2);
+    let mut tick = (st.first + elapsed / interval_us + 1).max(st.last[ki] + 1);
+    let mut wait = (tick - st.first) * interval_us;
+    let limit = timeout_ms as u64 * 1000;
+    // A blocking wait for an event that has passed since the last wait ended at once.
+    if wait <= limit && tick > st.last[ki] + 1 {
+        tick -= 1;
+        wait = 0;
+    }
+    let hr;
+    if wait > limit {
+        std::thread::sleep(Duration::from_micros(limit));
+        hr = S_FALSE;
     } else {
-        let deadline = Instant::now() + Duration::from_millis(timeout_ms as u64);
-        loop {
-            let now = frame_token(period_us);
-            if now != first || Instant::now() >= deadline {
-                break now;
-            }
-            std::thread::sleep(Duration::from_millis(1));
-        }
-    };
+        std::thread::sleep(Duration::from_micros(wait));
+        st.last[ki] = tick;
+        hr = S_OK;
+    }
+    let origin = kind == EVENT_ORIGIN;
+    let mut token = st.frame;
+    if origin && (hr == S_OK || flags & TOKEN_ON_TIMEOUT != 0) {
+        st.frame += 1;
+        token = st.frame;
+    }
     static FIRST_TICK: AtomicBool = AtomicBool::new(false);
     let marker = if FIRST_TICK.swap(true, Relaxed) { "" } else { "E1K firsttick " };
     let line = (level >= Level::IntervalsAndWaitTrace || !marker.is_empty()).then(|| {
         format!(
-            "{marker}FRAME slot=0x50 WaitFrameEventX period_us={period_us} timeout_ms={timeout_ms} call#{} token={token}",
+            "{marker}FRAME slot=0x50 WaitFrameEventX kind={kind} period_us={interval_us} timeout_ms={timeout_ms} flags={flags:#x} call#{} token={token} hr={hr:#x}",
             st.wait_calls
         )
     });
-    if !marker.is_empty() {
-        crate::devwrap::diag_line(&format!(
-            "E1K firsttick WaitFrameEventX period_us={period_us} timeout_ms={timeout_ms} token={token}"
-        ));
-    }
-    (S_OK, line, token)
+    (hr, line, token)
 }
 
 #[link(name = "kernel32")]
@@ -200,6 +215,10 @@ pub fn plan_for(interval: Option<Interval>, refresh_mhz: u32) -> PacePlan {
 
 static STATE: Mutex<State> = Mutex::new(State {
     interval: None,
+    start: None,
+    first: 0,
+    frame: 0,
+    last: [0; 3],
     events: Vec::new(),
     dropped_events: 0,
     wait_calls: 0,
@@ -260,12 +279,13 @@ pub extern "system" fn slot80_wait_frame_event(
     flags: u32,
     token: *mut u64,
 ) -> i32 {
-    let (hr, line, value) = with_state(|s| wait_frame_event(s, level(), timeout_ms));
-    if hr == S_OK && !token.is_null() && crate::devwrap::writable(token as usize, 8) {
+    let (hr, line, value) = with_state(|s| wait_frame_event(s, level(), event_type, timeout_ms, flags));
+    let write_token = event_type == EVENT_ORIGIN && (hr == S_OK || flags & TOKEN_ON_TIMEOUT != 0);
+    if write_token && !token.is_null() && crate::devwrap::writable(token as usize, 8) {
         unsafe { *token = value };
     }
     if let Some(line) = line {
-        emit(&format!("{line} type={event_type} flags={flags:#x}"));
+        emit(&line);
     }
     hr
 }
@@ -311,9 +331,9 @@ mod tests {
     fn frame_clock_advances_and_off_stays_honest() {
         let mut st = State::default();
         for lvl in [Level::Off] {
-            assert_eq!(wait_frame_event(&mut st, lvl, 0).0, E_NOTIMPL);
+            assert_eq!(wait_frame_event(&mut st, lvl, EVENT_ORIGIN, 0, 0).0, E_NOTIMPL);
         }
-        let (hr, line, token) = wait_frame_event(&mut st, Level::Intervals, 0);
+        let (hr, line, token) = wait_frame_event(&mut st, Level::Intervals, EVENT_ORIGIN, 100, 0);
         assert_eq!(hr, S_OK);
         assert!(token >= 1);
         assert!(line.unwrap().contains("token="));
