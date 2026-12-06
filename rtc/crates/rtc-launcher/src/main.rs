@@ -741,10 +741,13 @@ fn run() -> Result<i32, String> {
             mib(free_commit_bytes())
         );
         if std::env::var("RTC_COMMIT_TRACE").ok().as_deref() == Some("1") {
-            std::thread::sleep(std::time::Duration::from_secs(5));
-            println!("COMMIT free_after_5s_mb={}", mib(free_commit_bytes()));
-            std::thread::sleep(std::time::Duration::from_secs(55));
-            println!("COMMIT free_after_60s_mb={}", mib(free_commit_bytes()));
+            // P-0037: does the commit come back on its own, and how fast?
+            let mut waited = 0u64;
+            for at in [5u64, 30, 120] {
+                std::thread::sleep(std::time::Duration::from_secs(at - waited));
+                waited = at;
+                println!("COMMIT free_after_{at}s_mb={}", mib(free_commit_bytes()));
+            }
         }
         Ok(exit_code as i32)
     }

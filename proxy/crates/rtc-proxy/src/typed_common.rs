@@ -426,6 +426,8 @@ pub struct Rq5Policy {
     pub oneshot: bool,
 
     pub fault_ctx: bool,
+
+    pub break_ctx: bool,
 }
 
 impl Default for Rq5Policy {
@@ -437,6 +439,7 @@ impl Default for Rq5Policy {
             cpp_throw: false,
             oneshot: false,
             fault_ctx: false,
+            break_ctx: false,
         }
     }
 }
@@ -480,6 +483,13 @@ pub fn parse_rq5_policy(get: &dyn Fn(&str) -> Option<String>) -> (Rq5Policy, Vec
             "0" => p.fault_ctx = false,
             "1" => p.fault_ctx = true,
             o => warn.push(format!("RTC_DIAG_FAULT_CTX={o:?} unknown (0|1); default kept")),
+        }
+    }
+    if let Some(v) = get("RTC_DIAG_BREAKCTX") {
+        match v.as_str() {
+            "0" => p.break_ctx = false,
+            "1" => p.break_ctx = true,
+            o => warn.push(format!("RTC_DIAG_BREAKCTX={o:?} unknown (0|1); default kept")),
         }
     }
     if let Some(v) = get("RTC_DIAG_APU_ONESHOT") {
@@ -600,6 +610,7 @@ mod tests {
         assert!(!p.cpp_throw);
         assert!(!p.oneshot);
         assert!(!p.fault_ctx);
+        assert!(!p.break_ctx);
     }
 
     #[test]
@@ -615,6 +626,7 @@ mod tests {
         assert!(p.fault_ctx);
         let (p, w) = parse_rq5_policy(&|k| (k == "RTC_DIAG_FAULT_CTX").then(|| "yes".to_string()));
         assert!(!p.fault_ctx);
+        assert!(!p.break_ctx);
         assert_eq!(w.len(), 1);
     }
 

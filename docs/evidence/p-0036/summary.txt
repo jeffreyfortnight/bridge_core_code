@@ -1,0 +1,45 @@
+# P-0036 evidence — console descriptor-heap contract tried, wall NOT closed (recorded honestly)
+
+Spec: QWEN_OUTPUT9.md §3. Series: `tools/repro_p0033.ps1 -Runs 3 -Tag p-0036 -Console`
+(standard stack + `RTC_DESC_HEAP_CONSOLE=1`).
+
+## What was implemented (default OFF)
+
+`RTC_DESC_HEAP_CONSOLE=1`:
+- slot 14 recognises the placement `{address, size}` in the 16 bytes past the console desc
+  (strict `size == count * increment(kind)`), and when it is present the wrapper's heap base
+  becomes that address — `GetCPU`/`GetGPU` return the title's own memory instead of the PC heap's
+  handle. The real PC heap is still created, because binds need it.
+- heap slot 8 `GetDesc` writes the console desc (Type, NumDescriptors, Flags, NodeMask) through
+  the out-param instead of leaving the caller's buffer untouched.
+- device slot 15 returns the console constants (32/16/128) instead of `E_NOTIMPL`.
+- `console_increment(kind)` is a pure function with a unit test (unknown kind -> 0, never a guess).
+
+## MEASURED — the flag was active
+
+    DESCHEAP console contract start=0x19c00000000 placed=true size=0x2600000 expect=0x2600000
+    HEAP GetCPUDescriptorHandleForHeapStart -> 0x19c00000000 (console base)
+
+So the title really did receive its own placement memory as the heap base.
+
+## MEASURED — the wall did not move (3/3 runs)
+
+    guard img+0x6eb888 events   6     (same as before)
+    fault                       0xC0000005 write to 0xffffffff00000001 (same as before)
+    slot85 placed ok 7, committed textures 30/30, 1d52fa1 0, 555e3b1 0, f2cc4b 0
+
+**H1 (heap base mismatch) is therefore REFUTED as the cause of `IMG+0x6eb888`.** Giving the title
+its own memory as the base changes nothing, and P-0035 already showed the title never calls
+`GetDesc` or `GetDescriptorHandleIncrementSize` on this path.
+
+## Where the wall actually is (carried from P-0035, MEASURED)
+
+`BREAKCTX at=IMG+0x6eb888`: every descriptor register is 0 and `r14 = 0xffffffff00000000`; the
+later fatal call is `0xffffffff00000001` = `r14 + 1`. That is the title's slot allocator widening a
+32-bit -1 ("no usable slot"). Remaining hypotheses: the free-list in the title's placement memory
+is not what the allocator expects (H2), or the heap is exhausted because nothing frees (H4).
+
+## Status of the wall
+
+NOT closed. The flag stays default OFF and is not part of the repro stack. Per the spec, a step
+that does not reach 5/5 records what was refuted: that is this file.

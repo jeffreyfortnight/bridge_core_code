@@ -1,6 +1,6 @@
 # STATUS — bridge_core_2
 
-Updated: 2026-12-07 (P-0034). This file wins over every other document. One line per closed wall lives in
+Updated: 2026-12-07 (P-0036). This file wins over every other document. One line per closed wall lives in
 `docs/HISTORY.md`; the code history is `git log`.
 
 ## Phase
@@ -225,12 +225,13 @@ crashing run). `IDENT` and `PATCH` are confirmed.
   0x40 code bytes at rip, 0x400 of stack, a 0x100 scan of every readable register for the faulting
   value, plus the page ledger) and `RTC_DIAG_PAGE_LEDGER` (512-record ring of page-array events),
   both default OFF; `tools/fault_ctx.py` reads them offline.
-- **Commit budget (W3) is real and measured.** Over 21 runs in `whole` mode the free commit fell
-  from 48.9 to 44.3 GiB and one run ate 11 GiB that never came back after exit
-  (`docs/evidence/p-0033/commit.csv`). The launcher now refuses a starved run
-  (`RTC_PREFLIGHT_COMMIT_MB`, exit 3) instead of recording it as a wall. `RTC_POOL_COMMIT=demand`
-  (SEC_RESERVE) does keep the commit flat but the image dies at `IMG+0x19f4f58` right after
-  `D3D12XboxCreateDevice` in 3/3 runs, so it is NOT enabled.
+- **Commit budget (W3): corrected in P-0037.** The 11 GiB a run "ate" comes back **within 5 s**
+  of the process exiting (`free_before=43994 -> immediate=32856 -> +5s=43630 -> +120s=43825`), so
+  the P-0033 reading ("held until reboot") was a sampling artifact. What remains is a slow drift
+  of ~350 MiB per run, which the preflight threshold tolerates for ~20 runs. The launcher still
+  refuses a starved run (`RTC_PREFLIGHT_COMMIT_MB`, exit 3). `RTC_POOL_COMMIT=demand` (SEC_RESERVE)
+  keeps the commit flat but the image dies at `IMG+0x19f4f58` right after `D3D12XboxCreateDevice`
+  in 3/3 runs, so it is NOT enabled.
 
 ## MEASURED launch (P-0034, 2026-12-07) — W2 closed, `IMG+0xf2cc4b` gone
 
@@ -253,6 +254,36 @@ crashing run). `IDENT` and `PATCH` are confirmed.
   a garbage indirect call: `0xC0000005` write to `0xffffffff00000001` with `rip` equal to it. The
   game now creates more resources than before (7 placed vs 1) and dies in ~10 s of game time. The
   W1 memset (`IMG+0x1712b25`) is NOT reached in these runs, so W1 remains open and unmeasured.
+
+## MEASURED launch (P-0035, 2026-12-07) — descriptor-heap diagnostics + console ABI map
+
+- **The console object model is a FUNCTION TABLE, not a COM vtable** (MEASURED by reading the
+  trusted local header): `IGraphicsUnknown` = `{ m_pFunction @0, flags @8, m_RefCount @12 }`, and
+  `ID3D12DescriptorHeap` adds `GetDesc(pHeap,pDesc)` (OUT-PARAM), `GetCPU…Start` and
+  `GetGPU…Start` (by value) at table slots 8/9/10 — the same indices our wrapper already exposes.
+  Device slots 14/15 = `CreateDescriptorHeap`/`GetDescriptorHandleIncrementSize`. Slots **0x85 and
+  0x56 are beyond the 76-entry device table** (max 82), so those two labels in earlier STATUS
+  entries are unproven; map in `docs/evidence/p-0035/vtable_map.md`.
+- **The title hands us its own descriptor memory (placement).** MEASURED:
+  `DESCHEAP create type=0 count=1245184 … placement_addr=0x130bf560000 placement_size=0x2600000
+  expect=0x2600000 placed=true`. 1 245 184 × 32 = 0x2600000 exactly. Sampler/RTV/DSV heaps carry
+  no placement (stale tail), so the strict `size == count * increment` rule separates them.
+- **The title never calls `GetDesc` or `GetDescriptorHandleIncrementSize` on this path**
+  (0 hits each). The "garbage capacity/increment from those slots" branch is refuted.
+- **The assert context (BREAKCTX, `RTC_DIAG_BREAKCTX`)**: at `IMG+0x6eb888` every descriptor
+  register is 0 and **`r14 = 0xffffffff00000000`**; the later fatal call is `0xffffffff00000001`
+  = `r14 + 1`. That is the title's slot allocator widening a 32-bit "no slot". The int3 sits right
+  after a `jmp` (`e9 42 ff ff ff cc`), i.e. it is an unreachable-trap, not a value check.
+
+## MEASURED launch (P-0036, 2026-12-07) — console heap contract tried, H1 REFUTED
+
+`RTC_DESC_HEAP_CONSOLE=1` (default OFF): slot 14 honours the placement (heap base = the title's
+address), heap slot 8 writes the console desc through the out-param, slot 15 returns the console
+increments 32/16/128 (pure `console_increment`, unit-tested). MEASURED active
+(`HEAP GetCPUDescriptorHandleForHeapStart -> 0x19c00000000 (console base)`) and MEASURED
+ineffective: `0x6eb888` stays at 6 events and the fatal `0xffffffff00000001` is unchanged in 3/3
+runs. So the heap-base mismatch is NOT the cause; the wall is inside the title's slot allocator
+(free-list not what it expects, or genuine exhaustion). Flag stays OFF, not in the repro stack.
 
 ## Current wall (MEASURED, P-0034)
 
@@ -281,17 +312,18 @@ Run through the launcher: `rtc-launcher rtc/config/layer.toml` (or `tools/repro_
 
 ## Next
 
-1. The wall (MEASURED, P-0034): the process dies calling `0xffffffff00000001` right after 6
-   `IMG+0x6eb888` NULL-descriptor asserts. `0x6eb888` is the P-0025 wall, so a descriptor slot is
-  NULL again on a path that only became reachable once the scatter mapped. Next: take the
-  0x6eb888 register/stack dump from the same run (the assert is not an AV, so FAULTCTX does not
-   fire) and compare the descriptor source with the P-0025 fix; the garbage call is almost
-   certainly the same NULL slot plus an offset.
+1. The wall (MEASURED, P-0035/P-0036): the title's own descriptor-slot allocator answers "no
+   slot" (`r14 = 0xffffffff00000000`, widened to `0xffffffff00000001`) and the process dies. Giving
+   the title its placement memory as the heap base changed nothing, and it never calls `GetDesc`
+   or `GetDescriptorHandleIncrementSize`. Next: watch the free-list head inside the placement
+   memory (DR2 write watchpoint, `RTC_DIAG_DESCALLOC`) and compare it with the page ledger — H2
+   (we remapped/wiped that range) vs H4 (nothing frees, heap exhausted). `IMG+0x6eb888` must not
+   be skipped.
 2. W1 (`IMG+0x1712b25`, memset of 2.19 MB to `0x217800`) is NOT reached now. It stays open and
    unmeasured; do not close it from the P-0032 observation.
-3. Host commit is consumed by every run and not returned (`docs/evidence/p-0033/commit.csv`): check
-   `free_commit` before a series (`PREFLIGHT` line), expect a reboot after ~20 runs. `demand` mode is
-   measured NOT viable yet (`IMG+0x19f4f58` after `D3D12XboxCreateDevice`).
+3. Host commit returns within 5 s of exit (P-0037), with a ~350 MiB/run drift: the `PREFLIGHT`
+   line is trustworthy, a reboot is a convenience after ~20 runs, not a prerequisite. `demand` mode
+   is measured NOT viable yet (`IMG+0x19f4f58` after `D3D12XboxCreateDevice`).
 4. Regression guards per run: `0x1d52fa1` = 0, `0x555e3b1` = 0, `0xf2cc4b` = 0, slot 0x85 committed
    30/30, PAGENUM unaligned = 0. `0x6eb888` is now expected 6 and must go to 0 with the next fix.
 5. Then E2: present hook, `F` line, p50/p95/p99.

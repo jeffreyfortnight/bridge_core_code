@@ -70,3 +70,24 @@ P-0034: IMG+0xf2cc4b (the title asserts after XMemMapPhysicalPagesScatter return
   5296/24112/7432/19584/24524), 11/11 scatters ret=1, 0 SCATTERFAIL, 1d52fa1/555e3b1 stay 0;
   new wall = 6x IMG+0x6eb888 + garbage call 0xffffffff00000001; tools/verify.ps1 -> ALL PASS
   (docs/evidence/p-0034/).
+
+P-0035: no wall closed — descriptor-heap diagnostics (BREAKCTX, DESCHEAP log, console ABI map).
+  MEASURED: the console object is a function table (m_pFunction @0), heap slots 8/9/10 =
+  GetDesc(out-param)/GetCPU/GetGPU, device 14/15 = CreateDescriptorHeap/GetDescriptorHandleIncrementSize,
+  slots 0x85/0x56 lie BEYOND the 76-entry device table; the first heap carries the title's own
+  placement (1245184 * 32 == 0x2600000); the title never calls GetDesc or the increment size;
+  at IMG+0x6eb888 all descriptor registers are 0 and r14 = 0xffffffff00000000 (the later fatal call
+  is r14+1). tools/verify.ps1 -> ALL PASS (docs/evidence/p-0035/).
+
+P-0036: IMG+0x6eb888 (descriptor slot allocator says "no slot") -> hypothesis H1 "heap base mismatch"
+  -> console heap contract behind RTC_DESC_HEAP_CONSOLE=1 (placement as the heap base, GetDesc
+  writes the console desc, console increments 32/16/128). MEASURED active (heap base
+  0x19c00000000) and MEASURED ineffective: 0x6eb888 6 events and the fatal 0xffffffff00000001
+  unchanged in 3/3 runs -> H1 REFUTED, wall NOT closed, flag stays OFF. tools/verify.ps1 -> ALL PASS
+  (docs/evidence/p-0036/).
+
+P-0037: no wall closed — commit-leak attribution. MEASURED: the ~11 GiB a run drops comes back
+  within 5 s of exit (43994 -> immediate 32856 -> +5s 43630 -> +120s 43825), so the P-0033 claim
+  "held until reboot" was a sampling artifact; what remains is a ~350 MiB/run drift. Preflight
+  stays as written; the wcdemand route stays a future item. tools/verify.ps1 -> ALL PASS
+  (docs/evidence/p-0037/).

@@ -286,6 +286,19 @@ extern "system" fn high_slot_hit(slot: u32, regs: *const u64, frame: *const u64)
     // Console GetDescriptorHandleIncrementSize (0xf): forward to the real PC device
     // (console and PC descriptor-heap types match for the standard types). Without it
     // the title's descriptor increment is undefined -> NULL descriptors. DIAG flag.
+    if i == 0xf {
+        // P-0035 (DESCHEAP): record the contract, not just the result. Console increments are
+        // 32/16/128 (GDKX d3d12_xs.h + REPORTED reference); without FWD the title receives
+        // E_NOTIMPL here, which is a garbage stride.
+        let kind = unsafe { core::slice::from_raw_parts(regs, 2)[1] } as u32;
+        let fwd = flag_is_on(std::env::var("RTC_DEV_SLOT15_FWD").ok().as_deref());
+        dlog!("DESCHEAP slot15 kind={kind} fwd={fwd} (console 32/16/128)");
+        if flag_is_on(std::env::var("RTC_DESC_HEAP_CONSOLE").ok().as_deref()) {
+            let v = console_increment(kind).unwrap_or(0);
+            dlog!("DESCHEAP slot15 kind={kind} -> {v} (console contract)");
+            return v as i32;
+        }
+    }
     if i == 0xf && flag_is_on(std::env::var("RTC_DEV_SLOT15_FWD").ok().as_deref()) {
         let r = unsafe { core::slice::from_raw_parts(regs, 4) };
         let this = r[0] as *mut c_void;
@@ -303,6 +316,18 @@ extern "system" fn high_slot_hit(slot: u32, regs: *const u64, frame: *const u64)
     }
     crate::null_ring::note(i as u32, E_NOTIMPL, 0);
     E_NOTIMPL
+}
+
+/// P-0036: console descriptor increments. Source: GDKX `d3d12_xs.h` descriptor types plus the
+/// REPORTED console values (32 for CBV_SRV_UAV, 16 for sampler, 128 for RTV/DSV). Unknown kinds
+/// are an honest 0, never a guess.
+pub(crate) fn console_increment(kind: u32) -> Option<u32> {
+    match kind {
+        0 => Some(32),
+        1 => Some(16),
+        2 | 3 => Some(128),
+        _ => None,
+    }
 }
 
 fn fnv1a(data: &[u8]) -> u64 {
@@ -972,6 +997,18 @@ unsafe extern "system" fn create_descriptor_heap_x(
     }
     let hr = unsafe { f(w.real, use_desc, iid, out) };
     let raw = unsafe { *out };
+    if let Some(d) = words {
+        // P-0035 (DESCHEAP): the 16 bytes past the 16-byte console desc are a placement
+        // candidate {address, size}; the reference says size == count * increment(kind).
+        let (addr, size) = (d[4] as u64 | ((d[5] as u64) << 32), d[6] as u64 | ((d[7] as u64) << 32));
+        let step = match d[0] { 0 => 32u64, 1 => 16, 2 | 3 => 128, _ => 0 };
+        let expect = step * d[1].max(1) as u64;
+        dlog!(
+            "DESCHEAP create type={} count={} flags={:#x} node={} placement_addr={addr:#x} \
+             placement_size={size:#x} expect={expect:#x} placed={} hr={hr:#x}",
+            d[0], d[1], d[2], d[3], addr != 0 && size == expect
+        );
+    }
     if hr >= 0 && !raw.is_null() {
         let vt = unsafe { *(raw as *const *const usize) };
         let core = unsafe { crate::runtime::GetModuleHandleW(UTF16_D3D12CORE.as_ptr()) } as usize;
@@ -980,7 +1017,28 @@ unsafe extern "system" fn create_descriptor_heap_x(
             "DEV heap vt={:p} core_base={:#x} [8]={:#x} [9]={:#x} [10]={:#x}",
             vt, core, slot(8).wrapping_sub(core), slot(9).wrapping_sub(core), slot(10).wrapping_sub(core)
         );
-        unsafe { *out = crate::heapwrap::wrap(raw) };
+        // P-0036 (RTC_DESC_HEAP_CONSOLE=1): the title hands us its own descriptor memory in the
+        // 16 bytes past the console desc ({address, size}, size == count * increment). When that
+        // is present the heap base the TITLE must see is that address, not our PC heap's handle.
+        let mut console_start = 0usize;
+        let mut desc4 = [0u32; 4];
+        if let Some(d) = words {
+            desc4 = [d[0], d[1], d[2], d[3]];
+            if flag_is_on(std::env::var("RTC_DESC_HEAP_CONSOLE").ok().as_deref()) {
+                let addr = d[4] as u64 | ((d[5] as u64) << 32);
+                let size = d[6] as u64 | ((d[7] as u64) << 32);
+                let step = console_increment(d[0]).unwrap_or(0) as u64;
+                let expect = step.saturating_mul(d[1].max(1) as u64);
+                if step != 0 && addr != 0 && size == expect {
+                    console_start = addr as usize;
+                }
+                dlog!(
+                    "DESCHEAP console contract start={console_start:#x} placed={} size={size:#x} expect={expect:#x}",
+                    console_start != 0
+                );
+            }
+        }
+        unsafe { *out = crate::heapwrap::wrap_console(raw, console_start, desc4) };
     }
     match words {
         Some(d) => dlog!(
@@ -3090,6 +3148,15 @@ mod slot85_tests {
         assert_eq!(u32::from_le_bytes(pc[36..40].try_into().unwrap()), 1);
         assert_eq!(u32::from_le_bytes(pc[48..52].try_into().unwrap()), 0x1);
         assert_eq!(u32::from_le_bytes(pc[44..48].try_into().unwrap()), 0);
+    }
+
+    #[test]
+    fn console_increments_are_the_documented_constants() {
+        assert_eq!(console_increment(0), Some(32)); // CBV_SRV_UAV
+        assert_eq!(console_increment(1), Some(16)); // SAMPLER
+        assert_eq!(console_increment(2), Some(128)); // RTV
+        assert_eq!(console_increment(3), Some(128)); // DSV
+        assert_eq!(console_increment(4), None); // unknown -> honest 0, never a guess
     }
 
     #[test]

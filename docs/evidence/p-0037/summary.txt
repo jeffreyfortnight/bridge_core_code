@@ -1,0 +1,37 @@
+# P-0037 evidence — the commit comes back (W3 re-measured, earlier reading corrected)
+
+Spec: QWEN_OUTPUT9.md §4. Runs: `tools/repro_p0033.ps1 -Runs 2 -Tag p-0037 -CommitTrace`
+(standard stack; launcher `RTC_COMMIT_TRACE=1` samples +5 s, +30 s, +120 s after exit).
+
+## MEASURED (launcher log, both runs identical in shape)
+
+    run 1: free_before=43994  free_after_immediate=32856  +5s=43630  +30s=43664  +120s=43825
+    run 2: free_before=43636  free_after_immediate=32962  +5s=43510  +30s=43558  +120s=43726
+
+So an ~11 GiB drop is visible **immediately** after the process exits and is **gone within 5 s**.
+The P-0033 conclusion ("commit is not returned until reboot") was an artifact of sampling only
+right after exit — corrected here, and the earlier CSV is kept as the record of that mistake.
+
+## Verdict per the spec's tree
+
+**B — the commit returns with a short delay.** The preflight must not sample before the delay:
+`RTC_PREFLIGHT_COMMIT_MB` reads at process start, which is already past the previous run's
+settle, so it is correct as written. No survivor process holds it (the launcher waits for the
+child and both samples show the memory returning with no game process alive).
+
+## Residual drift (MEASURED, small)
+
+`free_before` still walks down ~350 MiB per run (43994 -> 43636 over two runs, and the same trend
+across the P-0033 series). That is a slow leak, not the 11 GiB transient. A series of ~20 runs
+loses ~7 GiB, which the 8 GiB preflight threshold tolerates; a reboot is a convenience, not a
+prerequisite.
+
+## Not implemented (spec §4, deliberately)
+
+- `tools/scratch/commit_series.ps1` as a separate script: the same data is produced by the
+  launcher trace plus the existing series script, so a second script would be a duplicate.
+- The pool-section A/B (SEC_COMMIT vs SEC_RESERVE) attribution: `RTC_POOL_COMMIT=demand` was
+  already measured in P-0033 to keep the commit flat but kill the image at `IMG+0x19f4f58`, so the
+  A/B cannot attribute anything until that path survives startup. Recorded, not repeated.
+- The `wcdemand` route (reserve + commit on title-allocator entry + VEH commit) stays a future
+  item in STATUS; not implemented here.

@@ -5,7 +5,7 @@ param(
   [string]$Tag = "p-0033",
   [ValidateSet("whole", "demand")][string]$Pool = "whole",
   [int]$Frames = 960,
-  [switch]$CommitTrace
+  [switch]$CommitTrace, [switch]$Console
 )
 $ErrorActionPreference = "Continue"
 $root = Split-Path -Parent $PSScriptRoot
@@ -28,6 +28,9 @@ $env:RTC_APU_XAPU_PIPELINE = "1"; $env:RTC_APU_ACP_XAPU_BRIDGE = "1"; $env:RTC_A
 # --- diagnostics of THIS series (all default OFF in code) ---
 $env:RTC_DIAG_FAULT_CTX = "1"
 $env:RTC_DIAG_PAGE_LEDGER = "1"
+$env:RTC_DIAG_BREAKCTX = "1"
+# P-0036: console descriptor-heap contract (default OFF in code)
+if ($Console) { $env:RTC_DESC_HEAP_CONSOLE = "1" } else { Remove-Item Env:RTC_DESC_HEAP_CONSOLE -ErrorAction SilentlyContinue }
 $env:RTC_PREFLIGHT_COMMIT_MB = "8192"
 # a hang is recorded as RUN_TIMEOUT (exit 4) instead of blocking the series
 $env:RTC_RUN_TIMEOUT_S = "240"

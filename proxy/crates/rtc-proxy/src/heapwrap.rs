@@ -51,6 +51,15 @@ struct HeapWrap {
     freed: AtomicU32,
 
     magic: u64,
+
+    /// P-0036: the address the TITLE must use as the heap base. With
+    /// `RTC_DESC_HEAP_CONSOLE=1` this is the placement memory the title handed us
+    /// (MEASURED P-0035: addr != 0 and size == count * increment); otherwise it is the
+    /// real PC heap's CPU handle, i.e. the P-0028 behaviour.
+    start: usize,
+
+    /// Console `D3D12_DESCRIPTOR_HEAP_DESC` {Type, NumDescriptors, Flags, NodeMask}.
+    desc: [u32; 4],
 }
 
 const HEAP_MAGIC: u64 = 0x5254_4845_4150_5753;
@@ -145,11 +154,23 @@ fwd!(fwd_set_private_data_interface, 5);
 fwd!(fwd_set_name, 6);
 fwd!(fwd_get_device, 7);
 
-unsafe extern "system" fn heap_get_desc(a0: usize, a1: usize, a2: usize, a3: usize) {
-    log(&format!(
-        "HEAP GetDesc raw rcx={:#x} rdx={:#x} r8={:#x} r9={:#x} (not translated)",
-        a0, a1, a2, a3
-    ));
+/// Console `GetDesc(pHeap, pDesc)` writes 16 bytes through the out-param. P-0035 MEASURED that
+/// the title never calls it on this path (0 hits), but the contract still has to be honest: write
+/// the desc we were created with instead of leaving the caller's buffer untouched.
+unsafe extern "system" fn heap_get_desc(a0: usize, a1: usize, _a2: usize, _a3: usize) {
+    let (this, out) = (a0, a1);
+    if out >= 0x10000 && crate::devwrap::writable(out, 16) {
+        let w = &*(this as *const HeapWrap);
+        let d = w.desc;
+        unsafe { core::ptr::write_unaligned(out as *mut u32, d[0]) };
+        unsafe { core::ptr::write_unaligned((out as *mut u32).add(1), d[1]) };
+        unsafe { core::ptr::write_unaligned((out as *mut u32).add(2), d[2]) };
+        unsafe { core::ptr::write_unaligned((out as *mut u32).add(3), d[3]) };
+        log(&format!(
+            "DESCHEAP GetDesc this={this:#x} out={out:#x} wrote=[{},{},{},{:#x}]",
+            d[0], d[1], d[2], d[3]
+        ));
+    }
 }
 
 #[link(name = "kernel32")]
@@ -232,16 +253,24 @@ unsafe fn call_slot(this: *mut c_void, slot: usize, console_slot: u32) -> usize 
 }
 
 unsafe extern "system" fn heap_get_cpu_handle(this: *mut c_void) -> usize {
-    // PC ID3D12DescriptorHeap (IUnknown+ID3D12Object+ID3D12DeviceChild+ID3D12Pageable):
-    // 8=GetDesc 9=GetCPUDescriptorHandleForHeapStart 10=GetGPUDescriptorHandleForHeapStart.
-    // The handle is returned BY VALUE in RAX (no out-param). Forward to the REAL slot 9.
+    // Console slot 9. With the console contract the handle is the heap base the TITLE expects
+    // (its placement memory); otherwise forward to the real PC slot 9 (P-0028).
+    let w = &*(this as *const HeapWrap);
+    if w.start != 0 {
+        log(&format!("HEAP GetCPUDescriptorHandleForHeapStart -> {:#x} (console base)", w.start));
+        return w.start;
+    }
     let handle = call_slot(this, 9, 9);
     log(&format!("HEAP GetCPUDescriptorHandleForHeapStart -> {:#x}", handle));
     handle
 }
 
 unsafe extern "system" fn heap_get_gpu_handle(this: *mut c_void) -> usize {
-    // Real PC slot 10 = GetGPUDescriptorHandleForHeapStart (by value in RAX).
+    let w = &*(this as *const HeapWrap);
+    if w.start != 0 {
+        log(&format!("HEAP GetGPUDescriptorHandleForHeapStart -> {:#x} (console base)", w.start));
+        return w.start;
+    }
     let handle = call_slot(this, 10, 10);
     log(&format!("HEAP GetGPUDescriptorHandleForHeapStart -> {:#x}", handle));
     handle
@@ -293,6 +322,12 @@ unsafe fn classify_real(real: *mut c_void) -> (usize, bool) {
 }
 
 pub unsafe fn wrap(real: *mut c_void) -> *mut c_void {
+    wrap_console(real, 0, [0; 4])
+}
+
+/// P-0036: `start` = the base the title must use (0 = forward to the real PC heap),
+/// `desc` = the console descriptor the heap was created with.
+pub unsafe fn wrap_console(real: *mut c_void, start: usize, desc: [u32; 4]) -> *mut c_void {
     if crate::vt_audit::is_on() {
         let (len, is_desc) = classify_real(real);
         log(&format!("HEAP REALTYPE real={real:p} vt_len={len} is_ID3D12DescriptorHeap={is_desc}"));
@@ -303,6 +338,8 @@ pub unsafe fn wrap(real: *mut c_void) -> *mut c_void {
         refs: AtomicU32::new(1),
         freed: AtomicU32::new(0),
         magic: HEAP_MAGIC,
+        start,
+        desc,
     }));
     log(&format!("HEAP wrap={:p} real={:p} vtbl={:p} pc_slots=11", w, real, vtbl()));
     crate::vt_audit::register(w as usize, real as usize, "HEAP");
@@ -322,6 +359,8 @@ mod tests {
             refs: AtomicU32::new(1),
             freed: AtomicU32::new(0),
             magic: HEAP_MAGIC,
+            start: 0,
+            desc: [0; 4],
         };
         let this = &mut heap as *mut HeapWrap as *mut c_void;
         let mut out: *mut c_void = core::ptr::null_mut();

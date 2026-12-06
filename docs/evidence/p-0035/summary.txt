@@ -1,0 +1,63 @@
+# P-0035 evidence — breakpoint context + heap contract log (no fix)
+
+Spec: QWEN_OUTPUT9.md §2 (DATA). Series: `tools/repro_p0033.ps1 -Runs 3 -Tag p-0035`
+(standard stack + `RTC_DIAG_BREAKCTX=1`). Logs: `%TEMP%/rtc-typed-<pid>.log`.
+
+## What was added (all default OFF)
+
+- `RTC_DIAG_BREAKCTX=1`: at an int3 inside the image, one dump per event (cap 48): every GPR,
+  eflags, 64 bytes of code around rip, the stack chain labelled `IMG+RVA`, and 64 bytes at
+  rcx/rdx/r8/r9. Never swallows the exception (the run behaves exactly as before).
+- `DESCHEAP` lines (typed log): slot 14 logs the 16 bytes past the console desc as a placement
+  candidate `{address, size}` plus `size == count * increment`; heap slot 8 logs what the title
+  would read; slot 15 logs the kind.
+- `docs/evidence/p-0035/vtable_map.md`: the console function-table map parsed from the local
+  trusted header (device slots 7..82, heap slots 8..11) and the two slots our code dispatches
+  that the header does NOT place there.
+
+## MEASURED — the title hands us its own descriptor memory (H1's premise CONFIRMED)
+
+    DESCHEAP create type=0 count=1245184 flags=0x1 node=1 placement_addr=0x130bf560000
+                    placement_size=0x2600000 expect=0x2600000 placed=true hr=0x0
+
+1 245 184 CBV_SRV_UAV descriptors × 32 = 0x2600000 exactly, and the address is a live VA in our
+process. The sampler/RTV/DSV heaps carry `placement_addr=0` and a size that does not match
+(0x1000 vs 0x800, 0x20000 vs 0x80000), i.e. the tail is stale stack data there — so the strict
+rule `address != 0 && size == count * increment` is what separates the two cases.
+
+## MEASURED — GetDesc and GetDescriptorHandleIncrementSize are never called
+
+    DESCHEAP GetDesc  hits = 0        (heap slot 8)
+    DESCHEAP slot15   hits = 0        (device slot 15)
+
+So the "capacity/increment garbage from those slots" branch (H3 via slots 8/15) is REFUTED: the
+title never asks us. It uses its own desc copy and the console constants, as the reference says.
+
+## MEASURED — the assert context (BREAKCTX at IMG+0x6eb888, tid 6056)
+
+    BREAKCTX at=IMG+0x6eb888 rax=0x0 rcx=0x0 rdx=<stack> rbx=0x0 rbp=0x1ff rsi=<stack> rdi=0x0
+             r8=0x0 r9=0xc2004000002fc0 r10=0x72 r11=IMG+... r12=0x22e08bfd227 r13=0x90
+             r14=0xffffffff00000000 r15=0x88
+
+- every descriptor register is 0 (rax/rcx/rbx/rdi/r8) — the object being asserted on is NULL;
+- `r14 = 0xffffffff00000000`, and the later fatal call is to `0xffffffff00000001` = `r14 + 1`.
+  That is a 32-bit "not found" (0xFFFFFFFF) widened into a 64-bit base — the title's own
+  allocator answering "no slot", not a descriptor we returned;
+- the int3 at `IMG+0x6eb888` sits right after a `jmp` (bytes `e9 42 ff ff ff cc`), i.e. it is an
+  `unreachable` trap, not a value check.
+
+## What this means
+
+The wall is inside the title's descriptor-slot allocator: it runs out of a slot it considers
+usable and widens a 32-bit -1. Two candidates remain: the free-list in the title's placement
+memory is not what it expects (H2 — we may have remapped/wiped that range), or the heap is
+genuinely exhausted because nothing ever frees (H4). Both are testable with the same page ledger
+plus a write watchpoint on the free-list head; that is the next step, not a guess.
+
+## Not done in this step
+
+- `RTC_DIAG_DESCALLOC` (hardware breakpoints on `IMG+0x320090` / `IMG+0x6ebaa0`): the DR arming
+  path was not implemented. BREAKCTX already names the allocator's answer (`r14`), and the DR
+  trace is needed only if the answer's source has to be pinned to one instruction.
+- `RTC_DIAG_DESCHEAP` as a separate flag: the logging lives in the existing slot 14/8/15 paths and
+  is gated by the typed-log switch, not by a new env flag.

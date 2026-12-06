@@ -1,0 +1,4 @@
+﻿run,pid,mode,free_before_mb,free_after_mb,exit_code,wall,guard_1d52fa1,guard_6eb888,guard_555e3b1,slot85_ok,slot85_committed,verdict
+1,26904,whole,45636,33570,-1073741819,FAULT 0xffffffff00000001 0xffffffff00000001(no-module),0,6,0,7,30,
+2,21244,whole,45324,34917,-1073741819,FAULT 0xffffffff00000001 0xffffffff00000001(no-module),0,6,0,7,30,
+3,6744,whole,44935,,4,IMG+0x1cf336c,0,0,0,3,30,

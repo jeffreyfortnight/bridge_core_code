@@ -620,6 +620,64 @@ mod win {
         }
     }
 
+    /// P-0035 (RTC_DIAG_BREAKCTX, default OFF): at an int3 inside the image, dump the full
+    /// context, the code around rip, the stack (with IMG+RVA labels) and 64 bytes at the four
+    /// argument registers. Never swallows the exception: the run behaves exactly as before.
+    unsafe fn break_ctx(info: *mut ExceptionPointers, address: usize) {
+        static SEEN: AtomicU32 = AtomicU32::new(0);
+        if SEEN.fetch_add(1, Ordering::SeqCst) >= 48 {
+            return;
+        }
+        if !describe_addr(address).starts_with("IMG+") {
+            return;
+        }
+        let ctx = unsafe { (*info).context } as *const u8;
+        if ctx.is_null() {
+            return;
+        }
+        let r = |off: usize| unsafe { core::ptr::read_unaligned(ctx.add(off) as *const u64) } as usize;
+        let (rip, rsp) = (r(0xF8), r(0x98));
+        trace_try(&format!(
+            "BREAKCTX at={} rip={:#x} tid={} rsp={rsp:#x} \
+             rax={:#x} rcx={:#x} rdx={:#x} rbx={:#x} rbp={:#x} rsi={:#x} rdi={:#x} \
+             r8={:#x} r9={:#x} r10={:#x} r11={:#x} r12={:#x} r13={:#x} r14={:#x} r15={:#x} eflags={:#x}",
+            describe_addr(address),
+            rip,
+            current_tid(),
+            r(0x78), r(0x80), r(0x88), r(0x90), r(0xA0), r(0xA8), r(0xB0),
+            r(0xB8), r(0xC0), r(0xC8), r(0xD0), r(0xD8), r(0xE0), r(0xE8), r(0xF0),
+            r(0x44) & 0xFFFF_FFFF
+        ));
+        trace_try(&format!(
+            "BREAKCTX INSN base={} bytes={}",
+            describe_addr(rip.wrapping_sub(32)),
+            dump_hex(rip.wrapping_sub(32), 64)
+        ));
+        // Stack words that look like return addresses inside the image, with their RVA.
+        let mut chain = Vec::new();
+        for i in 0..128 {
+            let a = rsp + i * 8;
+            if readable_len(a, 8) < 8 {
+                break;
+            }
+            let v = unsafe { core::ptr::read_unaligned(a as *const usize) };
+            let d = describe_addr(v);
+            if d.starts_with("IMG+") {
+                chain.push(format!("+{:#x}={d}", i * 8));
+                if chain.len() >= 16 {
+                    break;
+                }
+            }
+        }
+        trace_try(&format!("BREAKCTX CHAIN [{}]", chain.join(" ")));
+        for (name, off) in [("rcx", 0x80usize), ("rdx", 0x88), ("r8", 0xB8), ("r9", 0xC0)] {
+            let p = r(off);
+            if p >= 0x10000 && readable_len(p, 64) >= 64 {
+                trace_try(&format!("BREAKCTX MEM reg={name} base={p:#x} bytes={}", dump_hex(p, 64)));
+            }
+        }
+    }
+
     /// P-0033 (RTC_DIAG_FAULT_CTX, default OFF): at an access violation, find out WHO
     /// holds the faulting address. No locks and no heap: one-shot flag, stack scan and a
     /// bounded scan of every readable general register.
@@ -898,6 +956,9 @@ mod win {
         let (code, flags, address) = unsafe { ((*rec).code, (*rec).flags, (*rec).address as usize) };
         #[cfg(rtc_module = "gfx_x")]
         if code == 0x8000_0003 {
+            if rq5_policy().break_ctx {
+                unsafe { break_ctx(info, address) };
+            }
             if let Some((rip, flag)) = unsafe { skip_console_assert(info, address) } {
                 trace_try(&format!(
                     "VEH skip console assert at {} -> rip={} (flags: {flag}=1)",
