@@ -437,6 +437,32 @@ struct AcpCommand {
 const ACP_BLACKBOX_CAP: usize = 1024;
 static ACP_BLACKBOX: Mutex<Vec<AcpCommand>> = Mutex::new(Vec::new());
 static ACP_SPIN: AtomicU32 = AtomicU32::new(0);
+static ACP_SUBMITS: AtomicU32 = AtomicU32::new(0);
+// P-0029 A2: notification tokens the title waits on but that do not map to an owned APU VA.
+static ACP_UNMAPPED: Mutex<Vec<(u32, u64, u32)>> = Mutex::new(Vec::new());
+
+fn acp_trace_on() -> bool {
+    static ON: OnceLock<bool> = OnceLock::new();
+    *ON.get_or_init(|| std::env::var("RTC_ACP_TRACE").map(|v| v == "1").unwrap_or(false))
+}
+
+/// P-0029 A1: dump the last ACP commands + unmapped notification tokens (newest last).
+pub fn acp_blackbox_flush(tag: &str) {
+    let b = ACP_BLACKBOX.lock().unwrap_or_else(|e| e.into_inner());
+    for c in b.iter() {
+        trace(&format!(
+            "ACPBB {tag} type={} id={:#x} frame={} notif={:#x} payload={}",
+            c.typ, c.id, c.frame, c.notification, hex(&c.payload)
+        ));
+    }
+    trace(&format!("ACPBB {tag} total={} spin={}", b.len(), ACP_SPIN.load(Ordering::Relaxed)));
+    drop(b);
+    let u = ACP_UNMAPPED.lock().unwrap_or_else(|e| e.into_inner());
+    trace(&format!("ACPBB {tag} unmapped_total={}", u.len()));
+    for (notif, id, frame) in u.iter().rev().take(16) {
+        trace(&format!("ACPBB {tag} UNMAPPED notif={notif:#x} id={id:#x} frame={frame}"));
+    }
+}
 
 #[repr(C)]
 struct AcpHalObj {
@@ -521,7 +547,12 @@ unsafe extern "system" fn acphal_submit(
                 trace(&format!(
                     "AcpHal::SubmitCommand notif={notification:#x} -> NOT an owned APU token (completion not written)"
                 ));
+                ACP_UNMAPPED.lock().unwrap_or_else(|e| e.into_inner()).push((notification, command_id, audio_frame));
             }
+        }
+        let sn = ACP_SUBMITS.fetch_add(1, Ordering::Relaxed) + 1;
+        if acp_trace_on() && sn % 256 == 0 {
+            acp_blackbox_flush(&format!("submit#{sn}"));
         }
         trace(&format!(
             "AcpHal::SubmitCommand type={command} id={command_id:#x} frame={audio_frame:#x} notif={notification:#x} data={} -> S_OK (NULLCODEC DIAG sink, NO decode, NO message)",

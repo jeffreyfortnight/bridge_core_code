@@ -1,0 +1,40 @@
+P-0029 evidence (2026-12-06). MEASURED here unless noted.
+
+# Task 0 — heap ABI (standalone, no game)
+Command: rustc -O --edition 2021 tools/scratch/heap_abi_probe.rs -o heap_abi_probe.exe; ./heap_abi_probe.exe
+Output:
+  D3D12CreateDevice hr=0x0
+  CreateDescriptorHeap(14) hr=0x0
+  vt_len=12 owner=D3D12Core.dll vt=0x7ffa79ffb838   (SAME vt as the game)
+  slot9 GetCPU(out)=0x2a73dbe0000 ret=...  slot10 GetGPU(out)=0x5678a00150000 ret=...
+  slot11 target=... is_exe=true   slot12 target=0x0 is_exe=false
+  VERDICT: 12-slot D3D12Core heap: GetCPU=9/GetGPU=10 via rdx out-param (P-0028 fix correct)
+=> The spec's assumed 13-slot / by-value 11/12 is NOT this D3D12Core. desc-mirror trusts 9/10 bases.
+
+# Task A — audio assert + ACP protocol
+Typed log (RTC_ACP_TRACE=1, RTC_VT_AUDIT=1):
+  ApuCreateHeap ... S_OK (base=0x1e67adc0000)
+  AcpHalAllocateShapeContexts counts=[0,0,0,0,350,0] ... S_OK
+  AcpHal::SubmitCommand type=2 id=0xf0f0f0f0 frame=0xffffffff notif=0x0 -> S_OK (no notif token)
+  XApuConnect ... event=0x0 options=0x1 handle=... -> S_OK
+  XApuGetResultCount handle=... -> 0 (no decode server)   [repeated 165+ times]
+  -> assert IMG+0x1d52fa1 / IMG+0x6eb888 (worker threads chad_x/audio_x)
+ACPBB / UNMAPPED empty: worker asserts BEFORE any notif-bearing submit.
+=> Blocker = XApu decode RESULT QUEUE (GetResultCount always 0), not the ACP notification token.
+
+# Task B — dry result attempt (NOT a clean fix; default OFF, reverted out of repro)
+With RTC_APU_DRY_RESULT=1 (pending=1 at connect, DequeueResult zeroes buffer):
+  XApuGetResultCount pending=1 -> XApuDequeueResult silence result S_OK
+  -> new wall: rip=0 (worker calls a NULL vtable slot on the zeroed "result" object)
+=> A zeroed result is NOT a valid result object. Real fix needs the TITLE XApu result format
+   (RE of the result handler). Multi-session. Code kept default-OFF as diagnostic.
+
+# DoD
+#0 ABI calibrated: MEASURED (vt_len=12, 9/10 out-param).
+#A assert condition + protocol: MEASURED (GetResultCount=0 spin; notif=0x0).
+#B worker passes init: NOT met (needs result-format RE).
+#C descriptor walls stay gone; gate ALL PASS (verify_p0029.log). phys_map known-flake under commit pressure.
+
+# Repro
+tools/repro_p0027.ps1  (add -Audit for RTC_VT_AUDIT=1; RTC_ACP_TRACE=1 for ACPBB).
+Logs: %TEMP%/rtc-typed-<pid>.log (proxy), %LOCALAPPDATA%/rtc/logs (substitute, rtc-<pid>).

@@ -20,3 +20,10 @@ P-0028: IMG+0x555e3b1 write 0x1 (System Init) -> heap CPU/GPU handle getters for
   rdx=&out; add null_ring + CFG dump + REALTYPE + VEH WRITE_SMALL. measured: heap GetCPU->0x267d5350000,
   GetGPU->0x5678a01000000 (valid), 555e3b1 gone, rip=0 gone, reaches Game Init Frame 0 (exit 0x80000003);
   tools/verify.ps1 -> ALL PASS. 0x6eb888 now surfaces as worker audio assert (next layer, P3).
+
+P-0029: audio worker assert (0x1d52fa1/0x6eb888) -> worker spins on XApuGetResultCount=0 (no decode
+  result) -> assert. Calibrated heap ABI standalone (tools/scratch/heap_abi_probe.rs): vt_len=12
+  owner=D3D12Core.dll, GetCPU=9/GetGPU=10 via rdx out-param (P-0028 fix confirmed). Added ACP
+  blackbox (A1) + unmapped-token ring (A2). Dry XApu result (default OFF) moved wall to rip=0 (zeroed
+  result not a valid object) -> real fix needs title XApu result-format RE (multi-session). measured:
+  heap_abi_probe vt_len=12; typed log XApuGetResultCount->0 spin; tools/verify.ps1 -> ALL PASS.

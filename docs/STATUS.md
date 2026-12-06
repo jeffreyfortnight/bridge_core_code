@@ -95,6 +95,34 @@ crashing run). `IDENT` and `PATCH` are confirmed.
   classified, valid handles, NULLSLOT live-once-then-gone) MEASURED. #4 partial (rip=0 gone;
   0x6eb888 recurs as audio worker assert). Gate: tools/verify.ps1 (see below).
 
+## MEASURED launch (P-0029, 2026-12-06)
+
+- **Task 0 — heap ABI CALIBRATED (standalone, no game).** MEASURED:
+  `tools/scratch/heap_abi_probe.rs` (rustc standalone, links system32 d3d12.dll) creates a real
+  PC device + SHADER_VISIBLE CBV_SRV_UAV heap and prints:
+  `vt_len=12 owner=D3D12Core.dll vt=0x7ffa79ffb838` (SAME vtable the game uses),
+  `slot9 GetCPU=0x2a73dbe0000`, `slot10 GetGPU=0x5678a00150000` (both via rdx out-param),
+  `slot11 is_exe=true` (a real fn — calling it BY VALUE faults), `slot12=NULL` (OOB).
+  VERDICT: this machine's D3D12Core heap is 12-slot with GetCPU=9/GetGPU=10 via out-param.
+  The P-0028 fix is CORRECT; desc-mirror may trust the 9/10 bases. (The spec's assumed
+  13-slot/by-value-11/12 is NOT this D3D12Core.)
+- **Task A — audio assert characterised.** MEASURED (typed log, RTC_ACP_TRACE=1): the worker
+  does ApuCreateHeap S_OK, AcpHalAllocateShapeContexts S_OK, ONE `AcpHal::SubmitCommand type=2
+  notif=0x0` (no completion token needed), then XApuConnect S_OK, then spins forever on
+  `XApuGetResultCount -> 0 (no decode server)` -> assert at IMG+0x1d52fa1 / IMG+0x6eb888
+  (worker threads, chad_x/audio_x). So the blocker is the XApu DECODE RESULT QUEUE (not the ACP
+  notification token). Added ACP blackbox flush (A1) + unmapped-token ring (A2); both empty
+  because the worker asserts before submitting a notif-bearing command.
+- **Task B — NOT cleanly solved (honest).** A dry "silence" result (RTC_APU_DRY_RESULT, default
+  OFF, since reverted out of the repro) moved the wall from the assert to a `rip=0` (the worker
+  dequeued the zeroed buffer, treated it as an object, called a NULL vtable slot). So a zeroed
+  result is NOT a valid result object; the real fix needs the TITLE's XApu result format
+  (RE of the result handler, multi-session). Code kept default-OFF as a diagnostic; the honest
+  production wall remains the audio assert (0x80000003, Game Init).
+- **DoD.** #0 (ABI calibrated) MEASURED. #A (assert condition + protocol) MEASURED. #B (worker
+  passes init) NOT met — needs result-format RE. #C: descriptor walls (555e3b1/rip=0/6eb888-
+  descriptor) stay gone; gate below.
+
 ## Current wall (REPORTED — carried from the snapshot; not re-run this session)
 
 The image boots through its streaming setup (99776-page pool, 6.1 GiB reserve+map, 17 storage queues,
