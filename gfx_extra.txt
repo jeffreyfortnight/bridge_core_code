@@ -1,0 +1,5 @@
+
+default ret=hr_notimpl
+
+XGCreateTextureComputer typed=rtc_typed_xg_create_texture_computer
+XGSuggestSwizzleMode

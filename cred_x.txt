@@ -1,0 +1,3 @@
+
+default ret=hr_notimpl
+DStorageGetFactory typed=rtc_typed_dstorage_get_factory

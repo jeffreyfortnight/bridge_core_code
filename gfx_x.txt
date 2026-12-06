@@ -1,0 +1,6 @@
+
+default ret=hr_notimpl
+
+D3D12ConfigureVirtualMemoryX  typed=rtc_typed_d3d12_configure_virtual_memory_x
+D3D12SerializeVersionedRootSignature typed=rtc_typed_d3d12_serialize_versioned_root_signature
+D3D12XboxCreateDevice typed=rtc_typed_d3d12_xbox_create_device

@@ -1,0 +1,7 @@
+
+default ret=hr_notimpl
+XDspActivate typed=rtc_typed_xdsp_activate
+XDspConnectWithMaximumStreamLimit typed=rtc_typed_xdsp_connect_max_streams
+XDspDeactivate typed=rtc_typed_xdsp_deactivate
+XDspDisconnect typed=rtc_typed_xdsp_disconnect
+XDspSubmitCommand typed=rtc_typed_xdsp_submit_command

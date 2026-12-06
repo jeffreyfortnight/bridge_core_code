@@ -1,0 +1,70 @@
+
+[target]
+exe = "C:/path/to/target.exe"
+cwd = "C:/path/to"
+args = ""
+map_drive = "G:"
+
+temp_drive = "T:"
+temp_dir = "%LOCALAPPDATA%/rtc/tmp"
+expect_size = 0
+expect_sha256 = ""
+
+export_name = "hook_export"
+expect_export_rva = "0x0"
+
+[layer]
+dll = "C:/path/to/bridge_core/rtc/target/x86_64-pc-windows-msvc/release/rtc_layer.dll"
+log_dir = "%LOCALAPPDATA%/rtc/logs"
+inject_timeout_ms = 15000
+modules = "alloc_shim,gfx_x"
+scan_only = "false"
+tick_ms = 250
+proxy_dir = "C:/path/to/bridge_core/proxy-out"
+
+[proxy]
+modules = "alloc_shim,gfx_x,apu_x,audio_x,chad_x,gfx_extra,cred_x"
+alloc_shim = "alloc_shim.dll"
+gfx_x = "gfx_x.dll"
+apu_x = "apu_x.dll"
+audio_x = "audio_x.dll"
+chad_x = "chad_x.dll"
+gfx_extra = "gfx_extra.dll"
+cred_x = "cred_x.dll"
+
+[alloc_shim]
+enabled = "true"
+dll_name = "alloc_shim.dll"
+
+[alloc_shim.fn]
+XMemAlloc = "observe"
+XMemAllocDefault = "observe"
+XMemAllocatePhysicalPages = "observe"
+XMemFree = "observe"
+XMemFreeDefault = "observe"
+XMemFreePhysicalPages = "observe"
+XMemGetWorkingSetStatistics = "observe"
+XMemIsToolsMemAvailable = "observe"
+XMemMapPhysicalPages = "observe"
+XMemMapPhysicalPagesScatter = "observe"
+XMemTransferMemory = "observe"
+XMemVirtualAlloc = "observe"
+
+[gfx_x]
+enabled = "true"
+dll_name = "gfx_x.dll"
+
+[gfx_x.fn]
+D3D12ConfigureVirtualMemoryX = "observe"
+D3D12SerializeVersionedRootSignature = "observe"
+D3D12XboxCreateDevice = "observe"
+
+[apu_x]
+enabled = "true"
+dll_name = "apu_x.dll"
+
+[apu_x.fn]
+ApuCreateHeap = "observe"
+
+[file_trace]
+enabled = "true"

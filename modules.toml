@@ -1,0 +1,8 @@
+
+alloc_shim = "xmem.dll"
+gfx_x      = "d3d12_xs.dll"
+apu_x      = "acphal.dll"
+audio_x    = "xapu.dll"
+chad_x     = "chad.dll"
+gfx_extra  = "xg_xs.dll"
+cred_x     = "xcrdapi.dll"

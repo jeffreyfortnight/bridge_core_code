@@ -1,0 +1,7 @@
+
+default ret=hr_notimpl
+XApuConnect typed=rtc_typed_xapu_connect
+XApuDequeueResult typed=rtc_typed_xapu_dequeue_result
+XApuDisconnect typed=rtc_typed_xapu_disconnect
+XApuEnqueueCommand typed=rtc_typed_xapu_enqueue_command
+XApuGetResultCount typed=rtc_typed_xapu_get_result_count

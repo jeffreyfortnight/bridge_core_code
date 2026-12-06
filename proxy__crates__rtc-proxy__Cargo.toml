@@ -1,0 +1,12 @@
+[package]
+name = "rtc-proxy"
+version = "0.0.1"
+edition = "2021"
+build = "build.rs"
+publish = false
+
+[lib]
+name = "rtc_proxy"
+crate-type = ["cdylib"]
+
+[dependencies]
