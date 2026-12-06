@@ -67,8 +67,12 @@ Run through the launcher: `rtc-launcher rtc/config/layer.toml`. Logs: `%LOCALAPP
    -> image asserts at `IMG+0xf2cc4b`. ROOT CAUSE (MEASURED, `rtc-typed`): immediately before, the
    image busy-loops ~78000x on CONSOLE device slot `0x39` (57, beyond the 46-slot PC vtable) which our
    wrapper answers `E_NOTIMPL`; the page array never fills, so the scatter gets zeros. The zero-page
-   scatter is the SYMPTOM, not the bug. Next: name console slot 0x39 from GDKX `d3d12_xs.h` and
-   translate/implement it. Do NOT skip the `IMG+0xf2cc4b` assert.
+   scatter is the SYMPTOM, not the bug. NAMED (MEASURED, GDKX `d3d12_xs.h` `D3D12Device_Function_Table`
+   index 50): console slot 0x39 = `DeserializeGraphicsPipelineStateX` (graphics PSO deserialization).
+   HYPOTHESIS (not proven): the failed PSO deserialization leaves the stream such that the page array is
+   not filled. Next: confirm causation (does the game fall back on E_NOTIMPL, or is the zero page array
+   independent?) BEFORE implementing the large console PSO-deserialization translation. Do NOT skip the
+   `IMG+0xf2cc4b` assert.
 2. Characterise the `IMG+0x1d52fa1` audio worker/job assert (rax=thread id, two 0x40-byte audio objects at
    `IMG+0x5b1b6fe`): job-pool limit vs audio object contract. `RTC_APU_SKIP_ASSERT` is a DIAG only.
 3. Then E2: present hook, `F` line, p50/p95/p99 frame metrics.
