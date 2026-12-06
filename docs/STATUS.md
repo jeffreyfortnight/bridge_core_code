@@ -107,6 +107,12 @@ Run through the launcher: `rtc-launcher rtc/config/layer.toml`. Logs: `%LOCALAPP
   shaders.rpf handle. DIAG NOTE: with PSO+DXIL dumps ON the crash moves from 0x80000003@0xf2cc4b to
   0xC0000005 (file I/O in hot paths perturbs timing) -> the wall may be TIMING-SENSITIVE (a race on the
   page buffer), not pure logic. Dumps are default OFF; production runs are unaffected.
+- DXIL VIA ReadFile (MEASURED, RTC_DXIL_DUMP + ReadFile hook): ReadFile IS hooked (1 IAT slot) and the
+  shaders.rpf handle IS captured, but 0 reads on it contain "DXIL". So shaders.rpf is NOT read via
+  ReadFile (memory-mapped / RPF-internal decode in game code). The DXIL is locked inside the
+  proprietary RPF container and only materialises after the game's own RPF decompression (no hook point
+  we own). CONCLUSION: the clean-room PSO wall requires cracking the RPF shader format AND the cache has
+  no DXIL link -> a full graphics-layer reimplementation, the hard core of Xbox->PC. Honest wall.
 2. Characterise the `IMG+0x1d52fa1` audio worker/job assert (rax=thread id, two 0x40-byte audio objects at
    `IMG+0x5b1b6fe`): job-pool limit vs audio object contract. `RTC_APU_SKIP_ASSERT` is a DIAG only.
 3. Then E2: present hook, `F` line, p50/p95/p99 frame metrics.
