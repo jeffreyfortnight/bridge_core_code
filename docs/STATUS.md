@@ -30,6 +30,14 @@ crashing run). `IDENT` and `PATCH` are confirmed.
   lists (`ResetX hr=0x0`), creates CBVs, signals fences, reaches the game's own `Game Init / Frame 0`
   state, then crashes (game handler, exit `0x80000003`). No frame is rendered. E1k stays open. MEASURED
   (`substitute.log`, `rtc-<pid>.log`, game `*.crash.log`).
+- Dump of the full-stack run: fault `IMG+0x1d52fa1` `rax=0x6798` (thread id), reached via
+  `IMG+0x5b1b738` — the audio worker/job assert (carried P-0062), MEASURED (`dmp_exc.py`).
+- With `RTC_APU_SKIP_ASSERT=1` (DIAG, default OFF): the audio assert is passed; the NEXT wall is
+  `IMG+0xf2cc4b` — the 4th `XMemMapPhysicalPagesScatter` (4136 pages, tid 18204) receives an ALL-ZERO
+  physical page array (`pages[0x0,...]`) -> honest FALSE / gle=87 -> image asserts. The 3rd identical
+  request (tid 35104) succeeded (pages `0x52330...`). So a physical-allocation path returns success but
+  leaves the page array zeroed. This is a REAL memory bug, NOT an over-strict assert -> must NOT be
+  skipped. MEASURED (`rtc-typed-*.log`, `dmp_exc.py`).
 
 ## Current wall (REPORTED — carried from the snapshot; not re-run this session)
 
@@ -55,11 +63,14 @@ Run through the launcher: `rtc-launcher rtc/config/layer.toml`. Logs: `%LOCALAPP
 
 ## Next
 
-1. Characterise the `IMG+0x1d52fa1` audio worker/job assert (register `rax=0x7694`, two 0x40-byte audio
-   objects at `IMG+0x5b1b6fe`) and decide: job-pool limit vs audio object contract. No DSP command has
-   been submitted yet, so the dry sink is unexercised.
-2. Then E2: present hook, `F` line, p50/p95/p99 frame metrics.
-3. Keep every new path default OFF; re-run `tools/verify.ps1` before each commit.
+1. The wall (MEASURED): the 4th `XMemMapPhysicalPagesScatter` gets an all-zero physical page array.
+   Find the producing `XMemAllocatePhysicalPages` path (alloc_shim `typed_alloc_xmem.rs` / `page_pool.rs`)
+   that returns success without filling the caller's page array, and fill it. Do NOT skip the
+   `IMG+0xf2cc4b` assert — it guards a real mapping. Re-run with `RTC_APU_SKIP_ASSERT=1` to exercise it.
+2. Characterise the `IMG+0x1d52fa1` audio worker/job assert (rax=thread id, two 0x40-byte audio objects at
+   `IMG+0x5b1b6fe`): job-pool limit vs audio object contract. `RTC_APU_SKIP_ASSERT` is a DIAG only.
+3. Then E2: present hook, `F` line, p50/p95/p99 frame metrics.
+4. Keep every new path default OFF; re-run `tools/verify.ps1` before each commit.
 
 ## Risks (top)
 

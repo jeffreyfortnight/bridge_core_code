@@ -198,15 +198,17 @@ mod win {
         s.encode_utf16().chain(core::iter::once(0)).collect()
     }
 
-    const ASSERT_SKIPS: [(&str, &[u8]); 2] = [
+    const ASSERT_SKIPS: [(&str, &[u8]); 3] = [
         (
             "RTC_DESC_HEAP_SKIP_ASSERT",
             &[0x48, 0x85, 0xdb, 0x74, 0x06, 0x49, 0x39, 0xde, 0x74, 0x01],
         ),
         ("RTC_SPAN_SKIP_ASSERT", &[0x48, 0x3d, 0xff, 0xff, 0x1f, 0x00, 0x76, 0x01]),
+        // audio worker/job assert IMG+0x1d52fa1: mov rax,[rax+0x1438]; cmp rax,-1; je -> int3
+        ("RTC_APU_SKIP_ASSERT", &[0x48, 0x8b, 0x80, 0x38, 0x14, 0x00, 0x00, 0x48, 0x83, 0xf8, 0xff, 0x74, 0x01]),
     ];
 
-    static SKIP_ON: [OnceLock<bool>; ASSERT_SKIPS.len()] = [OnceLock::new(), OnceLock::new()];
+    static SKIP_ON: [OnceLock<bool>; ASSERT_SKIPS.len()] = [OnceLock::new(), OnceLock::new(), OnceLock::new()];
 
     unsafe fn skip_console_assert(
         info: *mut ExceptionPointers,
