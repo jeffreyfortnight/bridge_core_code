@@ -22,6 +22,13 @@ crashing run). `IDENT` and `PATCH` are confirmed.
 
 ## MEASURED launch (this session, 2026-12-06)
 
+- **P-0025 (Qwen fix): 0x6eb888 NULL-descriptor wall GONE.** Root was heapwrap.rs: the descriptor-heap
+  wrapper's GetCPU/GetGPU getters forwarded to PC slots 9/10 (MakeResident/GetDesc) with an out-param
+  instead of PC slots 11/12 (GetCPU/GetGPU) by-value in RAX -> heap base = 0. Fixed (slots 11/12, by
+  value). MEASURED: crash moved to a NEW wall 0xC0000005 (NULL read) in a DLL (thread 36468), i.e. the
+  image now proceeds past the descriptor assert. (Qwen's other claims — PSO cache/0x85/0x300000 not the
+  root — confirmed by our measurements.)
+
 - The layer injects and patches on this machine: `IDENT ok=true`, 15 IAT hooks + file_trace, all 7
   proxies loaded. MEASURED (`rtc-<pid>.log`).
 - Default launch (no `RTC_*` flags) stops at `IMG+0x1e1cfe9` `E_NOTIMPL` (slot 12
@@ -63,19 +70,11 @@ Run through the launcher: `rtc-launcher rtc/config/layer.toml`. Logs: `%LOCALAPP
 
 ## Next
 
-1. The wall (MEASURED, deterministic): IMG+0x6eb888 NULL this. TRACE: 0x6eb740 this=NULL <- 0x6ebaa0
-   returns NULL (branch `test al,al; je` at 0x6ebb33) <- call 0x6ebb25 -> IMG+0x320090 (a DESCRIPTOR
-   PACK function: `mov [rcx+8],edx; and..; or..; mov [rcx+0xc],dx; ..`) returns eax=0. So the title's
-   DESCRIPTOR ALLOCATOR returned 0 (NULL offset) -> NULL descriptor -> assert. Root = descriptor-heap
-   allocation returning 0. Next: find why 0x320090 returns 0 (exhausted heap? wrong heap size/increment?
-   the descriptor heap is the title's, created via 0x85 OpenExistingHeapFromAddress, not slot 14).
-   Consult larp descriptor.rs for the heap/increment contract.
-- SLOT 0xf (MEASURED): added RTC_DEV_SLOT15_FWD (default OFF) forwarding GetDescriptorHandleIncrementSize
-   to the real PC device -> crash UNCHANGED (still 0x6eb888). So the descriptor increment is not the
-   root; 0x320090 returns 0 for another reason (heap exhausted / offset 0). Kept behind the flag (correct
-   ABI translation) but not the fix.
-2. Regression guard: race stays gone (P-0017, 3 runs); 0xf2cc4b-from-zero-page not recur (P-0014);
-   verify.ps1 each commit.
+1. The wall (MEASURED): 0xC0000005 reading 0x0 in a DLL (rip 0x7ffa79ffb838, thread 36468), AFTER the
+   P-0025 heapwrap fix cleared 0x6eb888. Identify the module of rip 0x7ffa79ffb838 and the NULL source
+   (rdx=0, rbp=0). Likely the descriptor-heap base is now non-zero but some other object is NULL. Get
+   the stack from the dump; consult larp/Qwen contracts.
+2. Regression guard: 0x6eb888 must NOT recur (P-0025); race stays gone (P-0017); verify.ps1 each commit.
 3. Then E2: present hook, `F` line, p50/p95/p99.
 4. Keep every new path default OFF.
 - WALL NATURE (MEASURED, GDKX `d3d12_xs.h`): `D3D12XBOX_DESERIALIZE_GRAPHICS_PIPELINE_STATE` =

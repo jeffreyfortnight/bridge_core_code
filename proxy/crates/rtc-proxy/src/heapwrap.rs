@@ -155,10 +155,12 @@ unsafe extern "system" fn heap_get_desc(a0: usize, a1: usize, a2: usize, a3: usi
 unsafe extern "system" fn heap_get_cpu_handle(this: *mut c_void) -> usize {
     let w = unsafe { &*(this as *const HeapWrap) };
     let vt = unsafe { *(w.real as *const *const usize) };
-    let f: unsafe extern "system" fn(*mut c_void, *mut usize) -> *mut usize =
-        unsafe { core::mem::transmute(*vt.add(9)) };
-    let mut handle: usize = 0;
-    unsafe { f(w.real, &mut handle) };
+    // PC ID3D12DescriptorHeap (base ID3D12Pageable): 8=Evict 9=MakeResident 10=GetDesc
+    //   11=GetCPUDescriptorHandleForHeapStart 12=GetGPUDescriptorHandleForHeapStart.
+    // The handle is returned BY VALUE in RAX (no out-param).
+    let f: unsafe extern "system" fn(*mut c_void) -> usize =
+        unsafe { core::mem::transmute(*vt.add(11)) };
+    let handle = unsafe { f(w.real) };
     log(&format!("HEAP GetCPUDescriptorHandleForHeapStart -> {:#x}", handle));
     handle
 }
@@ -166,10 +168,9 @@ unsafe extern "system" fn heap_get_cpu_handle(this: *mut c_void) -> usize {
 unsafe extern "system" fn heap_get_gpu_handle(this: *mut c_void) -> usize {
     let w = unsafe { &*(this as *const HeapWrap) };
     let vt = unsafe { *(w.real as *const *const usize) };
-    let f: unsafe extern "system" fn(*mut c_void, *mut usize) -> *mut usize =
-        unsafe { core::mem::transmute(*vt.add(10)) };
-    let mut handle: usize = 0;
-    unsafe { f(w.real, &mut handle) };
+    let f: unsafe extern "system" fn(*mut c_void) -> usize =
+        unsafe { core::mem::transmute(*vt.add(12)) };
+    let handle = unsafe { f(w.real) };
     log(&format!("HEAP GetGPUDescriptorHandleForHeapStart -> {:#x}", handle));
     handle
 }
