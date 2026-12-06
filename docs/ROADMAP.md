@@ -8,7 +8,8 @@ Progress is honest: a phase is at 100% only when its gate is MEASURED here, not 
 | Phase | Goal | Gate (MEASURED) | Progress |
 |---|---|---|---|
 | P0 Foundation | Reconstructed, builds, tests, check | `tools/verify.ps1` ALL PASS | 100% |
-| P1 First frame (E1k) | Image lives ≥ 2 s past `E1K firsttick` on all threads | marker + 2 s survival, all threads | ~60% (est.) |
+| P1 First frame (E1k) | Image lives ≥ 2 s past `E1K firsttick` | marker + 2 s survival, all threads | ~60% (est.) |
+| P1b PSO path | PC PSOs from DXIL (console cache is RDNA2 microcode) | PSOs created, no 0xf2cc4b | 0% |
 | P2 Present (E2) | Present hook, `F` line, p50/p95/p99 | frame log with metrics | 0% |
 | P3 Audio | Real APU/DSP decode (replace silent bridge) | audible output, no assert | 0% |
 | P4 Picture | Fixed 1440p, DRS off, real RT passes | correct image, delta-time stable | 0% |

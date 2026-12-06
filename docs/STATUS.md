@@ -76,6 +76,14 @@ Run through the launcher: `rtc-launcher rtc/config/layer.toml`. Logs: `%LOCALAPP
    ~78k PSO `E_NOTIMPL` loop (causation still UNPROVEN). Next: confirm causation (does the game fall
    back on E_NOTIMPL, or is the zero page array independent?) BEFORE implementing the large console
    PSO-deserialization translation. Do NOT skip the `IMG+0xf2cc4b` assert.
+- WALL NATURE (MEASURED, GDKX `d3d12_xs.h`): `D3D12XBOX_DESERIALIZE_GRAPHICS_PIPELINE_STATE` =
+  `{ pRootSignature, pPacket/PacketSize, pMetaData/MetaDataSize, PS/VS/GS/ES/HS/LS/FS }`, each shader =
+  `D3D12XBOX_DESERIALIZE_SHADER { pGpuInstructions/GpuInstructionsSize, pMetaData/MetaDataSize }`. The
+  shader payload is RDNA2 GPU MICROCODE, NOT DXIL. So the console PSO cache is UNUSABLE on a PC GPU
+  (NVIDIA Blackwell). The game must RECOMPILE PSOs from DXIL (shaders.rpf) instead of loading this cache.
+  This is the core console->PC graphics problem, a major subsystem, not a 1:1 translation. The realistic
+  route: intercept shader/PSO creation and rebuild PC PSOs from DXIL (the path VIctory et al. take), or
+  find/force the game's DXIL fallback. The RDNA2 cache cannot be forwarded.
 2. Characterise the `IMG+0x1d52fa1` audio worker/job assert (rax=thread id, two 0x40-byte audio objects at
    `IMG+0x5b1b6fe`): job-pool limit vs audio object contract. `RTC_APU_SKIP_ASSERT` is a DIAG only.
 3. Then E2: present hook, `F` line, p50/p95/p99 frame metrics.
