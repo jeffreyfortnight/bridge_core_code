@@ -70,10 +70,11 @@ Run through the launcher: `rtc-launcher rtc/config/layer.toml`. Logs: `%LOCALAPP
 
 ## Next
 
-1. The wall (MEASURED): 0xC0000005 reading 0x0 in a DLL (rip 0x7ffa79ffb838, thread 36468), AFTER the
-   P-0025 heapwrap fix cleared 0x6eb888. Identify the module of rip 0x7ffa79ffb838 and the NULL source
-   (rdx=0, rbp=0). Likely the descriptor-heap base is now non-zero but some other object is NULL. Get
-   the stack from the dump; consult larp/Qwen contracts.
+1. The wall (MEASURED): rip=0 (NULL function pointer call) from d3d12_xs.dll+0x33080 (our proxy),
+   stack via D3D12Core.dll+0x24b801 (PC runtime) -> re-entrant: PC D3D12Core calls back into the proxy
+   where a vtable slot is NULL. AFTER P-0025 (heap base now non-zero). Identify the proxy function at
+   +0x33080 and which wrapped-object vtable slot is NULL (likely a wrapper method the PC runtime calls).
+   r14=0x7ffa79ffb801 (vtable), rax=0x7ffa79ffb838.
 2. Regression guard: 0x6eb888 must NOT recur (P-0025); race stays gone (P-0017); verify.ps1 each commit.
 3. Then E2: present hook, `F` line, p50/p95/p99.
 4. Keep every new path default OFF.
