@@ -84,6 +84,14 @@ Run through the launcher: `rtc-launcher rtc/config/layer.toml`. Logs: `%LOCALAPP
   This is the core console->PC graphics problem, a major subsystem, not a 1:1 translation. The realistic
   route: intercept shader/PSO creation and rebuild PC PSOs from DXIL (the path VIctory et al. take), or
   find/force the game's DXIL fallback. The RDNA2 cache cannot be forwarded.
+- P1b RESULT (MEASURED, typed-log slot histogram, 79038 device calls): the game calls ONLY
+  `DeserializeGraphicsPipelineStateX` (slot 57/0x39, 25450x) + `SerializeGraphicsPipelineStateX`
+  (slot 86/0x56, 50468x) and other non-PSO slots. It NEVER calls `CreateGraphicsPipelineState` (slot 10)
+  or `CreateGraphicsPipelineStateX` (slot 60/0x3c). So there is NO device DXIL->PSO path; the title is
+  100% reliant on the RDNA2 PSO cache. The realistic clean-room route is now: intercept the DXIL shader
+  loads (shaders.rpf) and `DeserializeGraphicsPipelineStateX`, and rebuild PC PSOs from DXIL (match cache
+  entries to DXIL by name/hash). This is a major subsystem (multi-session). Slot 86 (top method, beyond
+  the 76-entry device table) still to name if it proves PSO-relevant.
 2. Characterise the `IMG+0x1d52fa1` audio worker/job assert (rax=thread id, two 0x40-byte audio objects at
    `IMG+0x5b1b6fe`): job-pool limit vs audio object contract. `RTC_APU_SKIP_ASSERT` is a DIAG only.
 3. Then E2: present hook, `F` line, p50/p95/p99 frame metrics.
