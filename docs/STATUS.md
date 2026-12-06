@@ -63,14 +63,14 @@ Run through the launcher: `rtc-launcher rtc/config/layer.toml`. Logs: `%LOCALAPP
 
 ## Next
 
-1. The wall (MEASURED): IMG+0x6eb888 int3 (eax=0) during cmd-list/audio init, before firsttick. Disasm:
-   `call 0x4d9f3bb; mov ecx,eax; shr ecx,3; jmp 0x6eb7c5` and a separate `jz 0x6eb888` assert. Identify
-   the producer of eax=0 (the call at 0x6eb874 -> IMG+0x4d9f3bb) and whether it is a device/queue method
-   we answer E_NOTIMPL (check the typed-log tail: OBJ QUEUE slot 0x23, ALLOCATOR slot 0x9, XApuGetResultCount).
-   Consult larp reference for the contract before fixing.
-2. Then re-run; the scatter fix (P-0014) must be preserved (regression guard: 0xf2cc4b must NOT recur).
+1. The wall (MEASURED): IMG+0x6eb888 int3 = `test rcx,rcx; je 0x6eb888` at function 0x6eb740 entry ->
+   rcx (this) = NULL. The title calls a method on an object that was NOT created because our device
+   answered E_NOTIMPL. Typed-log candidates (larp IMPLEMENTS these, we E_NOTIMPL): DEV slot 0x46
+   (0x230 CreatePlacedSrvX), DEV slot 0x51 (0x288 GetFrameStatisticsX). Consult larp device.rs
+   (f[70]=descriptor::create_placed_srv, f[81]=frame::statistics) and implement the missing one.
+2. Regression guard: 0xf2cc4b must NOT recur (P-0014 scatter fix); re-run tools/verify.ps1 each commit.
 3. Then E2: present hook, `F` line, p50/p95/p99 frame metrics.
-4. Keep every new path default OFF; re-run `tools/verify.ps1` before each commit.
+4. Keep every new path default OFF.
 - WALL NATURE (MEASURED, GDKX `d3d12_xs.h`): `D3D12XBOX_DESERIALIZE_GRAPHICS_PIPELINE_STATE` =
   `{ pRootSignature, pPacket/PacketSize, pMetaData/MetaDataSize, PS/VS/GS/ES/HS/LS/FS }`, each shader =
   `D3D12XBOX_DESERIALIZE_SHADER { pGpuInstructions/GpuInstructionsSize, pMetaData/MetaDataSize }`. The
