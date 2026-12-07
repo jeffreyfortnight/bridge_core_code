@@ -1,6 +1,8 @@
 
 #![allow(dead_code)]
 
+use std::sync::OnceLock;
+
 const KIB_64: u64 = 64 << 10;
 const MIB_4: u64 = 4 << 20;
 const FAIL: u64 = u64::MAX;
@@ -158,6 +160,28 @@ pub struct AllocInfo {
 
 pub const FAILED: AllocInfo = AllocInfo { size: FAIL, alignment: 0 };
 
+/// Formats 116..120 and 189..191 are in the trusted local GDKX `xg_xs.h` but were
+/// missing from the base table; the title's format 118 (D16_UNORM_S8_UINT, 4 bytes)
+/// made `for_descs` return `FAILED.size = u64::MAX`, whose high dword fired the
+/// title's 32-bit size assert at `IMG+0x344196`. Opt-in so the A/B stack is intact.
+pub fn texel_block_ex(format: u32, extended: bool) -> Option<(u64, u64, u64)> {
+    if extended {
+        let extra = match format {
+            113 => (1, 1, 1),            // P8
+            114 => (2, 1, 1),            // A8P8
+            116 | 117 => (4, 1, 1),      // R10G10B10_xE_A2_FLOAT
+            118 => (4, 1, 1),            // D16_UNORM_S8_UINT
+            119 | 120 => (4, 1, 1),      // R16_UNORM_X8_TYPELESS / X16_TYPELESS_G8_UINT
+            189 => (4, 1, 1),            // R10G10B10_SNORM_A2_UNORM
+            190 => (2, 1, 1),            // R4G4_UNORM
+            191 => (4, 1, 1),            // R24G8_UNORM
+            _ => return texel_block(format),
+        };
+        return Some(extra);
+    }
+    texel_block(format)
+}
+
 pub fn texel_block(format: u32) -> Option<(u64, u64, u64)> {
 
     let block = match format {
@@ -195,11 +219,18 @@ fn round_up(value: u64, to: u64) -> Option<u64> {
     value.checked_add(to - 1).map(|v| v / to * to)
 }
 
+fn extended_enabled() -> bool {
+    static ON: OnceLock<bool> = OnceLock::new();
+    *ON.get_or_init(|| {
+        matches!(std::env::var("RTC_ALLOC_INFO_FORMAT_EXACT").ok().as_deref(), Some("1"))
+    })
+}
+
 pub fn for_desc(desc: &ResourceDesc) -> Option<AllocInfo> {
     let bytes = if desc.dimension == DIMENSION_BUFFER {
         desc.width
     } else {
-        let (element, block_w, block_h) = texel_block(desc.format)?;
+        let (element, block_w, block_h) = texel_block_ex(desc.format, extended_enabled())?;
         let (depth, slices) = if desc.dimension == 4 {
             (u64::from(desc.depth_or_array_size), 1u64)
         } else {
@@ -394,6 +425,18 @@ mod tests {
         assert!(for_desc(&desc(3, 64, 64, 9999, 1, 1)).is_none());
         assert_eq!(for_descs(&[desc(3, 64, 64, 9999, 1, 1)]), FAILED);
         assert_eq!(FAILED.size, u64::MAX);
+    }
+
+    #[test]
+    fn gdkx_extended_formats_are_factual_and_opt_in() {
+        assert_eq!(texel_block(118), None, "base table stays unchanged for A/B");
+        for f in [116, 117, 118, 119, 120, 189, 191] {
+            assert_eq!(texel_block_ex(f, true), Some((4, 1, 1)));
+        }
+        assert_eq!(texel_block_ex(113, true), Some((1, 1, 1)));
+        assert_eq!(texel_block_ex(114, true), Some((2, 1, 1)));
+        assert_eq!(texel_block_ex(190, true), Some((2, 1, 1)));
+        assert_eq!(texel_block_ex(9999, true), None);
     }
 
     #[test]

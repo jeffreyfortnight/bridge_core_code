@@ -1,6 +1,6 @@
 # STATUS — bridge_core_2
 
-Updated: 2026-12-07 (P-0053). This file wins over every other document. One line per closed wall lives in
+Updated: 2026-12-07 (P-0054). This file wins over every other document. One line per closed wall lives in
 `docs/HISTORY.md`; the code history is `git log`.
 
 ## Phase
@@ -532,6 +532,15 @@ of plane/subresource tile offset and detile; slot 9 also has wrong arity), not y
 causal for either endpoint. Format 65 and `thin_block` are fixed in `full` by construction
 and unit test.
 
+**P-0054 bounded (MEASURED, `docs/evidence/p-0054-confirm/`, `p-0054-fix5/`).** One confirming
+run with `RTC_SLOT25_TRACE=1` showed the last device slot 25 call returning
+`size=0xffffffffffffffff align=0` for format 118 (`D16_UNORM_S8_UINT`); the missing factual
+format bytes in `alloc_info::texel_block` were the cause of `IMG+0x344196`. The gated
+`RTC_ALLOC_INFO_FORMAT_EXACT=1` table closed that endpoint **7 -> 0 in 5/5** bounded runs.
+`IMG+0x56b69` stayed at 10 handled AV events per run (cursor `[r14+0x18] == -1`); its writer
+is still UNKNOWN, so the P-0054 gate is NOT fully met and E1k stays OPEN. Slots 8/9 remain a
+documented contract defect, not proven causal here. `verify.ps1` -> ALL PASS.
+
 ## Stability protocol (P-0053, mandatory for every remaining run)
 
 One launch at a time; hard timeout ≤ 60 s with process-tree kill; commit preflight before launch
@@ -552,6 +561,7 @@ REPORTED a hang and Explorer restart; machine stability outranks sprint progress
 | `RTC_XMEM_SCATTER_LOCK` | `1` | OFF | P-0049 gated A/B: one batch lock around the whole map/clear/scatter export call; 10/10 with and 10/10 without both have zero intermittent guards, so no causal fix is claimed and the flag stays OFF |
 | `RTC_DIAG_XG_TRACE` | `1` | OFF | P-0050 diagnostic: one `XG_CALL` line per slot 0..13 of the 14-slot table (name, args, return, header return kind) plus `XG_POISON` for HRESULT-as-UINT64; read once, table trampoline only, not in the repro stack |
 | `RTC_XMEM_SCATTER_MIXED` | `1` | OFF | P-0051: a mixed physical-page array is mapped/unmapped per element by the existing loop; default OFF keeps the honest P-0033 refusal. Used with `full` in the 5/5 fix stack |
+| `RTC_ALLOC_INFO_FORMAT_EXACT` | `1` | OFF | P-0054: adds factual GDKX bytes for formats 113/114, 116..120, 189..191 to device slot 25 `GetResourceAllocationInfo`; closes `IMG+0x344196` 5/5. Default OFF keeps A/B table |
 
 The spec's `RTC_CRED_OBJECT` flag was deliberately NOT added: P-0044 measured that no credential
 object is implicated. GDKX slot `0x56` stays UNKNOWN (P-0051 only names `IMG+0x56b69` as an AV
@@ -576,12 +586,11 @@ Run through the launcher: `rtc-launcher rtc/config/layer.toml` (or `tools/repro_
 
 ## Next
 
-1. CLOSED (P-0051): `IMG+0x51fbd71` 6 -> 0 in 5/5. P-0053 statically named the next endpoints:
-   `IMG+0x344196` is a 32-bit overflow assert on `GetResourceAllocationInfo.SizeInBytes`
-   (`FAILED.size = u64::MAX` is the unconfirmed producer); `IMG+0x56b69` writes through a
-   list cursor equal to `-1` (writer UNKNOWN). Next: ONE bounded run with `RTC_SLOT25_TRACE=1`
-   and/or one cold breakpoint at `0x56b69`, then a gated fix. Do not skip asserts and do not
-   run unbounded series. Neither endpoint is E1k; no ≥2 s all-thread survival yet.
+1. CLOSED (P-0051/P-0054): `IMG+0x51fbd71` 6 -> 0 and `IMG+0x344196` 7 -> 0 in bounded 5/5.
+   OPEN: `IMG+0x56b69`, a write through list cursor `-1` whose writer is UNKNOWN despite P-0053
+   statics and one bounded trace. Next: one cold breakpoint / writer trace at `0x56b69` (≤2
+   points), not a skip-assert. Keep bounded runs with cooldown. E1k is still OPEN: no ≥2 s
+   all-thread survival measured.
 2. W1 (`IMG+0x1712b25`, memset of 2.19 MB to `0x217800`) is NOT reached now. It stays open and
    unmeasured; do not close it from the P-0032 observation.
 3. Host commit returns within 5 s of exit (P-0037), with a ~350 MiB/run drift: the `PREFLIGHT`

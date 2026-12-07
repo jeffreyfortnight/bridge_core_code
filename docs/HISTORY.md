@@ -161,3 +161,13 @@ P-0051: `IMG+0x51fbd71` int3 CLOSED (6 -> 0, 5/5). Wall -> cause -> fix: `IMG+0x
   placed 24-63, committed 48-66, scatter `ret=1` 31-32, firsttick 1, PAGENUM unaligned 0;
   new endpoints `IMG+0x344196` (3/5) and `IMG+0x56b69` (2/5) recorded, not skipped.
   tools/verify.ps1 -> ALL PASS (docs/evidence/p-0050-diag, p-0051-fix).
+
+P-0054: `IMG+0x344196` int3 CLOSED (7 -> 0, 5/5 bounded runs). Wall -> cause -> fix: the title
+  asserts the high dword of `GetResourceAllocationInfo.SizeInBytes` is zero and alignment is
+  `0x1000`; one bounded `RTC_SLOT25_TRACE=1` run measured our slot 25 returning
+  `size=0xffffffffffffffff align=0` for GDKX format 118 (`D16_UNORM_S8_UINT`), which was missing
+  from the base `texel_block` table. Fix: gated `RTC_ALLOC_INFO_FORMAT_EXACT=1` with factual
+  GDKX bytes for formats 113/114, 116..120, 189..191; base A/B table unchanged. MEASURED 5/5:
+  `0x344196` 0, `0x56b69` still 10 handled AV events/run (writer of cursor `-1` UNKNOWN),
+  free commit 39.2 -> 38.7 GiB, `verify.ps1` -> ALL PASS. E1k stays OPEN
+  (docs/evidence/p-0054-confirm, p-0054-fix5).

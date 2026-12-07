@@ -8,7 +8,7 @@ Progress is honest: a phase is at 100% only when its gate is MEASURED here, not 
 | Phase | Goal | Gate (MEASURED) | Progress |
 |---|---|---|---|
 | P0 Foundation | Reconstructed, builds, tests, check | `tools/verify.ps1` ALL PASS | 100% |
-| P1 First frame (E1k) | Image lives ≥ 2 s past `E1K firsttick` | marker + 2 s survival, all threads | ~85% (est.) |
+| P1 First frame (E1k) | Image lives ≥ 2 s past `E1K firsttick` | marker + 2 s survival, all threads | ~87% (est.) |
 | P1b PSO path | PC PSOs from DXIL (console cache is RDNA2 microcode) | PSOs created, no 0xf2cc4b | 0% |
 | P2 Present (E2) | Present hook, `F` line, p50/p95/p99 | frame log with metrics | 0% |
 | P3 Audio | Real APU/DSP decode (replace silent bridge) | audible output, no assert | 0% |
@@ -43,6 +43,11 @@ left cleared pages `MEM_FREE` and could not split the last page of a large place
   `RTC_XG_COMPUTER=full` contract fix and `RTC_XMEM_SCATTER_MIXED=1` for the mixed page arrays
   exposed by the deeper run. New endpoints `IMG+0x344196` (3/5) and `IMG+0x56b69` (2/5) are
   recorded; E1k is still OPEN.
+  P-0053 named both statically: `0x344196` is a 32-bit size assert on device slot 25
+  `GetResourceAllocationInfo`, and `0x56b69` writes through a list cursor equal to `-1`.
+  P-0054 measured format 118 (`D16_UNORM_S8_UINT`) returning `u64::MAX` from slot 25 and closed
+  `0x344196` 7 -> 0 in 5/5 bounded runs with `RTC_ALLOC_INFO_FORMAT_EXACT=1`. `0x56b69` remains
+  open (10 handled AV events/run, writer UNKNOWN); E1k still OPEN.
 Rollback: drop the last flag. GATE: `E1K firsttick` + ≥ 2 s survival, all threads.
 
 ## P2 — Present (E2)
