@@ -9,6 +9,16 @@ const SLOT_RELEASE: usize = 1;
 
 const SLOT_COPY: usize = 8;
 
+// P-0044, from the trusted local GDKX xg_xs.h `XGTextureAddressComputer`
+// (vendored in gdkx/): AddRef 0, Release 1, GetResourceLayout 2,
+// GetResourceSizeBytes 3, GetResourceBaseAlignmentBytes 4,
+// GetMipLevelOffsetBytes 5, GetTexelElementOffsetBytes 6, GetTexelCoordinate 7,
+// CopyIntoSubresource 8, CopyFromSubresource 9, GetResourceTiling 10,
+// GetTextureViewDescriptor 11, IsTiledResource 12, GetSwizzlePatternInfo 13.
+// Our current table has only 9 slots, so slot 10 is an out-of-bounds read.
+const XG_SLOT_GET_RESOURCE_TILING: usize = 10;
+const XG_EXPECTED_VTBL_SLOTS: usize = 14;
+
 const COPY_CAP: usize = 64 << 20;
 
 #[repr(C)]
@@ -135,6 +145,12 @@ pub extern "system" fn rtc_typed_xg_create_texture_computer(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn header_contract_puts_get_resource_tiling_at_plus_0x50() {
+        assert_eq!(XG_EXPECTED_VTBL_SLOTS, 14);
+        assert_eq!(XG_SLOT_GET_RESOURCE_TILING * core::mem::size_of::<usize>(), 0x50);
+    }
 
     #[test]
     fn vtable_is_honest() {

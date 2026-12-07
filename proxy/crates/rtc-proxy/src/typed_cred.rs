@@ -137,6 +137,13 @@ struct Mbi {
 #[link(name = "kernel32")]
 unsafe extern "system" {
     fn VirtualQuery(addr: *const c_void, out: *mut Mbi, len: usize) -> usize;
+    fn GetModuleHandleW(name: *const c_void) -> *mut c_void;
+}
+
+#[cfg(windows)]
+#[link(name = "ntdll")]
+unsafe extern "system" {
+    fn RtlCaptureStackBackTrace(skip: u32, count: u32, frames: *mut *mut c_void, hash: *mut u32) -> u16;
 }
 
 #[cfg(windows)]
@@ -231,6 +238,63 @@ fn wide_at(p: *const u16, max: usize) -> Option<String> {
 
 fn hex(v: usize) -> String {
     format!("{v:#x}")
+}
+
+// P-0044 diagnostic (default OFF). Classify what an out-pointer actually points at:
+// the old "credential type-confusion" hypothesis predicted a DER certificate here.
+fn cred_trace_enabled() -> bool {
+    static ON: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
+    *ON.get_or_init(|| std::env::var("RTC_DIAG_CRED_TRACE").map(|v| v == "1").unwrap_or(false))
+}
+
+fn is_our_vtbl(v: usize) -> bool {
+    v == core::ptr::addr_of!(VTBL) as usize
+        || v == core::ptr::addr_of!(FILE_VTBL) as usize
+        || v == core::ptr::addr_of!(STATUS_VTBL) as usize
+        || v == core::ptr::addr_of!(QUEUE_VTBL) as usize
+}
+
+fn classify_ret(p: usize) -> &'static str {
+    if p == 0 {
+        return "NULL";
+    }
+    if readable_len(p, 8) < 8 {
+        return "unreadable";
+    }
+    let b0 = unsafe { *(p as *const u8) };
+    let w0 = unsafe { *(p as *const usize) };
+    if b0 == 0x30 {
+        return "ASN1_SEQUENCE(cert?)";
+    }
+    if is_our_vtbl(w0) {
+        return "OUR_OBJECT";
+    }
+    if readable_len(w0, 8) >= 8 {
+        return "VTBL_LIKE";
+    }
+    "DATA"
+}
+
+#[cfg(windows)]
+fn cred_caller_rva() -> u64 {
+    let base = unsafe { GetModuleHandleW(core::ptr::null()) } as usize;
+    if base == 0 {
+        return 0;
+    }
+    let lfanew = unsafe { *((base + 0x3C) as *const u32) } as usize;
+    let size = unsafe { *((base + lfanew + 24 + 56) as *const u32) } as usize;
+    if size == 0 {
+        return 0;
+    }
+    let mut frames = [core::ptr::null_mut::<c_void>(); 12];
+    let n = unsafe { RtlCaptureStackBackTrace(1, 12, frames.as_mut_ptr(), core::ptr::null_mut()) } as usize;
+    for f in &frames[..n.min(12)] {
+        let a = *f as usize;
+        if a >= base && a < base.saturating_add(size) {
+            return (a - base) as u64;
+        }
+    }
+    0
 }
 
 type SlotPtr = *const ();
@@ -1671,6 +1735,22 @@ pub unsafe extern "system" fn rtc_typed_dstorage_get_factory(iid: *const Guid, o
         hex(out as usize),
         hr as u32
     ));
+    #[cfg(windows)]
+    if cred_trace_enabled() {
+        trace(&format!(
+            "CRED call export=DStorageGetFactory ordinal={} rcx={:#x} rdx={:#x} r8={:#x} r9={:#x} \
+             ret={:#010x} out={:#x} class={} caller=IMG+{:#x}",
+            crate::generated::SLOT_RTC_TYPED_DSTORAGE_GET_FACTORY,
+            iid as usize,
+            out as usize,
+            0usize,
+            0usize,
+            hr as u32,
+            after,
+            classify_ret(after),
+            cred_caller_rva()
+        ));
+    }
     hr
 }
 

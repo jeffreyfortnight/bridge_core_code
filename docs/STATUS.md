@@ -1,6 +1,6 @@
 # STATUS — bridge_core_2
 
-Updated: 2026-12-07 (P-0043). This file wins over every other document. One line per closed wall lives in
+Updated: 2026-12-07 (P-0044). This file wins over every other document. One line per closed wall lives in
 `docs/HISTORY.md`; the code history is `git log`.
 
 ## Phase
@@ -383,16 +383,35 @@ calls 38 -> 2, `hr=0x8007000e` 1 -> **0**, cache hits 10. The fatal execute faul
   16616/19072): `0x6eb888` = 0, placed 9, committed 30/30, wall = the credential fault.
   `tools/verify.ps1` ALL PASS.
 
-## Current wall (MEASURED, P-0042/P-0043)
+## MEASURED launch (P-0044, 2026-12-07) — the credential hypothesis is REFUTED; the wall is `XGTextureAddressComputer`
 
-The image boots, creates resources and root signatures, and dies on an execute fault at
-`0xffffffff00000001`. MEASURED (P-0042): that fault is NOT the descriptor wall — it fires with zero
-`IMG+0x6eb888` events. At the fault `rcx` holds an X.509 certificate blob whose first qword the title
-uses as a function table (`IMG+0x34426f` `mov r10,[rcx]`, `IMG+0x344283` `call [r10+0x50]`), and that
-entry is the title's `0xffffffff00000001` sentinel. So the next wall is an object/type confusion in the
-credential path (chad_x/xcrdapi), not a heap or descriptor problem. Closed on the way: the audio guard
-`IMG+0x1d52fa1` (P-0032), the scatter wall `IMG+0xf2cc4b` (P-0034) and the descriptor wall
-`IMG+0x6eb888` (P-0042). Thirty-three walls are closed (HISTORY). No frame yet.
+`RTC_DIAG_CRED_TRACE=1` (default OFF, diagnostic only, pid 18464): `cred_x`/`xcrdapi.dll` exports only
+`DStorageGetFactory`. Its one call returns `class=OUR_OBJECT` at `out=0x7fffafc27678` (`caller=IMG+0x1d8e4f5`);
+the file/queue/status objects it creates are our objects too. No DER certificate or unknown blob is
+returned. At the fatal fault `rcx=0x2853960b4b0` matches, line for line, the object created two lines
+earlier by `XGCreateTextureComputer` (`obj=0x2853960b4b0 vtbl=0x7fffb1af9d20`); its first qword is
+that vtable. The X.509-looking bytes are **past our 8-byte `Computer` allocation**, not a credential
+object. Refuted: "credential type-confusion in chad_x/xcrdapi". MEASURED
+(`docs/evidence/p-0044/cred_trace.txt`).
+
+Consumer (MEASURED, image read-only, `.pdata` bounds `IMG+0x3441f0..0x3443a2`): `IMG+0x344235` calls
+the IAT thunk `IMG+0x5f3ff40` = `xg_xs.dll!XGCreateTextureComputer`; `IMG+0x34426f`/`0x344283` load
+`r10=[rcx]` and call `[r10+0x50]`. Seven arguments match
+`XGTextureAddressComputer::GetResourceTiling` (including capacity-in/count-out and 12-byte
+`XG_SUBRESOURCE_TILING` records). Trusted local GDKX `xg_xs.h` is vendored in `gdkx/` and locks a
+14-slot table with slot 10 at `+0x50`; larp (GPL, PRECEDENT only) agrees. Our table has **9** slots
+(`qi/release/notimpl...`), so slot 10 is an out-of-bounds read of `0xffffffff00000001`. Full verdict:
+`docs/evidence/p-0044/cred_consumer.md`. `tools/verify.ps1` ALL PASS. No fix in this commit.
+
+## Current wall (MEASURED, P-0044)
+
+The image boots, creates resources and root signatures, then dies on an execute fault at
+`0xffffffff00000001` from an **out-of-bounds vtable slot** on our `XGCreateTextureComputer` object,
+not from a credential object. The title calls slot 10 (`+0x50`) =
+`XGTextureAddressComputer::GetResourceTiling` (MEASURED consumer + GDKX contract); our table has 9
+slots, so the title executes a sentinel. Closed on the way: the audio guard `IMG+0x1d52fa1`
+(P-0032), the scatter wall `IMG+0xf2cc4b` (P-0034) and the descriptor wall `IMG+0x6eb888` (P-0042).
+Thirty-three walls are closed (HISTORY). No frame yet.
 
 ## Reproduction (REPORTED — the measured flag stack that reaches the wall)
 
@@ -412,11 +431,11 @@ Run through the launcher: `rtc-launcher rtc/config/layer.toml` (or `tools/repro_
 
 ## Next
 
-1. The wall (MEASURED, P-0042): an execute fault at `0xffffffff00000001` from
-   `IMG+0x344283` `call [r10+0x50]`, where `r10 = [rcx]` and `rcx` is an X.509 certificate blob. Next:
-   name the producer of that "object" — which credential call returns the blob and which code path
-   stores it as an object (chad_x / xcrdapi), then fix the contract there. `IMG+0x6eb888` stays 0 and
-   must not be re-broken.
+1. The wall (MEASURED, P-0044): an execute fault at `0xffffffff00000001` from
+   `IMG+0x344283` `call [r10+0x50]`, where `r10 = [rcx]` and `rcx` is our 8-byte
+   `XGCreateTextureComputer` object. The missing contract is `XGTextureAddressComputer::GetResourceTiling`
+   (slot 10), not a credential API. Next: implement the 14-slot table and slot 10 by the vendored GDKX
+   signature, with honest out-parameters. `IMG+0x6eb888` stays 0 and must not be re-broken.
 2. W1 (`IMG+0x1712b25`, memset of 2.19 MB to `0x217800`) is NOT reached now. It stays open and
    unmeasured; do not close it from the P-0032 observation.
 3. Host commit returns within 5 s of exit (P-0037), with a ~350 MiB/run drift: the `PREFLIGHT`
