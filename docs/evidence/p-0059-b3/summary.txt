@@ -1,0 +1,1 @@
+﻿BOUNDED pid=10072 exit= timeout=False wall=IMG+0x5707b8c duration_sec=28.83 slot25=0 slot25_fail=0 int3_344196=0 av_56b69=0 free_after=37.64

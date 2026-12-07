@@ -570,6 +570,22 @@ OPEN** — the marker sits at ~9 % of each log and the `0x56b69` AV closes it, s
 presented; the `≥ 2 s` half is additionally unprovable from logs (no wall-clock field). placed /
 committed spread 136/97 (pid 7556) and 113/83 (pid 2652) is timing of the same stack, not a wall.
 
+**P-0059 console List object (MEASURED, `docs/evidence/p-0059/`).** `IMG+0x56b69` is **CLOSED**:
+7/7 ON runs (`RTC_DEV_CMDLIST_LAYOUT=1`) have `at=IMG+0x56b69=0` and die at 28.8–31.7 s, past the
+26.62 s point where P-0056 reproduced the wall. The handle we return from `CreateCommandListX` is
+now the console object from `d3d12_xs.h`: `m_pFunction` +0x00, bits +0x08, `m_RefCount` +0x0C,
+`m_Type` +0x10, `m_Putter` +0x18 (5×u64 zero), `m_Reserved2[64]` +0x40, `m_cpuState` +0x140,
+`m_GraphicsRootPacketHeader[128]` +0x144, `m_ComputeRootPacketHeader[128]` +0x344,
+`m_GraphicsPSOShadow[8]` +0x544; our bookkeeping sits **behind** the console region at +0x968
+(size 0x9A0, offset asserts in `objwrap.rs`). `put/limits = 0` forces every command to the
+out-of-line table: pid 9932 logs 5 `Dispatch` calls as `OBJ LIST slot=0xe off=0x70 … rdx/r8/r9 =
+5/5/0x21`, 625 console wraps, guards `1d52fa1/555e3b1/f2cc4b/6eb888 = 0`, `PAGENUM unaligned = 0`,
+`sentinel = 0`. OFF keeps the old 0x38-byte wrapper and is unchanged. E1k stays OPEN: every ON
+run now stops at `IMG+0x5707b8c`, a title `int3` null-lookup assert (key `rsi = 0`, result
+`rax = 0`, container `rcx` starts `{0xff, 0x2d8}`, caller `IMG+0xcc2673`), with no proxy frame on
+the stack — the wall is named, its cause is UNKNOWN. OFF did not reproduce `0x56b69` this session
+(pid 22928 died earlier at `IMG+0x2474ce1`).
+
 ## Stability protocol (P-0053, mandatory for every remaining run)
 
 One launch at a time; hard timeout ≤ 60 s with process-tree kill; commit preflight before launch
@@ -578,7 +594,7 @@ DIAG traces; rebuild via `verify.ps1` before a series and log the flag mode in e
 commit is below the threshold or working set grows between runs, REFUSE and stop. The owner
 REPORTED a hang and Explorer restart; machine stability outranks sprint progress.
 
-## Flags introduced in P-0044/P-0045/P-0047/P-0048/P-0050/P-0051
+## Flags introduced in P-0044/P-0045/P-0047/P-0048/P-0050/P-0051/P-0059
 
 | Flag | Values | Default | Role |
 |---|---|---|---|
@@ -591,6 +607,7 @@ REPORTED a hang and Explorer restart; machine stability outranks sprint progress
 | `RTC_DIAG_XG_TRACE` | `1` | OFF | P-0050 diagnostic: one `XG_CALL` line per slot 0..13 of the 14-slot table (name, args, return, header return kind) plus `XG_POISON` for HRESULT-as-UINT64; read once, table trampoline only, not in the repro stack |
 | `RTC_XMEM_SCATTER_MIXED` | `1` | OFF | P-0051: a mixed physical-page array is mapped/unmapped per element by the existing loop; default OFF keeps the honest P-0033 refusal. Used with `full` in the 5/5 fix stack |
 | `RTC_ALLOC_INFO_FORMAT_EXACT` | `1` | OFF | P-0054: adds factual GDKX bytes for formats 113/114, 116..120, 189..191 to device slot 25 `GetResourceAllocationInfo`; closes `IMG+0x344196` 5/5. Default OFF keeps A/B table |
+| `RTC_DEV_CMDLIST_LAYOUT` | `1` | OFF | P-0059: `CreateCommandListX` returns the console-shaped List object (full `d3d12_xs.h` inline region, `put/limits = 0` → out-of-line table); closes `IMG+0x56b69` 7/7 ON. Read once via `OnceLock`; changing it mid-run is unsupported. OFF keeps the old 0x38-byte wrapper |
 
 The spec's `RTC_CRED_OBJECT` flag was deliberately NOT added: P-0044 measured that no credential
 object is implicated. GDKX slot `0x56` stays UNKNOWN (P-0051 only names `IMG+0x56b69` as an AV
@@ -613,15 +630,19 @@ Run through the launcher: `rtc-launcher rtc/config/layer.toml` (or `tools/repro_
 `-Frames <n>` sizes the bridge write, default 0 = write nothing; `-NoBridge` is the baseline). Logs: `%LOCALAPPDATA%/rtc/logs`
 (`substitute.log` is the interesting one) and `%TEMP%/rtc-typed-<pid>.log`.
 
+P-0059 ON stack = the stack above plus `RTC_DEV_CMDLIST_LAYOUT=1`; it reaches `IMG+0x5707b8c`
+(7/7). Without the flag the old wrapper is used and the run dies at `IMG+0x56b69` or earlier.
+
 ## Next
 
-1. CLOSED (P-0051/P-0054): `IMG+0x51fbd71` 6 -> 0 and `IMG+0x344196` 7 -> 0 in bounded 5/5.
-   OPEN: `IMG+0x56b69` — the title appends a 16-byte command record into the handle we return from
-   `CreateCommandListX` (MEASURED P-0056). Next: a gated, default-OFF List object whose `+0x18/+0x28`
-   is a real writable stream with a `[vtbl+0x70]` grow entry, A/B against the current shim; records
-   are captured and dropped, so label it as such until they are translated. Not a skip-assert. Keep
-   bounded runs with cooldown. P-0055 bounded probe did NOT reach E1k; no ≥2 s all-thread survival
-   measured, so E1k stays OPEN and no tag is added.
+1. CLOSED (P-0051/P-0054/P-0059): `IMG+0x51fbd71` 6 -> 0, `IMG+0x344196` 7 -> 0, and
+   `IMG+0x56b69` 0 in 7/7 ON runs. OPEN: `IMG+0x5707b8c` — the next wall on the ON path: a title
+   `int3` null-lookup assert (`key rsi = 0`, `result rax = 0`, container `rcx` starts
+   `{0xff, 0x2d8}`, caller `IMG+0xcc2673`), no proxy frame. Next: name that container (cdb on a
+   fresh dump; `IMG+0x5204e60` lookup, `IMG+0xcc2520` encoder) and decide whether it wants a
+   title-side object we never create; keep `RTC_DEV_CMDLIST_LAYOUT=1` in the stack while
+   measuring. Not a skip-assert. Keep bounded runs with cooldown. E1k stays OPEN; no ≥2 s
+   all-thread survival measured, so no tag is added.
 2. W1 (`IMG+0x1712b25`, memset of 2.19 MB to `0x217800`) is NOT reached now. It stays open and
    unmeasured; do not close it from the P-0032 observation.
 3. Host commit returns within 5 s of exit (P-0037), with a ~350 MiB/run drift: the `PREFLIGHT`

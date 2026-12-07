@@ -2,7 +2,7 @@
 #![allow(non_snake_case, dead_code, unsafe_op_in_unsafe_fn)]
 
 use core::ffi::c_void;
-use core::mem::size_of;
+use core::mem::{offset_of, size_of};
 use core::ptr::null_mut;
 use std::sync::{Mutex, Once};
 use std::sync::atomic::{AtomicU32, AtomicU64, AtomicUsize, Ordering::Relaxed};
@@ -236,6 +236,13 @@ fn list_trace() -> bool {
     *ON.get_or_init(|| std::env::var("RTC_DEV_LIST_TRACE").map(|v| v.trim() == "1").unwrap_or(false))
 }
 
+/// P-0059: console-shaped command list (`d3d12_xs.h`), default OFF. OFF keeps the old
+/// 0x38-byte ObjWrap, which reproduces the `IMG+0x56b69` wall.
+pub fn cmdlist_layout() -> bool {
+    static ON: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
+    *ON.get_or_init(|| std::env::var("RTC_DEV_CMDLIST_LAYOUT").map(|v| v.trim() == "1").unwrap_or(false))
+}
+
 extern "system" fn log_call(slot: u32, a0: usize, a1: usize, a2: usize, a3: usize, kind: u32) {
     if let Some(k) = decode_kind(kind) {
         olog!(
@@ -263,7 +270,11 @@ unsafe extern "system" fn list_reset_x(
     if this.is_null() {
         return E_POINTER;
     }
-    let w = &*(this as *const ObjWrap);
+    let wp = unsafe { book(this) };
+    if wp.is_null() {
+        return E_POINTER;
+    }
+    let w = unsafe { &*wp };
     if w.magic & !MAGIC_KIND_MASK != MAGIC_BASE || w.real.is_null() {
         return E_POINTER;
     }
@@ -342,7 +353,11 @@ unsafe extern "system" fn list_set_descriptor_heaps(
     if this.is_null() {
         return;
     }
-    let w = &*(this as *const ObjWrap);
+    let wp = unsafe { book(this) };
+    if wp.is_null() {
+        return;
+    }
+    let w = unsafe { &*wp };
     if w.magic & !MAGIC_KIND_MASK != MAGIC_BASE || w.real.is_null() {
         return;
     }
@@ -380,7 +395,11 @@ unsafe extern "system" fn list_execute_bundle(this: *mut c_void, bundle: *mut c_
     if this.is_null() {
         return;
     }
-    let w = &*(this as *const ObjWrap);
+    let wp = unsafe { book(this) };
+    if wp.is_null() {
+        return;
+    }
+    let w = unsafe { &*wp };
     if w.magic & !MAGIC_KIND_MASK != MAGIC_BASE || w.real.is_null() {
         return;
     }
@@ -449,7 +468,11 @@ unsafe extern "system" fn queue_timestamp_frequency(this: *mut c_void, out: *mut
     if this.is_null() || out.is_null() {
         return E_POINTER;
     }
-    let w = &*(this as *const ObjWrap);
+    let wp = unsafe { book(this) };
+    if wp.is_null() {
+        return E_POINTER;
+    }
+    let w = unsafe { &*wp };
     if w.magic & !MAGIC_KIND_MASK != MAGIC_BASE || w.real.is_null() {
         return E_POINTER;
     }
@@ -472,7 +495,11 @@ unsafe extern "system" fn queue_signal(this: *mut c_void, fence: *mut c_void, va
     if this.is_null() {
         return E_POINTER;
     }
-    let w = &*(this as *const ObjWrap);
+    let wp = unsafe { book(this) };
+    if wp.is_null() {
+        return E_POINTER;
+    }
+    let w = unsafe { &*wp };
     if w.magic & !MAGIC_KIND_MASK != MAGIC_BASE || w.real.is_null() {
         return E_POINTER;
     }
@@ -492,7 +519,11 @@ unsafe extern "system" fn queue_wait(this: *mut c_void, fence: *mut c_void, valu
     if this.is_null() {
         return E_POINTER;
     }
-    let w = &*(this as *const ObjWrap);
+    let wp = unsafe { book(this) };
+    if wp.is_null() {
+        return E_POINTER;
+    }
+    let w = unsafe { &*wp };
     if w.magic & !MAGIC_KIND_MASK != MAGIC_BASE || w.real.is_null() {
         return E_POINTER;
     }
@@ -519,7 +550,11 @@ unsafe extern "system" fn queue_clock_calibration(
     if this.is_null() {
         return E_POINTER;
     }
-    let w = &*(this as *const ObjWrap);
+    let wp = unsafe { book(this) };
+    if wp.is_null() {
+        return E_POINTER;
+    }
+    let w = unsafe { &*wp };
     if w.magic & !MAGIC_KIND_MASK != MAGIC_BASE || w.real.is_null() {
         return E_POINTER;
     }
@@ -533,7 +568,11 @@ unsafe extern "system" fn queue_get_desc(this: *mut c_void, out: *mut u8) {
     if this.is_null() || out.is_null() {
         return;
     }
-    let w = &*(this as *const ObjWrap);
+    let wp = unsafe { book(this) };
+    if wp.is_null() {
+        return;
+    }
+    let w = unsafe { &*wp };
     if w.magic & !MAGIC_KIND_MASK != MAGIC_BASE || w.real.is_null() {
         return;
     }
@@ -547,7 +586,11 @@ unsafe extern "system" fn fence_get_creation_flags(this: *mut c_void) -> u32 {
     if this.is_null() {
         return 0;
     }
-    let w = &*(this as *const ObjWrap);
+    let wp = unsafe { book(this) };
+    if wp.is_null() {
+        return 0;
+    }
+    let w = unsafe { &*wp };
     if w.magic & !MAGIC_KIND_MASK != MAGIC_BASE || w.real.is_null() {
         return 0;
     }
@@ -592,7 +635,11 @@ unsafe extern "system" fn fence_get_gpu_address(this: *mut c_void) -> u64 {
     if this.is_null() {
         return 0;
     }
-    let w = &mut *(this as *mut ObjWrap);
+    let wp = unsafe { book(this) };
+    if wp.is_null() {
+        return 0;
+    }
+    let w = unsafe { &mut *wp };
     if w.magic & !MAGIC_KIND_MASK != MAGIC_BASE {
         return 0;
     }
@@ -619,7 +666,11 @@ pub unsafe fn set_fence_mirror(this: *mut c_void, value: u64) {
         return;
     }
     let _guard = MIRROR_LOCK.lock().unwrap_or_else(|e| e.into_inner());
-    let w = &*(this as *const ObjWrap);
+    let wp = unsafe { book(this) };
+    if wp.is_null() {
+        return;
+    }
+    let w = unsafe { &*wp };
     if w.magic & !MAGIC_KIND_MASK != MAGIC_BASE || w.aux == 0 {
         return;
     }
@@ -632,7 +683,11 @@ unsafe extern "system" fn fence_signal(this: *mut c_void, value: u64) -> i32 {
     if this.is_null() {
         return E_POINTER;
     }
-    let w = &*(this as *const ObjWrap);
+    let wp = unsafe { book(this) };
+    if wp.is_null() {
+        return E_POINTER;
+    }
+    let w = unsafe { &*wp };
     if w.magic & !MAGIC_KIND_MASK != MAGIC_BASE || w.real.is_null() {
         return E_POINTER;
     }
@@ -655,7 +710,11 @@ unsafe extern "system" fn queue_execute_command_lists(
     if this.is_null() {
         return;
     }
-    let w = &*(this as *const ObjWrap);
+    let wp = unsafe { book(this) };
+    if wp.is_null() {
+        return;
+    }
+    let w = unsafe { &*wp };
     if w.magic & !MAGIC_KIND_MASK != MAGIC_BASE || w.real.is_null() {
         return;
     }
@@ -848,6 +907,54 @@ unsafe extern "system" fn fwd_list_map() {
 }
 
 #[unsafe(naked)]
+unsafe extern "system" fn fwd_list_console() {
+    core::arch::naked_asm!(
+        "sub rsp, 0xA8",
+        "mov [rsp+0x30], rcx",
+        "mov [rsp+0x38], rdx",
+        "mov [rsp+0x40], r8",
+        "mov [rsp+0x48], r9",
+        "mov [rsp+0x50], r11",
+        "mov [rsp+0x58], r10",
+        "movups [rsp+0x60], xmm0",
+        "movups [rsp+0x70], xmm1",
+        "movups [rsp+0x80], xmm2",
+        "movups [rsp+0x90], xmm3",
+        "mov rax, [rsp+0xA8]",
+        "mov [rip + {ret}], rax",
+        "mov ecx, r11d",
+        "mov rdx, [rsp+0x30]",
+        "mov r8,  [rsp+0x38]",
+        "mov r9,  [rsp+0x40]",
+        "mov rax, [rsp+0x48]",
+        "mov [rsp+0x20], rax",
+        "mov rax, [rsp+0x58]",
+        "mov [rsp+0x28], rax",
+        "call {log}",
+        "mov rcx, [rsp+0x30]",
+        "mov rdx, [rsp+0x38]",
+        "mov r8,  [rsp+0x40]",
+        "mov r9,  [rsp+0x48]",
+        "mov r11, [rsp+0x50]",
+        "mov r10, [rsp+0x58]",
+        "movups xmm0, [rsp+0x60]",
+        "movups xmm1, [rsp+0x70]",
+        "movups xmm2, [rsp+0x80]",
+        "movups xmm3, [rsp+0x90]",
+        "add rsp, 0xA8",
+        "lea rax, [rip + {map}]",
+        "movsx r11, word ptr [rax + r11*2]",
+        "mov rcx, [rcx + {real}]",
+        "mov rax, [rcx]",
+        "jmp qword ptr [rax + r11*8]",
+        ret = sym LAST_RET,
+        log = sym log_call,
+        map = sym LIST_PC_MAP,
+        real = const LIST_REAL_OFF,
+    );
+}
+
+#[unsafe(naked)]
 unsafe extern "system" fn high_common() {
     core::arch::naked_asm!(
         "sub rsp, 0x48",
@@ -888,6 +995,16 @@ macro_rules! stub_array {
 }
 
 static FWD_LIST_MAP: [Stub; MAX_SLOTS] = stub_array!(0; fwd_list_map;
+    0 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16 17 18 19 20 21
+    22 23 24 25 26 27 28 29 30 31 32 33 34 35 36 37 38 39 40 41 42 43
+    44 45 46 47 48 49 50 51 52 53 54 55 56 57 58 59 60 61 62 63
+    64 65 66 67 68 69 70 71 72 73 74 75 76 77 78 79 80 81 82 83
+    84 85 86 87 88 89 90 91 92 93 94 95 96 97 98 99 100 101 102 103
+    104 105 106 107 108 109 110 111 112 113 114 115 116 117 118 119
+    120 121 122 123 124 125 126 127 128 129 130 131 132 133 134 135
+    136 137 138 139 140 141 142 143 144 145 146 147 148 149 150 151
+    152 153 154 155 156 157 158 159);
+static FWD_LIST_CONSOLE: [Stub; MAX_SLOTS] = stub_array!(0; fwd_list_console;
     0 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16 17 18 19 20 21
     22 23 24 25 26 27 28 29 30 31 32 33 34 35 36 37 38 39 40 41 42 43
     44 45 46 47 48 49 50 51 52 53 54 55 56 57 58 59 60 61 62 63
@@ -1033,7 +1150,9 @@ fn rebuild(kind: Kind) {
             0x0c if kind == Kind::Fence => fence_get_gpu_address as usize,
             0x0a if kind == Kind::Fence => fence_signal as usize,
 
-            i if kind == Kind::List && LIST_PC_MAP[i] >= 0 => FWD_LIST_MAP[i] as usize,
+            i if kind == Kind::List && LIST_PC_MAP[i] >= 0 => {
+                (if cmdlist_layout() { FWD_LIST_CONSOLE[i] } else { FWD_LIST_MAP[i] }) as usize
+            }
             i if i < pc => fwd[i] as usize,
             _ => hi[i] as usize,
         };
@@ -1080,32 +1199,89 @@ struct ObjWrap {
     aux: u64,
 }
 
-pub unsafe fn set_aux(p: *mut c_void, v: u64) {
+/// P-0059: console layout of `ID3D12GraphicsCommandList` from `d3d12_xs.h`
+/// (`IGraphicsUnknown` + `ID3D12CommandList` + `D3D12XboxPutBuffer` + inline state),
+/// with the wrapper bookkeeping moved behind it so the title never sees it.
+/// `put` stays zero: every inline command takes the out-of-line table path.
+#[repr(C)]
+struct ListObj {
+    vtbl: *const usize,           // +0x000 m_pFunction
+    bits: u32,                    // +0x008 m_PrivateDataPresent/…
+    cref: AtomicU32,              // +0x00c m_RefCount
+    list_type: u32,               // +0x010 m_Type
+    _pad0: u32,                   // +0x014
+    put: [u64; 5],                // +0x018 m_Putter: current/limit/limit_draw/limit_api/unbiased
+    reserved2: [u32; 64],         // +0x040
+    cpu_state: [u8; 4],           // +0x140 shmem_dirty/pso_wave32/last_draw_indexed/predication_used
+    gfx_root_headers: [u32; 128], // +0x144
+    cmp_root_headers: [u32; 128], // +0x344
+    pso_shadow: [u32; 8],         // +0x544
+    newer: [u32; 256],            // +0x564..0x964 reserve for later headers
+    _pad1: u32,                   // +0x964 align the bookkeeping for u64
+    book: ObjWrap,                // +0x968
+}
+
+const LIST_BOOK_OFF: usize = 0x968;
+const LIST_REAL_OFF: usize = LIST_BOOK_OFF + offset_of!(ObjWrap, real);
+const _: () = assert!(offset_of!(ListObj, put) == 0x18);
+const _: () = assert!(offset_of!(ListObj, reserved2) == 0x40);
+const _: () = assert!(offset_of!(ListObj, cpu_state) == 0x140);
+const _: () = assert!(offset_of!(ListObj, gfx_root_headers) == 0x144);
+const _: () = assert!(offset_of!(ListObj, cmp_root_headers) == 0x344);
+const _: () = assert!(offset_of!(ListObj, pso_shadow) == 0x544);
+const _: () = assert!(offset_of!(ListObj, newer) == 0x564);
+const _: () = assert!(offset_of!(ListObj, book) == LIST_BOOK_OFF);
+const _: () = assert!(size_of::<ListObj>() == LIST_BOOK_OFF + size_of::<ObjWrap>());
+
+/// Bookkeeping for either layout: the object itself for the old 0x38-byte wrapper,
+/// the tail for the console list. Identity is the List table pointer, which only we store.
+unsafe fn book(p: *mut c_void) -> *mut ObjWrap {
     if p.is_null() || !readable(p as usize, size_of::<ObjWrap>()) {
+        return null_mut();
+    }
+    let w = p as *mut ObjWrap;
+    // Old 0x38-byte layout first: every kind keeps MAGIC at +0x18. A console list has
+    // put[0] = 0 there, so this cannot mistake one for the other.
+    if unsafe { (*w).magic } & !MAGIC_KIND_MASK == MAGIC_BASE {
+        return w;
+    }
+    let vt = unsafe { *(p as *const usize) };
+    if vt == TABLES[Kind::List.idx()].vtbl.as_ptr() as usize
+        && readable(p as usize, LIST_BOOK_OFF + size_of::<ObjWrap>())
+    {
+        let b = unsafe { (p as *mut u8).add(LIST_BOOK_OFF) as *mut ObjWrap };
+        if unsafe { (*b).magic } & !MAGIC_KIND_MASK == MAGIC_BASE {
+            return b;
+        }
+    }
+    null_mut()
+}
+
+pub unsafe fn set_aux(p: *mut c_void, v: u64) {
+    let w = unsafe { book(p) };
+    if w.is_null() {
         return;
     }
-    let w = &mut *(p as *mut ObjWrap);
-    if w.magic & !MAGIC_KIND_MASK == MAGIC_BASE {
-        w.aux = v;
-    }
+    let w = unsafe { &mut *w };
+    w.aux = v;
 }
 
 pub unsafe fn aux(p: *mut c_void) -> u64 {
-    if p.is_null() || !readable(p as usize, size_of::<ObjWrap>()) {
+    let w = unsafe { book(p) };
+    if w.is_null() {
         return 0;
     }
-    let w = &*(p as *const ObjWrap);
-    if w.magic & !MAGIC_KIND_MASK == MAGIC_BASE { w.aux } else { 0 }
+    unsafe { (*w).aux }
 }
 
 pub const ZERO_GUID: Guid = Guid { d1: 0, d2: 0, d3: 0, d4: [0; 8] };
 
 pub unsafe fn unwrap(p: *mut c_void) -> *mut c_void {
-    if p.is_null() || !readable(p as usize, size_of::<ObjWrap>()) {
+    let w = unsafe { book(p) };
+    if w.is_null() {
         return p;
     }
-    let w = &*(p as *const ObjWrap);
-    if w.magic & !MAGIC_KIND_MASK == MAGIC_BASE { w.real } else { p }
+    unsafe { (*w).real }
 }
 
 pub unsafe fn wrap(kind: Kind, real: *mut c_void) -> *mut c_void {
@@ -1130,6 +1306,41 @@ pub unsafe fn wrap_with_iid(kind: Kind, real: *mut c_void, asked: Guid) -> *mut 
     w as *mut c_void
 }
 
+/// P-0059: full console-shaped list object. `put` and every limit stay zero, so the
+/// header's inline writers never fire and every command reaches our table as a call.
+pub unsafe fn wrap_console_list(real: *mut c_void, asked: Guid, list_type: u32) -> *mut c_void {
+    ensure(Kind::List);
+    let t = &TABLES[Kind::List.idx()];
+    let vtbl = t.vtbl.as_ptr() as *const usize;
+    let mut obj: Box<ListObj> = unsafe { Box::new(core::mem::zeroed()) };
+    obj.vtbl = vtbl;
+    obj.cref = AtomicU32::new(1);
+    obj.list_type = list_type;
+    obj.book = ObjWrap {
+        vtbl,
+        real,
+        refs: AtomicU32::new(1),
+        freed: AtomicU32::new(0),
+        magic: MAGIC_BASE | Kind::List as u64,
+        asked_iid: asked,
+        aux: 0,
+    };
+    let w = Box::into_raw(obj);
+    olog!(
+        "OBJ LIST wrap={:p} real={:p} vtbl={:p} pc_slots={} layout=console type={} put={:p} book={:p}",
+        w,
+        real,
+        vtbl,
+        t.pc_slots.load(Relaxed),
+        list_type,
+        w.cast::<u8>().wrapping_add(offset_of!(ListObj, put)),
+        w.cast::<u8>().wrapping_add(LIST_BOOK_OFF),
+    );
+    crate::vt_audit::register(w as usize, real as usize, "LIST");
+    crate::vt_audit::audit("LIST", w as usize, vtbl, MAX_SLOTS);
+    w as *mut c_void
+}
+
 unsafe extern "system" fn w_query_interface(this: *mut c_void, riid: *const Guid, out: *mut *mut c_void) -> i32 {
     if out.is_null() || riid.is_null() {
         return E_POINTER;
@@ -1137,7 +1348,11 @@ unsafe extern "system" fn w_query_interface(this: *mut c_void, riid: *const Guid
     *out = null_mut();
     let g = unsafe { *riid };
 
-    let w = &*(this as *const ObjWrap);
+    let wp = unsafe { book(this) };
+    if wp.is_null() {
+        return E_POINTER;
+    }
+    let w = unsafe { &*wp };
     let kind = decode_kind((w.magic & MAGIC_KIND_MASK) as u32).unwrap_or(Kind::List);
     if g == IID_UNKNOWN || g == w.asked_iid || accepted_guids(kind).contains(&g) {
         w_add_ref(this);
@@ -1157,11 +1372,19 @@ unsafe extern "system" fn w_query_interface(this: *mut c_void, riid: *const Guid
 }
 
 unsafe extern "system" fn w_add_ref(this: *mut c_void) -> u32 {
-    (&*(this as *const ObjWrap)).refs.fetch_add(1, Relaxed) + 1
+    let w = unsafe { book(this) };
+    if w.is_null() {
+        return 0;
+    }
+    unsafe { (*w).refs.fetch_add(1, Relaxed) + 1 }
 }
 
 unsafe extern "system" fn w_release(this: *mut c_void) -> u32 {
-    let w = &*(this as *const ObjWrap);
+    let wp = unsafe { book(this) };
+    if wp.is_null() {
+        return 0;
+    }
+    let w = unsafe { &*wp };
     let prev = w.refs.fetch_sub(1, Relaxed);
     if prev == 0 {
         w.refs.store(0, Relaxed);
@@ -1270,5 +1493,102 @@ mod gcl_map_tests {
         w.aux = 0;
         unsafe { set_fence_mirror(p, 0x9999) };
         assert_eq!(unsafe { *(a as *const u64) }, 0x1234);
+    }
+}
+
+#[cfg(test)]
+mod list_layout_tests {
+    use super::*;
+
+    static FAKE_REFS: AtomicU32 = AtomicU32::new(1);
+
+    unsafe extern "system" fn fake_qi(_: *mut c_void, _: *const Guid, _: *mut *mut c_void) -> i32 {
+        S_OK
+    }
+    unsafe extern "system" fn fake_addref(_: *mut c_void) -> u32 {
+        FAKE_REFS.fetch_add(1, Relaxed) + 1
+    }
+    unsafe extern "system" fn fake_release(_: *mut c_void) -> u32 {
+        FAKE_REFS.fetch_sub(1, Relaxed).saturating_sub(1)
+    }
+    fn fake() -> *mut c_void {
+        let vtbl: &'static [usize; 3] = Box::leak(Box::new([
+            fake_qi as usize,
+            fake_addref as usize,
+            fake_release as usize,
+        ]));
+        let obj: &'static mut [usize; 1] = Box::leak(Box::new([vtbl.as_ptr() as usize]));
+        obj.as_mut_ptr() as *mut c_void
+    }
+
+    #[test]
+    fn console_layout_matches_the_gdkx_header() {
+        assert_eq!(offset_of!(ListObj, put), 0x18, "m_Putter.m_pCurrent");
+        assert_eq!(offset_of!(ListObj, reserved2), 0x40);
+        assert_eq!(offset_of!(ListObj, cpu_state), 0x140, "m_cpuState");
+        assert_eq!(offset_of!(ListObj, gfx_root_headers), 0x144);
+        assert_eq!(offset_of!(ListObj, cmp_root_headers), 0x344);
+        assert_eq!(offset_of!(ListObj, pso_shadow), 0x544);
+        assert_eq!(offset_of!(ListObj, newer), 0x564);
+        assert_eq!(offset_of!(ListObj, book), 0x968);
+        assert_eq!(size_of::<ListObj>(), 0x9a0);
+    }
+
+    #[test]
+    fn console_list_zeroes_put_and_keeps_bookkeeping_in_the_tail() {
+        let real = fake();
+        let p = unsafe { wrap_console_list(real, IID_PC_LIST, 2) };
+        assert!(!p.is_null());
+        let head = unsafe { core::slice::from_raw_parts(p as *const u8, 0x40) };
+        assert_eq!(&head[0x18..0x40], &[0u8; 0x28], "put and every limit must stay zero");
+        assert_eq!(unsafe { *(p as *const usize) }, TABLES[0].vtbl.as_ptr() as usize);
+        assert_eq!(unsafe { *(p.cast::<u8>().add(0x10) as *const u32) }, 2, "m_Type");
+        assert_eq!(unsafe { *(p.cast::<u8>().add(0x0c) as *const u32) }, 1, "m_RefCount");
+        assert_eq!(unsafe { unwrap(p) }, real);
+        unsafe { set_aux(p, 0x1234) };
+        assert_eq!(unsafe { aux(p) }, 0x1234);
+
+        let mut out: *mut c_void = null_mut();
+        assert_eq!(unsafe { w_query_interface(p, &IID_PC_LIST, &mut out) }, S_OK);
+        assert_eq!(out, p, "list IIDs answer the same pointer");
+        assert_eq!(unsafe { w_add_ref(p) }, 3, "tail refs, not m_RefCount");
+
+        assert_eq!(unsafe { w_release(p) }, 2);
+        assert_eq!(unsafe { w_release(p) }, 1);
+        unsafe { set_aux(p, 0) };
+        FAKE_REFS.store(1, Relaxed);
+        assert_eq!(unsafe { w_release(p) }, 0);
+        assert_eq!(FAKE_REFS.load(Relaxed), 0, "real Release must be called");
+    }
+
+    #[test]
+    fn console_list_qi_rejects_foreign_iid() {
+        let real = fake();
+        let p = unsafe { wrap_console_list(real, IID_PC_LIST, 0) };
+        let mut out: *mut c_void = null_mut();
+        let foreign = Guid { d1: 0xdead_beef, d2: 1, d3: 2, d4: [3; 8] };
+        assert_eq!(unsafe { w_query_interface(p, &foreign, &mut out) }, E_NOINTERFACE);
+        assert!(out.is_null());
+    }
+
+    #[test]
+    fn non_list_wrapper_keeps_the_old_layout() {
+        let real = fake();
+        let p = unsafe { wrap(Kind::Fence, real) };
+        let magic = unsafe { *(p.cast::<u8>().add(0x18) as *const u64) };
+        assert_eq!(magic, MAGIC_BASE | Kind::Fence as u64);
+        assert_eq!(unsafe { unwrap(p) }, real);
+        unsafe { set_aux(p, 7) };
+        assert_eq!(unsafe { aux(p) }, 7);
+    }
+
+    #[test]
+    fn a_foreign_pointer_is_returned_untouched() {
+        let mut not_a_wrapper = 0u64;
+        let p = &mut not_a_wrapper as *mut u64 as *mut c_void;
+        assert_eq!(unsafe { unwrap(p) }, p);
+        assert_eq!(unsafe { aux(p) }, 0);
+        unsafe { set_aux(p, 1) };
+        assert_eq!(not_a_wrapper, 0);
     }
 }

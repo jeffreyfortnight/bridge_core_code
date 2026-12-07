@@ -2689,7 +2689,13 @@ unsafe extern "system" fn create_list_x(
             let g = unsafe { *iid };
             objwrap::Guid { d1: g.d1, d2: g.d2, d3: g.d3, d4: g.d4 }
         };
-        let wrapped = unsafe { objwrap::wrap_with_iid(Kind::List, raw, asked_iid) };
+        let wrapped = if objwrap::cmdlist_layout() {
+            // P-0059: console-shaped list (header layout, put/limits zero) -> every command
+            // takes the out-of-line table path instead of the inline writer at IMG+0x56b69.
+            unsafe { objwrap::wrap_console_list(raw, asked_iid, kind) }
+        } else {
+            unsafe { objwrap::wrap_with_iid(Kind::List, raw, asked_iid) }
+        };
 
         unsafe { objwrap::set_aux(wrapped, private_alloc as u64) };
         unsafe { *out = wrapped };

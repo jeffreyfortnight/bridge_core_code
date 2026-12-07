@@ -1,0 +1,7 @@
+rtc-typed-9932.log: E1K OPEN (fatal marker after firsttick)
+  firsttick at line 15077/166779, tids after it: 18
+  +151414 VEH code=0x80000003 flags=0x0 at=IMG+0x5707b8c last_typed_call=none veh_owner=chad_x tid=13672 class=BREAKPOINT(int3; ExceptionAddress = рфЁхё int3, PRECEDENT) 
+  +151420 VEH code=0x80000003 flags=0x0 at=IMG+0x5707b8c last_typed_call=none veh_owner=audio_x tid=13672 class=BREAKPOINT(int3; ExceptionAddress = рфЁхё int3, PRECEDENT)
+  +151426 VEH code=0x80000003 flags=0x0 at=IMG+0x5707b8c last_typed_call=none veh_owner=apu_x tid=13672 class=BREAKPOINT(int3; ExceptionAddress = рфЁхё int3, PRECEDENT) f
+  ... 19 more fatal lines
+  last line: XApuDequeue tid=19492 stream=0 frames=960 bytes=3840 out=0x19c214e0000 ctx=0x0 -> S_OK

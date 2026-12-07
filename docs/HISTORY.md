@@ -171,3 +171,15 @@ P-0054: `IMG+0x344196` int3 CLOSED (7 -> 0, 5/5 bounded runs). Wall -> cause -> 
   `0x344196` 0, `0x56b69` still 10 handled AV events/run (writer of cursor `-1` UNKNOWN),
   free commit 39.2 -> 38.7 GiB, `verify.ps1` -> ALL PASS. E1k stays OPEN
   (docs/evidence/p-0054-confirm, p-0054-fix5).
+
+P-0059: `IMG+0x56b69` CLOSED (0 in 7/7 ON runs). Wall -> cause -> fix: the title appends 16-byte
+  command records through the handle we return from `CreateCommandListX`; our 0x38-byte
+  `ObjWrap` has no console inline state, so `+0x18` was our own magic. Fix: gated
+  `RTC_DEV_CMDLIST_LAYOUT=1` returns the `d3d12_xs.h` List object (`m_pFunction` +0x00,
+  `m_Putter` +0x18, `m_cpuState` +0x140, root packet headers +0x144/+0x344, PSO shadow +0x544,
+  bookkeeping at +0x968) with `put/limits = 0`, so every command takes the out-of-line table
+  (slot 14 `Dispatch` measured as a table call with args). MEASURED: `verify.ps1` ALL PASS;
+  7/7 ON runs 28.8-31.7 s (old wall reproduced at 26.62 s in P-0056), guards
+  `1d52fa1/555e3b1/f2cc4b/6eb888 = 0`, `PAGENUM unaligned = 0`, sentinel 0; E1k OPEN at the
+  next wall `IMG+0x5707b8c` (title null-lookup assert, no proxy frame).
+  (docs/evidence/p-0059/).

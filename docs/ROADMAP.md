@@ -8,7 +8,7 @@ Progress is honest: a phase is at 100% only when its gate is MEASURED here, not 
 | Phase | Goal | Gate (MEASURED) | Progress |
 |---|---|---|---|
 | P0 Foundation | Reconstructed, builds, tests, check | `tools/verify.ps1` ALL PASS | 100% |
-| P1 First frame (E1k) | Image lives ≥ 2 s past `E1K firsttick` | marker + 2 s survival, all threads | ~87% (est.) |
+| P1 First frame (E1k) | Image lives ≥ 2 s past `E1K firsttick` | marker + 2 s survival, all threads | ~90% (est.) |
 | P1b PSO path | PC PSOs from DXIL (console cache is RDNA2 microcode) | PSOs created, no 0xf2cc4b | 0% |
 | P2 Present (E2) | Present hook, `F` line, p50/p95/p99 | frame log with metrics | 0% |
 | P3 Audio | Real APU/DSP decode (replace silent bridge) | audible output, no assert | 0% |
@@ -48,6 +48,11 @@ left cleared pages `MEM_FREE` and could not split the last page of a large place
   P-0054 measured format 118 (`D16_UNORM_S8_UINT`) returning `u64::MAX` from slot 25 and closed
   `0x344196` 7 -> 0 in 5/5 bounded runs with `RTC_ALLOC_INFO_FORMAT_EXACT=1`. `0x56b69` remains
   open (10 handled AV events/run, writer UNKNOWN); E1k still OPEN.
+  P-0059 closed `0x56b69` (0 in 7/7 ON runs): the list handle now carries the full console
+  inline state from `d3d12_xs.h` (`m_Putter` +0x18, `m_cpuState` +0x140, root packet headers
+  +0x144/+0x344, PSO shadow +0x544) with `put/limits = 0`, so every command takes the
+  out-of-line table (slot 14 `Dispatch` measured). New wall: `IMG+0x5707b8c`, a title
+  null-lookup assert with no proxy frame (cause UNKNOWN). E1k still OPEN.
 Rollback: drop the last flag. GATE: `E1K firsttick` + ≥ 2 s survival, all threads.
 
 ## P2 — Present (E2)
