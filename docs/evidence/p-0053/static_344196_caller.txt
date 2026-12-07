@@ -1,0 +1,30 @@
+051fbd80  41 56                        push     r14
+051fbd82  56                           push     rsi
+051fbd83  57                           push     rdi
+051fbd84  53                           push     rbx
+051fbd85  48 83 ec 68                  sub      rsp, 0x68
+051fbd89  48 89 cb                     mov      rbx, rcx
+051fbd8c  4c 8d 74 24 30               lea      r14, [rsp + 0x30]
+051fbd91  4c 89 ce                     mov      rsi, r9
+051fbd94  4c 89 c7                     mov      rdi, r8
+051fbd97  41 89 d0                     mov      r8d, edx
+051fbd9a  45 31 c9                     xor      r9d, r9d
+051fbd9d  4c 89 f1                     mov      rcx, r14
+051fbda0  48 89 da                     mov      rdx, rbx
+051fbda3  e8 48 0a cd ff               call     0x144ecc7f0
+051fbda8  48 8d 4c 24 20               lea      rcx, [rsp + 0x20]
+051fbdad  4c 89 f2                     mov      rdx, r14
+051fbdb0  e8 1b 00 00 00               call     0x1451fbdd0
+051fbdb5  8b 44 24 20                  mov      eax, dword ptr [rsp + 0x20]
+051fbdb9  89 07                        mov      dword ptr [rdi], eax
+051fbdbb  8b 44 24 28                  mov      eax, dword ptr [rsp + 0x28]
+051fbdbf  89 06                        mov      dword ptr [rsi], eax
+051fbdc1  0f b6 43 08                  movzx    eax, byte ptr [rbx + 8]
+051fbdc5  48 83 c4 68                  add      rsp, 0x68
+051fbdc9  5b                           pop      rbx
+051fbdca  5f                           pop      rdi
+051fbdcb  5e                           pop      rsi
+051fbdcc  41 5e                        pop      r14
+051fbdce  c3                           ret      
+051fbdcf  cc                           int3     
+051fbdd0  e9 ab 80 14 fb               jmp      0x140343e80

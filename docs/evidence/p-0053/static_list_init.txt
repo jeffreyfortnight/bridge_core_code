@@ -1,0 +1,80 @@
+00188430  41 56                        push     r14
+00188432  56                           push     rsi
+00188433  57                           push     rdi
+00188434  53                           push     rbx
+00188435  48 83 ec 28                  sub      rsp, 0x28
+00188439  4c 8b 71 08                  mov      r14, qword ptr [rcx + 8]
+0018843d  48 89 cf                     mov      rdi, rcx
+00188440  48 8d b1 80 d8 fe ff         lea      rsi, [rcx - 0x12780]
+00188447  4d 85 f6                     test     r14, r14
+0018844a  0f 85 c4 00 00 00            jne      0x140188514
+00188450  48 89 f1                     mov      rcx, rsi
+00188453  ba 18 00 00 00               mov      edx, 0x18
+00188458  41 b8 08 00 00 00            mov      r8d, 8
+0018845e  e8 9d 6f c1 04               call     0x144d9f400
+00188463  48 89 c3                     mov      rbx, rax
+00188466  48 2b 05 4b 6d 45 07         sub      rax, qword ptr [rip + 0x7456d4b]   ; rip->IMG+0x75df1b8
+0018846d  8b 0d 59 6d 45 07            mov      ecx, dword ptr [rip + 0x7456d59]   ; rip->IMG+0x75df1cc
+00188473  31 d2                        xor      edx, edx
+00188475  49 b8 00 00 00 00 01 00 00 00 movabs   r8, 0x100000000
+0018847f  48 f7 f1                     div      rcx
+00188482  48 8b 0d 37 6d 45 07         mov      rcx, qword ptr [rip + 0x7456d37]   ; rip->IMG+0x75df1c0
+00188489  89 c0                        mov      eax, eax
+0018848b  48 6b c0 58                  imul     rax, rax, 0x58
+0018848f  48 8d 14 01                  lea      rdx, [rcx + rax]
+00188493  48 89 57 10                  mov      qword ptr [rdi + 0x10], rdx
+00188497  48 8b 54 01 48               mov      rdx, qword ptr [rcx + rax + 0x48]
+0018849c  48 89 13                     mov      qword ptr [rbx], rdx
+0018849f  48 89 5c 01 48               mov      qword ptr [rcx + rax + 0x48], rbx
+001884a4  48 ba 00 00 00 00 ff ff ff ff movabs   rdx, 0xffffffff00000000
+001884ae  48 8b 0d 73 6d 45 07         mov      rcx, qword ptr [rip + 0x7456d73]   ; rip->IMG+0x75df228
+001884b5  4c 8b 35 64 6d 45 07         mov      r14, qword ptr [rip + 0x7456d64]   ; rip->IMG+0x75df220
+001884bc  89 c8                        mov      eax, ecx
+001884be  4c 8d 0c 40                  lea      r9, [rax + rax*2]
+001884c2  48 89 c8                     mov      rax, rcx
+001884c5  49 c1 e1 04                  shl      r9, 4
+001884c9  48 21 d0                     and      rax, rdx
+001884cc  47 8b 54 0e 2c               mov      r10d, dword ptr [r14 + r9 + 0x2c]
+001884d1  49 09 c2                     or       r10, rax
+001884d4  48 89 c8                     mov      rax, rcx
+001884d7  4d 01 c2                     add      r10, r8
+001884da  f0 4c 0f b1 15 45 6d 45 07   lock cmpxchg qword ptr [rip + 0x7456d45], r10   ; rip->IMG+0x75df228
+001884e3  48 39 c1                     cmp      rcx, rax
+001884e6  48 89 c1                     mov      rcx, rax
+001884e9  75 ca                        jne      0x1401884b5
+001884eb  4d 01 ce                     add      r14, r9
+001884ee  48 8d 15 1b 5a 3d 05         lea      rdx, [rip + 0x53d5a1b]   ; rip->IMG+0x555df10
+001884f5  49 89 f0                     mov      r8, rsi
+001884f8  49 8b 0e                     mov      rcx, qword ptr [r14]
+001884fb  48 8b 01                     mov      rax, qword ptr [rcx]
+001884fe  ff 50 48                     call     qword ptr [rax + 0x48]
+00188501  4c 89 f1                     mov      rcx, r14
+00188504  4c 89 73 08                  mov      qword ptr [rbx + 8], r14
+00188508  e8 13 30 d1 04               call     0x144e9b520
+0018850d  89 43 10                     mov      dword ptr [rbx + 0x10], eax
+00188510  4c 89 77 08                  mov      qword ptr [rdi + 8], r14
+00188514  48 8b 0d 45 ee 45 07         mov      rcx, qword ptr [rip + 0x745ee45]   ; rip->IMG+0x75e7360
+0018851b  4c 89 f2                     mov      rdx, r14
+0018851e  e8 bd c6 2e 02               call     0x142474be0
+00188523  48 85 c0                     test     rax, rax
+00188526  74 09                        je       0x140188531
+00188528  48 8b 1d 31 ee 45 07         mov      rbx, qword ptr [rip + 0x745ee31]   ; rip->IMG+0x75e7360
+0018852f  eb 12                        jmp      0x140188543
+00188531  48 8d 5f 20                  lea      rbx, [rdi + 0x20]
+00188535  48 89 f2                     mov      rdx, rsi
+00188538  4d 89 f0                     mov      r8, r14
+0018853b  48 89 d9                     mov      rcx, rbx
+0018853e  e8 0d c7 2e 02               call     0x142474c50
+00188543  4c 8b 30                     mov      r14, qword ptr [rax]
+00188546  48 89 f9                     mov      rcx, rdi
+00188549  48 89 47 50                  mov      qword ptr [rdi + 0x50], rax
+0018854d  4c 89 77 48                  mov      qword ptr [rdi + 0x48], r14
+00188551  48 89 c7                     mov      rdi, rax
+00188554  e8 67 7d d9 04               call     0x144f202c0
+00188559  31 c9                        xor      ecx, ecx
+0018855b  88 08                        mov      byte ptr [rax], cl
+0018855d  4c 89 70 08                  mov      qword ptr [rax + 8], r14
+00188561  48 89 58 18                  mov      qword ptr [rax + 0x18], rbx
+00188565  48 89 78 10                  mov      qword ptr [rax + 0x10], rdi
+00188569  88 48 28                     mov      byte ptr [rax + 0x28], cl
+0018856c  48 89 f1                     mov      rcx, rsi

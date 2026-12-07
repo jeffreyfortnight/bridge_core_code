@@ -1,0 +1,110 @@
+00056a20  41 57                        push     r15
+00056a22  41 56                        push     r14
+00056a24  41 55                        push     r13
+00056a26  41 54                        push     r12
+00056a28  56                           push     rsi
+00056a29  57                           push     rdi
+00056a2a  55                           push     rbp
+00056a2b  53                           push     rbx
+00056a2c  48 83 ec 28                  sub      rsp, 0x28
+00056a30  4c 8b b1 c8 27 01 00         mov      r14, qword ptr [rcx + 0x127c8]
+00056a37  44 89 ce                     mov      esi, r9d
+00056a3a  44 89 c7                     mov      edi, r8d
+00056a3d  89 d3                        mov      ebx, edx
+00056a3f  49 89 cf                     mov      r15, rcx
+00056a42  4d 85 f6                     test     r14, r14
+00056a45  75 13                        jne      0x140056a5a
+00056a47  49 8d 8f 80 27 01 00         lea      rcx, [r15 + 0x12780]
+00056a4e  e8 dd 19 13 00               call     0x140188430
+00056a53  4d 8b b7 c8 27 01 00         mov      r14, qword ptr [r15 + 0x127c8]
+00056a5a  c4 c2 79 59 47 20            vpbroadcastq xmm0, qword ptr [r15 + 0x20]
+00056a60  49 bd ff f0 00 00 70 00 00 00 movabs   r13, 0x700000f0ff
+00056a6a  48 b9 00 00 00 00 00 03 00 00 movabs   rcx, 0x30000000000
+00056a74  c5 f9 db 05 24 59 10 06      vpand    xmm0, xmm0, xmmword ptr [rip + 0x6105924]   ; rip->IMG+0x615c3a0
+00056a7c  c4 c1 79 eb 87 20 25 01 00   vpor     xmm0, xmm0, xmmword ptr [r15 + 0x12520]
+00056a85  c4 c3 f9 16 c4 01            vpextrq  r12, xmm0, 1
+00056a8b  c4 c1 79 7f 87 20 25 01 00   vmovdqa  xmmword ptr [r15 + 0x12520], xmm0
+00056a94  49 c7 47 20 00 00 00 00      mov      qword ptr [r15 + 0x20], 0
+00056a9c  4c 89 e0                     mov      rax, r12
+00056a9f  49 85 cc                     test     r12, rcx
+00056aa2  74 56                        je       0x140056afa
+00056aa4  4d 8b 8f c0 22 01 00         mov      r9, qword ptr [r15 + 0x122c0]
+00056aab  4d 85 c9                     test     r9, r9
+00056aae  74 4f                        je       0x140056aff
+00056ab0  49 8b af 98 21 01 00         mov      rbp, qword ptr [r15 + 0x12198]
+00056ab7  8b 4d 00                     mov      ecx, dword ptr [rbp]
+00056aba  8d 91 00 00 00 04            lea      edx, [rcx + 0x4000000]
+00056ac0  89 c8                        mov      eax, ecx
+00056ac2  f0 0f b1 55 00               lock cmpxchg dword ptr [rbp], edx
+00056ac7  39 c1                        cmp      ecx, eax
+00056ac9  89 c1                        mov      ecx, eax
+00056acb  75 ed                        jne      0x140056aba
+00056acd  4d 8b 87 c8 22 01 00         mov      r8, qword ptr [r15 + 0x122c8]
+00056ad4  4c 89 f9                     mov      rcx, r15
+00056ad7  4c 89 e2                     mov      rdx, r12
+00056ada  41 ff d1                     call     r9
+00056add  8b 4d 00                     mov      ecx, dword ptr [rbp]
+00056ae0  8d 91 00 00 00 fc            lea      edx, [rcx - 0x4000000]
+00056ae6  89 c8                        mov      eax, ecx
+00056ae8  f0 0f b1 55 00               lock cmpxchg dword ptr [rbp], edx
+00056aed  39 c1                        cmp      ecx, eax
+00056aef  89 c1                        mov      ecx, eax
+00056af1  75 ed                        jne      0x140056ae0
+00056af3  49 8b 87 28 25 01 00         mov      rax, qword ptr [r15 + 0x12528]
+00056afa  48 85 c0                     test     rax, rax
+00056afd  74 08                        je       0x140056b07
+00056aff  4c 89 f9                     mov      rcx, r15
+00056b02  e8 99 57 43 02               call     0x14248c2a0
+00056b07  4d 85 ec                     test     r12, r13
+00056b0a  74 07                        je       0x140056b13
+00056b0c  4d 09 af 20 25 01 00         or       qword ptr [r15 + 0x12520], r13
+00056b13  49 8b 46 18                  mov      rax, qword ptr [r14 + 0x18]
+00056b17  49 3b 46 28                  cmp      rax, qword ptr [r14 + 0x28]
+00056b1b  72 25                        jb       0x140056b42
+00056b1d  49 8b 06                     mov      rax, qword ptr [r14]
+00056b20  4c 89 f1                     mov      rcx, r14
+00056b23  89 da                        mov      edx, ebx
+00056b25  41 89 f8                     mov      r8d, edi
+00056b28  41 89 f1                     mov      r9d, esi
+00056b2b  48 8b 40 70                  mov      rax, qword ptr [rax + 0x70]
+00056b2f  48 83 c4 28                  add      rsp, 0x28
+00056b33  5b                           pop      rbx
+00056b34  5d                           pop      rbp
+00056b35  5f                           pop      rdi
+00056b36  5e                           pop      rsi
+00056b37  41 5c                        pop      r12
+00056b39  41 5d                        pop      r13
+00056b3b  41 5e                        pop      r14
+00056b3d  41 5f                        pop      r15
+00056b3f  48 ff e0                     jmp      rax
+00056b42  41 8a 96 43 01 00 00         mov      dl, byte ptr [r14 + 0x143]
+00056b49  41 0a 96 40 01 00 00         or       dl, byte ptr [r14 + 0x140]
+00056b50  b9 00 c4 02 40               mov      ecx, 0x4002c400
+00056b55  75 12                        jne      0x140056b69
+00056b57  41 0f b6 8e 41 01 00 00      movzx    ecx, byte ptr [r14 + 0x141]
+00056b5f  83 e1 01                     and      ecx, 1
+00056b62  8d 0c 8d 00 e8 02 40         lea      ecx, [rcx*4 + 0x4002e800]
+00056b69  89 08                        mov      dword ptr [rax], ecx
+00056b6b  89 58 04                     mov      dword ptr [rax + 4], ebx
+00056b6e  89 78 08                     mov      dword ptr [rax + 8], edi
+00056b71  89 70 0c                     mov      dword ptr [rax + 0xc], esi
+00056b74  48 83 c0 10                  add      rax, 0x10
+00056b78  49 89 46 18                  mov      qword ptr [r14 + 0x18], rax
+00056b7c  41 c6 86 40 01 00 00 00      mov      byte ptr [r14 + 0x140], 0
+00056b84  48 83 c4 28                  add      rsp, 0x28
+00056b88  5b                           pop      rbx
+00056b89  5d                           pop      rbp
+00056b8a  5f                           pop      rdi
+00056b8b  5e                           pop      rsi
+00056b8c  41 5c                        pop      r12
+00056b8e  41 5d                        pop      r13
+00056b90  41 5e                        pop      r14
+00056b92  41 5f                        pop      r15
+00056b94  c3                           ret      
+00056b95  cc                           int3     
+00056b96  cc                           int3     
+00056b97  cc                           int3     
+00056b98  cc                           int3     
+00056b99  cc                           int3     
+00056b9a  cc                           int3     
+00056b9b  cc                           int3     

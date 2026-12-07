@@ -1,0 +1,30 @@
+00123690  8b 09                        mov      ecx, dword ptr [rcx]
+00123692  4d 3b 0a                     cmp      r9, qword ptr [r10]
+00123695  75 10                        jne      0x1401236a7
+00123697  44 8a 88 0b 01 00 00         mov      r9b, byte ptr [rax + 0x10b]
+0012369e  44 3a 89 0b 01 00 00         cmp      r9b, byte ptr [rcx + 0x10b]
+001236a5  74 07                        je       0x1401236ae
+001236a7  49 81 c8 88 80 00 00         or       r8, 0x8088
+001236ae  49 81 c8 00 00 02 00         or       r8, 0x20000
+001236b5  48 89 46 10                  mov      qword ptr [rsi + 0x10], rax
+001236b9  4c 09 46 20                  or       qword ptr [rsi + 0x20], r8
+001236bd  48 89 f1                     mov      rcx, rsi
+001236c0  41 89 d0                     mov      r8d, edx
+001236c3  41 89 f9                     mov      r9d, edi
+001236c6  c6 86 a4 21 01 00 01         mov      byte ptr [rsi + 0x121a4], 1
+001236cd  e8 4e 33 f3 ff               call     0x140056a20
+001236d2  48 8b 86 98 21 01 00         mov      rax, qword ptr [rsi + 0x12198]
+001236d9  f7 00 00 00 00 0c            test     dword ptr [rax], 0xc000000
+001236df  75 0c                        jne      0x1401236ed
+001236e1  48 89 f1                     mov      rcx, rsi
+001236e4  e8 77 58 d6 04               call     0x144e88f60
+001236e9  84 c0                        test     al, al
+001236eb  75 13                        jne      0x140123700
+001236ed  48 81 c4 40 0b 00 00         add      rsp, 0xb40
+001236f4  5b                           pop      rbx
+001236f5  5f                           pop      rdi
+001236f6  5e                           pop      rsi
+001236f7  41 5c                        pop      r12
+001236f9  41 5d                        pop      r13
+001236fb  41 5e                        pop      r14
+001236fd  41 5f                        pop      r15

@@ -1,6 +1,6 @@
 # STATUS — bridge_core_2
 
-Updated: 2026-12-07 (P-0051). This file wins over every other document. One line per closed wall lives in
+Updated: 2026-12-07 (P-0053). This file wins over every other document. One line per closed wall lives in
 `docs/HISTORY.md`; the code history is `git log`.
 
 ## Phase
@@ -520,6 +520,26 @@ committed 66, PAGENUM unaligned 0, and all ended at `IMG+0x344196` with no alter
 5/5 baseline runs still ended at `IMG+0x51fbd71` with the same guards 0, placed 9, committed 30.
 No default behavior changed. `tools/verify.ps1` -> ALL PASS. E1k remains OPEN.
 
+**P-0053 static (MEASURED, `docs/evidence/p-0053/`; NO launch).** `IMG+0x344196` is a 32-bit
+overflow assert in `IMG+0x343e80`: the high dword of `D3D12_RESOURCE_ALLOCATION_INFO.SizeInBytes`
+from device slot 25 (`GetResourceAllocationInfo`, `+0xc8`) must be 0 and the alignment must be
+`0x1000`. It is not a direct check of XG slot 2/8/10 data. Our `alloc_info::FAILED.size =
+u64::MAX` is the candidate producer (HYPOTHESIS until one bounded run with
+`RTC_SLOT25_TRACE=1`). `IMG+0x56b69` is a write through list cursor `[r14+0x18] == -1`; the
+writer is UNKNOWN among 352 static callers, stale stack / failure-return candidates remain
+HYPOTHESES. Slots 8/9 have a confirmed header-vs-code contract defect (linear memcpy instead
+of plane/subresource tile offset and detile; slot 9 also has wrong arity), not yet proven
+causal for either endpoint. Format 65 and `thin_block` are fixed in `full` by construction
+and unit test.
+
+## Stability protocol (P-0053, mandatory for every remaining run)
+
+One launch at a time; hard timeout ≤ 60 s with process-tree kill; commit preflight before launch
+and ≥ 10 s cooldown after; no mass DR arming (at most two cold breakpoints); no all-slot/all-thread
+DIAG traces; rebuild via `verify.ps1` before a series and log the flag mode in every run. If free
+commit is below the threshold or working set grows between runs, REFUSE and stop. The owner
+REPORTED a hang and Explorer restart; machine stability outranks sprint progress.
+
 ## Flags introduced in P-0044/P-0045/P-0047/P-0048/P-0050/P-0051
 
 | Flag | Values | Default | Role |
@@ -556,10 +576,12 @@ Run through the launcher: `rtc-launcher rtc/config/layer.toml` (or `tools/repro_
 
 ## Next
 
-1. CLOSED (P-0051): `IMG+0x51fbd71` 6 -> 0 in 5/5 with `full+mixed`; cause was the packed-mip
-   contract, not the `rcx+0xc` bit. Do not skip asserts. Next endpoints to name, in order:
-   `IMG+0x344196` (int3 in the descriptor family, static disassembly first) and `IMG+0x56b69`
-   (handled AV read at `0xffffffffffffffff`). Neither is E1k; no ≥2 s all-thread survival yet.
+1. CLOSED (P-0051): `IMG+0x51fbd71` 6 -> 0 in 5/5. P-0053 statically named the next endpoints:
+   `IMG+0x344196` is a 32-bit overflow assert on `GetResourceAllocationInfo.SizeInBytes`
+   (`FAILED.size = u64::MAX` is the unconfirmed producer); `IMG+0x56b69` writes through a
+   list cursor equal to `-1` (writer UNKNOWN). Next: ONE bounded run with `RTC_SLOT25_TRACE=1`
+   and/or one cold breakpoint at `0x56b69`, then a gated fix. Do not skip asserts and do not
+   run unbounded series. Neither endpoint is E1k; no ≥2 s all-thread survival yet.
 2. W1 (`IMG+0x1712b25`, memset of 2.19 MB to `0x217800`) is NOT reached now. It stays open and
    unmeasured; do not close it from the P-0032 observation.
 3. Host commit returns within 5 s of exit (P-0037), with a ~350 MiB/run drift: the `PREFLIGHT`

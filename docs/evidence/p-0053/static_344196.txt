@@ -1,0 +1,150 @@
+00343e80  41 57                        push     r15
+00343e82  41 56                        push     r14
+00343e84  41 55                        push     r13
+00343e86  41 54                        push     r12
+00343e88  56                           push     rsi
+00343e89  57                           push     rdi
+00343e8a  55                           push     rbp
+00343e8b  53                           push     rbx
+00343e8c  48 83 ec 48                  sub      rsp, 0x48
+00343e90  8b 5a 20                     mov      ebx, dword ptr [rdx + 0x20]
+00343e93  4c 8b 62 10                  mov      r12, qword ptr [rdx + 0x10]
+00343e97  8b 42 18                     mov      eax, dword ptr [rdx + 0x18]
+00343e9a  44 0f b7 42 1c               movzx    r8d, word ptr [rdx + 0x1c]
+00343e9f  48 89 d7                     mov      rdi, rdx
+00343ea2  48 89 ce                     mov      rsi, rcx
+00343ea5  8d 6b ba                     lea      ebp, [rbx - 0x46]
+00343ea8  40 80 fd 0f                  cmp      bpl, 0xf
+00343eac  72 1d                        jb       0x140343ecb
+00343eae  0f b6 cb                     movzx    ecx, bl
+00343eb1  83 c1 a2                     add      ecx, -0x5e
+00343eb4  83 f9 1e                     cmp      ecx, 0x1e
+00343eb7  0f 87 eb 02 00 00            ja       0x1403441a8
+00343ebd  ba 3f 00 00 78               mov      edx, 0x7800003f
+00343ec2  0f a3 ca                     bt       edx, ecx
+00343ec5  0f 83 dd 02 00 00            jae      0x1403441a8
+00343ecb  44 8d 68 03                  lea      r13d, [rax + 3]
+00343ecf  4d 8d 7c 24 03               lea      r15, [r12 + 3]
+00343ed4  49 83 e7 fc                  and      r15, 0xfffffffffffffffc
+00343ed8  41 83 e5 fc                  and      r13d, 0xfffffffc
+00343edc  4c 89 7f 10                  mov      qword ptr [rdi + 0x10], r15
+00343ee0  44 89 6f 18                  mov      dword ptr [rdi + 0x18], r13d
+00343ee4  44 8b 37                     mov      r14d, dword ptr [rdi]
+00343ee7  41 83 fe 03                  cmp      r14d, 3
+00343eeb  74 27                        je       0x140343f14
+00343eed  41 83 fe 04                  cmp      r14d, 4
+00343ef1  75 6d                        jne      0x140343f60
+00343ef3  40 80 fd 0c                  cmp      bpl, 0xc
+00343ef7  73 74                        jae      0x140343f6d
+00343ef9  40 0f b6 c5                  movzx    eax, bpl
+00343efd  b9 07 0e 00 00               mov      ecx, 0xe07
+00343f02  0f a3 c1                     bt       ecx, eax
+00343f05  73 66                        jae      0x140343f6d
+00343f07  41 bc 08 00 00 00            mov      r12d, 8
+00343f0d  b9 20 00 00 00               mov      ecx, 0x20
+00343f12  eb 7d                        jmp      0x140343f91
+00343f14  89 d9                        mov      ecx, ebx
+00343f16  4d 89 c4                     mov      r12, r8
+00343f19  e8 a2 b4 a5 04               call     0x144d9f3c0
+00343f1e  b9 00 04 00 00               mov      ecx, 0x400
+00343f23  83 f8 1f                     cmp      eax, 0x1f
+00343f26  0f 8f 86 00 00 00            jg       0x140343fb2
+00343f2c  4c 89 e2                     mov      rdx, r12
+00343f2f  83 f8 04                     cmp      eax, 4
+00343f32  0f 84 39 01 00 00            je       0x140344071
+00343f38  83 f8 08                     cmp      eax, 8
+00343f3b  0f 84 4a 01 00 00            je       0x14034408b
+00343f41  41 bc 00 04 00 00            mov      r12d, 0x400
+00343f47  83 f8 10                     cmp      eax, 0x10
+00343f4a  0f 85 53 01 00 00            jne      0x1403440a3
+00343f50  41 bc 20 00 00 00            mov      r12d, 0x20
+00343f56  b9 40 00 00 00               mov      ecx, 0x40
+00343f5b  e9 43 01 00 00               jmp      0x1403440a3
+00343f60  4c 0f af e0                  imul     r12, rax
+00343f64  4d 0f af e0                  imul     r12, r8
+00343f68  e9 52 01 00 00               jmp      0x1403440bf
+00343f6d  0f b6 c3                     movzx    eax, bl
+00343f70  41 bc 04 00 00 00            mov      r12d, 4
+00343f76  8d 48 b7                     lea      ecx, [rax - 0x49]
+00343f79  83 f9 0c                     cmp      ecx, 0xc
+00343f7c  0f 92 c1                     setb     cl
+00343f7f  83 c0 a2                     add      eax, -0x5e
+00343f82  83 f8 06                     cmp      eax, 6
+00343f85  0f 92 c0                     setb     al
+00343f88  08 c8                        or       al, cl
+00343f8a  b9 20 00 00 00               mov      ecx, 0x20
+00343f8f  74 57                        je       0x140343fe8
+00343f91  ba 20 00 00 00               mov      edx, 0x20
+00343f96  42 8d 44 39 ff               lea      eax, [rcx + r15 - 1]
+00343f9b  f7 d9                        neg      ecx
+00343f9d  21 c1                        and      ecx, eax
+00343f9f  42 8d 44 2a ff               lea      eax, [rdx + r13 - 1]
+00343fa4  f7 da                        neg      edx
+00343fa6  21 c2                        and      edx, eax
+00343fa8  43 8d 44 20 ff               lea      eax, [r8 + r12 - 1]
+00343fad  e9 ff 00 00 00               jmp      0x1403440b1
+00343fb2  4c 89 e2                     mov      rdx, r12
+00343fb5  83 f8 20                     cmp      eax, 0x20
+00343fb8  0f 84 c0 00 00 00            je       0x14034407e
+00343fbe  83 f8 40                     cmp      eax, 0x40
+00343fc1  0f 84 d1 00 00 00            je       0x140344098
+00343fc7  41 bc 00 04 00 00            mov      r12d, 0x400
+00343fcd  3d 80 00 00 00               cmp      eax, 0x80
+00343fd2  0f 85 cb 00 00 00            jne      0x1403440a3
+00343fd8  b9 10 00 00 00               mov      ecx, 0x10
+00343fdd  41 bc 10 00 00 00            mov      r12d, 0x10
+00343fe3  e9 bb 00 00 00               jmp      0x1403440a3
+00343fe8  89 d9                        mov      ecx, ebx
+00343fea  4c 89 44 24 30               mov      qword ptr [rsp + 0x30], r8
+00343fef  e8 cc b3 a5 04               call     0x144d9f3c0
+00343ff4  41 bc 00 01 00 00            mov      r12d, 0x100
+00343ffa  b9 00 02 00 00               mov      ecx, 0x200
+00343fff  83 f8 1f                     cmp      eax, 0x1f
+00344002  7e 3c                        jle      0x140344040
+00344004  4c 8b 44 24 30               mov      r8, qword ptr [rsp + 0x30]
+00344009  83 f8 20                     cmp      eax, 0x20
+0034400c  0f 84 a1 01 00 00            je       0x1403441b3
+00344012  83 f8 40                     cmp      eax, 0x40
+00344015  0f 84 a4 01 00 00            je       0x1403441bf
+0034401b  ba 00 02 00 00               mov      edx, 0x200
+00344020  3d 80 00 00 00               cmp      eax, 0x80
+00344025  0f 85 6b ff ff ff            jne      0x140343f96
+0034402b  b9 08 00 00 00               mov      ecx, 8
+00344030  ba 08 00 00 00               mov      edx, 8
+00344035  41 bc 04 00 00 00            mov      r12d, 4
+0034403b  e9 56 ff ff ff               jmp      0x140343f96
+00344040  4c 8b 44 24 30               mov      r8, qword ptr [rsp + 0x30]
+00344045  83 f8 08                     cmp      eax, 8
+00344048  0f 84 86 01 00 00            je       0x1403441d4
+0034404e  ba 00 02 00 00               mov      edx, 0x200
+00344053  83 f8 10                     cmp      eax, 0x10
+00344056  0f 85 3a ff ff ff            jne      0x140343f96
+0034405c  41 bc 08 00 00 00            mov      r12d, 8
+00344062  b9 10 00 00 00               mov      ecx, 0x10
+00344067  ba 10 00 00 00               mov      edx, 0x10
+0034406c  e9 25 ff ff ff               jmp      0x140343f96
+00344071  41 bc 40 00 00 00            mov      r12d, 0x40
+00344077  b9 80 00 00 00               mov      ecx, 0x80
+0034407c  eb 25                        jmp      0x1403440a3
+0034407e  b9 20 00 00 00               mov      ecx, 0x20
+00344083  41 bc 20 00 00 00            mov      r12d, 0x20
+00344089  eb 18                        jmp      0x1403440a3
+0034408b  b9 40 00 00 00               mov      ecx, 0x40
+00344090  41 bc 40 00 00 00            mov      r12d, 0x40
+00344096  eb 0b                        jmp      0x1403440a3
+00344098  41 bc 10 00 00 00            mov      r12d, 0x10
+0034409e  b9 20 00 00 00               mov      ecx, 0x20
+003440a3  42 8d 44 39 ff               lea      eax, [rcx + r15 - 1]
+003440a8  f7 d9                        neg      ecx
+003440aa  21 c1                        and      ecx, eax
+003440ac  43 8d 44 2c ff               lea      eax, [r12 + r13 - 1]
+003440b1  41 f7 dc                     neg      r12d
+003440b4  41 21 c4                     and      r12d, eax
+003440b7  44 0f af e2                  imul     r12d, edx
+003440bb  44 0f af e1                  imul     r12d, ecx
+003440bf  89 d9                        mov      ecx, ebx
+003440c1  e8 fa b2 a5 04               call     0x144d9f3c0
+003440c6  f6 47 30 03                  test     byte ptr [rdi + 0x30], 3
+003440ca  74 1f                        je       0x1403440eb
+003440cc  40 80 fd 0f                  cmp      bpl, 0xf
+003440d0  72 15                        jb       0x1403440e7
