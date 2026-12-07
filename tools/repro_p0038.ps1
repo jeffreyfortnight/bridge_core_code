@@ -10,6 +10,7 @@ param(
   [string]$Head = "",
   [switch]$Console,
   [switch]$NoHeapCache,
+  [switch]$NoXgComputer,
   [switch]$NoBreakctx,
   [switch]$CreateLog
 )
@@ -37,6 +38,9 @@ if ($NoBreakctx) { Remove-Item Env:RTC_DIAG_BREAKCTX -ErrorAction SilentlyContin
 if ($Console) { $env:RTC_DESC_HEAP_CONSOLE = "1" } else { Remove-Item Env:RTC_DESC_HEAP_CONSOLE -ErrorAction SilentlyContinue }
 # P-0042: the heap cache is part of the production stack now; -NoHeapCache reproduces the old path.
 if ($NoHeapCache) { Remove-Item Env:RTC_SLOT85_HEAP_CACHE -ErrorAction SilentlyContinue } else { $env:RTC_SLOT85_HEAP_CACHE = "1" }
+# P-0045: the 14-slot XGTextureAddressComputer table is part of the production stack now;
+# -NoXgComputer reproduces the old 9-slot table and the sentinel execute fault.
+$env:RTC_XG_COMPUTER = if ($NoXgComputer) { "legacy" } else { "tiling" }
 if ($CreateLog) { $env:RTC_DIAG_CREATE_LOG = "1" } else { Remove-Item Env:RTC_DIAG_CREATE_LOG -ErrorAction SilentlyContinue }
 if ($Descalloc) {
   $env:RTC_DIAG_DESCALLOC = "1"
@@ -84,6 +88,7 @@ $launcher = Join-Path $root "rtc/target/x86_64-pc-windows-msvc/release/rtc-launc
 $cfg = Join-Path $root "rtc/config/layer.toml"
 $mode = @()
 if (-not $NoHeapCache) { $mode += "heapcache" }
+if (-not $NoXgComputer) { $mode += "xgtiling" }
 if ($Console) { $mode += "console" }
 if ($CreateLog) { $env:RTC_DIAG_CREATE_LOG = "1" } else { Remove-Item Env:RTC_DIAG_CREATE_LOG -ErrorAction SilentlyContinue }
 if ($Descalloc) { $mode += "descalloc" }

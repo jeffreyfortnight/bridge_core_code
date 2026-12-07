@@ -1,0 +1,67 @@
+# P-0045 — `XGTextureAddressComputer` slot-10 wall CLOSED (5/5 final series)
+
+Spec: `QWEN_OUTPUT12.md` §2, with the verdict corrected by P-0044: the object in
+`rcx` was our `XGCreateTextureComputer` object, not a credential blob. The
+credential object wrapper requested by the spec was NOT built (it would not fix
+the measured fault). All measurements are from `tools/verify.ps1`-built binaries
+and the production flag stack in `docs/STATUS.md`, no image patch.
+
+## Change (gated, default OFF)
+
+`proxy/crates/rtc-proxy/src/typed_gfx_extra.rs`:
+
+* `RTC_XG_COMPUTER=tiling` selects a 14-slot `XGTextureAddressComputer` table
+  derived from the vendored GDKX `xg_xs.h`. Default (`legacy`) keeps the old
+  9-slot table and one-pointer object for A/B.
+* `XGCreateTextureComputer` now uses the real 2-argument console signature
+  (`pDesc`, `out`); the descriptor is parsed and stored in the object.
+* Slot 10 (`+0x50`) is `GetResourceTiling`: it validates and writes ALL six
+  out-parameters, returns `E_INVALIDARG` on an unwritable out, `E_NOTIMPL` on
+  an unsupported swizzle, and `S_OK` only with honest derived values.
+* Slots 0/1 are `AddRef`/`Release` with real refcounts; slots 8/9 are the
+  copy-in/copy-out shape the title already used; unknown slots log and return
+  `E_NOTIMPL`, never a silent 0.
+
+Unit tests (34 in gfx_extra) lock the slot offset, the 9-slot A/B table, the
+BC1 512x512 tiling plan, full out-parameter writes, and honest failure.
+`tools/verify.ps1` -> ALL PASS.
+
+## MEASURED — closure criteria (final 5 consecutive runs, 6-10)
+
+| run | pid | sentinel execute | `6eb888` | `1d52fa1` | `555e3b1` | `f2cc4b` | placed | committed | unaligned | wall |
+|---|---|---|---|---|---|---|---|---|---|---|
+| 6 | 8200 | 0 | 0 | 0 | 0 | 0 | 9 | 30/30 | 0 | `IMG+0x51fbd71` |
+| 7 | 24764 | 0 | 0 | 0 | 0 | 0 | 9 | 30/30 | 0 | `IMG+0x51fbd71` |
+| 8 | 11892 | 0 | 0 | 0 | 0 | 0 | 9 | 30/30 | 0 | `IMG+0x51fbd71` |
+| 9 | 22820 | 0 | 0 | 0 | 0 | 0 | 9 | 30/30 | 0 | `IMG+0x51fbd71` |
+| 10 | 24116 | 0 | 0 | 0 | 0 | 0 | 9 | 30/30 | 0 | `IMG+0x51fbd71` |
+
+31 `XG computer tiling` calls per run; 2 are labelled `grade=HYPOTHESIS`
+(format 65, outside the verified format table), 29 are `DERIVED`.
+`E1K firsttick` appears once per run. Launcher exit `-2147483645` (`0x80000003`)
+in all five; the new wall is an int3 trap, not the old execute fault.
+
+Run 10 reused pid 24116 from P-0042; statistics were read from the last
+`CFG RTC_XG_COMPUTER=tiling` marker in the appended typed log.
+
+## MEASURED — honest outlier and A/B
+
+Across 10 runs, 9/10 have the above signature. Run 4 (pid 13356) died earlier at
+`IMG+0xf2cc4b` with 6 events and 3 placed resources; it still had zero sentinel
+executes. That old scatter wall is therefore INTERMITTENT under this stack and
+is recorded as a risk, not hidden. The final five consecutive runs are 5/5.
+
+A/B with `RTC_XG_COMPUTER=legacy` (pid 25180) still fails honestly (AV read
+`0x24`), but it is NOT bit-identical to the P-0044 sentinel fault: adding the
+second static table moves the out-of-bounds neighbour at `vtbl+0x50`. The flag
+therefore proves the 9-slot path is still broken, not that the old sentinel byte
+is reproducible byte-for-byte.
+
+## New wall (MEASURED, not named/closed here)
+
+`UEF reached ... at=IMG+0x51fbd71`, `int3`, 5/5 final runs. Registers at the
+trap: `rax=0`, `rcx=0x1ee564d0000`, `rdx=0`, `r8=0x1ee56341080`, `r9=9`.
+Code bytes around `IMG+0x51fbd71` are an unreachable `int3` after a hash-table
+slot scan (`cmp qword [rax+rcx*16], 0` / `jne`); caller chain begins
+`IMG+0x3bdd7ba <- IMG+0x1acd81a <- IMG+0x27578f3`. E1k (≥2 s past firsttick on
+all threads) remains OPEN; this is the next wall.

@@ -130,3 +130,14 @@ P-0042: IMG+0x6eb888 CLOSED (descriptor wall). Wall -> cause -> fix: the assert 
   0x6eb888 6 -> 0, placed 7 -> 9, committed 30/30, guards 0, 3 heaps per run instead of 38. The fatal
   execute 0xffffffff00000001 REMAINS and is measured to be a different wall (credential path).
   tools/verify.ps1 -> ALL PASS (docs/evidence/p-0041, p-0042).
+
+P-0045: sentinel execute `0xffffffff00000001` CLOSED (fatal -> 0, 5/5 final runs). Wall -> cause ->
+  fix: the title called slot 10 (`+0x50`) of `XGTextureAddressComputer` on our `XGCreateTextureComputer`
+  object; our table had 9 slots and the title executed the out-of-bounds neighbour, not a credential
+  blob (P-0044 refuted that hypothesis). Fix: gated `RTC_XG_COMPUTER=tiling` builds the 14-slot table
+  from the vendored GDKX header, parses the real 2-argument descriptor, and implements
+  `GetResourceTiling` with all six out-parameters written and honest failure codes. MEASURED 5/5
+  consecutive runs: sentinel execute 0, `6eb888`/`1d52fa1`/`555e3b1`/`f2cc4b` 0, placed 9,
+  committed 30/30, PAGENUM unaligned 0; new wall `UEF at=IMG+0x51fbd71` (int3 hash-slot trap).
+  One earlier run in 10 hit `f2cc4b` (intermittent, recorded in STATUS). tools/verify.ps1 -> ALL PASS
+  (docs/evidence/p-0044, p-0045).

@@ -8,7 +8,7 @@ Progress is honest: a phase is at 100% only when its gate is MEASURED here, not 
 | Phase | Goal | Gate (MEASURED) | Progress |
 |---|---|---|---|
 | P0 Foundation | Reconstructed, builds, tests, check | `tools/verify.ps1` ALL PASS | 100% |
-| P1 First frame (E1k) | Image lives ≥ 2 s past `E1K firsttick` | marker + 2 s survival, all threads | ~75% (est.) |
+| P1 First frame (E1k) | Image lives ≥ 2 s past `E1K firsttick` | marker + 2 s survival, all threads | ~80% (est.) |
 | P1b PSO path | PC PSOs from DXIL (console cache is RDNA2 microcode) | PSOs created, no 0xf2cc4b | 0% |
 | P2 Present (E2) | Present hook, `F` line, p50/p95/p99 | frame log with metrics | 0% |
 | P3 Audio | Real APU/DSP decode (replace silent bridge) | audible output, no assert | 0% |
@@ -26,10 +26,11 @@ assert `IMG+0x1d52fa1` (P-0032: our slot 0x85 passed console create states 0x3/0
 left cleared pages `MEM_FREE` and could not split the last page of a large placeholder). Both are
 0 events in 5/5 runs; every scatter now returns 1. Descriptor wall `IMG+0x6eb888` CLOSED in P-0042
   (6 -> 0 in 8/8 runs, placed 7 -> 9, committed 30/30): it was a descriptor-range builder handed NULL
-  by a create whose cached heap had been recycled after our own release. Current wall (MEASURED,
-  P-0042): an execute fault at `0xffffffff00000001` where the title reads an X.509 certificate blob as
-  an object and calls its "table" entry `+0x50` — a credential-path type confusion, not a heap issue.
-  The W1 memset (`IMG+0x1712b25`) is not reached any more and stays open. Descriptor heap walls
+  by a create whose cached heap had been recycled after our own release. The sentinel execute fault
+  at `0xffffffff00000001` was CLOSED in P-0045 (5/5 final runs): it was a 9-slot table handed to a
+  title calling slot 10 of `XGTextureAddressComputer`, not a credential blob. Current wall
+  (MEASURED, P-0045): int3 `UEF at=IMG+0x51fbd71` in a hash-table slot scan. The W1 memset
+  (`IMG+0x1712b25`) is not reached any more and stays open. Descriptor heap walls
   `0x555e3b1`/`rip=0` stay gone.
 Rollback: drop the last flag. GATE: `E1K firsttick` + ≥ 2 s survival, all threads.
 

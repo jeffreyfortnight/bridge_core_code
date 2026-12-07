@@ -1,6 +1,6 @@
 # STATUS — bridge_core_2
 
-Updated: 2026-12-07 (P-0044). This file wins over every other document. One line per closed wall lives in
+Updated: 2026-12-07 (P-0045). This file wins over every other document. One line per closed wall lives in
 `docs/HISTORY.md`; the code history is `git log`.
 
 ## Phase
@@ -403,15 +403,32 @@ the IAT thunk `IMG+0x5f3ff40` = `xg_xs.dll!XGCreateTextureComputer`; `IMG+0x3442
 (`qi/release/notimpl...`), so slot 10 is an out-of-bounds read of `0xffffffff00000001`. Full verdict:
 `docs/evidence/p-0044/cred_consumer.md`. `tools/verify.ps1` ALL PASS. No fix in this commit.
 
-## Current wall (MEASURED, P-0044)
+## MEASURED launch (P-0045, 2026-12-07) — sentinel execute wall CLOSED (5/5 final series)
 
-The image boots, creates resources and root signatures, then dies on an execute fault at
-`0xffffffff00000001` from an **out-of-bounds vtable slot** on our `XGCreateTextureComputer` object,
-not from a credential object. The title calls slot 10 (`+0x50`) =
-`XGTextureAddressComputer::GetResourceTiling` (MEASURED consumer + GDKX contract); our table has 9
-slots, so the title executes a sentinel. Closed on the way: the audio guard `IMG+0x1d52fa1`
-(P-0032), the scatter wall `IMG+0xf2cc4b` (P-0034) and the descriptor wall `IMG+0x6eb888` (P-0042).
-Thirty-three walls are closed (HISTORY). No frame yet.
+`RTC_XG_COMPUTER=tiling` (default OFF; `legacy` keeps the 9-slot A/B object) builds a 14-slot
+`XGTextureAddressComputer` table from the vendored GDKX `xg_xs.h`: slot 10 = `GetResourceTiling`,
+all six out-parameters written, `E_INVALIDARG` on an unwritable out, `E_NOTIMPL` on an unsupported
+swizzle, honest `S_OK` only with derived values. The credential wrapper from the spec was NOT built —
+P-0044 refuted that hypothesis. MEASURED final 5 consecutive runs (pids 8200/24764/11892/22820/24116):
+sentinel execute `0xffffffff00000001` **0** (was fatal), `0x6eb888` = 0, `0x1d52fa1` = 0,
+`0x555e3b1` = 0, `0xf2cc4b` = 0, placed 9, committed 30/30, PAGENUM unaligned 0, 31 tiling calls/run.
+`E1K firsttick` appears once per run. `tools/verify.ps1` ALL PASS.
+
+Honest outlier: across 10 runs, run 4 (pid 13356) died early at `IMG+0xf2cc4b` (6 events, placed 3),
+so that older wall is INTERMITTENT under this stack; 9/10 runs had the new wall. The final five
+consecutive runs are 5/5, which is the closure gate. A/B `legacy` still fails honestly (AV read
+`0x24`), but the exact sentinel byte is not bit-reproducible after adding the second static table.
+Full evidence: `docs/evidence/p-0045/`.
+
+## Current wall (MEASURED, P-0045)
+
+The image boots, creates resources, root signatures and computes texture layouts, then dies on
+`UEF reached ... at=IMG+0x51fbd71` — an int3 trap in a hash-table slot scan, registers
+`rax=0 rcx=0x1ee564d0000 rdx=0 r8=0x1ee56341080 r9=9`, 5/5 final runs. This is NOT the old
+execute fault and not a credential problem. `E1k` (≥ 2 s past `firsttick` on ALL threads) remains
+OPEN. Closed on the way: audio guard `IMG+0x1d52fa1` (P-0032), scatter `IMG+0xf2cc4b` (P-0034),
+descriptor `IMG+0x6eb888` (P-0042), sentinel execute `0xffffffff00000001` (P-0045).
+Thirty-four walls are closed (HISTORY). No frame yet.
 
 ## Reproduction (REPORTED — the measured flag stack that reaches the wall)
 
@@ -423,7 +440,8 @@ Thirty-three walls are closed (HISTORY). No frame yet.
     RTC_DEV_COMPUTE_PSO_SUBSTITUTE=0x9568 RTC_DEV_CMDSIG_XLAT=1 RTC_DEV_PAGE_POOL=1 \
     RTC_DEV_SAMPLER_UNBOUNDED=1 RTC_PROXY_FWD_GFX_X_D3D12SERIALIZEVERSIONEDROOTSIGNATURE=1 \
     RTC_DIAG_ROOT_SIG=1 RTC_DEV_CBV_RAW=1 RTC_TEX_COMPUTER=linear RTC_MAP_PLACEHOLDER=late \
-    RTC_APU=2 RTC_APU_XAPU_PIPELINE=1 RTC_APU_ACP_XAPU_BRIDGE=1 RTC_SLOT85_HEAP_CACHE=1
+    RTC_APU=2 RTC_APU_XAPU_PIPELINE=1 RTC_APU_ACP_XAPU_BRIDGE=1 RTC_SLOT85_HEAP_CACHE=1 \
+    RTC_XG_COMPUTER=tiling
 
 Run through the launcher: `rtc-launcher rtc/config/layer.toml` (or `tools/repro_p0027.ps1`;
 `-Frames <n>` sizes the bridge write, default 0 = write nothing; `-NoBridge` is the baseline). Logs: `%LOCALAPPDATA%/rtc/logs`
@@ -431,11 +449,10 @@ Run through the launcher: `rtc-launcher rtc/config/layer.toml` (or `tools/repro_
 
 ## Next
 
-1. The wall (MEASURED, P-0044): an execute fault at `0xffffffff00000001` from
-   `IMG+0x344283` `call [r10+0x50]`, where `r10 = [rcx]` and `rcx` is our 8-byte
-   `XGCreateTextureComputer` object. The missing contract is `XGTextureAddressComputer::GetResourceTiling`
-   (slot 10), not a credential API. Next: implement the 14-slot table and slot 10 by the vendored GDKX
-   signature, with honest out-parameters. `IMG+0x6eb888` stays 0 and must not be re-broken.
+1. The wall (MEASURED, P-0045): int3 `UEF at=IMG+0x51fbd71` after a hash-table slot scan
+   (`cmp qword [rax+rcx*16], 0`, `jne`), with `rax=0 rdx=0 r9=9`. Next: name the table and the
+   precondition from the caller chain `IMG+0x3bdd7ba <- IMG+0x1acd81a <- IMG+0x27578f3`. Do not
+   skip the assert. `IMG+0x6eb888` and the sentinel execute stay 0 and must not be re-broken.
 2. W1 (`IMG+0x1712b25`, memset of 2.19 MB to `0x217800`) is NOT reached now. It stays open and
    unmeasured; do not close it from the P-0032 observation.
 3. Host commit returns within 5 s of exit (P-0037), with a ~350 MiB/run drift: the `PREFLIGHT`
@@ -520,3 +537,11 @@ Run through the launcher: `rtc-launcher rtc/config/layer.toml` (or `tools/repro_
   The heaps are never freed while the cache lives; the replace path releases the old one. Fine for a
   short run, must be revisited if a session ever outlives its pool. `RTC_DIAG_CREATE_LOG` and
   `RTC_DIAG_DESCALLOC` stay OFF and are not part of the repro stack.
+- `IMG+0xf2cc4b` recurred once in 10 P-0045 runs (run 4, 6 events) though P-0034 had it 0 in 5/5.
+  It is INTERMITTENT under the current stack, not a regression of this fix (no sentinel executes in
+  any of the 10); keep it in the per-run regression guard.
+- `GetResourceTiling` has 2 `grade=HYPOTHESIS` format-65 cases per run (outside the verified format
+  table). The tiling values are derived from tile bytes/element count, not proven against GDKX for
+  that format; visual correctness is not claimed.
+- `RTC_XG_COMPUTER=legacy` is an A/B switch, but the exact P-0044 sentinel byte is not bit-reproducible
+  after adding the second static vtable; it only proves the 9-slot path still fails honestly.
