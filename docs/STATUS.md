@@ -1,6 +1,6 @@
 # STATUS — bridge_core_2
 
-Updated: 2026-12-07 (P-0054). This file wins over every other document. One line per closed wall lives in
+Updated: 2026-12-07 (P-0055). This file wins over every other document. One line per closed wall lives in
 `docs/HISTORY.md`; the code history is `git log`.
 
 ## Phase
@@ -541,6 +541,14 @@ format bytes in `alloc_info::texel_block` were the cause of `IMG+0x344196`. The 
 is still UNKNOWN, so the P-0054 gate is NOT fully met and E1k stays OPEN. Slots 8/9 remain a
 documented contract defect, not proven causal here. `verify.ps1` -> ALL PASS.
 
+**P-0055 bounded regression (MEASURED, `docs/evidence/p-0055-post-commit/`).** One post-commit
+fix-stack run (pid 2652, 24.11 s, free 38.37 -> 38.24 GiB) ended at `IMG+0x56b69` with
+`0x344196` 0; one baseline run (pid 5936, 20.74 s) ended at `IMG+0x51fbd71`. No timeout, stale
+process, `f2cc4b`, or sentinel. Free commit drifted 39.2 -> 38.1 GiB across the bounded series,
+still above the 12 GiB refusal threshold; the heap-cache debt stays recorded. **E1k probe NOT
+achieved**: `E1K firsttick` is present, but the title dies at `IMG+0x56b69`; no ≥2 s
+all-thread survival was measured, so E1k stays OPEN and no phase tag is added.
+
 ## Stability protocol (P-0053, mandatory for every remaining run)
 
 One launch at a time; hard timeout ≤ 60 s with process-tree kill; commit preflight before launch
@@ -589,8 +597,8 @@ Run through the launcher: `rtc-launcher rtc/config/layer.toml` (or `tools/repro_
 1. CLOSED (P-0051/P-0054): `IMG+0x51fbd71` 6 -> 0 and `IMG+0x344196` 7 -> 0 in bounded 5/5.
    OPEN: `IMG+0x56b69`, a write through list cursor `-1` whose writer is UNKNOWN despite P-0053
    statics and one bounded trace. Next: one cold breakpoint / writer trace at `0x56b69` (≤2
-   points), not a skip-assert. Keep bounded runs with cooldown. E1k is still OPEN: no ≥2 s
-   all-thread survival measured.
+   points), not a skip-assert. Keep bounded runs with cooldown. P-0055 bounded probe did NOT
+   reach E1k; no ≥2 s all-thread survival measured, so E1k stays OPEN and no tag is added.
 2. W1 (`IMG+0x1712b25`, memset of 2.19 MB to `0x217800`) is NOT reached now. It stays open and
    unmeasured; do not close it from the P-0032 observation.
 3. Host commit returns within 5 s of exit (P-0037), with a ~350 MiB/run drift: the `PREFLIGHT`

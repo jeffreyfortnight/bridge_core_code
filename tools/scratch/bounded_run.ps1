@@ -72,6 +72,7 @@ $slot25Start = if (Test-Path $slot25Path) { (Get-Item $slot25Path).Length } else
 
 "MODE $modeStr TIMEOUT $TimeoutSec FREE_BEFORE $free0" | Set-Content -Encoding utf8 $out
 Write-Host "=== bounded run tag=$Tag mode=$modeStr free_before=$free0 ==="
+$sw = [Diagnostics.Stopwatch]::StartNew()
 $p = Start-Process -FilePath $launcher -ArgumentList $cfg -PassThru -RedirectStandardOutput $out -RedirectStandardError $err
 if (-not $p) { Write-Host "START FAILED"; exit 5 }
 $timedOut = $false
@@ -79,10 +80,13 @@ if (-not $p.WaitForExit($TimeoutSec * 1000)) {
   $timedOut = $true
   & taskkill /T /F /PID $p.Id | Out-Null
 }
+$sw.Stop()
+$p.Refresh()
 $exitCode = $p.ExitCode
+$duration = [math]::Round($sw.Elapsed.TotalSeconds, 2)
 Start-Sleep -Seconds 10
 $free1 = FreeCommitGiB
-"EXIT $exitCode TIMEOUT $timedOut FREE_AFTER $free1" | Add-Content -Encoding utf8 $out
+"EXIT $exitCode TIMEOUT $timedOut DURATION_SEC $duration FREE_AFTER $free1" | Add-Content -Encoding utf8 $out
 $text = Get-Content -Raw -Encoding utf8 $out
 $m = [regex]::Match($text, "target pid (\d+)")
 $pid_ = if ($m.Success) { $m.Groups[1].Value } else { "" }
@@ -108,6 +112,6 @@ if ($typed -and (Test-Path $typed)) {
     if ($w.Success) { $wall = $w.Groups[1].Value }
   }
 }
-"BOUNDED pid=$pid_ exit=$exitCode timeout=$timedOut wall=$wall slot25=$slot25 slot25_fail=$slot25Fail int3_344196=$int3 av_56b69=$av free_after=$free1" |
+"BOUNDED pid=$pid_ exit=$exitCode timeout=$timedOut wall=$wall duration_sec=$duration slot25=$slot25 slot25_fail=$slot25Fail int3_344196=$int3 av_56b69=$av free_after=$free1" |
   Add-Content -Encoding utf8 (Join-Path $evid "summary.txt")
-Write-Host "BOUNDED pid=$pid_ exit=$exitCode timeout=$timedOut wall=$wall slot25=$slot25 slot25_fail=$slot25Fail int3_344196=$int3 av_56b69=$av free_after=$free1"
+Write-Host "BOUNDED pid=$pid_ exit=$exitCode timeout=$timedOut wall=$wall duration_sec=$duration slot25=$slot25 slot25_fail=$slot25Fail int3_344196=$int3 av_56b69=$av free_after=$free1"
