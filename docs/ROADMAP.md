@@ -24,10 +24,13 @@ Survive the first tick on all threads. Two walls closed on the way: the audio on
 assert `IMG+0x1d52fa1` (P-0032: our slot 0x85 passed console create states 0x3/0x6 to PC
 `CreatePlacedResource`) and the scatter wall `IMG+0xf2cc4b` (P-0034: our placeholder bookkeeping
 left cleared pages `MEM_FREE` and could not split the last page of a large placeholder). Both are
-0 events in 5/5 runs; every scatter now returns 1. Current wall (MEASURED, P-0034): the process dies
-on a garbage indirect call to `0xffffffff00000001` right after 6 `IMG+0x6eb888` NULL-descriptor
-asserts, in ~10 s of game time. The W1 memset (`IMG+0x1712b25`) is not reached any more and stays
-open. Descriptor heap walls `0x555e3b1`/`rip=0` stay gone.
+0 events in 5/5 runs; every scatter now returns 1. Current wall (MEASURED, P-0038/P-0039): the
+process dies on an execute fault at `0xffffffff00000001` (the title's "unbound descriptor" sentinel
+used as a call target) after 6 `IMG+0x6eb888` asserts. The assert is a descriptor-range builder
+handed NULL by a create that failed at device slot 0x85; the heap-budget cause of the first burst is
+fixed behind `RTC_SLOT85_HEAP_CACHE=1` (default OFF) but the wall does not close — a second create
+site retries 61 times with the unbound sentinel. The W1 memset (`IMG+0x1712b25`) is not reached any
+more and stays open. Descriptor heap walls `0x555e3b1`/`rip=0` stay gone.
 Rollback: drop the last flag. GATE: `E1K firsttick` + ≥ 2 s survival, all threads.
 
 ## P2 — Present (E2)

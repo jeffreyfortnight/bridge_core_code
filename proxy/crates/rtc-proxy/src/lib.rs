@@ -45,6 +45,8 @@ mod code_scan;
 #[cfg(rtc_module = "gfx_x")]
 mod devwrap;
 #[cfg(rtc_module = "gfx_x")]
+mod descalloc;
+#[cfg(rtc_module = "gfx_x")]
 mod alloc_info;
 #[cfg(rtc_module = "gfx_x")]
 mod heapwrap;

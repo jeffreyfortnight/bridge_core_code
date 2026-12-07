@@ -76,7 +76,10 @@ const SENTINEL: HeapProps = HeapProps {
     visible_node_mask: 0xAAAA_AAAA,
 };
 
-const NAMES: [&str; PC_SLOTS] = [
+/// P-0040: the console device function table, in header order (`tools/table_map.py`).
+/// 83 slots (0..82). A slot number past 82 cannot be named from the header: the proxy logs those
+/// as unproven instead of guessing (0x56 and 0x85 in the older STATUS entries were exactly that).
+const NAMES: [&str; 83] = [
     "QueryInterface", "AddRef", "Release", "GetPrivateData", "SetPrivateData",
     "SetPrivateDataInterface", "SetName", "GetNodeCount", "CreateCommandQueue",
     "CreateCommandAllocator", "CreateGraphicsPipelineState", "CreateComputePipelineState",
@@ -84,11 +87,25 @@ const NAMES: [&str; PC_SLOTS] = [
     "GetDescriptorHandleIncrementSize", "CreateRootSignature", "CreateConstantBufferView",
     "CreateShaderResourceView", "CreateUnorderedAccessView", "CreateRenderTargetView",
     "CreateDepthStencilView", "CreateSampler", "CopyDescriptors", "CopyDescriptorsSimple",
-    "GetResourceAllocationInfo", "GetCustomHeapProperties", "CreateCommittedResource",
-    "CreateHeap", "CreatePlacedResource", "CreateReservedResource", "CreateSharedHandle",
-    "OpenSharedHandle", "OpenSharedHandleByName", "MakeResident", "Evict", "CreateFence",
-    "GetDeviceRemovedReason", "GetCopyableFootprints", "CreateQueryHeap",
-    "SetStablePowerState", "CreateCommandSignature", "GetResourceTiling", "GetAdapterLuid",
+    "GetResourceAllocationInfo", "GetCustomHeapProperties", "CreateCommittedResource", "CreateHeap",
+    "CreatePlacedResource", "CreateReservedResource", "CreateSharedHandle", "OpenSharedHandle",
+    "OpenSharedHandleByName", "MakeResident", "Evict", "CreateFence", "GetDeviceRemovedReason",
+    "GetCopyableFootprints", "CreateQueryHeap", "SetStablePowerState", "CreateCommandSignature",
+    "GetResourceTiling", "GetAdapterLuid", "CreatePlacedResourceX",
+    "CreateComponentPlacedResourceX", "CreatePlacedShaderResourceViewX",
+    "CreatePlacedUnorderedAccessViewX", "CreateCommandQueueX", "SetDriverHintX",
+    "SetHangCallbacksX", "ReportGpuHangX", "SetDebugFlagsX", "GetDebugFlagsX", "SetDebugCallbackX",
+    "CreateDerivedGraphicsPipelineStateX", "SerializeGraphicsPipelineStateX",
+    "DeserializeGraphicsPipelineStateX", "EnableManualGraphicsTLBInvalidationX",
+    "GetDefaultMSAAParametersX", "CreateGraphicsPipelineStateX", "CreateSamplerX",
+    "CreateComputePipelineStateX", "CreateDerivedComputePipelineStateX",
+    "RegisterCustomFenceLocationX", "UnregisterCustomFenceLocationX",
+    "SerializeComputePipelineStateX", "DeserializeComputePipelineStateX",
+    "GetGpuHardwareConfigurationX", "SetDebugErrorFilterX", "CreatePlacedRawShaderResourceViewX",
+    "CreatePlacedRawUnorderedAccessViewX", "SetGpuMemoryPriorityX", "CreateCommandListX",
+    "RegisterPagePoolX", "UnregisterPagePoolX", "CreateCommittedResourceX",
+    "CreateComponentPlacedResourceX1", "SetFrameIntervalX", "ScheduleFrameEventX",
+    "WaitFrameEventX", "GetFrameStatisticsX", "CreateCounterSetX",
 ];
 
 #[link(name = "kernel32")]
@@ -1039,6 +1056,30 @@ unsafe extern "system" fn create_descriptor_heap_x(
             }
         }
         unsafe { *out = crate::heapwrap::wrap_console(raw, console_start, desc4) };
+        // P-0038 §1.1: one line that proves the placement recognition in a SINGLE run — the
+        // address read from the console tail, the base the heap wrapper will hand out, and both
+        // getters as the title would see them. Equal values mean the tail was recognised; a
+        // mismatch means the tail was garbage and any conclusion drawn from it is invalid.
+        if let Some(d) = words {
+            let addr = d[4] as u64 | ((d[5] as u64) << 32);
+            let size = d[6] as u64 | ((d[7] as u64) << 32);
+            let step = console_increment(d[0]).unwrap_or(0) as u64;
+            let placed = step != 0 && addr != 0 && size == step.saturating_mul(d[1].max(1) as u64);
+            if placed {
+                let h = unsafe { *out };
+                let cpu = unsafe { crate::heapwrap::heap_get_cpu_handle(h) };
+                let gpu = unsafe { crate::heapwrap::heap_get_gpu_handle(h) };
+                dlog!(
+                    "DESCHEAP sanity placement_addr={addr:#x} placement_size={size:#x} start={console_start:#x} \
+                     getcpu={cpu:#x} getgpu={gpu:#x} cpu_eq_placement={} gpu_eq_placement={} cpu_eq_gpu={}",
+                    cpu as u64 == addr,
+                    gpu as u64 == addr,
+                    cpu == gpu
+                );
+                crate::descalloc::note_placement(addr as usize, size as usize);
+                crate::descalloc::start();
+            }
+        }
     }
     match words {
         Some(d) => dlog!(
@@ -2700,6 +2741,41 @@ fn slot85_msaa_committed() -> bool {
     })
 }
 
+/// P-0039 (default OFF): reuse one opened heap per allocation base instead of opening a fresh
+/// multi-GB heap for every placement. MEASURED P-0038: 37 opens of the same growing region
+/// exhausted the PC heap budget and call #38 answered E_OUTOFMEMORY.
+fn slot85_heap_cache() -> bool {
+    static FLAG: OnceLock<bool> = OnceLock::new();
+    *FLAG.get_or_init(|| matches!(std::env::var("RTC_SLOT85_HEAP_CACHE").ok().as_deref(), Some("1")))
+}
+
+/// (allocation base -> (heap, heap size)). The heap is never released here: placed resources hold
+/// their own reference and the cache must outlive them; the process is short-lived by design.
+static HEAP_CACHE: Mutex<Vec<(usize, usize, u64)>> = Mutex::new(Vec::new());
+
+fn heap_cache_get(base: usize) -> Option<(usize, u64)> {
+    let g = HEAP_CACHE.lock().ok()?;
+    g.iter().find(|(b, _, _)| *b == base).map(|(_, h, s)| (*h, *s))
+}
+
+fn heap_cache_put(base: usize, heap: *mut c_void, size: u64) {
+    if base == 0 || heap.is_null() {
+        return;
+    }
+    if let Ok(mut g) = HEAP_CACHE.lock() {
+        if let Some(e) = g.iter_mut().find(|(b, _, _)| *b == base) {
+            // keep the LARGEST heap seen for this base: a later placement may sit past the old end
+            if size > e.2 {
+                *e = (base, heap as usize, size);
+            }
+            return;
+        }
+        if g.len() < 16 {
+            g.push((base, heap as usize, size));
+        }
+    }
+}
+
 static SLOT85_CALLS: AtomicU32 = AtomicU32::new(0);
 
 type OpenHeapFn = unsafe extern "system" fn(*mut c_void, *const c_void, *const Guid, *mut *mut c_void) -> i32;
@@ -2860,7 +2936,8 @@ unsafe extern "system" fn create_placed_resource_x(
         .map(|(b, o)| format!("{b}/{o:#x}"))
         .unwrap_or_else(|| "?".into());
     dlog!(
-        "DEV slot=0x85 CreatePlacedResourceX? (#{}) this={:p} va={:#x} desc={:p} state={:#x} clear={:p} riid={} out={:p} guard={}",
+        "DEV slot=0x85 [label UNPROVEN: past the 83-entry header table; the argument shape is a \
+         placed-resource create over a VA] (#{}) this={:p} va={:#x} desc={:p} state={:#x} clear={:p} riid={} out={:p} guard={}",
         n, this, va, desc, state, clear, asked.as_deref().unwrap_or("<unreadable>"), out, guard
     );
 
@@ -2955,6 +3032,32 @@ unsafe extern "system" fn create_placed_resource_x(
     }
 
     if !opened {
+        // P-0039: reuse the heap already opened for this allocation base.
+        // MEASURED (P-0038): the title places many resources inside one growing multi-GB private
+        // region, and this code opened a NEW heap over the whole region on every call. The region
+        // size changes with every commit, so every open produced a distinct multi-GB heap until the
+        // PC heap budget ran out: call #38 answered `OpenExistingHeapFromAddress hr=0x8007000e`,
+        // the title's create returned NULL and `IMG+0x6eb888` fired on that NULL.
+        // A heap is a placement container, so one per base is enough while the offset fits.
+        let base = mbi.allocation_base;
+        if slot85_heap_cache() {
+            if let Some((cached, size)) = heap_cache_get(base) {
+                if offset < size {
+                    dlog!(
+                        "HEAPCACHE hit base={base:#x} heap={:#x} size={size:#x} off={offset:#x} (#{n})",
+                        cached
+                    );
+                    heap = cached as *mut c_void;
+                    opened = true;
+                } else {
+                    dlog!(
+                        "HEAPCACHE miss base={base:#x} cached_size={size:#x} off={offset:#x} -> reopen (#{n})"
+                    );
+                }
+            }
+        }
+    }
+    if !opened {
         let open: OpenHeapFn = core::mem::transmute(*d3vt.add(PC_OPEN_EXISTING_HEAP_FROM_ADDRESS));
         let hr_addr = open(dev3, mbi.allocation_base as *const c_void, &IID_PC_HEAP, &mut heap);
         dlog!("DEV slot=0x85 (#{}) OpenExistingHeapFromAddress hr={:#x} heap={:p}", n, hr_addr as u32, heap);
@@ -2975,6 +3078,9 @@ unsafe extern "system" fn create_placed_resource_x(
     let mut heap_words = [0u64; 6];
     get_desc(heap, heap_words.as_mut_ptr() as *mut u8);
     let heap_flags = heap_words[5] as u32;
+    if slot85_heap_cache() && !heap.is_null() {
+        heap_cache_put(mbi.allocation_base, heap, heap_words[0]);
+    }
     if matches!(std::env::var("RTC_SLOT85_DIAG").ok().as_deref(), Some("1")) {
         dlog!(
             "DEV slot=0x85 (#{}) heap desc size={} bytes ({:#x}) align={:#x} flags={:#x}",
@@ -3125,6 +3231,41 @@ unsafe extern "system" fn create_placed_resource_x(
 #[cfg(test)]
 mod slot85_tests {
     use super::*;
+
+    #[test]
+    fn the_device_table_matches_the_header_length_and_known_slots() {
+        // P-0040: `python tools/table_map.py` parses the vendored d3d12_xs.h into exactly these
+        // 83 slots. The test fails if somebody renames a slot without re-running the parser.
+        assert_eq!(NAMES.len(), 83);
+        assert_eq!(NAMES[0], "QueryInterface");
+        assert_eq!(NAMES[14], "CreateDescriptorHeap");
+        assert_eq!(NAMES[15], "GetDescriptorHandleIncrementSize");
+        assert_eq!(NAMES[57], "DeserializeGraphicsPipelineStateX");
+        assert_eq!(NAMES[82], "CreateCounterSetX");
+        // both labels the older STATUS entries used are OUTSIDE the table: they cannot come from
+        // the header, so the proxy must not claim them.
+        assert!(NAMES.get(0x56).is_none(), "slot 0x56 is past the table");
+        assert!(NAMES.get(0x85).is_none(), "slot 0x85 is past the table");
+    }
+
+    #[test]
+    fn the_heap_cache_keeps_the_largest_heap_per_base() {
+        // P-0039: one heap per allocation base, and a later (larger) open replaces the entry so a
+        // placement past the old end still fits. Separate bases never share an entry.
+        let a = 0x1000_0000usize;
+        let b = 0x2000_0000usize;
+        heap_cache_put(a, 0x1111 as *mut c_void, 0x1000);
+        assert_eq!(heap_cache_get(a), Some((0x1111, 0x1000)));
+        heap_cache_put(a, 0x2222 as *mut c_void, 0x800);
+        assert_eq!(heap_cache_get(a), Some((0x1111, 0x1000)), "a smaller heap must not replace it");
+        heap_cache_put(a, 0x3333 as *mut c_void, 0x4000);
+        assert_eq!(heap_cache_get(a), Some((0x3333, 0x4000)), "a larger heap must replace it");
+        heap_cache_put(b, 0x4444 as *mut c_void, 0x10);
+        assert_eq!(heap_cache_get(b), Some((0x4444, 0x10)));
+        assert_eq!(heap_cache_get(0x9999), None);
+        heap_cache_put(0, 0x5555 as *mut c_void, 0x10);
+        assert_eq!(heap_cache_get(0), None, "a null base is never cached");
+    }
 
     #[test]
     fn xbox_desc_translates_to_pc_layout() {

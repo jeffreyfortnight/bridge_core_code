@@ -735,15 +735,20 @@ fn run() -> Result<i32, String> {
             return Err(format!("GetExitCodeProcess failed (err {})", GetLastError()));
         }
         // P-0033 (W3): does the commit come back after our process is gone?
+        // P-0040: MEASURED (P-0037) that the pool a run held returns within ~5 s of the process
+        // exiting (43994 -> 32856 immediately -> 43630 at +5 s). Measuring at t=0 therefore reads
+        // the kernel still tearing the pool down and used to be mistaken for "held until reboot".
+        // Wait first, then measure once: a reboot is a convenience after ~20 runs, not a gate.
+        std::thread::sleep(std::time::Duration::from_secs(8));
         println!(
-            "COMMIT free_before_mb={} free_after_mb={}",
+            "COMMIT free_before_mb={} free_after_mb={} (measured 8 s after exit)",
             mib(free_before),
             mib(free_commit_bytes())
         );
         if std::env::var("RTC_COMMIT_TRACE").ok().as_deref() == Some("1") {
-            // P-0037: does the commit come back on its own, and how fast?
-            let mut waited = 0u64;
-            for at in [5u64, 30, 120] {
+            // P-0037: the remaining drift, sampled further out.
+            let mut waited = 8u64;
+            for at in [30u64, 120] {
                 std::thread::sleep(std::time::Duration::from_secs(at - waited));
                 waited = at;
                 println!("COMMIT free_after_{at}s_mb={}", mib(free_commit_bytes()));

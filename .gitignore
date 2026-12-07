@@ -2,6 +2,10 @@
 **/target/
 /proxy-out/
 
+# standalone probe binaries (tools/scratch/*.rs is tracked, the build output is not)
+/tools/scratch/*.exe
+/tools/scratch/*.pdb
+
 # runtime / diagnostics
 *.log
 *.dmp

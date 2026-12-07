@@ -1,6 +1,6 @@
 # STATUS — bridge_core_2
 
-Updated: 2026-12-07 (P-0036). This file wins over every other document. One line per closed wall lives in
+Updated: 2026-12-07 (P-0040). This file wins over every other document. One line per closed wall lives in
 `docs/HISTORY.md`; the code history is `git log`.
 
 ## Phase
@@ -173,8 +173,10 @@ crashing run). `IDENT` and `PATCH` are confirmed.
 
 ## MEASURED launch (P-0032, 2026-12-06) — the audio init guard is CLOSED
 
-- **DoD #C — the culprit is named (MEASURED by intervention).** Our `slot 0x85
-  CreatePlacedResourceX` (d3d12_xs.dll) called PC `CreatePlacedResource` with the title's
+- **DoD #C — the culprit is named (MEASURED by intervention).** Our `slot 0x85`
+  (d3d12_xs.dll; the label "CreatePlacedResourceX" is UNPROVEN — 0x85 lies past the 83-slot header
+  table, see P-0040; the argument shape at the call site is a placed-resource create over a VA)
+  called PC `CreatePlacedResource` with the title's
   console initial state `0x3`/`0x6`; PC rejected it with `E_INVALIDARG` (0x80070057) for
   30/30 textures (1x1 samples=4, 3840x2160, 2560x1440, 2048x2048, 1280x720, 640x360), while
   3/3 buffers (state `0xffffffff`) and every COMMON create succeeded. That failure is what the
@@ -285,14 +287,69 @@ ineffective: `0x6eb888` stays at 6 events and the fatal `0xffffffff00000001` is 
 runs. So the heap-base mismatch is NOT the cause; the wall is inside the title's slot allocator
 (free-list not what it expects, or genuine exhaustion). Flag stays OFF, not in the repro stack.
 
-## Current wall (MEASURED, P-0034)
+## MEASURED launch (P-0038, 2026-12-07) — `IMG+0x6eb888` NAMED: it is a failed create, not an allocator
 
-The image boots through its streaming setup (99776-page pool, 6.1 GiB reserve+map, every scatter
-now maps), creates resources and root signatures, and dies on a garbage indirect call:
-`0xC0000005` write to `0xffffffff00000001` with `rip` equal to it, after 6 `IMG+0x6eb888`
-NULL-descriptor asserts, in ~10 s of game time. No frame yet. Closed on the way: the audio guard
-`IMG+0x1d52fa1` (P-0032) and the scatter wall `IMG+0xf2cc4b` (P-0034). Thirty-two walls are closed
-(HISTORY).
+- **The spec's model is refuted by reading the image** (`docs/evidence/p-0038/alloc_state_map.md`,
+  `tools/disasm.py`): `IMG+0x320090` is a leaf descriptor packer; `IMG+0x6eb740` is a descriptor-range
+  builder whose ONLY precondition is `test rcx,rcx; je 0x6eb888`; `0xffffffff00000000` is a constant
+  the title builds (449 `movabs` sites) = the console "unbound descriptor" payload, not a return value.
+  No head/cursor/limit field exists anywhere on this path.
+- **Verdict tree, all four branches refuted, one new branch measured:** H5 (uninitialised state) — the
+  state at heap creation is a valid placement; H4 (exhaustion) — the DR entry count is nowhere near a
+  capacity; H2-CPU — no head field to write; H2-REMAP — `tools/placement_ledger.py` finds 0 of our
+  operations naming the placement range (2 ops scanned). The assert is `rcx == 0`, and `rcx` is the
+  return of `IMG+0x6ebaa0` (create wrapper) — i.e. **a FAILED CREATE**.
+- **The failing create is device slot 0x85** (a placed-resource create over a VA; the label is
+  argument-derived, see P-0040). MEASURED chain: call #38 (`va=0x261f3371c20`, region
+  `0x896ff000`, a 32 KiB buffer) -> `OpenExistingHeapFromAddress hr=0x8007000e` (E_OUTOFMEMORY,
+  after 37 previous calls each opening a NEW multi-GB heap over the whole growing region) ->
+  `0x6dc20` false -> `0x6ebaa0` NULL -> caller `IMG+0x5b04092` passes NULL to `0x6eb740` -> int3.
+  Control experiment (`tools/scratch/addr_heap_probe.rs`): the runtime accepts the shape, it is the
+  accumulation of multi-GB heaps that runs the budget out.
+- **Placement recognition is valid in one run** (P-0038 §1.1, MEASURED):
+  `placement_addr == GetCPU == GetGPU == 0x2dac2b50000`, `size == count*32`.
+- **Instrument (default OFF, no image patch):** `RTC_DIAG_DESCALLOC` (DR0/DR1 exec, DR2 one-shot
+  return, DR3 write watch, per-thread arming), state snapshots at heap-create/first-hit/assert, and
+  `tools/placement_ledger.py`. MEASURED caveat: a DIAG run is NOT comparable to the production stack —
+  a breakpoint on the hot `IMG+0x6dc20` (1e6 single-steps) makes the run die earlier at `0x2215c35`.
+  What it did show: the wrapper is called 61 times in a retry loop with `r8=0xffffffff00000001`
+  from a second site `IMG+0x1edbfdd`, each returning 0.
+
+## MEASURED launch (P-0039, 2026-12-07) — heap cache removes E_OUTOFMEMORY; the wall stays OPEN
+
+`RTC_SLOT85_HEAP_CACHE=1` (default OFF, not in the repro stack): one opened heap per allocation base,
+reused while the placement offset lies inside it. MEASURED 4 runs: `OpenExistingHeapFromAddress`
+calls 38 -> 2, `hr=0x8007000e` 1 -> **0**, cache hits 10. The fatal execute fault at
+`0xffffffff00000001` is GONE in 3/4 runs. But `0x6eb888` is still 2–3 events and the run is SHORTER
+(slot 0x85 placed 7 -> 1, committed 30 -> 11): the assert becomes unhandled (`UEF ... exit
+0x80000003`). A shorter run is not a closed wall -> **not 5/5, wall NOT closed, flag stays OFF**
+(`docs/evidence/p-0039/`).
+
+## MEASURED launch (P-0040, 2026-12-07) — device-table labels, W3 preflight, regression 3/3
+
+- **Device table from the vendored header** (`tools/table_map.py`): 83 slots, 0..82, with
+  `14 CreateDescriptorHeap`, `15 GetDescriptorHandleIncrementSize`, `57 DeserializeGraphicsPipelineStateX`,
+  `82 CreateCounterSetX`. The proxy's name table now covers all 83 slots (44..82 were logged as `?`).
+  **Slots 0x56 (86) and 0x85 (133) are OUTSIDE the table** -> their old names were unproven: 0x85 is
+  logged as `[label UNPROVEN … argument shape = placed-resource create over a VA]`, 0x56 stays
+  UNKNOWN. Pinned by a unit test.
+- **W3 preflight relaxed:** the launcher sleeps 8 s after the target exits before reading free
+  commit (P-0037 measured the return within ~5 s) and tags the line `(measured 8 s after exit)`;
+  `RTC_COMMIT_TRACE` samples 30/120 s for the ~350 MiB/run drift. A reboot is a convenience, not a gate.
+- **Regression, standard stack, no DIAG (MEASURED 3/3 identical, pids 27392/28612/24504):**
+  `0x6eb888` = 6 (wall open), `0x1d52fa1` = 0, `0x555e3b1` = 0, slot 0x85 placed 7, committed 30/30,
+  wall `0xC0000005 execute(DEP) 0xffffffff00000001`, free_before 35904/35570/35211 MB.
+  `tools/verify.ps1` ALL PASS.
+
+## Current wall (MEASURED, P-0038/P-0039)
+
+The image boots, creates resources and root signatures, and dies on an execute fault at
+`0xffffffff00000001` (the title's "unbound descriptor" sentinel used as a call target) after 6
+`IMG+0x6eb888` asserts. The assert is a descriptor-range builder handed NULL because a create returned
+NULL; the create is device slot 0x85 over the title's own pool memory. The heap-budget failure behind
+the first burst is fixed behind a flag (P-0039) but the wall does not close: 2–3 asserts remain and
+one of them is unhandled. Closed on the way: the audio guard `IMG+0x1d52fa1` (P-0032) and the scatter
+wall `IMG+0xf2cc4b` (P-0034). Thirty-two walls are closed (HISTORY). No frame yet.
 
 ## Reproduction (REPORTED — the measured flag stack that reaches the wall)
 
@@ -312,13 +369,12 @@ Run through the launcher: `rtc-launcher rtc/config/layer.toml` (or `tools/repro_
 
 ## Next
 
-1. The wall (MEASURED, P-0035/P-0036): the title's own descriptor-slot allocator answers "no
-   slot" (`r14 = 0xffffffff00000000`, widened to `0xffffffff00000001`) and the process dies. Giving
-   the title its placement memory as the heap base changed nothing, and it never calls `GetDesc`
-   or `GetDescriptorHandleIncrementSize`. Next: watch the free-list head inside the placement
-   memory (DR2 write watchpoint, `RTC_DIAG_DESCALLOC`) and compare it with the page ledger — H2
-   (we remapped/wiped that range) vs H4 (nothing frees, heap exhausted). `IMG+0x6eb888` must not
-   be skipped.
+1. The wall (MEASURED, P-0038/P-0039): a create through device slot 0x85 returns NULL and the title
+   calls a descriptor-range builder with it. The heap-budget cause of the first burst is fixed behind
+   `RTC_SLOT85_HEAP_CACHE=1`; what remains is a second create site (`IMG+0x1edbfdd`) that retries 61
+   times with the unbound sentinel. Next: run the DR trace with
+   `RTC_DIAG_DESCALLOC_ENTRY=0x1edbfdd RTC_DIAG_DESCALLOC_ENTRY2=0x5b04092` (no hot `0x6dc20`
+   breakpoint) and read which `test rcx,rcx` site fires first. `IMG+0x6eb888` must not be skipped.
 2. W1 (`IMG+0x1712b25`, memset of 2.19 MB to `0x217800`) is NOT reached now. It stays open and
    unmeasured; do not close it from the P-0032 observation.
 3. Host commit returns within 5 s of exit (P-0037), with a ~350 MiB/run drift: the `PREFLIGHT`
@@ -338,8 +394,9 @@ Run through the launcher: `rtc-launcher rtc/config/layer.toml` (or `tools/repro_
   route: intercept shader/PSO creation and rebuild PC PSOs from DXIL (the path VIctory et al. take), or
   find/force the game's DXIL fallback. The RDNA2 cache cannot be forwarded.
 - P1b RESULT (MEASURED, typed-log slot histogram, 79038 device calls): the game calls ONLY
-  `DeserializeGraphicsPipelineStateX` (slot 57/0x39, 25450x) + `SerializeGraphicsPipelineStateX`
-  (slot 86/0x56, 50468x) and other non-PSO slots. It NEVER calls `CreateGraphicsPipelineState` (slot 10)
+  `DeserializeGraphicsPipelineStateX` (slot 57/0x39, 25450x) + slot 0x56 (50468x, **UNKNOWN**: 86 is
+  past the 83-slot header table; P-0040 dropped the old unproven "SerializeGraphicsPipelineStateX"
+  label) and other non-PSO slots. It NEVER calls `CreateGraphicsPipelineState` (slot 10)
   or `CreateGraphicsPipelineStateX` (slot 60/0x3c). So there is NO device DXIL->PSO path; the title is
   100% reliant on the RDNA2 PSO cache. The realistic clean-room route is now: intercept the DXIL shader
   loads (shaders.rpf) and `DeserializeGraphicsPipelineStateX`, and rebuild PC PSOs from DXIL (match cache

@@ -252,7 +252,7 @@ unsafe fn call_slot(this: *mut c_void, slot: usize, console_slot: u32) -> usize 
     out
 }
 
-unsafe extern "system" fn heap_get_cpu_handle(this: *mut c_void) -> usize {
+pub(crate) unsafe extern "system" fn heap_get_cpu_handle(this: *mut c_void) -> usize {
     // Console slot 9. With the console contract the handle is the heap base the TITLE expects
     // (its placement memory); otherwise forward to the real PC slot 9 (P-0028).
     let w = &*(this as *const HeapWrap);
@@ -265,7 +265,7 @@ unsafe extern "system" fn heap_get_cpu_handle(this: *mut c_void) -> usize {
     handle
 }
 
-unsafe extern "system" fn heap_get_gpu_handle(this: *mut c_void) -> usize {
+pub(crate) unsafe extern "system" fn heap_get_gpu_handle(this: *mut c_void) -> usize {
     let w = &*(this as *const HeapWrap);
     if w.start != 0 {
         log(&format!("HEAP GetGPUDescriptorHandleForHeapStart -> {:#x} (console base)", w.start));

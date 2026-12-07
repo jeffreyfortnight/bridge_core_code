@@ -1,0 +1,40 @@
+DESCHEAP sanity placement_addr=0x1d852b40000 placement_size=0x2600000 start=0x1d852b40000 getcpu=0x1d852b40000 getgpu=0x1d852b40000 cpu_eq_placement=true gpu_eq_placement=true cpu_eq_gpu=true
+DESCALLOC snapshot tag=heap_create tid=28732 placement=0x1d852b40000+0x2600000 head_addr=0x0 head_now=unreadable entries=0 entry2=0 returns=0 headwrites=0
+DESCALLOC start entry=IMG+0x6ebaa0 head=0x0 max_lines=64 (DR0 exec, DR3 write)
+DESCALLOC arm threads+=54 total=54 entry=IMG+0x6ebaa0 head=0x0
+DESCALLOC stats entries=0 entry2=0 returns=0 headwrites=0 armed_threads=54
+DESCALLOC snapshot tag=assert tid=28732 placement=0x1d852b40000+0x2600000 head_addr=0x0 head_now=unreadable entries=0 entry2=0 returns=0 headwrites=0
+DESCALLOC arm threads+=1 total=55 entry=IMG+0x6ebaa0 head=0x0
+DESCALLOC arm threads+=2 total=57 entry=IMG+0x6ebaa0 head=0x0
+DESCALLOC enter #1 tid=23428 rcx=0x1c200 rdx=0x4 r8=0xffffffff00000001 r9=0x0 ret=IMG+0x1edbfdd head=-
+DESCALLOC snapshot tag=first_entry tid=23428 placement=0x1d852b40000+0x2600000 head_addr=0x0 head_now=unreadable entries=1 entry2=0 returns=0 headwrites=0
+DESCALLOC enter #2 tid=23428 rcx=0x1c200 rdx=0x4 r8=0xffffffff00000001 r9=0x0 ret=IMG+0x1edbfdd head=-
+DESCALLOC enter #3 tid=23428 rcx=0x1c200 rdx=0x4 r8=0xffffffff00000001 r9=0x0 ret=IMG+0x1edbfdd head=-
+DESCALLOC enter #4 tid=23428 rcx=0x1c200 rdx=0x4 r8=0xffffffff00000001 r9=0x0 ret=IMG+0x1edbfdd head=-
+DESCALLOC enter #5 tid=23428 rcx=0x1c200 rdx=0x4 r8=0xffffffff00000001 r9=0x0 ret=IMG+0x1edbfdd head=-
+DESCALLOC enter #6 tid=23428 rcx=0x1c200 rdx=0x4 r8=0xffffffff00000001 r9=0x0 ret=IMG+0x1edbfdd head=-
+DESCALLOC enter #7 tid=23428 rcx=0x1c200 rdx=0x4 r8=0xffffffff00000001 r9=0x0 ret=IMG+0x1edbfdd head=-
+DESCALLOC enter #8 tid=23428 rcx=0x1c200 rdx=0x4 r8=0xffffffff00000001 r9=0x0 ret=IMG+0x1edbfdd head=-
+DESCALLOC enter #9 tid=23428 rcx=0x1c200 rdx=0x4 r8=0xffffffff00000001 r9=0x0 ret=IMG+0x1edbfdd head=-
+DESCALLOC enter #10 tid=23428 rcx=0x1c200 rdx=0x4 r8=0xffffffff00000001 r9=0x0 ret=IMG+0x1edbfdd head=-
+DESCALLOC enter #11 tid=23428 rcx=0x1c200 rdx=0x4 r8=0xffffffff00000001 r9=0x0 ret=IMG+0x1edbfdd head=-
+DESCALLOC enter #12 tid=23428 rcx=0x1c200 rdx=0x4 r8=0xffffffff00000001 r9=0x0 ret=IMG+0x1edbfdd head=-
+DESCALLOC enter #13 tid=23428 rcx=0x1c200 rdx=0x4 r8=0xffffffff00000001 r9=0x0 ret=IMG+0x1edbfdd head=-
+DESCALLOC enter #14 tid=23428 rcx=0x1c200 rdx=0x4 r8=0xffffffff00000001 r9=0x0 ret=IMG+0x1edbfdd head=-
+DESCALLOC enter #15 tid=23428 rcx=0x1c200 rdx=0x4 r8=0xffffffff00000001 r9=0x0 ret=IMG+0x1edbfdd head=-
+DESCALLOC enter #16 tid=23428 rcx=0x1c200 rdx=0x4 r8=0xffffffff00000001 r9=0x0 ret=IMG+0x1edbfdd head=-
+DESCALLOC enter #17 tid=23428 rcx=0x1c200 rdx=0x4 r8=0xffffffff00000001 r9=0x0 ret=IMG+0x1edbfdd head=-
+DESCALLOC enter #18 tid=23428 rcx=0x1c200 rdx=0x4 r8=0xffffffff00000001 r9=0x0 ret=IMG+0x1edbfdd head=-
+DESCALLOC enter #19 tid=23428 rcx=0x1c200 rdx=0x4 r8=0xffffffff00000001 r9=0x0 ret=IMG+0x1edbfdd head=-
+DESCALLOC enter #20 tid=23428 rcx=0x1c200 rdx=0x4 r8=0xffffffff00000001 r9=0x0 ret=IMG+0x1edbfdd head=-
+DESCALLOC enter #21 tid=23428 rcx=0x1c200 rdx=0x4 r8=0xffffffff00000001 r9=0x0 ret=IMG+0x1edbfdd head=-
+DESCALLOC enter #22 tid=23428 rcx=0x1c200 rdx=0x4 r8=0xffffffff00000001 r9=0x0 ret=IMG+0x1edbfdd head=-
+DESCALLOC enter #23 tid=23428 rcx=0x1c200 rdx=0x4 r8=0xffffffff00000001 r9=0x0 ret=IMG+0x1edbfdd head=-
+DESCALLOC enter #24 tid=23428 rcx=0x1c200 rdx=0x4 r8=0xffffffff00000001 r9=0x0 ret=IMG+0x1edbfdd head=-
+DESCALLOC enter #25 tid=23428 rcx=0x1c200 rdx=0x4 r8=0xffffffff00000001 r9=0x0 ret=IMG+0x1edbfdd head=-
+DESCALLOC enter #26 tid=23428 rcx=0x1c200 rdx=0x4 r8=0xffffffff00000001 r9=0x0 ret=IMG+0x1edbfdd head=-
+DESCALLOC enter #27 tid=23428 rcx=0x1c200 rdx=0x4 r8=0xffffffff00000001 r9=0x0 ret=IMG+0x1edbfdd head=-
+DESCALLOC enter #28 tid=23428 rcx=0x1c200 rdx=0x4 r8=0xffffffff00000001 r9=0x0 ret=IMG+0x1edbfdd head=-
+DESCALLOC enter #29 tid=23428 rcx=0x1c200 rdx=0x4 r8=0xffffffff00000001 r9=0x0 ret=IMG+0x1edbfdd head=-
+DESCALLOC enter #30 tid=23428 rcx=0x1c200 rdx=0x4 r8=0xffffffff00000001 r9=0x0 ret=IMG+0x1edbfdd head=-
+DESCALLOC enter #31 tid=23428 rcx=0x1c200 rdx=0x4 r8=0xffffffff00000001 r9=0x0 ret=IMG+0x1edbfdd head=-

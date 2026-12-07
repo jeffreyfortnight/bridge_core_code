@@ -1,0 +1,53 @@
+# P-0039 evidence — the fix that the P-0038 verdict points at (gated, default OFF): WALL NOT CLOSED
+
+Spec: QWEN_OUTPUT10.md §2 ("fix strictly by the verdict"). The verdict is P-0038's: the assert is a
+failed create, and the failing create is device slot 0x85 answering `E_OUTOFMEMORY` because our
+handler opened a new multi-GB heap for every placement.
+
+## The change
+
+`RTC_SLOT85_HEAP_CACHE=1` (default OFF, not in the repro stack): `create_placed_resource_x` keeps one
+opened heap per `VirtualQuery` allocation base and reuses it while the placement offset lies inside
+it; a later, larger open replaces the entry. Nothing else changes — same section path, same
+`CreatePlacedResource`, same committed fallback.
+
+    HEAPCACHE hit base=0x1afd5910000 heap=0x1b15e180620 size=0x89700000 off=0xec00000 (#3)
+    ...
+    HEAPCACHE hit ... (#11)
+    DEV slot=0x85 (#12) OpenExistingHeapFromAddress hr=0x0 heap=0x1b15e389820   <- a second base/range
+
+## MEASURED — the E_OUTOFMEMORY is gone (4 runs)
+
+| series | opens of `OpenExistingHeapFromAddress` | `hr=0x8007000e` | cache hits |
+|---|---|---|---|
+| standard stack (pids 16272/27392/28612/24504) | 38 | 1 (#38) | 0 |
+| `RTC_SLOT85_HEAP_CACHE=1` (pids 27512/28600/7952/29444) | 2 | **0** | 10 |
+
+## MEASURED — the wall did NOT close (and the run is SHORTER, not better)
+
+| series | `0x6eb888` events | slot 0x85 placed | committed textures | fatal |
+|---|---|---|---|---|
+| standard stack, 4 runs | 6, 6, 6, 6 | 7 | 30 | `0xffffffff00000001` execute (DEP) |
+| heap cache, 4 runs | 3, 2, 3, 0 | 1 | 11, 11, 11, 2 | 3 runs exit `0x80000003` at the assert itself; 1 run dies `0xC0000005` read `-1` early |
+
+Two things must be said plainly:
+
+1. The **fatal execute fault at `0xffffffff00000001` is gone** in 3 of 4 cache runs (the fourth dies
+   even earlier, on a different fault). That is real progress: the NULL that was later called is no
+   longer produced by the heap-budget failure.
+2. The **assert count fell from 6 to 2–3 only because the process now dies earlier**, not because the
+   path is fixed: `slot 0x85 placed` drops from 7 to 1 and `committed` from 30 to 11, i.e. the run
+   reaches fewer resources before the assert becomes unhandled (`UEF reached ... at=IMG+0x6eb888`,
+   exit `0x80000003`). A shorter run is not a closed wall.
+
+Per the spec's closure criteria (5/5, `0x6eb888` 6 -> 0) this is **NOT closed**, so the flag stays
+default OFF and the wall stays open.
+
+## What the remaining assert is (HYPOTHESIS, with the instrument named)
+
+The P-0038 DR trace showed a second create site (`IMG+0x1edbfdd`) calling the same wrapper 61 times
+with `r8=0xffffffff00000001` (the unbound sentinel) and getting 0 back each time. A retry loop of
+61 identical failing creates is consistent with the remaining asserts. Settling it needs the DR entry
+pointed at that call site (`RTC_DIAG_DESCALLOC_ENTRY=0x1edbfdd`, `RTC_DIAG_DESCALLOC_ENTRY2=0x5b04092`)
+and one run without the hot `0x6dc20` breakpoint, then reading which of the two `test rcx,rcx` sites
+fires first.

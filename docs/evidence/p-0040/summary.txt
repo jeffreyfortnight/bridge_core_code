@@ -1,0 +1,53 @@
+# P-0040 evidence — device-table labels from the header, W3 preflight relaxed, regression
+
+## 1. Slot labels re-derived from the vendored header (MEASURED)
+
+`python tools/table_map.py` expands `D3D12Device_Function_Table` (with its nested
+`D3D12Object_Function_Table` / `GraphicsUnknown_Function_Table` prefixes) into **83 slots, 0..82**:
+
+    0 QueryInterface … 7 GetNodeCount … 12 CreateCommandList 13 CheckFeatureSupport
+    14 CreateDescriptorHeap 15 GetDescriptorHandleIncrementSize 16 CreateRootSignature
+    … 57 DeserializeGraphicsPipelineStateX … 82 CreateCounterSetX
+
+Consequences (now pinned by a unit test, `the_device_table_matches_the_header_length_and_known_slots`):
+
+* the proxy's name table is the full 83-entry table, so slots 44..82 are logged by name instead of
+  `?` (e.g. `ScheduleFrameEventX`, `CreateCounterSetX`);
+* **slot 0x56 (86) and slot 0x85 (133) are outside the table**: no name can be claimed for them from
+  the header. The older STATUS entries ("SerializeGraphicsPipelineStateX", "CreatePlacedResourceX")
+  were labels of convenience. They are now marked as such:
+  - 0x85 is logged as `[label UNPROVEN: past the 83-entry header table; the argument shape is a
+    placed-resource create over a VA]` — the argument shape IS measured at the call site
+    (`rcx=device, rdx=VA, r8=&desc, r9=state, [rsp+0x28]=IID_ID3D12Resource, [rsp+0x30]=out`), so the
+    behaviour is known even though the name is not;
+  - 0x56 stays UNKNOWN; STATUS now says so instead of naming it.
+
+`python tools/table_map.py --check 0x39` -> `DeserializeGraphicsPipelineStateX`, which matches the
+P1b histogram entry ("slot 57/0x39, 25450x") — the header parse agrees with the measurement.
+
+## 2. W3 preflight relaxed (MEASURED behaviour change, no code path added)
+
+`rtc-launcher` now sleeps 8 s after the target exits and only then reads the free commit, because
+P-0037 measured the pool returning within ~5 s (43994 -> 32856 immediate -> 43630 at +5 s). The
+`COMMIT` line is tagged `(measured 8 s after exit)`; `RTC_COMMIT_TRACE=1` still samples 30 s/120 s for
+the ~350 MiB/run drift. A reboot is no longer implied by a run series; `REFUSE` still happens only
+when the preflight really is starved (`RTC_PREFLIGHT_COMMIT_MB`).
+
+Observed in this series: `free_before_mb` 35904 -> 35570 -> 35211 across three runs (~330 MiB/run,
+the known benign drift), no REFUSE.
+
+## 3. Regression series — standard stack, no DIAG (MEASURED, 3/3 identical)
+
+`tools/repro_p0038.ps1 -Runs 3 -Tag p-0040` (pids 27392, 28612, 24504):
+
+    guard 0x6eb888 = 6 (expected, wall still open)   0x1d52fa1 = 0   0x555e3b1 = 0
+    slot 0x85 placed 7    committed textures 30/30    PAGENUM unaligned = 0
+    wall = 0xC0000005 execute(DEP) 0xffffffff00000001
+    free_before_mb 35904 / 35570 / 35211
+
+The new diagnostics and the table change do not alter the production path (all flags OFF).
+
+## 4. verify.ps1
+
+`ALL PASS` (rtc 6, alloc_shim 70, gfx_x 99, gfx_extra 30, apu_x 33, audio_x 33, chad_x 28, cred_x 28,
+proxy build, proxy check).

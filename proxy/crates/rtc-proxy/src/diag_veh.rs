@@ -676,6 +676,12 @@ mod win {
                 trace_try(&format!("BREAKCTX MEM reg={name} base={p:#x} bytes={}", dump_hex(p, 64)));
             }
         }
+        // P-0038: the DR counters and the state snapshot at the assert (verdict tree inputs).
+        #[cfg(rtc_module = "gfx_x")]
+        if crate::descalloc::enabled() {
+            trace_try(&crate::descalloc::stats_line());
+            crate::descalloc::snapshot("assert");
+        }
     }
 
     /// P-0033 (RTC_DIAG_FAULT_CTX, default OFF): at an access violation, find out WHO
@@ -954,6 +960,15 @@ mod win {
             return 0;
         }
         let (code, flags, address) = unsafe { ((*rec).code, (*rec).flags, (*rec).address as usize) };
+        // P-0038: a hardware breakpoint of our own DR trace. Claimed only when DR6 shows one of
+        // the four local breakpoints, so an unrelated single-step still takes the normal path.
+        #[cfg(rtc_module = "gfx_x")]
+        if code == 0x8000_0004 {
+            let ctx = unsafe { (*info).context } as *mut u8;
+            if unsafe { crate::descalloc::on_single_step(ctx) } {
+                return -1;
+            }
+        }
         #[cfg(rtc_module = "gfx_x")]
         if code == 0x8000_0003 {
             if rq5_policy().break_ctx {

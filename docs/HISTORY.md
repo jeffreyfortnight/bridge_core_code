@@ -91,3 +91,31 @@ P-0037: no wall closed — commit-leak attribution. MEASURED: the ~11 GiB a run 
   "held until reboot" was a sampling artifact; what remains is a ~350 MiB/run drift. Preflight
   stays as written; the wcdemand route stays a future item. tools/verify.ps1 -> ALL PASS
   (docs/evidence/p-0037/).
+
+P-0038: no wall closed — the descriptor wall is NAMED. MEASURED: `IMG+0x6eb888` is
+  `test rcx,rcx; je` (a NULL argument), not an allocator sentinel; `0xffffffff00000000` is a constant
+  the title builds (the console "unbound descriptor"), `IMG+0x320090` is a leaf packer and
+  `IMG+0x6eb740` a range builder with no head/cursor/limit. The NULL is the return of the create
+  wrapper `IMG+0x6ebaa0`, whose create fails at device slot 0x85:
+  `OpenExistingHeapFromAddress hr=0x8007000e` on call #38 after 37 calls that each opened a NEW
+  multi-GB heap over the whole growing region (control probe: the shape itself is accepted; the
+  accumulation is what exhausts the budget). H2-CPU/H2-REMAP/H4/H5 all refuted by measurement.
+  New tooling (default OFF): `RTC_DIAG_DESCALLOC` (DR0/DR1 exec, DR2 one-shot return, DR3 write
+  watch, per-thread arming + snapshots), `tools/disasm.py`, `tools/table_map.py`,
+  `tools/placement_ledger.py`, `tools/scratch/addr_heap_probe.rs`. tools/verify.ps1 -> ALL PASS
+  (docs/evidence/p-0038/).
+
+P-0039: wall NOT closed — heap-budget defect on the path removed. `RTC_SLOT85_HEAP_CACHE=1`
+  (default OFF): one opened heap per allocation base instead of one per placement. MEASURED 4 runs:
+  opens 38 -> 2, `E_OUTOFMEMORY` 1 -> 0, the fatal `0xffffffff00000001` execute fault GONE in 3/4,
+  but `0x6eb888` stays 2–3 events and the run is SHORTER (placed 7 -> 1, committed 30 -> 11), the
+  assert now unhandled (`exit 0x80000003`) -> not 5/5, flag stays OFF. tools/verify.ps1 -> ALL PASS
+  (docs/evidence/p-0039/).
+
+P-0040: no wall closed — labels and gate hygiene. MEASURED: the vendored header's device table is
+  83 slots (0..82); slots 0x56/0x85 are OUTSIDE it, so their old names were unproven (0x85 now logged
+  as an unproven label with its measured argument shape, 0x56 UNKNOWN), and the proxy names 44..82
+  from the header (unit test pins the map). Launcher waits 8 s after exit before reading free commit
+  (P-0037: the pool returns in ~5 s) instead of implying a reboot. Regression 3/3 identical on the
+  standard stack (`0x6eb888` = 6, guards 0, placed 7, committed 30/30, ~330 MiB/run drift).
+  tools/verify.ps1 -> ALL PASS (docs/evidence/p-0040/).

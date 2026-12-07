@@ -1,0 +1,15 @@
+DEV slot=0x85 (#2) OpenExistingHeapFromAddress hr=0x0 heap=0x1f491b6c1f0
+HEAPCACHE hit base=0x20108ba0000 heap=0x1f491b6c1f0 size=0x89700000 off=0xec00000 (#3)
+HEAPCACHE hit base=0x20108ba0000 heap=0x1f491b6c1f0 size=0x89700000 off=0xf000000 (#4)
+HEAPCACHE hit base=0x20108ba0000 heap=0x1f491b6c1f0 size=0x89700000 off=0xf800000 (#5)
+HEAPCACHE hit base=0x20108ba0000 heap=0x1f491b6c1f0 size=0x89700000 off=0x11800000 (#7)
+HEAPCACHE hit base=0x20108ba0000 heap=0x1f491b6c1f0 size=0x89700000 off=0x10800000 (#6)
+HEAPCACHE hit base=0x20108ba0000 heap=0x1f491b6c1f0 size=0x89700000 off=0x13600000 (#8)
+HEAPCACHE hit base=0x20108ba0000 heap=0x1f491b6c1f0 size=0x89700000 off=0x139c0000 (#9)
+HEAPCACHE hit base=0x20108ba0000 heap=0x1f491b6c1f0 size=0x89700000 off=0x13d80000 (#10)
+HEAPCACHE hit base=0x20108ba0000 heap=0x1f491b6c1f0 size=0x89700000 off=0xe730000 (#11)
+DEV slot=0x85 (#12) OpenExistingHeapFromAddress hr=0x0 heap=0x2027004d220
+HEAPCACHE hit base=0x20108ba0000 heap=0x1f491b6c1f0 size=0x89700000 off=0xe770000 (#13)
+VEH code=0x80000003 flags=0x0 at=IMG+0x6eb888 last_typed_call=XGCreateTextureComputer veh_owner=gfx_extra tid=25808 class=BREAKPOINT(int3; ExceptionAddress = адрес int3, PRECEDENT) flag_names=[-] key=0x21394709 n=1
+VEH code=0x80000003 flags=0x0 at=IMG+0x6eb888 last_typed_call=XMemVirtualAlloc veh_owner=alloc_shim tid=25808 class=BREAKPOINT(int3; ExceptionAddress = адрес int3, PRECEDENT) flag_names=[-] key=0x212695d9 n=1
+UEF reached (no frame handler handled it) code=0x80000003 flags=0x0 at=IMG+0x6eb888 last_typed_call=XGCreateTextureComputer veh_owner=gfx_extra tid=25808
