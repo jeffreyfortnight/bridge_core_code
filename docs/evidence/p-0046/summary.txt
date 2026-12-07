@@ -1,0 +1,27 @@
+# P-0046 — documentation + production regression (no added DIAG)
+
+Regression: the P-0045 production stack from `docs/STATUS.md`, including
+`RTC_XG_COMPUTER=tiling`, with no `RTC_DIAG_FAULT_CTX`, `RTC_DIAG_PAGE_LEDGER`,
+`RTC_DIAG_BREAKCTX`, `RTC_DIAG_CRED_TRACE` or `RTC_DIAG_DESCALLOC`.
+Launcher timeout 45 s. Three runs, pids 7732 / 13872 / 23916.
+
+| run | exit | sentinel execute | guards | placed | committed | tiling calls | firsttick | wall |
+|---|---|---|---|---|---|---|---|---|
+| 1 | `0x80000003` | 0 | 0/0/0/0 | 9 | 30/30 | 31 | 1 | `IMG+0x51fbd71` |
+| 2 | timeout (4) | 0 | 0/0/0/0 | 3 | 30/30 | 0 | 1 | `IMG+0x25a087d` |
+| 3 | `0x80000003` | 0 | 0/0/0/0 | 9 | 30/30 | 31 | 1 | `IMG+0x51fbd71` |
+
+Regressions checked and NOT observed: sentinel execute `0xffffffff00000001`,
+`0x6eb888`, `0x1d52fa1`, `0x555e3b1`, `0xf2cc4b`. Run 2 took an alternate
+earlier path (AV at `IMG+0x25a087d`, `rcx=0`, `rax=0x18b8c6e2380`) and the
+launcher killed it at the 45 s timeout; it still had zero sentinel executes.
+The run-to-run wall is therefore NOT identical 3/3; this is recorded as a risk
+in STATUS, not hidden. E1k is not closed: no measured ≥2 s survival marker on
+all threads.
+
+Documentation updated in this step: flag table (`RTC_DIAG_CRED_TRACE`,
+`RTC_XG_COMPUTER`), explicit note that `RTC_CRED_OBJECT` was NOT added because
+P-0044 refuted the credential hypothesis, slot `0x56` remains UNKNOWN, and the
+heap-cache lifetime debt stays a known long-session risk.
+
+`tools/verify.ps1` -> ALL PASS (rerun before commit).

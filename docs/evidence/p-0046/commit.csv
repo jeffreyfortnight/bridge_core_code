@@ -1,0 +1,4 @@
+run,pid,launcher_exit,execute_sentinel,guard_1d52fa1,guard_6eb888,guard_555e3b1,guard_f2cc4b,placed_ok,committed,tiling_calls,firsttick,uef_wall
+1,7732,-2147483645,0,0,0,0,0,9,30,31,1,IMG+0x51fbd71
+2,13872,4,0,0,0,0,0,3,30,0,1,IMG+0x25a087d
+3,23916,-2147483645,0,0,0,0,0,9,30,31,1,IMG+0x51fbd71

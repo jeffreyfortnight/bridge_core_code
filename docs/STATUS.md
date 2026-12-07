@@ -1,6 +1,6 @@
 # STATUS — bridge_core_2
 
-Updated: 2026-12-07 (P-0045). This file wins over every other document. One line per closed wall lives in
+Updated: 2026-12-07 (P-0046). This file wins over every other document. One line per closed wall lives in
 `docs/HISTORY.md`; the code history is `git log`.
 
 ## Phase
@@ -420,15 +420,35 @@ consecutive runs are 5/5, which is the closure gate. A/B `legacy` still fails ho
 `0x24`), but the exact sentinel byte is not bit-reproducible after adding the second static table.
 Full evidence: `docs/evidence/p-0045/`.
 
-## Current wall (MEASURED, P-0045)
+## MEASURED launch (P-0046, 2026-12-07) — regression 3×, no added DIAG
 
-The image boots, creates resources, root signatures and computes texture layouts, then dies on
+Production stack (pids 7732/13872/23916): sentinel execute 0 in 3/3, `0x6eb888` 0,
+`0x1d52fa1` 0, `0x555e3b1` 0, `0xf2cc4b` 0. Two runs end at `IMG+0x51fbd71` with placed 9,
+committed 30/30 and 31 tiling calls; run 2 took an alternate earlier path
+(`IMG+0x25a087d`, `rcx=0`, placed 3) and was killed by the 45 s launcher timeout. The wall is
+therefore NOT identical 3/3; all three still have `E1K firsttick` once and zero sentinel executes.
+`tools/verify.ps1` ALL PASS. Evidence: `docs/evidence/p-0046/`.
+
+## Current wall (MEASURED, P-0045/P-0046)
+
+The image boots, creates resources, root signatures and computes texture layouts, then usually dies on
 `UEF reached ... at=IMG+0x51fbd71` — an int3 trap in a hash-table slot scan, registers
-`rax=0 rcx=0x1ee564d0000 rdx=0 r8=0x1ee56341080 r9=9`, 5/5 final runs. This is NOT the old
-execute fault and not a credential problem. `E1k` (≥ 2 s past `firsttick` on ALL threads) remains
-OPEN. Closed on the way: audio guard `IMG+0x1d52fa1` (P-0032), scatter `IMG+0xf2cc4b` (P-0034),
-descriptor `IMG+0x6eb888` (P-0042), sentinel execute `0xffffffff00000001` (P-0045).
-Thirty-four walls are closed (HISTORY). No frame yet.
+`rax=0 rcx=0x1ee564d0000 rdx=0 r8=0x1ee56341080 r9=9`. One of three P-0046 runs took an alternate
+AV at `IMG+0x25a087d` and lived until the launcher timeout; neither is the old execute fault or a
+credential problem. `E1k` (≥ 2 s past `firsttick` on ALL threads) remains OPEN. Closed on the way:
+audio guard `IMG+0x1d52fa1` (P-0032), scatter `IMG+0xf2cc4b` (P-0034), descriptor `IMG+0x6eb888`
+(P-0042), sentinel execute `0xffffffff00000001` (P-0045). Thirty-four walls are closed (HISTORY).
+No frame yet.
+
+## Flags introduced in P-0044/P-0045
+
+| Flag | Values | Default | Role |
+|---|---|---|---|
+| `RTC_DIAG_CRED_TRACE` | `1` | OFF | P-0044 diagnostic: logs each `cred_x` export with return classification; not in the repro stack |
+| `RTC_XG_COMPUTER` | `tiling` / `legacy` | `legacy` | P-0045 gate: 14-slot `XGTextureAddressComputer` table vs the 9-slot A/B object; `tiling` is in the production stack, `legacy` is OFF-by-default A/B |
+
+The spec's `RTC_CRED_OBJECT` flag was deliberately NOT added: P-0044 measured that no credential
+object is implicated. GDKX slot `0x56` stays UNKNOWN; the PSO backlog is untouched.
 
 ## Reproduction (REPORTED — the measured flag stack that reaches the wall)
 
@@ -545,3 +565,6 @@ Run through the launcher: `rtc-launcher rtc/config/layer.toml` (or `tools/repro_
   that format; visual correctness is not claimed.
 - `RTC_XG_COMPUTER=legacy` is an A/B switch, but the exact P-0044 sentinel byte is not bit-reproducible
   after adding the second static vtable; it only proves the 9-slot path still fails honestly.
+- P-0046 regression was not identical 3/3: 2/3 `IMG+0x51fbd71`, 1/3 `IMG+0x25a087d` with a 45 s
+  launcher timeout. The alternate wall is an AV at `rcx=0` on a PSO/root-signature thread; no ≥2 s
+  all-thread survival was measured, so E1k stays open.
