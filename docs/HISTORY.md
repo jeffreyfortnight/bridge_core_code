@@ -119,3 +119,14 @@ P-0040: no wall closed — labels and gate hygiene. MEASURED: the vendored heade
   (P-0037: the pool returns in ~5 s) instead of implying a reboot. Regression 3/3 identical on the
   standard stack (`0x6eb888` = 6, guards 0, placed 7, committed 30/30, ~330 MiB/run drift).
   tools/verify.ps1 -> ALL PASS (docs/evidence/p-0040/).
+
+P-0042: IMG+0x6eb888 CLOSED (descriptor wall). Wall -> cause -> fix: the assert was a descriptor-range
+  builder handed NULL because our create returned NULL; the first burst came from our slot-0x85 heap
+  open answering E_OUTOFMEMORY after 38 multi-GB heaps, and the cached-heap attempt then handed out a
+  RECYCLED heap object because the per-call `release_com(heap)` dropped the cache's only reference
+  (MEASURED: GetDesc under the same pointer went 0x89700000 -> 0x400000, resource flags lost
+  ALLOW_CROSS_ADAPTER -> E_INVALIDARG). Fix: one AddRef per cached heap + `from_cache` guard so the
+  per-call path never releases a cache-owned heap + replace releases the old entry. MEASURED 8/8 runs:
+  0x6eb888 6 -> 0, placed 7 -> 9, committed 30/30, guards 0, 3 heaps per run instead of 38. The fatal
+  execute 0xffffffff00000001 REMAINS and is measured to be a different wall (credential path).
+  tools/verify.ps1 -> ALL PASS (docs/evidence/p-0041, p-0042).

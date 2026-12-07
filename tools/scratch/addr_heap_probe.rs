@@ -162,6 +162,79 @@ unsafe fn run() -> i32 {
             rel(h1);
         }
     }
+    // F) does the heap DESC (size / alignment / flags) change when the same base is opened at
+    //    different committed sizes? The game does exactly this as its pool grows, and our cache
+    //    reuses a heap opened at an older size.
+    let total = 3usize << 30;
+    let p = VirtualAlloc(null_mut(), total, MEM_RESERVE, PAGE_READWRITE) as usize;
+    println!("\nF grow-in-place base={p:#x} reserve={total:#x}");
+    if p != 0 {
+        let vt = *(dev3 as *const *const usize);
+        let open: OpenFn = std::mem::transmute(*vt.add(SLOT_OPEN_ADDR));
+        for (i, mb) in [1795usize, 1925, 2305].iter().enumerate() {
+            let want = mb << 20;
+            let c = VirtualAlloc(p as *mut c_void, want, MEM_COMMIT, PAGE_READWRITE) as usize;
+            println!("  commit up to {mb} MiB -> {c:#x} [{}]", describe(p));
+            let mut heap: *mut c_void = null_mut();
+            let hr = open(dev3, p as *const c_void, &IID_HEAP, &mut heap);
+            if hr < 0 || heap.is_null() {
+                println!("    open#{i} hr={hr:#x} heap=NULL");
+                continue;
+            }
+            let hvt = *(heap as *const *const usize);
+            let get_desc: unsafe extern "system" fn(*mut c_void, *mut u8) =
+                std::mem::transmute(*hvt.add(8));
+            let mut w = [0u64; 6];
+            get_desc(heap, w.as_mut_ptr() as *mut u8);
+            println!(
+                "    open#{i} heap={heap:p} desc size={:#x} align={:#x} flags={:#x}",
+                w[0], w[4], w[5] as u32
+            );
+            // keep every heap alive so the later opens see the same conditions as the game
+        }
+        VirtualFree(p as *mut c_void, 0, MEM_RELEASE);
+    }
+    // G) does AddRef actually keep a heap alive after the creator's reference is dropped?
+    //    This is the exact question P-0042 depends on.
+    let p = VirtualAlloc(null_mut(), 1795usize << 20, MEM_RESERVE | MEM_COMMIT, PAGE_READWRITE) as usize;
+    println!("\nG refcount base={p:#x} [{}]", describe(p));
+    if p != 0 {
+        let vt = *(dev3 as *const *const usize);
+        let open: OpenFn = std::mem::transmute(*vt.add(SLOT_OPEN_ADDR));
+        let mut heap: *mut c_void = null_mut();
+        let hr = open(dev3, p as *const c_void, &IID_HEAP, &mut heap);
+        println!("  open hr={hr:#x} heap={heap:p}");
+        if hr >= 0 && !heap.is_null() {
+            let hvt = *(heap as *const *const usize);
+            let get_desc: unsafe extern "system" fn(*mut c_void, *mut u8) = std::mem::transmute(*hvt.add(8));
+            let add: unsafe extern "system" fn(*mut c_void) -> u32 = std::mem::transmute(*hvt.add(1));
+            let rel: unsafe extern "system" fn(*mut c_void) -> u32 = std::mem::transmute(*hvt.add(2));
+            let mut w = [0u64; 6];
+            get_desc(heap, w.as_mut_ptr() as *mut u8);
+            println!("  before: size={:#x} flags={:#x}", w[0], w[5] as u32);
+            let n1 = add(heap);
+            println!("  addref -> refs={n1}");
+            let n2 = rel(heap);
+            println!("  release -> refs={n2}   (1 = the cache still owns it)");
+            let mut w2 = [0u64; 6];
+            get_desc(heap, w2.as_mut_ptr() as *mut u8);
+            println!("  after addref+release: size={:#x} flags={:#x} SAME={}", w2[0], w2[5] as u32, w2[0] == w[0]);
+            // the game's shape: open the same base twice -> is it the same object?
+            let mut heap2: *mut c_void = null_mut();
+            let hr2 = open(dev3, p as *const c_void, &IID_HEAP, &mut heap2);
+            println!("  second open hr={hr2:#x} heap={heap2:p} same_object={}", heap2 == heap);
+            if !heap2.is_null() {
+                let mut w3 = [0u64; 6];
+                get_desc(heap2, w3.as_mut_ptr() as *mut u8);
+                println!("  second desc size={:#x}", w3[0]);
+                rel(heap2);
+                let mut w4 = [0u64; 6];
+                get_desc(heap, w4.as_mut_ptr() as *mut u8);
+                println!("  after releasing the second: first still size={:#x} alive={}", w4[0], w4[0] == w[0]);
+            }
+        }
+        VirtualFree(p as *mut c_void, 0, MEM_RELEASE);
+    }
     if small != 0 {
         VirtualFree(small as *mut c_void, 0, MEM_RELEASE);
     }

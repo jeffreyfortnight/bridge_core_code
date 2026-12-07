@@ -9,8 +9,9 @@ param(
   [string]$Entry2 = "",
   [string]$Head = "",
   [switch]$Console,
-  [switch]$HeapCache,
-  [switch]$NoBreakctx
+  [switch]$NoHeapCache,
+  [switch]$NoBreakctx,
+  [switch]$CreateLog
 )
 $ErrorActionPreference = "Continue"
 $root = Split-Path -Parent $PSScriptRoot
@@ -34,7 +35,9 @@ $env:RTC_DIAG_FAULT_CTX = "1"
 $env:RTC_DIAG_PAGE_LEDGER = "1"
 if ($NoBreakctx) { Remove-Item Env:RTC_DIAG_BREAKCTX -ErrorAction SilentlyContinue } else { $env:RTC_DIAG_BREAKCTX = "1" }
 if ($Console) { $env:RTC_DESC_HEAP_CONSOLE = "1" } else { Remove-Item Env:RTC_DESC_HEAP_CONSOLE -ErrorAction SilentlyContinue }
-if ($HeapCache) { $env:RTC_SLOT85_HEAP_CACHE = "1" } else { Remove-Item Env:RTC_SLOT85_HEAP_CACHE -ErrorAction SilentlyContinue }
+# P-0042: the heap cache is part of the production stack now; -NoHeapCache reproduces the old path.
+if ($NoHeapCache) { Remove-Item Env:RTC_SLOT85_HEAP_CACHE -ErrorAction SilentlyContinue } else { $env:RTC_SLOT85_HEAP_CACHE = "1" }
+if ($CreateLog) { $env:RTC_DIAG_CREATE_LOG = "1" } else { Remove-Item Env:RTC_DIAG_CREATE_LOG -ErrorAction SilentlyContinue }
 if ($Descalloc) {
   $env:RTC_DIAG_DESCALLOC = "1"
   $env:RTC_DIAG_DESCALLOC_ENTRY = $Entry
@@ -80,8 +83,9 @@ if (-not (Test-Path $csv)) {
 $launcher = Join-Path $root "rtc/target/x86_64-pc-windows-msvc/release/rtc-launcher.exe"
 $cfg = Join-Path $root "rtc/config/layer.toml"
 $mode = @()
-if ($HeapCache) { $mode += "heapcache" }
+if (-not $NoHeapCache) { $mode += "heapcache" }
 if ($Console) { $mode += "console" }
+if ($CreateLog) { $env:RTC_DIAG_CREATE_LOG = "1" } else { Remove-Item Env:RTC_DIAG_CREATE_LOG -ErrorAction SilentlyContinue }
 if ($Descalloc) { $mode += "descalloc" }
 $modeStr = if ($mode.Count) { $mode -join "+" } else { "base" }
 

@@ -1,6 +1,6 @@
 # STATUS — bridge_core_2
 
-Updated: 2026-12-07 (P-0040). This file wins over every other document. One line per closed wall lives in
+Updated: 2026-12-07 (P-0043). This file wins over every other document. One line per closed wall lives in
 `docs/HISTORY.md`; the code history is `git log`.
 
 ## Phase
@@ -341,15 +341,58 @@ calls 38 -> 2, `hr=0x8007000e` 1 -> **0**, cache hits 10. The fatal execute faul
   wall `0xC0000005 execute(DEP) 0xffffffff00000001`, free_before 35904/35570/35211 MB.
   `tools/verify.ps1` ALL PASS.
 
-## Current wall (MEASURED, P-0038/P-0039)
+## MEASURED launch (P-0041, 2026-12-07) — why the cached run was shorter (A/B)
+
+- **Per-create log** `RTC_DIAG_CREATE_LOG=1` (default OFF) writes one `CREATE kind=…` line per
+  placed/committed create (heap, heap_size, heap_flags, offset, width, flags, state, hr, cache,
+  caller); `tools/scratch/create_ab.py` diffs two runs. MEASURED (pids 23652 vs 26776):
+  `placed_ok 7 -> 1`, `committed_ok 30 -> 11`, and the assert MOVED from site 1 (`0x5b04097`) to
+  site 2 (`0x1edc00c`) where it became unhandled — the run was shorter because it died earlier.
+- **The decisive pair** (same desc, same offset, same call): OFF `heap_size=0x89700000
+  heap_flags=0x421 flags=0x14 hr=0x0`; ON `heap_size=0x400000 heap_flags=0x84 flags=0x4
+  hr=0x80070057`. `GetDesc` under the cached pointer reported a different (4 MiB) heap: D3D12Core had
+  recycled the object. `heap_flags` feeds `translate_resource_flags`, so the resource lost
+  `ALLOW_CROSS_ADAPTER` and the placement was rejected.
+- **Cause (MEASURED)**: the per-call path released the heap after every create; harmless when each
+  call opened its own heap, fatal for a shared cached one — it dropped the cache's only reference
+  (open 1 + AddRef 2 -> release 1; next call release 0). Control probe: AddRef/Release on a PC heap
+  behaves normally, so the bug was ours (`docs/evidence/p-0041/create_sites.md`).
+
+## MEASURED launch (P-0042, 2026-12-07) — `IMG+0x6eb888` CLOSED (6 -> 0, 8/8 runs)
+
+- Fix: the cache owns one `AddRef` per heap and a heap handed out by the cache is **never released by
+  the per-call path** (`from_cache`); a larger re-open replaces the entry and releases the old one
+  (`HEAP_CACHE close … live=N`); the table decision is pure and unit-tested.
+- **MEASURED 8/8 runs (pids 26144/26712/21100/4068/29092/24116/16616/19072):** `0x6eb888` **0**
+  (was 6), slot 0x85 placed **9** (was 7 — more, not fewer), committed **30/30**, `1d52fa1`/`555e3b1`/
+  `f2cc4b` = 0, scatter 11/11 `ret=1`, PAGENUM unaligned 0. Heap budget: 3 heaps per run instead of 38.
+- The second create site (`caller=+0x6dd8b`) now gets `hr=0x0` for all 8 of its placements where the
+  broken cache answered `E_INVALIDARG` at `offset=0xe770000`.
+- **The fatal `0xffffffff00000001` execute fault REMAINS and is a DIFFERENT wall** (it persists with 0
+  asserts, so "the NULL descriptor is later called" is REFUTED). At the fault `rcx` points at an X.509
+  certificate blob, the title reads its first qword as a table pointer and calls entry `+0x50`, which
+  holds `0xffffffff00000001` — a title-side object/type confusion in the credential path.
+
+## MEASURED launch (P-0043, 2026-12-07) — cache lifetime + regression
+
+- `HEAP_CACHE open/close … live=N` in the typed log: 3 opens, live=1..3 (one heap per allocation
+  base), `close`=0 because `GetDesc` reports the reservation size and no base was re-opened larger;
+  the replace path exists and is unit-tested. No per-run drift increase (free_before 37415/36581/36906
+  MB over the regression series).
+- Regression, production stack (now includes `RTC_SLOT85_HEAP_CACHE=1`), 3/3 identical (pids 24116/
+  16616/19072): `0x6eb888` = 0, placed 9, committed 30/30, wall = the credential fault.
+  `tools/verify.ps1` ALL PASS.
+
+## Current wall (MEASURED, P-0042/P-0043)
 
 The image boots, creates resources and root signatures, and dies on an execute fault at
-`0xffffffff00000001` (the title's "unbound descriptor" sentinel used as a call target) after 6
-`IMG+0x6eb888` asserts. The assert is a descriptor-range builder handed NULL because a create returned
-NULL; the create is device slot 0x85 over the title's own pool memory. The heap-budget failure behind
-the first burst is fixed behind a flag (P-0039) but the wall does not close: 2–3 asserts remain and
-one of them is unhandled. Closed on the way: the audio guard `IMG+0x1d52fa1` (P-0032) and the scatter
-wall `IMG+0xf2cc4b` (P-0034). Thirty-two walls are closed (HISTORY). No frame yet.
+`0xffffffff00000001`. MEASURED (P-0042): that fault is NOT the descriptor wall — it fires with zero
+`IMG+0x6eb888` events. At the fault `rcx` holds an X.509 certificate blob whose first qword the title
+uses as a function table (`IMG+0x34426f` `mov r10,[rcx]`, `IMG+0x344283` `call [r10+0x50]`), and that
+entry is the title's `0xffffffff00000001` sentinel. So the next wall is an object/type confusion in the
+credential path (chad_x/xcrdapi), not a heap or descriptor problem. Closed on the way: the audio guard
+`IMG+0x1d52fa1` (P-0032), the scatter wall `IMG+0xf2cc4b` (P-0034) and the descriptor wall
+`IMG+0x6eb888` (P-0042). Thirty-three walls are closed (HISTORY). No frame yet.
 
 ## Reproduction (REPORTED — the measured flag stack that reaches the wall)
 
@@ -361,7 +404,7 @@ wall `IMG+0xf2cc4b` (P-0034). Thirty-two walls are closed (HISTORY). No frame ye
     RTC_DEV_COMPUTE_PSO_SUBSTITUTE=0x9568 RTC_DEV_CMDSIG_XLAT=1 RTC_DEV_PAGE_POOL=1 \
     RTC_DEV_SAMPLER_UNBOUNDED=1 RTC_PROXY_FWD_GFX_X_D3D12SERIALIZEVERSIONEDROOTSIGNATURE=1 \
     RTC_DIAG_ROOT_SIG=1 RTC_DEV_CBV_RAW=1 RTC_TEX_COMPUTER=linear RTC_MAP_PLACEHOLDER=late \
-    RTC_APU=2 RTC_APU_XAPU_PIPELINE=1 RTC_APU_ACP_XAPU_BRIDGE=1
+    RTC_APU=2 RTC_APU_XAPU_PIPELINE=1 RTC_APU_ACP_XAPU_BRIDGE=1 RTC_SLOT85_HEAP_CACHE=1
 
 Run through the launcher: `rtc-launcher rtc/config/layer.toml` (or `tools/repro_p0027.ps1`;
 `-Frames <n>` sizes the bridge write, default 0 = write nothing; `-NoBridge` is the baseline). Logs: `%LOCALAPPDATA%/rtc/logs`
@@ -369,19 +412,18 @@ Run through the launcher: `rtc-launcher rtc/config/layer.toml` (or `tools/repro_
 
 ## Next
 
-1. The wall (MEASURED, P-0038/P-0039): a create through device slot 0x85 returns NULL and the title
-   calls a descriptor-range builder with it. The heap-budget cause of the first burst is fixed behind
-   `RTC_SLOT85_HEAP_CACHE=1`; what remains is a second create site (`IMG+0x1edbfdd`) that retries 61
-   times with the unbound sentinel. Next: run the DR trace with
-   `RTC_DIAG_DESCALLOC_ENTRY=0x1edbfdd RTC_DIAG_DESCALLOC_ENTRY2=0x5b04092` (no hot `0x6dc20`
-   breakpoint) and read which `test rcx,rcx` site fires first. `IMG+0x6eb888` must not be skipped.
+1. The wall (MEASURED, P-0042): an execute fault at `0xffffffff00000001` from
+   `IMG+0x344283` `call [r10+0x50]`, where `r10 = [rcx]` and `rcx` is an X.509 certificate blob. Next:
+   name the producer of that "object" — which credential call returns the blob and which code path
+   stores it as an object (chad_x / xcrdapi), then fix the contract there. `IMG+0x6eb888` stays 0 and
+   must not be re-broken.
 2. W1 (`IMG+0x1712b25`, memset of 2.19 MB to `0x217800`) is NOT reached now. It stays open and
    unmeasured; do not close it from the P-0032 observation.
 3. Host commit returns within 5 s of exit (P-0037), with a ~350 MiB/run drift: the `PREFLIGHT`
    line is trustworthy, a reboot is a convenience after ~20 runs, not a prerequisite. `demand` mode
    is measured NOT viable yet (`IMG+0x19f4f58` after `D3D12XboxCreateDevice`).
-4. Regression guards per run: `0x1d52fa1` = 0, `0x555e3b1` = 0, `0xf2cc4b` = 0, slot 0x85 committed
-   30/30, PAGENUM unaligned = 0. `0x6eb888` is now expected 6 and must go to 0 with the next fix.
+4. Regression guards per run: `0x1d52fa1` = 0, `0x555e3b1` = 0, `0xf2cc4b` = 0, `0x6eb888` = 0,
+   slot 0x85 placed >= 9 and committed 30/30, PAGENUM unaligned = 0.
 5. Then E2: present hook, `F` line, p50/p95/p99.
 6. Keep every new path default OFF (`RTC_APU_ACP_XAPU_BRIDGE`, `RTC_DIAG_APU_ONESHOT`,
    `RTC_DIAG_FAULT_CTX`, `RTC_DIAG_PAGE_LEDGER`, `RTC_POOL_COMMIT=demand`).
@@ -455,3 +497,7 @@ Run through the launcher: `rtc-launcher rtc/config/layer.toml` (or `tools/repro_
 - A run that opens a heap over a pool section costs the host that section's commit until reboot; check
   free commit before a series of runs.
 - The 32x `0xE06D7363` D3D12Core throws are non-fatal but unexplained (Phase H).
+- `RTC_SLOT85_HEAP_CACHE=1` keeps one PC heap per allocation base for the process lifetime (3 per run).
+  The heaps are never freed while the cache lives; the replace path releases the old one. Fine for a
+  short run, must be revisited if a session ever outlives its pool. `RTC_DIAG_CREATE_LOG` and
+  `RTC_DIAG_DESCALLOC` stay OFF and are not part of the repro stack.

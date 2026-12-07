@@ -1,0 +1,2 @@
+﻿run,pid,mode,free_before_mb,free_after_mb,exit_code,wall,guard_1d52fa1,guard_6eb888,guard_555e3b1,slot85_ok,slot85_committed,heapcache_hits,descalloc_entries,fault
+1,26776,heapcache,38405,38477,-2147483645,IMG+0x1cf336c,0,3,0,1,11,10,0,

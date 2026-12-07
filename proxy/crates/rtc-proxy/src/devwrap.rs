@@ -2744,6 +2744,13 @@ fn slot85_msaa_committed() -> bool {
 /// P-0039 (default OFF): reuse one opened heap per allocation base instead of opening a fresh
 /// multi-GB heap for every placement. MEASURED P-0038: 37 opens of the same growing region
 /// exhausted the PC heap budget and call #38 answered E_OUTOFMEMORY.
+/// P-0041 §1.3 (default OFF): one CREATE line per placed/committed create, so two runs can be
+/// diffed offline (`tools/scratch/create_ab.py`). Diagnostic only; it does not change any decision.
+fn create_log_enabled() -> bool {
+    static FLAG: OnceLock<bool> = OnceLock::new();
+    *FLAG.get_or_init(|| matches!(std::env::var("RTC_DIAG_CREATE_LOG").ok().as_deref(), Some("1")))
+}
+
 fn slot85_heap_cache() -> bool {
     static FLAG: OnceLock<bool> = OnceLock::new();
     *FLAG.get_or_init(|| matches!(std::env::var("RTC_SLOT85_HEAP_CACHE").ok().as_deref(), Some("1")))
@@ -2758,22 +2765,82 @@ fn heap_cache_get(base: usize) -> Option<(usize, u64)> {
     g.iter().find(|(b, _, _)| *b == base).map(|(_, h, s)| (*h, *s))
 }
 
+/// P-0042: the cache owns ONE reference per entry. MEASURED (P-0041): without it the per-call
+/// `release_com(heap)` dropped the cached heap to zero, D3D12Core recycled the object and the next
+/// `CreatePlacedResource` on the stale pointer answered E_INVALIDARG (`heap_size` under the same
+/// pointer changed 0x89700000 -> 0x400000 in the CREATE log).
 fn heap_cache_put(base: usize, heap: *mut c_void, size: u64) {
     if base == 0 || heap.is_null() {
         return;
     }
-    if let Ok(mut g) = HEAP_CACHE.lock() {
-        if let Some(e) = g.iter_mut().find(|(b, _, _)| *b == base) {
-            // keep the LARGEST heap seen for this base: a later placement may sit past the old end
-            if size > e.2 {
-                *e = (base, heap as usize, size);
+    match heap_cache_store(base, 0, size, true) {
+        CacheOp::Store => {
+            unsafe { add_ref_com(heap) };
+            heap_cache_store(base, heap as usize, size, false);
+            dlog!("HEAP_CACHE open base={base:#x} heap={heap:p} size={size:#x} live={}", heap_cache_len());
+        }
+        CacheOp::Replace(_) => {
+            unsafe { add_ref_com(heap) };
+            if let CacheOp::Replace(old) = heap_cache_store(base, heap as usize, size, false) {
+                unsafe { release_com(old as *mut c_void) };
+                dlog!(
+                    "HEAP_CACHE close base={base:#x} heap={old:#x} -> open heap={heap:p} size={size:#x} live={}",
+                    heap_cache_len()
+                );
             }
-            return;
         }
-        if g.len() < 16 {
-            g.push((base, heap as usize, size));
-        }
+        CacheOp::Keep | CacheOp::Full => {}
     }
+}
+
+/// What `heap_cache_store` decided, so the caller knows whether to touch a refcount.
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+enum CacheOp {
+    /// a new entry would be created
+    Store,
+    /// an existing entry would be replaced by a larger heap (carries the old heap pointer)
+    Replace(usize),
+    /// the existing entry is already at least as large
+    Keep,
+    /// the table is full (bounded on purpose)
+    Full,
+}
+
+/// Pure decision + mutation of the table (no COM calls, so it is unit-testable).
+/// `dry_run` only reports what would happen.
+fn heap_cache_store(base: usize, heap: usize, size: u64, dry_run: bool) -> CacheOp {
+    let Ok(mut g) = HEAP_CACHE.lock() else { return CacheOp::Keep };
+    if let Some(e) = g.iter_mut().find(|(b, _, _)| *b == base) {
+        if size > e.2 {
+            let old = e.1;
+            if !dry_run {
+                e.1 = heap;
+                e.2 = size;
+            }
+            return CacheOp::Replace(old);
+        }
+        return CacheOp::Keep;
+    }
+    if g.len() >= 16 {
+        return CacheOp::Full;
+    }
+    if !dry_run {
+        g.push((base, heap, size));
+    }
+    CacheOp::Store
+}
+
+fn heap_cache_len() -> usize {
+    HEAP_CACHE.lock().map(|g| g.len()).unwrap_or(0)
+}
+
+unsafe fn add_ref_com(p: *mut c_void) {
+    if p.is_null() {
+        return;
+    }
+    let vt = *(p as *const *const usize);
+    let add: unsafe extern "system" fn(*mut c_void) -> u32 = core::mem::transmute(*vt.add(1));
+    add(p);
 }
 
 static SLOT85_CALLS: AtomicU32 = AtomicU32::new(0);
@@ -2989,6 +3056,10 @@ unsafe extern "system" fn create_placed_resource_x(
     let mut heap: *mut c_void = null_mut();
     let mut heap_offset = offset;
     let mut opened = false;
+    // P-0042: a heap handed out by the cache is owned by the cache. Releasing it here would drop the
+    // cache's only reference and leave a dangling pointer (MEASURED P-0041/P-0042: the object was
+    // recycled and the next call crashed reading its vtable).
+    let mut from_cache = false;
 
     if matches!(std::env::var("RTC_SLOT85_HEAP").ok().as_deref(), Some("section")) {
         match section_lookup() {
@@ -3049,6 +3120,7 @@ unsafe extern "system" fn create_placed_resource_x(
                     );
                     heap = cached as *mut c_void;
                     opened = true;
+                    from_cache = true;
                 } else {
                     dlog!(
                         "HEAPCACHE miss base={base:#x} cached_size={size:#x} off={offset:#x} -> reopen (#{n})"
@@ -3078,6 +3150,14 @@ unsafe extern "system" fn create_placed_resource_x(
     let mut heap_words = [0u64; 6];
     get_desc(heap, heap_words.as_mut_ptr() as *mut u8);
     let heap_flags = heap_words[5] as u32;
+    // P-0041 §1.3: one line per create, so the cache A/B is a diff of two files instead of a guess.
+    let cache_tag = if !slot85_heap_cache() {
+        "off"
+    } else if opened {
+        "hit"
+    } else {
+        "miss"
+    };
     if slot85_heap_cache() && !heap.is_null() {
         heap_cache_put(mbi.allocation_base, heap, heap_words[0]);
     }
@@ -3138,6 +3218,17 @@ unsafe extern "system" fn create_placed_resource_x(
     let mut res: *mut c_void = null_mut();
     let hr = place(real, heap, heap_offset, desc_copy.as_ptr() as *const c_void, st, clear, iid, &mut res);
     dlog!("DEV slot=0x85 (#{}) REAL CreatePlacedResource hr={:#x} res={:p} off={:#x}", n, hr as u32, res, heap_offset);
+    if create_log_enabled() {
+        let width = unsafe { core::ptr::read_unaligned((desc as *const u64).add(2)) };
+        let dim = unsafe { core::ptr::read_unaligned(desc as *const u32) };
+        let caller = unsafe { crate::heapwrap::caller_desc() };
+        dlog!(
+            "CREATE kind=placed n={n} heap={heap:p} heap_size={:#x} heap_align={:#x} heap_flags={:#x} \
+             offset={heap_offset:#x} dim={dim} width={width:#x} desc_size={width:#x} flags={pc_flags:#x} \
+             state={state:#x} hr={:#x} cache={cache_tag} caller={caller}",
+            heap_words[0], heap_words[4], heap_flags, hr as u32
+        );
+    }
     let reason = device_reason(w.real);
     subst_log(&format!(
         "0x85 #{n} CreatePlacedResource hr={:#x} res={res:p} off={heap_offset:#x} device_reason={reason:#x}",
@@ -3200,12 +3291,24 @@ unsafe extern "system" fn create_placed_resource_x(
                  committed state={committed_state:#x} hr={:#x} res={res2:p} (pool VA unused)",
                 hr as u32, hr2 as u32
             ));
+            if create_log_enabled() {
+                let caller = unsafe { crate::heapwrap::caller_desc() };
+                dlog!(
+                    "CREATE kind=committed n={n} heap={heap:p} heap_size={:#x} heap_flags={:#x} \
+                     offset={heap_offset:#x} dim={dimension} width={width:#x} desc_size={width:#x} \
+                     flags={pc_flags:#x} state={committed_state:#x} hr={:#x} placed_hr={:#x} \
+                     cache={cache_tag} caller={caller}",
+                    heap_words[0], heap_flags, hr2 as u32, hr as u32
+                );
+            }
             if hr2 >= 0 && !res2.is_null() {
                 subst_log(&format!(
                     "res_va committed tex res={res2:p} gpu={:#x}",
                     unsafe { resource_gpu_va(res2) }
                 ));
-                release_com(heap);
+                if !from_cache {
+                    release_com(heap);
+                }
                 *out = res2;
                 return S_OK;
             }
@@ -3220,7 +3323,9 @@ unsafe extern "system" fn create_placed_resource_x(
                  fallback: would decouple pool VA)"
             ));
         }
-        release_com(heap);
+        if !from_cache {
+            release_com(heap);
+        }
         return if hr < 0 { hr } else { E_FAIL };
     }
 
@@ -3250,21 +3355,23 @@ mod slot85_tests {
 
     #[test]
     fn the_heap_cache_keeps_the_largest_heap_per_base() {
-        // P-0039: one heap per allocation base, and a later (larger) open replaces the entry so a
-        // placement past the old end still fits. Separate bases never share an entry.
+        // P-0039/P-0042: one heap per allocation base, a later (larger) open replaces the entry so a
+        // placement past the old end still fits, and a smaller one never does. The table is pure, so
+        // this test never touches a COM pointer (the refcount wrapper is separate on purpose).
         let a = 0x1000_0000usize;
         let b = 0x2000_0000usize;
-        heap_cache_put(a, 0x1111 as *mut c_void, 0x1000);
+        assert_eq!(heap_cache_store(a, 0x1111, 0x1000, false), CacheOp::Store);
         assert_eq!(heap_cache_get(a), Some((0x1111, 0x1000)));
-        heap_cache_put(a, 0x2222 as *mut c_void, 0x800);
+        assert_eq!(heap_cache_store(a, 0x2222, 0x800, false), CacheOp::Keep);
         assert_eq!(heap_cache_get(a), Some((0x1111, 0x1000)), "a smaller heap must not replace it");
-        heap_cache_put(a, 0x3333 as *mut c_void, 0x4000);
+        assert_eq!(heap_cache_store(a, 0x3333, 0x4000, false), CacheOp::Replace(0x1111));
         assert_eq!(heap_cache_get(a), Some((0x3333, 0x4000)), "a larger heap must replace it");
-        heap_cache_put(b, 0x4444 as *mut c_void, 0x10);
+        assert_eq!(heap_cache_store(b, 0x4444, 0x10, false), CacheOp::Store);
         assert_eq!(heap_cache_get(b), Some((0x4444, 0x10)));
         assert_eq!(heap_cache_get(0x9999), None);
-        heap_cache_put(0, 0x5555 as *mut c_void, 0x10);
-        assert_eq!(heap_cache_get(0), None, "a null base is never cached");
+        // a dry run must not mutate
+        assert_eq!(heap_cache_store(b, 0x5555, 0x20, true), CacheOp::Replace(0x4444));
+        assert_eq!(heap_cache_get(b), Some((0x4444, 0x10)));
     }
 
     #[test]

@@ -206,7 +206,7 @@ unsafe fn module_of(addr: usize) -> (String, usize) {
 }
 
 /// First stack return address outside our own proxy module, as "module.dll+0xrva".
-unsafe fn caller_desc() -> String {
+pub(crate) unsafe fn caller_desc() -> String {
     let own = own_module_base();
     let mut frames = [null_mut::<c_void>(); 8];
     let n = RtlCaptureStackBackTrace(1, 8, frames.as_mut_ptr(), null_mut()) as usize;
