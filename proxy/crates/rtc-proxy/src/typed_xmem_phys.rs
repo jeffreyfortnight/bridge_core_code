@@ -41,6 +41,12 @@ fn race_enabled() -> bool {
 }
 
 #[cfg(windows)]
+fn mixed_enabled() -> bool {
+    static ON: OnceLock<bool> = OnceLock::new();
+    *ON.get_or_init(|| race_flag(std::env::var("RTC_XMEM_SCATTER_MIXED").ok().as_deref()))
+}
+
+#[cfg(windows)]
 fn race_now_ns() -> u128 {
     RACE_BASE.get_or_init(Instant::now).elapsed().as_nanos()
 }
@@ -284,13 +290,25 @@ pub unsafe extern "system" fn rtc_typed_xmem_map_physical_pages_scatter(
     } else {
         crate::abi_pages::classify_words(&pages)
     };
-    let plan = crate::phys_map::plan_scatter(kind, number_of_pages);
+    let allow_mixed = mixed_enabled();
+    let plan = crate::phys_map::plan_scatter_ex(kind, number_of_pages, allow_mixed);
     let mut mapped = 0usize;
     let mut error = 0u32;
     let mut failed_at: Option<(usize, usize, usize, u32)> = None;
     if vas.len() == number_of_pages && pages.len() == number_of_pages {
         match plan {
-            crate::phys_map::MapOp::Fail { gle } => error = gle,
+            crate::phys_map::MapOp::Fail { gle } => {
+                // P-0051: name the shape instead of only refusing it. The array
+                // was fully read above; no image or title memory is modified.
+                let zero = pages.iter().filter(|&&v| v == 0).count();
+                let first_nonzero = pages.iter().position(|&v| v != 0);
+                crate::typed_common::trace(&format!(
+                    "SCATTERSHAPE kind={kind:?} pages={} zero={zero} nonzero={} first_nonzero={first_nonzero:?}",
+                    pages.len(),
+                    pages.len().saturating_sub(zero)
+                ));
+                error = gle;
+            }
             crate::phys_map::MapOp::Unmap { .. } => {
                 // Console "clear": a zero page tears the mapping down (MEASURED, P-0027:
                 // returning FALSE here made the title assert at IMG+0xf2cc4b).

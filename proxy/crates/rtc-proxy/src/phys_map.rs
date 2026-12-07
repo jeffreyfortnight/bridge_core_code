@@ -273,6 +273,18 @@ pub fn plan_scatter(kind: crate::abi_pages::ArrayKind, pages: usize) -> MapOp {
     }
 }
 
+/// P-0051: the title sends a mixed page array (measured 149 zeros + 21 pages in
+/// one 170-entry call). The map loop already treats a zero element as an unmap,
+/// so the opt-in path reuses it instead of refusing the whole batch. OFF preserves
+/// the honest P-0033 refusal.
+pub fn plan_scatter_ex(kind: crate::abi_pages::ArrayKind, pages: usize, allow_mixed: bool) -> MapOp {
+    if allow_mixed && kind == crate::abi_pages::ArrayKind::Mixed {
+        MapOp::Map { pages }
+    } else {
+        plan_scatter(kind, pages)
+    }
+}
+
 pub fn map_contiguous(base: *mut c_void, pages: &[usize]) -> Result<usize, u32> {
     if base.is_null() {
         return Err(ERROR_INVALID_PARAMETER);
@@ -613,6 +625,20 @@ mod tests {
         assert_eq!(plan_scatter(ArrayKind::Filled, 2), MapOp::Map { pages: 2 });
         assert_eq!(plan_scatter(ArrayKind::Mixed, 3), MapOp::Fail { gle: ERROR_INVALID_PARAMETER });
         assert_eq!(plan_scatter(ArrayKind::Filled, 0), MapOp::Map { pages: 0 });
+    }
+
+    #[test]
+    fn mixed_scatter_is_opt_in_and_uses_per_page_map_unmap() {
+        use crate::abi_pages::ArrayKind;
+        assert_eq!(
+            plan_scatter_ex(ArrayKind::Mixed, 170, false),
+            MapOp::Fail { gle: ERROR_INVALID_PARAMETER }
+        );
+        assert_eq!(plan_scatter_ex(ArrayKind::Mixed, 170, true), MapOp::Map { pages: 170 });
+        assert_eq!(
+            plan_scatter_ex(ArrayKind::AllZero, 4, true),
+            MapOp::Unmap { pages: 4 }
+        );
     }
 
     #[test]

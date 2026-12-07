@@ -1,6 +1,6 @@
 # STATUS — bridge_core_2
 
-Updated: 2026-12-07 (P-0050). This file wins over every other document. One line per closed wall lives in
+Updated: 2026-12-07 (P-0051). This file wins over every other document. One line per closed wall lives in
 `docs/HISTORY.md`; the code history is `git log`.
 
 ## Phase
@@ -487,47 +487,49 @@ Separate MEASURED detail (not a P-0049 verdict): most runs also have 12
 VEH-handled `AV read` events from `NTDLL+0x43aef`, target `rax+4` ending
 `0x4434`; they are handled, and the unhandled endpoint remains the int3 above.
 
-## Current wall (MEASURED, P-0045/P-0046/P-0047/P-0048/P-0049/P-0050)
+## Current wall (MEASURED, P-0051)
 
-The image boots, creates resources, root signatures and computes texture layouts, then usually dies on
-`UEF reached ... at=IMG+0x51fbd71` — an int3 trap gated by a false return from
-`IMG+0x3441f0` (the `GetResourceTiling` consumer), not a failed hash lookup; registers
-`rax=0 rcx=0x1ee564d0000 rdx=0 r8=0x1ee56341080 r9=9`. One of three P-0046 runs took an alternate
-AV at `IMG+0x25a087d` and lived until the launcher timeout; neither is the old execute fault or a
-credential problem. `E1k` (≥ 2 s past `firsttick` on ALL threads) remains OPEN. Closed on the way:
-audio guard `IMG+0x1d52fa1` (P-0032), scatter `IMG+0xf2cc4b` (P-0034), descriptor `IMG+0x6eb888`
-(P-0042), sentinel execute `0xffffffff00000001` (P-0045). Thirty-four walls are closed (HISTORY).
-No frame yet.
+With the fix stack `RTC_XG_COMPUTER=full RTC_XMEM_SCATTER_MIXED=1` (both default OFF), the terminal
+int3 `UEF at=IMG+0x51fbd71` is **CLOSED: 6 -> 0 in 5/5**. Guard counts in those five runs:
+`f2cc4b=0`, `1d52fa1=0`, `555e3b1=0`, `6eb888=0`, sentinel=0, placed 24-63, committed 48-66,
+scatter `ret=1` 31-32/run, `E1K firsttick` 1/run, PAGENUM unaligned 0. `E1k` (≥ 2 s past
+`firsttick` on ALL threads) remains OPEN — no frame yet.
 
-**P-0050 (MEASURED, `docs/evidence/p-0050-diag/`).** The 14-slot call trace (261 calls, one
-diagnostic run, pid 12008) shows the title calls only slots 1 (Release, 91), 2
-(`GetResourceLayout`, 2, honest `E_NOTIMPL`), 8 (`CopyIntoSubresource`, 137) and 10
-(`GetResourceTiling`, 31). UINT64 slots 3..6 are **not called**, so the `0x80004001`
-poison there is a real header defect but not this wall's cause; `XG_POISON` lines = 0.
-Static disassembly (MEASURED, `tools/disasm.py`) refutes the QWEN candidate about
-`rcx+0xc`: `rcx` at `IMG+0x3441f0` is the title's own stack descriptor at `rsp+0x82`;
-the title writes bit `0x10` itself at `IMG+0x51fb8b6`, and the same `dil` condition
-is the only branch into that consumer. The breaking return is slot 10's
-`XG_PACKED_MIP_DESC`: on the last call before the trap our object reports
-`mips=9 standard=9 packed=0`, while `IMG+0x3442af` rejects `standard >= 7` and
-returns `al=0`. Causality stays HYPOTHESIS until the P-0051 intervention moves
-`0x51fbd71` from 6 to 0 in production. No DR arming was used (timing-sensitive;
-host instability during this session).
+New endpoints, recorded and NOT skipped: `IMG+0x344196` (3/5, int3, 7-11 handled events; same
+descriptor family, reached from `IMG+0x51fbdb5`, not yet disassembled) and `IMG+0x56b69` (2/5,
+handled AV read at `0xffffffffffffffff`, 6-10 events; the previously UNKNOWN `0x56` area).
+The baseline `tiling` stack still ends at `IMG+0x51fbd71`; the fix is opt-in.
 
-## Flags introduced in P-0044/P-0045/P-0047/P-0048/P-0050
+**P-0050 verdict (MEASURED, `docs/evidence/p-0050-diag/`).** The 14-slot trace (261 calls) showed
+slots 1 (91), 2 (2), 8 (137), 10 (31) only; UINT64 slots 3..6 were never called, so the
+`0x80004001` poison is a real header defect but not this wall's cause. Static disassembly
+refuted the QWEN `rcx+0xc` candidate: `rcx` at `IMG+0x3441f0` is the title's own stack
+descriptor and the title sets bit `0x10` itself. The last tiling call before the trap reported
+`mips=9 standard=9 packed=0`, rejected by `IMG+0x3442af` (`standard >= 7`).
+
+**P-0051 fix (MEASURED, `docs/evidence/p-0051-fix/`).** `full` implements the `xg_xs.h` split
+(`standard=1`, `packed=8` for that producer), type-correct UINT64 stubs, and a filled
+`XG_RESOURCE_LAYOUT`. The further-progressed run exposed a mixed physical-page array
+(`pages=170 zero=149 nonzero=21`), which the gated `mixed` path maps/unmaps per element instead
+of refusing with `gle=87`. Intervention moved the named wall to 0 in 5/5, so the cause is
+now MEASURED, not a hypothesis. No image patch and no skip-assert.
+
+## Flags introduced in P-0044/P-0045/P-0047/P-0048/P-0050/P-0051
 
 | Flag | Values | Default | Role |
 |---|---|---|---|
 | `RTC_DIAG_CRED_TRACE` | `1` | OFF | P-0044 diagnostic: logs each `cred_x` export with return classification; not in the repro stack |
-| `RTC_XG_COMPUTER` | `tiling` / `legacy` | `legacy` | P-0045 gate: 14-slot `XGTextureAddressComputer` table vs the 9-slot A/B object; `tiling` is in the production stack, `legacy` is OFF-by-default A/B |
+| `RTC_XG_COMPUTER` | `tiling` / `full` / `legacy` | `legacy` | P-0045 gate: 14-slot `XGTextureAddressComputer` table vs the 9-slot A/B object; `tiling` is in the baseline stack, `full` is the P-0051 fix (default OFF), `legacy` is A/B |
 | `RTC_DIAG_HASH_TRACE` | `1` | OFF | P-0047 diagnostic: logs hash-table snapshot at the int3 and `GetResourceTiling` outputs; optional `RTC_DIAG_HASH_ENTRY`/`BASE`/`COUNT` RVAs arm DR0/DR2 (timing-sensitive, not in the repro stack) |
 | `RTC_XG_TILING_EXACT` | `1` | OFF | P-0048: factual DXGI format bytes + addrlib tile aspect; fixes format 65 but does NOT close the hash wall; A/B via `-XgExact`, not in the production stack |
 | `RTC_DIAG_SCATTER_RACE` | `1` | OFF | P-0049 diagnostic: logs each physical map/clear/scatter call with tid/ns/VA spans; `tools/scatter_race.py` finds cross-thread VA+time overlaps; not in the repro stack |
 | `RTC_XMEM_SCATTER_LOCK` | `1` | OFF | P-0049 gated A/B: one batch lock around the whole map/clear/scatter export call; 10/10 with and 10/10 without both have zero intermittent guards, so no causal fix is claimed and the flag stays OFF |
 | `RTC_DIAG_XG_TRACE` | `1` | OFF | P-0050 diagnostic: one `XG_CALL` line per slot 0..13 of the 14-slot table (name, args, return, header return kind) plus `XG_POISON` for HRESULT-as-UINT64; read once, table trampoline only, not in the repro stack |
+| `RTC_XMEM_SCATTER_MIXED` | `1` | OFF | P-0051: a mixed physical-page array is mapped/unmapped per element by the existing loop; default OFF keeps the honest P-0033 refusal. Used with `full` in the 5/5 fix stack |
 
 The spec's `RTC_CRED_OBJECT` flag was deliberately NOT added: P-0044 measured that no credential
-object is implicated. GDKX slot `0x56` stays UNKNOWN; the PSO backlog is untouched.
+object is implicated. GDKX slot `0x56` stays UNKNOWN (P-0051 only names `IMG+0x56b69` as an AV
+read); the PSO backlog is untouched.
 
 ## Reproduction (REPORTED — the measured flag stack that reaches the wall)
 
@@ -548,12 +550,10 @@ Run through the launcher: `rtc-launcher rtc/config/layer.toml` (or `tools/repro_
 
 ## Next
 
-1. The wall (MEASURED, P-0050): int3 `UEF at=IMG+0x51fbd71` fires when `IMG+0x3441f0` returns
-   false. The `rcx+0xc` bit-`0x10` candidate is REFUTED (the title sets it itself); the last
-   slot-10 call before the trap reports `standard=9 packed=0`, and the consumer rejects
-   `standard >= 7`. Next: implement the packed-mip split from `xg_xs.h` plus type-correct
-   `notimpl` stubs behind a default-OFF gate, then A/B 5/5 in production. Do not skip the
-   assert. `IMG+0x6eb888` and the sentinel execute stay 0.
+1. CLOSED (P-0051): `IMG+0x51fbd71` 6 -> 0 in 5/5 with `full+mixed`; cause was the packed-mip
+   contract, not the `rcx+0xc` bit. Do not skip asserts. Next endpoints to name, in order:
+   `IMG+0x344196` (int3 in the descriptor family, static disassembly first) and `IMG+0x56b69`
+   (handled AV read at `0xffffffffffffffff`). Neither is E1k; no ≥2 s all-thread survival yet.
 2. W1 (`IMG+0x1712b25`, memset of 2.19 MB to `0x217800`) is NOT reached now. It stays open and
    unmeasured; do not close it from the P-0032 observation.
 3. Host commit returns within 5 s of exit (P-0037), with a ~350 MiB/run drift: the `PREFLIGHT`
@@ -644,9 +644,9 @@ Run through the launcher: `rtc-launcher rtc/config/layer.toml` (or `tools/repro_
   10); keep it in the per-run regression guard. P-0049 did not reproduce it in 20 current-stack runs
   (10 lock ON, 10 lock OFF) and measured no cross-thread VA/time overlap in 2 DIAG runs; its cause is
   UNKNOWN and the lock is not claimed as a fix.
-- `GetResourceTiling` has 2 `grade=HYPOTHESIS` format-65 cases per run (outside the verified format
-  table). The tiling values are derived from tile bytes/element count, not proven against GDKX for
-  that format; visual correctness is not claimed.
+- The baseline `tiling` table still logs 2 `grade=HYPOTHESIS` format-65 cases per run; `full` has
+  0 (factual format bytes). Tiling values are derived from tile bytes/element count, not proven
+  against a real GDKX implementation; visual correctness is not claimed.
 - `RTC_XG_COMPUTER=legacy` is an A/B switch, but the exact P-0044 sentinel byte is not bit-reproducible
   after adding the second static vtable; it only proves the 9-slot path still fails honestly.
 - P-0046 regression was not identical 3/3: 2/3 `IMG+0x51fbd71`, 1/3 `IMG+0x25a087d` with a 45 s
@@ -656,3 +656,6 @@ Run through the launcher: `rtc-launcher rtc/config/layer.toml` (or `tools/repro_
   about 05:25; Explorer was running again and no `rtc-launcher`/game process remained when checked.
   Cause UNKNOWN (only static reads had run at that point). Do not run concurrent launches or
   DR-arm-all-threads diagnostics; use one run at a time with a timeout and check for stale processes.
+- After the P-0051 fix the endpoint is not bit-reproducible: 3/5 `IMG+0x344196` int3, 2/5
+  `IMG+0x56b69` handled AV; one run exited 4 with fewer placed resources. All guards stayed 0.
+  These are new walls, not E1k; do not report them as closed or as regressions without disassembly.

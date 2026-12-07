@@ -150,3 +150,14 @@ P-0045: sentinel execute `0xffffffff00000001` CLOSED (fatal -> 0, 5/5 final runs
   committed 30/30, PAGENUM unaligned 0; new wall `UEF at=IMG+0x51fbd71` (int3 hash-slot trap).
   One earlier run in 10 hit `f2cc4b` (intermittent, recorded in STATUS). tools/verify.ps1 -> ALL PASS
   (docs/evidence/p-0044, p-0045).
+
+P-0051: `IMG+0x51fbd71` int3 CLOSED (6 -> 0, 5/5). Wall -> cause -> fix: `IMG+0x3441f0` rejects
+  NumStandardMips >= 7; our `GetResourceTiling` put all 9 mips into `NumStandardMips` with
+  `NumPackedMips=0` instead of the packed mip tail from `xg_xs.h` (P-0050 traced the slots and
+  refuted the title's `rcx+0xc` bit as the cause). Fix: gated `RTC_XG_COMPUTER=full` (header-correct
+  UINT64 stubs, filled `XG_RESOURCE_LAYOUT`, standard=1/packed=8 split, exact format bytes) plus
+  `RTC_XMEM_SCATTER_MIXED=1` (mixed page arrays mapped/unmapped per element instead of `gle=87`
+  at `IMG+0xf2cc4b`). MEASURED 5/5: hash 0, `f2cc4b`/`1d52fa1`/`555e3b1`/`6eb888` 0, sentinel 0,
+  placed 24-63, committed 48-66, scatter `ret=1` 31-32, firsttick 1, PAGENUM unaligned 0;
+  new endpoints `IMG+0x344196` (3/5) and `IMG+0x56b69` (2/5) recorded, not skipped.
+  tools/verify.ps1 -> ALL PASS (docs/evidence/p-0050-diag, p-0051-fix).

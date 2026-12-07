@@ -8,7 +8,7 @@ Progress is honest: a phase is at 100% only when its gate is MEASURED here, not 
 | Phase | Goal | Gate (MEASURED) | Progress |
 |---|---|---|---|
 | P0 Foundation | Reconstructed, builds, tests, check | `tools/verify.ps1` ALL PASS | 100% |
-| P1 First frame (E1k) | Image lives ≥ 2 s past `E1K firsttick` | marker + 2 s survival, all threads | ~80% (est.) |
+| P1 First frame (E1k) | Image lives ≥ 2 s past `E1K firsttick` | marker + 2 s survival, all threads | ~85% (est.) |
 | P1b PSO path | PC PSOs from DXIL (console cache is RDNA2 microcode) | PSOs created, no 0xf2cc4b | 0% |
 | P2 Present (E2) | Present hook, `F` line, p50/p95/p99 | frame log with metrics | 0% |
 | P3 Audio | Real APU/DSP decode (replace silent bridge) | audible output, no assert | 0% |
@@ -37,6 +37,12 @@ left cleared pages `MEM_FREE` and could not split the last page of a large place
   failures as NOT reproduced: 20 production runs (10 with the gated batch lock, 10 without) had
   `0xf2cc4b` 0/20 and alternate AV `0x25a087d` 0/20; 2 DIAG runs found 0 cross-thread VA+time
   overlaps. No causal fix is claimed and the lock stays default OFF.
+  P-0050 measured that the hash int3 is a false return from `IMG+0x3441f0` caused by our
+  `XG_PACKED_MIP_DESC` (`standard=9 packed=0` on a 9-mip texture; the consumer rejects >= 7), not
+  by the title's `rcx+0xc` bit. P-0051 closed that wall (6 -> 0 in 5/5) with the opt-in
+  `RTC_XG_COMPUTER=full` contract fix and `RTC_XMEM_SCATTER_MIXED=1` for the mixed page arrays
+  exposed by the deeper run. New endpoints `IMG+0x344196` (3/5) and `IMG+0x56b69` (2/5) are
+  recorded; E1k is still OPEN.
 Rollback: drop the last flag. GATE: `E1K firsttick` + ≥ 2 s survival, all threads.
 
 ## P2 — Present (E2)

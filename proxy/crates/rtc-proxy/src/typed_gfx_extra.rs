@@ -33,13 +33,19 @@ const XG_RESOURCE_MISC_TILED: u32 = 0x0800_0000;
 enum Mode {
     Legacy,
     Tiling,
+    Full,
 }
 
 fn mode() -> Mode {
     match std::env::var("RTC_XG_COMPUTER").as_deref() {
         Ok("tiling") => Mode::Tiling,
+        Ok("full") => Mode::Full,
         _ => Mode::Legacy,
     }
+}
+
+fn full_enabled() -> bool {
+    matches!(mode(), Mode::Full)
 }
 
 #[repr(C)]
@@ -95,6 +101,72 @@ impl ResourceDesc {
     }
 }
 
+// `xg_xs.h` XG_RESOURCE_LAYOUT / XG_PLANE_LAYOUT / XG_MIPLEVEL_LAYOUT.
+// Only fields we can derive from XG_TEXTURE*_DESC are filled; the rest is zeroed.
+#[repr(C)]
+#[derive(Clone, Copy, Default)]
+struct MipLayout {
+    size_bytes: u64,
+    offset_bytes: u64,
+    slice_2d_size_bytes: u64,
+    pitch_pixels: u32,
+    pitch_bytes: u32,
+    alignment_bytes: u32,
+    padded_width_elements: u32,
+    padded_height_elements: u32,
+    padded_depth_or_array_size: u32,
+    width_elements: u32,
+    height_elements: u32,
+    width_pixels: u32,
+    height_pixels: u32,
+    depth_or_array_size: u32,
+    sample_count: u32,
+    swizzle_mode: u32,
+    _pad0: u32,
+    bank_rotation_address_bit_mask: u64,
+    bank_rotation_bytes_per_slice: u64,
+    slice_depth_elements: u32,
+    is_mip_tail: u32,
+    mip_tail_offset: u32,
+    _pad1: u32,
+}
+const _: () = assert!(core::mem::size_of::<MipLayout>() == 0x70);
+
+#[repr(C)]
+#[derive(Clone, Copy, Default)]
+struct PlaneLayout {
+    usage: u32,
+    _pad0: u32,
+    size_bytes: u64,
+    slice_size_bytes: u64,
+    base_offset_bytes: u64,
+    base_alignment_bytes: u64,
+    bytes_per_element: u32,
+    standard_mip_count: u32,
+    mip_tail_mip_count: u32,
+    _pad1: u32,
+    mip_layout: [MipLayout; 15],
+}
+const _: () = assert!(core::mem::size_of::<PlaneLayout>() == 0x6c8);
+const _: () = assert!(core::mem::offset_of!(PlaneLayout, size_bytes) == 0x08);
+const _: () = assert!(core::mem::offset_of!(PlaneLayout, bytes_per_element) == 0x28);
+const _: () = assert!(core::mem::offset_of!(PlaneLayout, mip_layout) == 0x38);
+
+#[repr(C)]
+#[derive(Clone, Copy, Default)]
+struct ResourceLayout {
+    size_bytes: u64,
+    base_alignment_bytes: u64,
+    mip_levels: u32,
+    planes: u32,
+    plane: [PlaneLayout; 4],
+    dimension: u32,
+    _pad0: u32,
+}
+const _: () = assert!(core::mem::size_of::<ResourceLayout>() == 0x1b40);
+const _: () = assert!(core::mem::offset_of!(ResourceLayout, mip_levels) == 0x10);
+const _: () = assert!(core::mem::offset_of!(ResourceLayout, plane) == 0x18);
+
 #[repr(C)]
 #[derive(Clone, Copy, Default, Debug, PartialEq, Eq)]
 struct PackedMips {
@@ -143,6 +215,8 @@ struct TilingPlan {
     entries: [SubTiling; MAX_SUBTILINGS],
     count: u32,
     grade: &'static str,
+    standard: u32,
+    packed_mips: u32,
 }
 
 fn ceil_div(a: usize, b: usize) -> usize {
@@ -211,7 +285,7 @@ fn swizzle_tile_bytes(layout: u32) -> Option<usize> {
     }
 }
 
-fn tiling_plan_inner(d: &ResourceDesc, exact: bool) -> Option<TilingPlan> {
+fn tiling_plan_inner(d: &ResourceDesc, exact: bool, full: bool) -> Option<TilingPlan> {
     let (bytes_per_block, block_w, block_h, grade) = if exact {
         format_info_exact(d.format)?
     } else {
@@ -243,8 +317,28 @@ fn tiling_plan_inner(d: &ResourceDesc, exact: bool) -> Option<TilingPlan> {
     }
     mips = mips.min(MAX_SUBTILINGS);
 
+    // P-0051: xg_xs.h splits NumStandardMips / NumPackedMips. A mip enters the
+    // packed tail when it is smaller than one standard tile in either axis.
+    let mut standard = mips;
+    if full && mips > 1 {
+        standard = 0;
+        let (mut sw, mut sh) = (width_blocks, height_blocks);
+        for _ in 0..mips {
+            if sw < tile_blocks_w || sh < tile_blocks_h {
+                break;
+            }
+            standard += 1;
+            sw = (sw / 2).max(1);
+            sh = (sh / 2).max(1);
+        }
+        standard = standard.max(1);
+    }
+    let packed_mips = mips.saturating_sub(standard);
+
     let mut entries = [SubTiling::default(); MAX_SUBTILINGS];
     let mut total = 0usize;
+    let mut standard_tiles = 0usize;
+    let mut tail_tiles = 0usize;
     let (mut w, mut h) = (width_blocks, height_blocks);
     for i in 0..mips {
         let tw = ceil_div(w, tile_blocks_w);
@@ -255,7 +349,13 @@ fn tiling_plan_inner(d: &ResourceDesc, exact: bool) -> Option<TilingPlan> {
             depth: 1,
             start: total as u32,
         };
-        total = total.saturating_add(tw.saturating_mul(th));
+        let n = tw.saturating_mul(th);
+        total = total.saturating_add(n);
+        if i < standard {
+            standard_tiles = standard_tiles.saturating_add(n);
+        } else {
+            tail_tiles = tail_tiles.saturating_add(n);
+        }
         w = (w / 2).max(1);
         h = (h / 2).max(1);
     }
@@ -263,11 +363,11 @@ fn tiling_plan_inner(d: &ResourceDesc, exact: bool) -> Option<TilingPlan> {
     Some(TilingPlan {
         tiles: total as u32,
         packed: PackedMips {
-            standard: mips as u8,
-            packed: 0,
+            standard: standard as u8,
+            packed: packed_mips as u8,
             _pad: [0; 2],
-            tiles: 0,
-            start: 0,
+            tiles: tail_tiles as u32,
+            start: standard_tiles as u32,
         },
         shape: TileShape {
             width: (tile_blocks_w * block_w) as u32,
@@ -275,13 +375,16 @@ fn tiling_plan_inner(d: &ResourceDesc, exact: bool) -> Option<TilingPlan> {
             depth: 1,
         },
         entries,
-        count: mips as u32,
+        count: if full { standard } else { mips } as u32,
         grade,
+        standard: standard as u32,
+        packed_mips: packed_mips as u32,
     })
 }
 
 fn tiling_plan(d: &ResourceDesc) -> Option<TilingPlan> {
-    tiling_plan_inner(d, exact_enabled())
+    let full = full_enabled();
+    tiling_plan_inner(d, exact_enabled() || full, full)
 }
 
 #[repr(C)]
@@ -302,6 +405,79 @@ struct LegacyComputer {
 extern "system" fn notimpl<const N: usize>(_this: *mut c_void) -> u64 {
     trace(&format!("XG computer slot {N} -> E_NOTIMPL (honest; no invented value)"));
     E_NOTIMPL as u32 as u64
+}
+
+/// `xg_xs.h` declares slots 3..6 as UINT64, not HRESULT. An E_NOTIMPL there would
+/// be read as a ~2.1 GiB byte count, so an unimplemented UINT64 slot returns 0.
+extern "system" fn notimpl_u64<const N: usize>(_this: *mut c_void) -> u64 {
+    trace(&format!("XG computer slot {N} -> 0 (UINT64 not implemented; no HRESULT poison)"));
+    0
+}
+
+/// Fill only the fields derivable from our descriptor; every other byte is zero.
+fn full_layout(d: &ResourceDesc) -> Option<ResourceLayout> {
+    // Full mode is exact + packed-split by construction, independent of env order.
+    let plan = tiling_plan_inner(d, true, true)?;
+    let (bytes_per_block, block_w, block_h, _) = format_info_exact(d.format)?;
+    let tile_bytes = swizzle_tile_bytes(d.layout)?;
+    let size = (plan.tiles as u64).saturating_mul(tile_bytes as u64);
+    let align = if d.alignment == 0 { XG_TILE_64K as u64 } else { d.alignment };
+    let mut mip = MipLayout::default();
+    mip.size_bytes = size;
+    mip.offset_bytes = 0;
+    mip.slice_2d_size_bytes = size;
+    mip.alignment_bytes = align as u32;
+    mip.padded_width_elements = ceil_div(d.width as usize, block_w) as u32;
+    mip.padded_height_elements = ceil_div(d.height as usize, block_h) as u32;
+    mip.width_elements = mip.padded_width_elements;
+    mip.height_elements = mip.padded_height_elements;
+    mip.width_pixels = d.width as u32;
+    mip.height_pixels = d.height;
+    mip.depth_or_array_size = d.depth_or_array as u32;
+    mip.sample_count = d.sample_count.max(1);
+    mip.swizzle_mode = d.layout & 0x1f;
+
+    let mut plane = PlaneLayout::default();
+    plane.size_bytes = size;
+    plane.slice_size_bytes = size;
+    plane.base_offset_bytes = 0;
+    plane.base_alignment_bytes = align;
+    plane.bytes_per_element = bytes_per_block as u32;
+    plane.standard_mip_count = plan.standard;
+    plane.mip_tail_mip_count = plan.packed_mips;
+    plane.mip_layout[0] = mip;
+
+    let mut out = ResourceLayout::default();
+    out.size_bytes = size;
+    out.base_alignment_bytes = align;
+    out.mip_levels = d.mip_levels as u32;
+    out.planes = 1;
+    out.plane[0] = plane;
+    out.dimension = d.dimension;
+    Some(out)
+}
+
+extern "system" fn get_resource_layout(this: *mut c_void, out: *mut ResourceLayout) -> u64 {
+    if this.is_null() {
+        return E_INVALIDARG as u32 as u64;
+    }
+    let d = unsafe { (*this.cast::<Computer>()).desc };
+    let Some(layout) = full_layout(&d) else {
+        trace(&format!("XG computer GetResourceLayout {} -> E_NOTIMPL (no exact plan)", d.text()));
+        return E_NOTIMPL as u32 as u64;
+    };
+    let need = core::mem::size_of::<ResourceLayout>();
+    if out.is_null() || writable_len(out as usize, need) < need {
+        trace("XG computer GetResourceLayout -> E_INVALIDARG (out unwritable)");
+        return E_INVALIDARG as u32 as u64;
+    }
+    unsafe { core::ptr::write(out, layout) };
+    trace(&format!(
+        "XG computer GetResourceLayout {} size={:#x} align={:#x} standard={} tail={}",
+        d.text(), layout.size_bytes, layout.base_alignment_bytes,
+        layout.plane[0].standard_mip_count, layout.plane[0].mip_tail_mip_count
+    ));
+    0
 }
 
 extern "system" fn add_ref(this: *mut Computer) -> u32 {
@@ -545,6 +721,16 @@ extern "system" fn d_notimpl<const N: usize>(this: *mut c_void) -> u64 {
     crate::xg_trace::log_call::<N>(this, 0, 0, r);
     r
 }
+extern "system" fn d_notimpl_u64<const N: usize>(this: *mut c_void) -> u64 {
+    let r = notimpl_u64::<N>(this);
+    crate::xg_trace::log_call::<N>(this, 0, 0, r);
+    r
+}
+extern "system" fn d_layout(this: *mut c_void, out: *mut ResourceLayout) -> u64 {
+    let r = get_resource_layout(this, out);
+    crate::xg_trace::log_call::<2>(this, out as usize as u64, 0, r);
+    r
+}
 extern "system" fn d_copy<const N: usize>(
     this: *mut c_void,
     dst: *mut u8,
@@ -632,6 +818,27 @@ static TILING_VTBL: TilingVtbl = TilingVtbl {
     ],
 };
 
+// P-0051: type-correct return kinds + packed-mip split. Default OFF; `tiling`
+// remains the baseline table for A/B.
+static FULL_VTBL: TilingVtbl = TilingVtbl {
+    slots: [
+        d_add_ref as SlotPtr,
+        d_release as SlotPtr,
+        d_layout as SlotPtr,
+        d_notimpl_u64::<3> as SlotPtr,
+        d_notimpl_u64::<4> as SlotPtr,
+        d_notimpl_u64::<5> as SlotPtr,
+        d_notimpl_u64::<6> as SlotPtr,
+        d_notimpl::<7> as SlotPtr,
+        d_copy::<8> as SlotPtr,
+        d_copy::<9> as SlotPtr,
+        d_tiling as SlotPtr,
+        d_notimpl::<11> as SlotPtr,
+        d_is_tiled as SlotPtr,
+        d_notimpl::<13> as SlotPtr,
+    ],
+};
+
 #[no_mangle]
 pub extern "system" fn rtc_typed_xg_create_texture_computer(
     p_desc: *mut c_void,
@@ -641,7 +848,7 @@ pub extern "system" fn rtc_typed_xg_create_texture_computer(
     set_last_call(CALL_XG_TEX_COMPUTER);
     crate::hash_trace::start();
     let m = mode();
-    let bytes = if m == Mode::Tiling {
+    let bytes = if matches!(m, Mode::Tiling | Mode::Full) {
         read_bytes_guarded(p_desc as usize, core::mem::size_of::<ResourceDesc>())
     } else {
         Vec::new()
@@ -664,20 +871,24 @@ pub extern "system" fn rtc_typed_xg_create_texture_computer(
             ));
             S_OK
         }
-        Mode::Tiling => {
+        Mode::Tiling | Mode::Full => {
             let Some(desc) = ResourceDesc::read(p_desc) else {
                 trace("XGCreateTextureComputer -> E_INVALIDARG (descriptor unreadable)");
                 unsafe { core::ptr::write(out, core::ptr::null_mut()) };
                 return E_INVALIDARG;
             };
-            let vtbl = TILING_VTBL.slots.as_ptr();
+            let vtbl = if m == Mode::Full {
+                FULL_VTBL.slots.as_ptr()
+            } else {
+                TILING_VTBL.slots.as_ptr()
+            };
             let obj = Box::into_raw(Box::new(Computer {
                 vtbl,
                 refs: AtomicU32::new(1),
                 desc,
             }));
             unsafe { core::ptr::write(out, obj.cast()) };
-            trace(&format!("XGCreateTextureComputer -> obj={obj:p} vtbl={vtbl:p} {}", desc.text()));
+            trace(&format!("XGCreateTextureComputer -> obj={obj:p} vtbl={vtbl:p} mode={m:?} {}", desc.text()));
             S_OK
         }
     }
@@ -754,14 +965,15 @@ mod tests {
             layout: 0x10a,
             misc_flags: 0x300000,
         };
-        let p = tiling_plan_inner(&d, true).unwrap();
+        let p = tiling_plan_inner(&d, true, false).unwrap();
         assert_eq!(p.shape, TileShape { width: 256, height: 256, depth: 1 });
         assert_eq!(p.tiles, 8, "512x1024 A8 texels at 256x256/texel tile");
         assert_eq!(p.entries[0], SubTiling { width: 2, height: 4, depth: 1, start: 0 });
         assert_eq!(p.grade, "DERIVED");
         assert!(tiling_plan_inner(
             &ResourceDesc { format: 1000, ..d },
-            true
+            true,
+            false
         )
         .is_none());
     }
@@ -854,5 +1066,74 @@ mod tests {
                 }
             }
         }
+    }
+
+    #[test]
+    fn full_mode_splits_the_mip_tail_instead_of_poisoning_standard_mips() {
+        let d = ResourceDesc {
+            dimension: 3,
+            _pad0: 0,
+            alignment: 0,
+            width: 256,
+            height: 256,
+            depth_or_array: 32,
+            mip_levels: 9,
+            format: 83,
+            sample_count: 1,
+            sample_quality: 0,
+            layout: 0x10a,
+            misc_flags: 0x300000,
+        };
+        // Baseline table keeps the old (wrong) values for A/B.
+        let baseline = tiling_plan_inner(&d, true, false).unwrap();
+        assert_eq!(baseline.packed.standard, 9);
+        assert_eq!(baseline.packed.packed, 0);
+        assert_eq!(baseline.count, 9);
+
+        let full = tiling_plan_inner(&d, true, true).unwrap();
+        assert_eq!(full.standard, 1);
+        assert_eq!(full.packed_mips, 8);
+        assert_eq!(full.packed.standard, 1);
+        assert_eq!(full.packed.packed, 8);
+        assert_eq!(full.count, 1, "only non-packed mips are exposed as subresource tilings");
+        assert_eq!(full.packed.start, 1);
+        assert_eq!(full.packed.tiles, 8);
+        assert!(full.standard as u64 + 1 < 7, "the measured consumer gate");
+    }
+
+    #[test]
+    fn full_table_uses_header_return_kinds() {
+        assert_eq!(notimpl_u64::<3>(core::ptr::null_mut()), 0);
+        assert_eq!(notimpl::<3>(core::ptr::null_mut()), E_NOTIMPL as u32 as u64);
+        assert_eq!(FULL_VTBL.slots[2], d_layout as SlotPtr);
+        assert_eq!(FULL_VTBL.slots[3], d_notimpl_u64::<3> as SlotPtr);
+        assert_eq!(FULL_VTBL.slots[4], d_notimpl_u64::<4> as SlotPtr);
+        assert_eq!(FULL_VTBL.slots[5], d_notimpl_u64::<5> as SlotPtr);
+        assert_eq!(FULL_VTBL.slots[6], d_notimpl_u64::<6> as SlotPtr);
+        assert_eq!(FULL_VTBL.slots[10], d_tiling as SlotPtr);
+    }
+
+    #[test]
+    fn full_layout_uses_factual_bytes_and_header_offsets() {
+        let d = ResourceDesc {
+            dimension: 3,
+            _pad0: 0,
+            alignment: 0,
+            width: 2048,
+            height: 2048,
+            depth_or_array: 1,
+            mip_levels: 1,
+            format: 65,
+            sample_count: 1,
+            sample_quality: 0,
+            layout: 0x100,
+            misc_flags: 0x300000,
+        };
+        let l = full_layout(&d).unwrap();
+        assert_eq!(l.size_bytes, 4 << 20, "2048x2048 A8 = 4 MiB");
+        assert_eq!(l.base_alignment_bytes, XG_TILE_64K as u64);
+        assert_eq!(l.plane[0].bytes_per_element, 1);
+        assert_eq!(l.plane[0].standard_mip_count, 1);
+        assert_eq!(l.plane[0].mip_tail_mip_count, 0);
     }
 }
