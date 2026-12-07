@@ -1,6 +1,6 @@
 # STATUS — bridge_core_2
 
-Updated: 2026-12-07 (P-0047). This file wins over every other document. One line per closed wall lives in
+Updated: 2026-12-07 (P-0048). This file wins over every other document. One line per closed wall lives in
 `docs/HISTORY.md`; the code history is `git log`.
 
 ## Phase
@@ -447,7 +447,20 @@ honestly. Verdict: **H-A with refinement** — tiling is on the causal path thro
 success flag, but the int3 is not a null lookup; only the P-0048 fix test can upgrade correlation to
 causation. Evidence: `docs/evidence/p-0047/`. `tools/verify.ps1` ALL PASS. No fix in this commit.
 
-## Current wall (MEASURED, P-0045/P-0046/P-0047)
+## MEASURED launch (P-0048, 2026-12-07) — exact tiling added, hash wall NOT closed
+
+`RTC_XG_TILING_EXACT=1` (default OFF) replaces the guessed format/aspect table with factual DXGI
+bytes (format 65 = 1 byte/texel) and the clean-room AMD addrlib thin-block rule; unknown formats now
+fail honestly with zeroed out-params. MEASURED 5/5 production runs: 0 `grade=HYPOTHESIS` (was 2),
+format 65 now `shape=256x256 tiles=8/4 grade=DERIVED`, but `IMG+0x51fbd71` stays at 6 events in
+5/5. Sentinel execute, `0x6eb888` and `0xf2cc4b` stay 0; placed 9, committed 30/30. Therefore the
+format-65/aspect defect was real but **not sufficient** to cause the wall: H-A as a complete cause is
+REFUTED by intervention. The gate is not in the production stack; no wall closed. Note: the
+task's RGBA8 256x256 expectation conflicts with the addrlib rule (RGBA8/64KB = 128x128; A8/64KB =
+256x256); the documented rule was implemented and the discrepancy recorded. Evidence:
+`docs/evidence/p-0048/`. `tools/verify.ps1` ALL PASS.
+
+## Current wall (MEASURED, P-0045/P-0046/P-0047/P-0048)
 
 The image boots, creates resources, root signatures and computes texture layouts, then usually dies on
 `UEF reached ... at=IMG+0x51fbd71` — an int3 trap gated by a false return from
@@ -459,13 +472,14 @@ audio guard `IMG+0x1d52fa1` (P-0032), scatter `IMG+0xf2cc4b` (P-0034), descripto
 (P-0042), sentinel execute `0xffffffff00000001` (P-0045). Thirty-four walls are closed (HISTORY).
 No frame yet.
 
-## Flags introduced in P-0044/P-0045/P-0047
+## Flags introduced in P-0044/P-0045/P-0047/P-0048
 
 | Flag | Values | Default | Role |
 |---|---|---|---|
 | `RTC_DIAG_CRED_TRACE` | `1` | OFF | P-0044 diagnostic: logs each `cred_x` export with return classification; not in the repro stack |
 | `RTC_XG_COMPUTER` | `tiling` / `legacy` | `legacy` | P-0045 gate: 14-slot `XGTextureAddressComputer` table vs the 9-slot A/B object; `tiling` is in the production stack, `legacy` is OFF-by-default A/B |
 | `RTC_DIAG_HASH_TRACE` | `1` | OFF | P-0047 diagnostic: logs hash-table snapshot at the int3 and `GetResourceTiling` outputs; optional `RTC_DIAG_HASH_ENTRY`/`BASE`/`COUNT` RVAs arm DR0/DR2 (timing-sensitive, not in the repro stack) |
+| `RTC_XG_TILING_EXACT` | `1` | OFF | P-0048: factual DXGI format bytes + addrlib tile aspect; fixes format 65 but does NOT close the hash wall; A/B via `-NoXgExact`, not in the production stack |
 
 The spec's `RTC_CRED_OBJECT` flag was deliberately NOT added: P-0044 measured that no credential
 object is implicated. GDKX slot `0x56` stays UNKNOWN; the PSO backlog is untouched.
@@ -489,11 +503,11 @@ Run through the launcher: `rtc-launcher rtc/config/layer.toml` (or `tools/repro_
 
 ## Next
 
-1. The wall (MEASURED, P-0047, verdict H-A refined): int3 `UEF at=IMG+0x51fbd71` fires when
-   `IMG+0x3441f0` returns false; that consumer calls `GetResourceTiling`. The two format-65
-   `grade=HYPOTHESIS` calls are the last tiling calls before the trap. Next: exact clean-room
-   format bytes and addrlib tile aspect behind `RTC_XG_TILING_EXACT=1` (default OFF), then 5/5
-   production. Do not skip the assert. `IMG+0x6eb888` and the sentinel execute stay 0.
+1. The wall (MEASURED, P-0048): int3 `UEF at=IMG+0x51fbd71` fires when `IMG+0x3441f0` returns
+   false. Exact format bytes and tile aspect removed both HYPOTHESIS cases in 5/5 but the wall
+   stayed at 6 events, so the remaining false-return condition is elsewhere (initial descriptor
+   flag test `byte [rcx+0xc] & 0x10` is the static candidate). Do not skip the assert.
+   `IMG+0x6eb888` and the sentinel execute stay 0.
 2. W1 (`IMG+0x1712b25`, memset of 2.19 MB to `0x217800`) is NOT reached now. It stays open and
    unmeasured; do not close it from the P-0032 observation.
 3. Host commit returns within 5 s of exit (P-0037), with a ~350 MiB/run drift: the `PREFLIGHT`

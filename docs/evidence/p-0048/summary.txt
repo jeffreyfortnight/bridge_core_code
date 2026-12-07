@@ -1,0 +1,43 @@
+# P-0048 — exact tiling gate added; H-A-as-sufficient-cause REFUTED (5/5)
+
+Verdict from P-0047 was H-A with a refinement: the int3 is gated by a false return from
+`IMG+0x3441f0`, and the two last tiling calls before that trap were `fmt=65` produced by our
+guessed 4-byte/128-wide plan. This step implements the exact, clean-room plan and tests it.
+
+## Change (gated, default OFF)
+
+`RTC_XG_TILING_EXACT=1` selects:
+
+* factual DXGI bytes per element/block (format 65 = `A8_UNORM` = 1 byte/texel, not 4);
+* AMD addrlib thin-block aspect: `elements_log2 = block_log2 - element_log2 - samples_log2`,
+  `w = (elements_log2 + wide)/2`; unknown formats are `None` → `E_NOTIMPL` with zeroed out-params.
+
+Provenance: format bytes are factual DXGI data (also tabulated in the trusted local larp format
+source, read as DATA only); the aspect rule is the documented AMD addrlib rule, reimplemented
+clean-room. No larp code or names were copied.
+
+Unit vectors: BC1/64KB → 128x64 blocks = 512x256 texels; A8(65)/64KB → **256x256 texels**,
+`tiles=8`, `entries[0]=(2,4,1,0)`, `grade=DERIVED`; RGBA8/64KB → 128x128 texels from the formula
+(the task text's 256x256 RGBA8 expectation contradicts the addrlib rule and GDKX tile-size
+arithmetic; the rule was implemented and the discrepancy recorded, not smoothed over).
+`tools/verify.ps1` -> ALL PASS.
+
+## MEASURED — 5/5 production, exact flag on
+
+| run | pid | `fmt=65` grade | `0x51fbd71` | sentinel execute | `6eb888` | `f2cc4b` | placed | committed |
+|---|---|---|---|---|---|---|---|---|
+| 1 | 19624 | DERIVED (shape 256x256, tiles 8/4) | 6 | 0 | 0 | 0 | 9 | 30/30 |
+| 2 | 13432 | DERIVED | 6 | 0 | 0 | 0 | 9 | 30/30 |
+| 3 | 17472 | DERIVED | 6 | 0 | 0 | 0 | 9 | 30/30 |
+| 4 | 428 | DERIVED | 6 | 0 | 0 | 0 | 9 | 30/30 |
+| 5 | 28168 | DERIVED | 6 | 0 | 0 | 0 | 9 | 30/30 |
+
+31 tiling calls/run, 0 `grade=HYPOTHESIS` (was 2). All five still end at `UEF at=IMG+0x51fbd71`.
+Therefore the format-65/aspect defect is real and now fixed, but it is **NOT sufficient** to close
+the hash wall: H-A as the complete cause is REFUTED by intervention. The gate stays default OFF and
+is not added to the production stack; no wall is closed in this step.
+
+A DR trace of `IMG+0x3441f0` with the exact flag again perturbed timing to `IMG+0xf2cc4b`, so no
+return-value context was obtained. The next action is to identify the other false-return condition
+in that consumer (initial descriptor flag test is the remaining static candidate), not to skip the
+assert.

@@ -164,6 +164,42 @@ fn format_info(format: u32) -> (usize, usize, usize, &'static str) {
     }
 }
 
+fn exact_enabled() -> bool {
+    matches!(std::env::var("RTC_XG_TILING_EXACT").as_deref(), Ok("1"))
+}
+
+/// Factual DXGI bytes per element/block and texels per element side. Values are data,
+/// not a copy of any emulator code. Unknown formats return None so the caller fails
+/// honestly instead of inventing a 4-byte plan.
+fn format_info_exact(format: u32) -> Option<(usize, usize, usize, &'static str)> {
+    Some(match format {
+        1..=4 => (16, 1, 1, "DERIVED"),
+        9..=18 => (8, 1, 1, "DERIVED"),
+        19..=22 | 44..=47 => (4, 1, 1, "DERIVED"),
+        23..=43 | 67 | 87..=93 | 116 | 117 => (4, 1, 1, "DERIVED"),
+        48..=59 | 85 | 86 | 115 => (2, 1, 1, "DERIVED"),
+        60..=65 => (1, 1, 1, "DERIVED"),
+        70..=72 | 79..=81 => (8, 4, 4, "DERIVED"),
+        73..=78 | 82..=84 | 94..=99 => (16, 4, 4, "DERIVED"),
+        _ => return None,
+    })
+}
+
+/// AMD addrlib thin-block aspect, clean-room from the documented rule:
+/// elements_log2 = block_log2 - element_log2 - samples_log2; the wide axis
+/// gets the extra bit when the sample count is even or the block is odd.
+fn thin_block(block_log2: u32, element_bytes: usize, samples: u32) -> [usize; 3] {
+    if block_log2 == 0 {
+        return [1, 1, 1];
+    }
+    let el = (element_bytes as u32).trailing_zeros();
+    let sl = samples.max(1).trailing_zeros();
+    let elements_log2 = block_log2.saturating_sub(el).saturating_sub(sl);
+    let wide = (sl & 1 == 0) || (block_log2 & 1 != 0);
+    let w = (elements_log2 + u32::from(wide)) / 2;
+    [1usize << w, 1usize << (elements_log2 - w), 1]
+}
+
 fn swizzle_tile_bytes(layout: u32) -> Option<usize> {
     let sw = layout & 0x1f;
     match sw {
@@ -175,14 +211,22 @@ fn swizzle_tile_bytes(layout: u32) -> Option<usize> {
     }
 }
 
-fn tiling_plan(d: &ResourceDesc) -> Option<TilingPlan> {
-    let (bytes_per_block, block_w, block_h, grade) = format_info(d.format);
+fn tiling_plan_inner(d: &ResourceDesc, exact: bool) -> Option<TilingPlan> {
+    let (bytes_per_block, block_w, block_h, grade) = if exact {
+        format_info_exact(d.format)?
+    } else {
+        format_info(d.format)
+    };
     let tile_bytes = swizzle_tile_bytes(d.layout)?;
     let tile_blocks = (tile_bytes / bytes_per_block).max(1);
-    // GDKX gives the tile SIZE, not its aspect. 128 blocks wide is the standard
-    // 64 KiB shape for BC1/BC3; the height follows from tile_bytes / bytes.
-    let tile_blocks_w = tile_blocks.min(128).max(1);
-    let tile_blocks_h = ceil_div(tile_blocks, tile_blocks_w).max(1);
+    let (tile_blocks_w, tile_blocks_h) = if exact {
+        let b = thin_block(tile_bytes.trailing_zeros(), bytes_per_block, d.sample_count);
+        (b[0].max(1), b[1].max(1))
+    } else {
+        // Legacy guess: 128 blocks wide. Kept only for the -NoXgExact A/B path.
+        let w = tile_blocks.min(128).max(1);
+        (w, ceil_div(tile_blocks, w).max(1))
+    };
 
     let width_blocks = ceil_div(d.width as usize, block_w).max(1);
     let height_blocks = ceil_div(d.height as usize, block_h).max(1);
@@ -234,6 +278,10 @@ fn tiling_plan(d: &ResourceDesc) -> Option<TilingPlan> {
         count: mips as u32,
         grade,
     })
+}
+
+fn tiling_plan(d: &ResourceDesc) -> Option<TilingPlan> {
+    tiling_plan_inner(d, exact_enabled())
 }
 
 #[repr(C)]
@@ -619,6 +667,46 @@ mod tests {
         assert_eq!(p.count, 1);
         assert_eq!(p.entries[0], SubTiling { width: 1, height: 2, depth: 1, start: 0 });
         assert_eq!(p.grade, "DERIVED");
+    }
+
+    #[test]
+    fn exact_format_and_thin_block_vectors() {
+        assert_eq!(format_info_exact(65), Some((1, 1, 1, "DERIVED")));
+        assert_eq!(format_info_exact(71), Some((8, 4, 4, "DERIVED")));
+        assert!(format_info_exact(1000).is_none());
+        // addrlib thin block, in ELEMENTS: A8 = 1 byte -> 256x256,
+        // BC1 = 8 bytes/4x4 block -> 128x64 blocks, RGBA8 = 4 bytes -> 128x128.
+        assert_eq!(thin_block(16, 1, 1), [256, 256, 1]);
+        assert_eq!(thin_block(16, 8, 1), [128, 64, 1]);
+        assert_eq!(thin_block(16, 4, 1), [128, 128, 1]);
+    }
+
+    #[test]
+    fn exact_a8_plan_matches_the_failed_producer() {
+        let d = ResourceDesc {
+            dimension: 3,
+            _pad0: 0,
+            alignment: 0,
+            width: 512,
+            height: 1024,
+            depth_or_array: 1,
+            mip_levels: 1,
+            format: 65,
+            sample_count: 1,
+            sample_quality: 0,
+            layout: 0x10a,
+            misc_flags: 0x300000,
+        };
+        let p = tiling_plan_inner(&d, true).unwrap();
+        assert_eq!(p.shape, TileShape { width: 256, height: 256, depth: 1 });
+        assert_eq!(p.tiles, 8, "512x1024 A8 texels at 256x256/texel tile");
+        assert_eq!(p.entries[0], SubTiling { width: 2, height: 4, depth: 1, start: 0 });
+        assert_eq!(p.grade, "DERIVED");
+        assert!(tiling_plan_inner(
+            &ResourceDesc { format: 1000, ..d },
+            true
+        )
+        .is_none());
     }
 
     #[test]

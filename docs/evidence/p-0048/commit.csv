@@ -1,0 +1,6 @@
+run,pid,mode,guard_1d52fa1,guard_6eb888,guard_555e3b1,guard_f2cc4b,guard_51fbd71,execute_sentinel,placed_ok,committed,tiling_calls,hypothesis,uef_wall
+1,19624,exact,0,0,0,0,6,0,9,30,31,0,IMG+0x51fbd71
+2,13432,exact,0,0,0,0,6,0,9,30,31,0,IMG+0x51fbd71
+3,17472,exact,0,0,0,0,6,0,9,30,31,0,IMG+0x51fbd71
+4,428,exact,0,0,0,0,6,0,9,30,31,0,IMG+0x51fbd71
+5,28168,exact,0,0,0,0,6,0,9,30,31,0,IMG+0x51fbd71
