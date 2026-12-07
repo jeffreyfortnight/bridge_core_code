@@ -1,0 +1,12 @@
+﻿BOUNDED pid=7556 exit= timeout=False wall=IMG+0x56b69 duration_sec=26.62 slot25=0 slot25_fail=0 int3_344196=0 av_56b69=10 free_after=39.15
+
+P-0056 verdict (MEASURED). cursor_map.md holds the static + runtime map.
+- IMG+0x56b69 is the 16-byte record store, not a sentinel read; rax = [r14+0x18].
+- r14 = the Kind::List ObjWrap we return from CreateCommandListX (magic 0x52544f424a570000 at
+  +0x18, asked IID at +0x20..0x2f); the title encodes commands into it.
+- "cursor == -1" REFUTED: no -1 store exists, `-1` is the CR2 residue of a non-canonical #GP.
+- "10 handled AV events/run" = 6 VEH + 4 UEF lines that share at=IMG+0x56b69; one fatal exception.
+- 625 CreateCommandListX calls, 5 distinct stack out-pointers, none equal ctx+0x127c8: our layer
+  never wrote the title's stream field.
+- Collateral: 0x344196 0, slot25 fail 0, exit/timeout clean, free 39.29 -> 39.15 GiB.
+- No fix is claimed. P-0057 needs the handle shape (writable +0x18/+0x28 stream, grow [vtbl+0x70]).

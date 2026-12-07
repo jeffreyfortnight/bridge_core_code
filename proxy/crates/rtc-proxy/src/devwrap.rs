@@ -2665,9 +2665,12 @@ unsafe extern "system" fn create_list_x(
             }
         }
     }
+    // P-0056: `out` is the title's own destination for the handle. IMG+0x56b69 later
+    // dereferences [ctx+0x127c8] as its command stream; logging `out` tells whether the
+    // title asked us to store the list at that field or something overwrote it.
     dlog!(
-        "DEV CreateCommandListX desc_kind={} allocator={:p} pipeline={:p} asked={} -> pc=(node=1,type={}) iid={} hr={:#x} raw={:p}",
-        kind, allocator, pipeline, asked, kind, used_iid, hr as u32, raw
+        "DEV CreateCommandListX desc_kind={} allocator={:p} pipeline={:p} asked={} -> pc=(node=1,type={}) iid={} hr={:#x} raw={:p} out={:p}",
+        kind, allocator, pipeline, asked, kind, used_iid, hr as u32, raw, out
     );
     if hr >= 0 && !raw.is_null() {
         static LISTS: AtomicU32 = AtomicU32::new(0);

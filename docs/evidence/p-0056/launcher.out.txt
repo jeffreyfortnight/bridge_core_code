@@ -1,0 +1,14 @@
+proxy ok acphal.dll (347648 bytes)
+proxy ok chad.dll (304128 bytes)
+proxy ok d3d12_xs.dll (671744 bytes)
+proxy ok xapu.dll (325120 bytes)
+proxy ok xcrdapi.dll (309760 bytes)
+proxy ok xg_xs.dll (360448 bytes)
+proxy ok xmem.dll (401920 bytes)
+PREFLIGHT free_commit=0x9cf038000 free_mb=40176 required_mb=8192
+PREFLIGHT verdict=OK
+target pid 7556
+image base 0x7ff730ea0000, entry point 0x7ff736541ec8
+reached entry point after 28 ms
+COMMIT free_before_mb=40176 free_after_mb=39941 (measured 8 s after exit)
+EXIT  TIMEOUT False DURATION_SEC 26.62 FREE_AFTER 39.15

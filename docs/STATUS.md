@@ -1,6 +1,6 @@
 # STATUS — bridge_core_2
 
-Updated: 2026-12-07 (P-0055). This file wins over every other document. One line per closed wall lives in
+Updated: 2026-12-07 (P-0056). This file wins over every other document. One line per closed wall lives in
 `docs/HISTORY.md`; the code history is `git log`.
 
 ## Phase
@@ -497,7 +497,7 @@ scatter `ret=1` 31-32/run, `E1K firsttick` 1/run, PAGENUM unaligned 0. `E1k` (�
 
 New endpoints, recorded and NOT skipped: `IMG+0x344196` (3/5, int3, 7-11 handled events; same
 descriptor family, reached from `IMG+0x51fbdb5`, not yet disassembled) and `IMG+0x56b69` (2/5,
-handled AV read at `0xffffffffffffffff`, 6-10 events; the previously UNKNOWN `0x56` area).
+AV read at `0xffffffffffffffff`, 6-10 duplicate handler lines — one fatal event, see P-0056).
 The baseline `tiling` stack still ends at `IMG+0x51fbd71`; the fix is opt-in.
 
 **P-0050 verdict (MEASURED, `docs/evidence/p-0050-diag/`).** The 14-slot trace (261 calls) showed
@@ -525,9 +525,9 @@ overflow assert in `IMG+0x343e80`: the high dword of `D3D12_RESOURCE_ALLOCATION_
 from device slot 25 (`GetResourceAllocationInfo`, `+0xc8`) must be 0 and the alignment must be
 `0x1000`. It is not a direct check of XG slot 2/8/10 data. Our `alloc_info::FAILED.size =
 u64::MAX` is the candidate producer (HYPOTHESIS until one bounded run with
-`RTC_SLOT25_TRACE=1`). `IMG+0x56b69` is a write through list cursor `[r14+0x18] == -1`; the
-writer is UNKNOWN among 352 static callers, stale stack / failure-return candidates remain
-HYPOTHESES. Slots 8/9 have a confirmed header-vs-code contract defect (linear memcpy instead
+`RTC_SLOT25_TRACE=1`). `IMG+0x56b69` is the store of a 16-byte command record through
+`[r14+0x18]`; P-0056 refuted the `== -1` model (see P-0056 below). Slots 8/9 have a confirmed
+header-vs-code contract defect (linear memcpy instead
 of plane/subresource tile offset and detile; slot 9 also has wrong arity), not yet proven
 causal for either endpoint. Format 65 and `thin_block` are fixed in `full` by construction
 and unit test.
@@ -537,8 +537,9 @@ run with `RTC_SLOT25_TRACE=1` showed the last device slot 25 call returning
 `size=0xffffffffffffffff align=0` for format 118 (`D16_UNORM_S8_UINT`); the missing factual
 format bytes in `alloc_info::texel_block` were the cause of `IMG+0x344196`. The gated
 `RTC_ALLOC_INFO_FORMAT_EXACT=1` table closed that endpoint **7 -> 0 in 5/5** bounded runs.
-`IMG+0x56b69` stayed at 10 handled AV events per run (cursor `[r14+0x18] == -1`); its writer
-is still UNKNOWN, so the P-0054 gate is NOT fully met and E1k stays OPEN. Slots 8/9 remain a
+`IMG+0x56b69` was counted as "10 handled AV events per run"; P-0056 measured **one fatal
+exception per run**, logged once per proxy module (6 lines). Its writer is not a `-1` store, so
+the P-0054 gate is NOT fully met and E1k stays OPEN. Slots 8/9 remain a
 documented contract defect, not proven causal here. `verify.ps1` -> ALL PASS.
 
 **P-0055 bounded regression (MEASURED, `docs/evidence/p-0055-post-commit/`).** One post-commit
@@ -548,6 +549,19 @@ process, `f2cc4b`, or sentinel. Free commit drifted 39.2 -> 38.1 GiB across the 
 still above the 12 GiB refusal threshold; the heap-cache debt stays recorded. **E1k probe NOT
 achieved**: `E1K firsttick` is present, but the title dies at `IMG+0x56b69`; no ≥2 s
 all-thread survival was measured, so E1k stays OPEN and no phase tag is added.
+
+**P-0056 cursor verdict (MEASURED, `docs/evidence/p-0056/`).** The `== -1` model is **REFUTED**.
+`IMG+0x56b69` is the store of a 16-byte command record through `[r14+0x18]`; the only guard is an
+unsigned `cmp rax,[r14+0x28] / jb`, so `-1` can never reach it. In two runs `[r14+0x18]` was our own
+`ObjWrap` magic `0x52544f424a570000`: `r14` is the `Kind::List` handle we return from
+`CreateCommandListX`, and the title encodes commands into it (`+0x18` cursor, `+0x28` end, `+0x140/
++0x141/+0x143` flags, grow entry `[[r14]+0x70]`). The VEH `access=read target=-1` is the kernel's
+report of a **non-canonical** access (#GP leaves `CR2` stale). "10 handled AV events/run" was
+6 `VEH` + 4 `UEF` lines sharing `at=IMG+0x56b69`; it is **one fatal exception**. The p-0056 bounded
+run (pid 7556, 26.62 s, `0x344196` 0, slot25 fail 0) reproduced it, and all 625
+`CreateCommandListX` out-pointers are stack temps, none equal to the title's field — our layer never
+wrote it. No fix is claimed: the repair is object **shape** (writable record stream), a new gated flag
+default OFF, gated on the same ≥5/5 criteria.
 
 ## Stability protocol (P-0053, mandatory for every remaining run)
 
@@ -595,10 +609,12 @@ Run through the launcher: `rtc-launcher rtc/config/layer.toml` (or `tools/repro_
 ## Next
 
 1. CLOSED (P-0051/P-0054): `IMG+0x51fbd71` 6 -> 0 and `IMG+0x344196` 7 -> 0 in bounded 5/5.
-   OPEN: `IMG+0x56b69`, a write through list cursor `-1` whose writer is UNKNOWN despite P-0053
-   statics and one bounded trace. Next: one cold breakpoint / writer trace at `0x56b69` (≤2
-   points), not a skip-assert. Keep bounded runs with cooldown. P-0055 bounded probe did NOT
-   reach E1k; no ≥2 s all-thread survival measured, so E1k stays OPEN and no tag is added.
+   OPEN: `IMG+0x56b69` — the title appends a 16-byte command record into the handle we return from
+   `CreateCommandListX` (MEASURED P-0056). Next: a gated, default-OFF List object whose `+0x18/+0x28`
+   is a real writable stream with a `[vtbl+0x70]` grow entry, A/B against the current shim; records
+   are captured and dropped, so label it as such until they are translated. Not a skip-assert. Keep
+   bounded runs with cooldown. P-0055 bounded probe did NOT reach E1k; no ≥2 s all-thread survival
+   measured, so E1k stays OPEN and no tag is added.
 2. W1 (`IMG+0x1712b25`, memset of 2.19 MB to `0x217800`) is NOT reached now. It stays open and
    unmeasured; do not close it from the P-0032 observation.
 3. Host commit returns within 5 s of exit (P-0037), with a ~350 MiB/run drift: the `PREFLIGHT`
