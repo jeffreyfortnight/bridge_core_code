@@ -514,6 +514,12 @@ descriptor and the title sets bit `0x10` itself. The last tiling call before the
 of refusing with `gle=87`. Intervention moved the named wall to 0 in 5/5, so the cause is
 now MEASURED, not a hypothesis. No image patch and no skip-assert.
 
+**P-0052 regression (MEASURED, `docs/evidence/p-0052-regression-*`).** After the P-0051 commit,
+5/5 fix-stack runs had `51fbd71` 0, all guards 0, sentinel 0, scatter `ret=1` 31-32, placed 63,
+committed 66, PAGENUM unaligned 0, and all ended at `IMG+0x344196` with no alternate AV;
+5/5 baseline runs still ended at `IMG+0x51fbd71` with the same guards 0, placed 9, committed 30.
+No default behavior changed. `tools/verify.ps1` -> ALL PASS. E1k remains OPEN.
+
 ## Flags introduced in P-0044/P-0045/P-0047/P-0048/P-0050/P-0051
 
 | Flag | Values | Default | Role |

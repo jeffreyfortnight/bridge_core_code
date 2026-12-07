@@ -1,0 +1,6 @@
+﻿run,pid,mode,exit_code,wall,hash,f2cc4b,1d52fa1,555e3b1,6eb888,344196,56b69,sentinel,placed,committed,scatter_ok,firsttick,pagenum_unaligned,xg_poison
+1,21172,full+mixed,-1073741819,IMG+0x344196,0,0,0,0,0,7,10,0,63,66,32,1,0,0
+2,16892,full+mixed,-1073741819,IMG+0x344196,0,0,0,0,0,7,10,0,63,66,32,1,0,0
+3,12036,full+mixed,-1073741819,IMG+0x344196,0,0,0,0,0,7,10,0,63,66,31,1,0,0
+4,7492,full+mixed,-1073741819,IMG+0x344196,0,0,0,0,0,7,10,0,63,66,31,1,0,0
+5,5504,full+mixed,-1073741819,IMG+0x344196,0,0,0,0,0,7,10,0,63,66,32,1,0,0
