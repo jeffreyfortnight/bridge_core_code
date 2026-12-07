@@ -1,6 +1,6 @@
 # STATUS — bridge_core_2
 
-Updated: 2026-12-07 (P-0046). This file wins over every other document. One line per closed wall lives in
+Updated: 2026-12-07 (P-0047). This file wins over every other document. One line per closed wall lives in
 `docs/HISTORY.md`; the code history is `git log`.
 
 ## Phase
@@ -429,10 +429,29 @@ committed 30/30 and 31 tiling calls; run 2 took an alternate earlier path
 therefore NOT identical 3/3; all three still have `E1K firsttick` once and zero sentinel executes.
 `tools/verify.ps1` ALL PASS. Evidence: `docs/evidence/p-0046/`.
 
-## Current wall (MEASURED, P-0045/P-0046)
+## MEASURED launch (P-0047, 2026-12-07) — hash table named, verdict H-A (refined)
+
+`IMG+0x51fbd71` is an isolated int3 trap, not a failed hash lookup. The gate is
+`0x51fbbae call IMG+0x3441f0; 0x51fbbb3 test al,al; 0x51fbbb5 je 0x51fbd71`. `IMG+0x3441f0` is the
+texture-layout consumer that calls `XGCreateTextureComputer` and `GetResourceTiling`, then returns a
+success flag. The table itself is a 256-bucket, 16-byte-entry interner written by the same function
+(`IMG+0x51fb680`): qword hash at +0, sequence id at +8; base/count globals `IMG+0x92a7f40`/
+`IMG+0x92a7f38`. MEASURED snapshot at the int3: base `0x192c8b15310`, count 256.
+
+`RTC_DIAG_HASH_TRACE=1` (default OFF) logs the table and tiling outputs. In the run that reached the
+wall, the last two `GetResourceTiling` calls before the trap are the two known bad `fmt=65`
+`grade=HYPOTHESIS` calls (`shape=128x128x1`, `tiles=32/16`). Format 65 is A8_UNORM = 1 byte/texel
+(**REPORTED** from the trusted local format table; larp GPL read as DATA only). DR0/DR2 arming at the
+scan entry produced 0 entries and shifted the run to `0xf2cc4b` — DIAG changes timing, recorded
+honestly. Verdict: **H-A with refinement** — tiling is on the causal path through the consumer's
+success flag, but the int3 is not a null lookup; only the P-0048 fix test can upgrade correlation to
+causation. Evidence: `docs/evidence/p-0047/`. `tools/verify.ps1` ALL PASS. No fix in this commit.
+
+## Current wall (MEASURED, P-0045/P-0046/P-0047)
 
 The image boots, creates resources, root signatures and computes texture layouts, then usually dies on
-`UEF reached ... at=IMG+0x51fbd71` — an int3 trap in a hash-table slot scan, registers
+`UEF reached ... at=IMG+0x51fbd71` — an int3 trap gated by a false return from
+`IMG+0x3441f0` (the `GetResourceTiling` consumer), not a failed hash lookup; registers
 `rax=0 rcx=0x1ee564d0000 rdx=0 r8=0x1ee56341080 r9=9`. One of three P-0046 runs took an alternate
 AV at `IMG+0x25a087d` and lived until the launcher timeout; neither is the old execute fault or a
 credential problem. `E1k` (≥ 2 s past `firsttick` on ALL threads) remains OPEN. Closed on the way:
@@ -440,12 +459,13 @@ audio guard `IMG+0x1d52fa1` (P-0032), scatter `IMG+0xf2cc4b` (P-0034), descripto
 (P-0042), sentinel execute `0xffffffff00000001` (P-0045). Thirty-four walls are closed (HISTORY).
 No frame yet.
 
-## Flags introduced in P-0044/P-0045
+## Flags introduced in P-0044/P-0045/P-0047
 
 | Flag | Values | Default | Role |
 |---|---|---|---|
 | `RTC_DIAG_CRED_TRACE` | `1` | OFF | P-0044 diagnostic: logs each `cred_x` export with return classification; not in the repro stack |
 | `RTC_XG_COMPUTER` | `tiling` / `legacy` | `legacy` | P-0045 gate: 14-slot `XGTextureAddressComputer` table vs the 9-slot A/B object; `tiling` is in the production stack, `legacy` is OFF-by-default A/B |
+| `RTC_DIAG_HASH_TRACE` | `1` | OFF | P-0047 diagnostic: logs hash-table snapshot at the int3 and `GetResourceTiling` outputs; optional `RTC_DIAG_HASH_ENTRY`/`BASE`/`COUNT` RVAs arm DR0/DR2 (timing-sensitive, not in the repro stack) |
 
 The spec's `RTC_CRED_OBJECT` flag was deliberately NOT added: P-0044 measured that no credential
 object is implicated. GDKX slot `0x56` stays UNKNOWN; the PSO backlog is untouched.
@@ -469,10 +489,11 @@ Run through the launcher: `rtc-launcher rtc/config/layer.toml` (or `tools/repro_
 
 ## Next
 
-1. The wall (MEASURED, P-0045): int3 `UEF at=IMG+0x51fbd71` after a hash-table slot scan
-   (`cmp qword [rax+rcx*16], 0`, `jne`), with `rax=0 rdx=0 r9=9`. Next: name the table and the
-   precondition from the caller chain `IMG+0x3bdd7ba <- IMG+0x1acd81a <- IMG+0x27578f3`. Do not
-   skip the assert. `IMG+0x6eb888` and the sentinel execute stay 0 and must not be re-broken.
+1. The wall (MEASURED, P-0047, verdict H-A refined): int3 `UEF at=IMG+0x51fbd71` fires when
+   `IMG+0x3441f0` returns false; that consumer calls `GetResourceTiling`. The two format-65
+   `grade=HYPOTHESIS` calls are the last tiling calls before the trap. Next: exact clean-room
+   format bytes and addrlib tile aspect behind `RTC_XG_TILING_EXACT=1` (default OFF), then 5/5
+   production. Do not skip the assert. `IMG+0x6eb888` and the sentinel execute stay 0.
 2. W1 (`IMG+0x1712b25`, memset of 2.19 MB to `0x217800`) is NOT reached now. It stays open and
    unmeasured; do not close it from the P-0032 observation.
 3. Host commit returns within 5 s of exit (P-0037), with a ~350 MiB/run drift: the `PREFLIGHT`

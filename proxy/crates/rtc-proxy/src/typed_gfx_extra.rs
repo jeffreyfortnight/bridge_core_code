@@ -454,6 +454,20 @@ extern "system" fn get_resource_tiling(
         plan.packed.packed,
         plan.grade
     ));
+    if crate::hash_trace::enabled() {
+        let rows: Vec<(u32, u16, u16, u32)> = plan.entries[..n]
+            .iter()
+            .map(|e| (e.width, e.height, e.depth, e.start))
+            .collect();
+        crate::hash_trace::note_tiling(
+            "out",
+            plan.tiles,
+            [plan.shape.width, plan.shape.height, plan.shape.depth],
+            n as u32,
+            first,
+            &rows,
+        );
+    }
     S_OK as u32 as u64
 }
 
@@ -520,6 +534,7 @@ pub extern "system" fn rtc_typed_xg_create_texture_computer(
 ) -> i32 {
     let _ = ensure_init();
     set_last_call(CALL_XG_TEX_COMPUTER);
+    crate::hash_trace::start();
     let m = mode();
     let bytes = if m == Mode::Tiling {
         read_bytes_guarded(p_desc as usize, core::mem::size_of::<ResourceDesc>())

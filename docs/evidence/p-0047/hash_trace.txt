@@ -1,0 +1,55 @@
+# P-0047 raw lines from rtc-typed-6332.log (production stack + RTC_DIAG_HASH_TRACE=1, no DR arming)
+
+127836: HASH tiling out tid=23988 tiles=2 shape=512x256x1 count=1 first=0 entries=[(1,2x1,0)]
+127841: HASH tiling out tid=23988 tiles=2 shape=512x128x1 count=1 first=0 entries=[(1,2x1,0)]
+127846: HASH tiling out tid=23988 tiles=8 shape=512x128x1 count=1 first=0 entries=[(2,4x1,0)]
+127851: HASH tiling out tid=23988 tiles=4 shape=512x256x1 count=1 first=0 entries=[(1,4x1,0)]
+127856: HASH tiling out tid=23988 tiles=8 shape=512x128x1 count=1 first=0 entries=[(1,8x1,0)]
+127861: HASH tiling out tid=23988 tiles=2 shape=512x128x1 count=1 first=0 entries=[(2,1x1,0)]
+127866: HASH tiling out tid=23988 tiles=2 shape=512x128x1 count=1 first=0 entries=[(1,2x1,0)]
+127871: HASH tiling out tid=23988 tiles=4 shape=512x128x1 count=1 first=0 entries=[(1,4x1,0)]
+127876: HASH tiling out tid=23988 tiles=32 shape=512x128x1 count=1 first=0 entries=[(4,8x1,0)]
+127881: HASH tiling out tid=23988 tiles=4 shape=512x256x1 count=1 first=0 entries=[(2,2x1,0)]
+127886: HASH tiling out tid=23988 tiles=16 shape=512x256x1 count=1 first=0 entries=[(4,4x1,0)]
+127891: HASH tiling out tid=23988 tiles=16 shape=512x256x1 count=1 first=0 entries=[(2,8x1,0)]
+127896: HASH tiling out tid=23988 tiles=16 shape=512x128x1 count=1 first=0 entries=[(2,8x1,0)]
+127901: HASH tiling out tid=23988 tiles=4 shape=512x128x1 count=1 first=0 entries=[(1,4x1,0)]
+127906: HASH tiling out tid=23988 tiles=16 shape=512x128x1 count=1 first=0 entries=[(4,4x1,0)]
+127911: HASH tiling out tid=23988 tiles=8 shape=512x256x1 count=1 first=0 entries=[(2,4x1,0)]
+127916: HASH tiling out tid=23988 tiles=64 shape=512x128x1 count=1 first=0 entries=[(4,16x1,0)]
+127921: HASH tiling out tid=23988 tiles=8 shape=512x128x1 count=1 first=0 entries=[(1,8x1,0)]
+127926: HASH tiling out tid=23988 tiles=32 shape=512x128x1 count=1 first=0 entries=[(4,8x1,0)]
+127931: HASH tiling out tid=23988 tiles=4 shape=512x128x1 count=1 first=0 entries=[(1,4x1,0)]
+127936: HASH tiling out tid=23988 tiles=4 shape=512x128x1 count=1 first=0 entries=[(1,4x1,0)]
+127941: HASH tiling out tid=23988 tiles=32 shape=128x128x1 count=1 first=0 entries=[(4,8x1,0)]
+127946: HASH tiling out tid=23988 tiles=2 shape=512x128x1 count=1 first=0 entries=[(2,1x1,0)]
+127951: HASH tiling out tid=23988 tiles=8 shape=512x128x1 count=1 first=0 entries=[(2,4x1,0)]
+127956: HASH tiling out tid=23988 tiles=4 shape=512x128x1 count=1 first=0 entries=[(2,2x1,0)]
+127961: HASH tiling out tid=23988 tiles=16 shape=128x128x1 count=1 first=0 entries=[(2,8x1,0)]
+127966: HASH tiling out tid=23988 tiles=32 shape=512x128x1 count=1 first=0 entries=[(2,16x1,0)]
+127971: HASH tiling out tid=23988 tiles=16 shape=512x128x1 count=1 first=0 entries=[(2,8x1,0)]
+127977: HASH tiling out tid=23988 tiles=8 shape=512x128x1 count=1 first=0 entries=[(4,2x1,0)]
+127983: HASH tiling out tid=23988 tiles=4 shape=512x128x1 count=1 first=0 entries=[(4,1x1,0)]
+128003: HASH tiling out tid=23988 tiles=10 shape=512x128x1 count=9 first=0 entries=[(1,2x1,0) (1,1x1,2) (1,1x1,3) (1,1x1,4) (1,1x1,5) (1,1x1,6) (1,1x1,7) (1,1x1,8)]
+128022: HASH stats entries=0 returns=0 armed_threads=0 snapshots=0
+128023: HASH snapshot tag=int3 tid=23988 base=0x192c8b15310 count=256 base_ptr_raw=0x192c8b15310
+128030: HASH slot tag=int3 i=0 at=0x192c8b15310 a=0x283e13cfa8bfa31c b=0x16
+128031: HASH slot tag=int3 i=1 at=0x192c8b15320 a=0x0 b=0x192c9ac9020
+128035: HASH slot tag=int3 i=2 at=0x192c8b15330 a=0xa7dcca540e46a293 b=0x19200000017
+128036: HASH slot tag=int3 i=3 at=0x192c8b15340 a=0x6efbde8b9f708f87 b=0xd59eeb0200000037
+128038: HASH slot tag=int3 i=4 at=0x192c8b15350 a=0x0 b=0xd67945020064ad6c
+128042: HASH slot tag=int3 i=5 at=0x192c8b15360 a=0x0 b=0xd770640200a5261c
+128043: HASH slot tag=int3 i=6 at=0x192c8b15370 a=0x0 b=0xd7b234020032ee10
+128044: HASH slot tag=int3 i=7 at=0x192c8b15380 a=0x0 b=0xd933290200a02eac
+128048: HASH slot tag=int3 i=8 at=0x192c8b15390 a=0x0 b=0xd9c6e70200af9d4e
+128049: HASH slot tag=int3 i=9 at=0x192c8b153a0 a=0x31a8276e654bda86 b=0x19200000061
+128050: HASH slot tag=int3 i=10 at=0x192c8b153b0 a=0x968c225544d79811 b=0x19200000009
+128051: HASH slot tag=int3 i=11 at=0x192c8b153c0 a=0xec6e1ca3b582fc4c b=0x1920000005e
+128052: HASH slot tag=int3 i=12 at=0x192c8b153d0 a=0x0 b=0xe11ad10200ab61c0
+128056: HASH slot tag=int3 i=13 at=0x192c8b153e0 a=0x0 b=0xe342050200b40008
+128060: HASH slot tag=int3 i=14 at=0x192c8b153f0 a=0x0 b=0x192c45f4e40
+128061: HASH slot tag=int3 i=15 at=0x192c8b15400 a=0x0 b=0x192c45f6c40
+127940: XG computer tiling dim=3 w=512 h=1024 d=1 mips=1 fmt=65 sample=1/0 layout=0x10a misc=0x300000 sw=0xa shape=128x128x1 tiles=32 standard=1 packed=0 first=0 count=1 grade=HYPOTHESIS
+127960: XG computer tiling dim=3 w=256 h=1024 d=1 mips=1 fmt=65 sample=1/0 layout=0x10a misc=0x300000 sw=0xa shape=128x128x1 tiles=16 standard=1 packed=0 first=0 count=1 grade=HYPOTHESIS
+128083: UEF reached (no frame handler handled it) code=0x80000003 flags=0x0 at=IMG+0x51fbd71 last_typed_call=none veh_owner=chad_x tid=23988
+128084: UEF reached (no frame handler handled it) code=0x80000003 flags=0x0 at=IMG+0x51fbd71 last_typed_call=none veh_owner=audio_x tid=23988

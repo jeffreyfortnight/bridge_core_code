@@ -969,6 +969,19 @@ mod win {
                 return -1;
             }
         }
+        // P-0047: the hash-scan DR trace lives in the xg_xs proxy, not the D3D12 proxy.
+        #[cfg(rtc_module = "gfx_extra")]
+        if code == 0x8000_0004 {
+            let ctx = unsafe { (*info).context } as *mut u8;
+            if unsafe { crate::hash_trace::on_single_step(ctx) } {
+                return -1;
+            }
+        }
+        #[cfg(rtc_module = "gfx_extra")]
+        if code == 0x8000_0003 {
+            trace_try(&crate::hash_trace::stats_line());
+            crate::hash_trace::snapshot_now("int3");
+        }
         #[cfg(rtc_module = "gfx_x")]
         if code == 0x8000_0003 {
             if rq5_policy().break_ctx {
