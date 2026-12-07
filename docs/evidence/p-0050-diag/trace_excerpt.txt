@@ -1,0 +1,40 @@
+XG computer tiling dim=3 w=1024 h=512 d=1 mips=1 fmt=98 sample=1/0 layout=0x10a misc=0x300000 sw=0xa shape=512x128x1 tiles=8 standard=1 packed=0 first=0 count=1 grade=DERIVED
+XG computer tiling dim=3 w=512 h=1024 d=1 mips=1 fmt=71 sample=1/0 layout=0x10a misc=0x300000 sw=0xa shape=512x256x1 tiles=4 standard=1 packed=0 first=0 count=1 grade=DERIVED
+XG computer tiling dim=3 w=512 h=1024 d=1 mips=1 fmt=98 sample=1/0 layout=0x10a misc=0x300000 sw=0xa shape=512x128x1 tiles=8 standard=1 packed=0 first=0 count=1 grade=DERIVED
+XG computer tiling dim=3 w=1024 h=128 d=1 mips=1 fmt=77 sample=1/0 layout=0x10a misc=0x300000 sw=0xa shape=512x128x1 tiles=2 standard=1 packed=0 first=0 count=1 grade=DERIVED
+XG computer tiling dim=3 w=512 h=256 d=1 mips=1 fmt=77 sample=1/0 layout=0x10a misc=0x300000 sw=0xa shape=512x128x1 tiles=2 standard=1 packed=0 first=0 count=1 grade=DERIVED
+XG computer tiling dim=3 w=512 h=512 d=1 mips=1 fmt=98 sample=1/0 layout=0x10a misc=0x300000 sw=0xa shape=512x128x1 tiles=4 standard=1 packed=0 first=0 count=1 grade=DERIVED
+XG computer tiling dim=3 w=2048 h=1024 d=1 mips=1 fmt=98 sample=1/0 layout=0x10a misc=0x300000 sw=0xa shape=512x128x1 tiles=32 standard=1 packed=0 first=0 count=1 grade=DERIVED
+XG computer tiling dim=3 w=1024 h=512 d=1 mips=1 fmt=71 sample=1/0 layout=0x10a misc=0x300000 sw=0xa shape=512x256x1 tiles=4 standard=1 packed=0 first=0 count=1 grade=DERIVED
+XG computer tiling dim=3 w=2048 h=1024 d=1 mips=1 fmt=71 sample=1/0 layout=0x10a misc=0x300000 sw=0xa shape=512x256x1 tiles=16 standard=1 packed=0 first=0 count=1 grade=DERIVED
+XG computer tiling dim=3 w=1024 h=2048 d=1 mips=1 fmt=71 sample=1/0 layout=0x10a misc=0x300000 sw=0xa shape=512x256x1 tiles=16 standard=1 packed=0 first=0 count=1 grade=DERIVED
+XG computer tiling dim=3 w=1024 h=1024 d=1 mips=1 fmt=98 sample=1/0 layout=0x10a misc=0x300000 sw=0xa shape=512x128x1 tiles=16 standard=1 packed=0 first=0 count=1 grade=DERIVED
+XG computer tiling dim=3 w=512 h=512 d=1 mips=1 fmt=77 sample=1/0 layout=0x10a misc=0x300000 sw=0xa shape=512x128x1 tiles=4 standard=1 packed=0 first=0 count=1 grade=DERIVED
+XG computer tiling dim=3 w=2048 h=512 d=1 mips=1 fmt=98 sample=1/0 layout=0x10a misc=0x300000 sw=0xa shape=512x128x1 tiles=16 standard=1 packed=0 first=0 count=1 grade=DERIVED
+XG computer tiling dim=3 w=1024 h=1024 d=1 mips=1 fmt=71 sample=1/0 layout=0x10a misc=0x300000 sw=0xa shape=512x256x1 tiles=8 standard=1 packed=0 first=0 count=1 grade=DERIVED
+XG computer tiling dim=3 w=2048 h=2048 d=1 mips=1 fmt=98 sample=1/0 layout=0x10a misc=0x300000 sw=0xa shape=512x128x1 tiles=64 standard=1 packed=0 first=0 count=1 grade=DERIVED
+XG computer tiling dim=3 w=512 h=1024 d=1 mips=1 fmt=77 sample=1/0 layout=0x10a misc=0x300000 sw=0xa shape=512x128x1 tiles=8 standard=1 packed=0 first=0 count=1 grade=DERIVED
+XG computer tiling dim=3 w=2048 h=1024 d=1 mips=1 fmt=77 sample=1/0 layout=0x10a misc=0x300000 sw=0xa shape=512x128x1 tiles=32 standard=1 packed=0 first=0 count=1 grade=DERIVED
+XG computer tiling dim=3 w=256 h=512 d=1 mips=1 fmt=77 sample=1/0 layout=0x10a misc=0x300000 sw=0xa shape=512x128x1 tiles=4 standard=1 packed=0 first=0 count=1 grade=DERIVED
+XG computer tiling dim=3 w=256 h=512 d=1 mips=1 fmt=98 sample=1/0 layout=0x10a misc=0x300000 sw=0xa shape=512x128x1 tiles=4 standard=1 packed=0 first=0 count=1 grade=DERIVED
+XG computer tiling dim=3 w=512 h=1024 d=1 mips=1 fmt=65 sample=1/0 layout=0x10a misc=0x300000 sw=0xa shape=128x128x1 tiles=32 standard=1 packed=0 first=0 count=1 grade=HYPOTHESIS
+XG computer tiling dim=3 w=1024 h=128 d=1 mips=1 fmt=98 sample=1/0 layout=0x10a misc=0x300000 sw=0xa shape=512x128x1 tiles=2 standard=1 packed=0 first=0 count=1 grade=DERIVED
+XG computer tiling dim=3 w=1024 h=512 d=1 mips=1 fmt=77 sample=1/0 layout=0x10a misc=0x300000 sw=0xa shape=512x128x1 tiles=8 standard=1 packed=0 first=0 count=1 grade=DERIVED
+XG computer tiling dim=3 w=1024 h=256 d=1 mips=1 fmt=98 sample=1/0 layout=0x10a misc=0x300000 sw=0xa shape=512x128x1 tiles=4 standard=1 packed=0 first=0 count=1 grade=DERIVED
+XG computer tiling dim=3 w=256 h=1024 d=1 mips=1 fmt=65 sample=1/0 layout=0x10a misc=0x300000 sw=0xa shape=128x128x1 tiles=16 standard=1 packed=0 first=0 count=1 grade=HYPOTHESIS
+XG computer tiling dim=3 w=1024 h=2048 d=1 mips=1 fmt=98 sample=1/0 layout=0x10a misc=0x300000 sw=0xa shape=512x128x1 tiles=32 standard=1 packed=0 first=0 count=1 grade=DERIVED
+XG computer tiling dim=3 w=1024 h=1024 d=1 mips=1 fmt=77 sample=1/0 layout=0x10a misc=0x300000 sw=0xa shape=512x128x1 tiles=16 standard=1 packed=0 first=0 count=1 grade=DERIVED
+XG computer tiling dim=3 w=2048 h=256 d=1 mips=1 fmt=77 sample=1/0 layout=0x10a misc=0x300000 sw=0xa shape=512x128x1 tiles=8 standard=1 packed=0 first=0 count=1 grade=DERIVED
+XG computer tiling dim=3 w=2048 h=64 d=1 mips=1 fmt=98 sample=1/0 layout=0x10a misc=0x300000 sw=0xa shape=512x128x1 tiles=4 standard=1 packed=0 first=0 count=1 grade=DERIVED
+XG computer tiling dim=3 w=256 h=256 d=32 mips=9 fmt=83 sample=1/0 layout=0x10a misc=0x300000 sw=0xa shape=512x128x1 tiles=10 standard=9 packed=0 first=0 count=9 grade=DERIVED
+VEH code=0x80000003 flags=0x0 at=IMG+0x51fbd71 last_typed_call=none veh_owner=chad_x tid=11932 class=BREAKPOINT(int3; ExceptionAddress = адрес int3, PRECEDENT) flag_names=[-] key=0x63d3f0a0 n=1
+VEH code=0x80000003 flags=0x0 at=IMG+0x51fbd71 last_typed_call=none veh_owner=audio_x tid=11932 class=BREAKPOINT(int3; ExceptionAddress = адрес int3, PRECEDENT) flag_names=[-] key=0x63a506e0 n=1
+VEH code=0x80000003 flags=0x0 at=IMG+0x51fbd71 last_typed_call=none veh_owner=apu_x tid=11932 class=BREAKPOINT(int3; ExceptionAddress = адрес int3, PRECEDENT) flag_names=[-] key=0x639f3c10 n=1
+VEH code=0x80000003 flags=0x0 at=IMG+0x51fbd71 last_typed_call=XGCreateTextureComputer veh_owner=gfx_extra tid=11932 class=BREAKPOINT(int3; ExceptionAddress = адрес int3, PRECEDENT) flag_names=[-] key=0x63ce58f9 n=1
+VEH code=0x80000003 flags=0x0 at=IMG+0x51fbd71 last_typed_call=XMemMapPhysicalPagesScatter veh_owner=alloc_shim tid=11932 class=BREAKPOINT(int3; ExceptionAddress = адрес int3, PRECEDENT) flag_names=[-] key=0x63e467d0 n=1
+BREAKCTX at=IMG+0x51fbd71 rip=0x7ff6c08bbd71 tid=11932 rsp=0xb241afdf20 rax=0x0 rcx=0x29df0330000 rdx=0x0 rbx=0xb241afdfa2 rbp=0xd5 rsi=0x1 rdi=0x29d8ec65501 r8=0x29df0433cc0 r9=0x9 r10=0x29df0430000 r11=0x246 r12=0x0 r13=0x7ff6c52fe1d0 r14=0x1570 r15=0x9a523cb68643925e eflags=0x246
+VEH code=0x80000003 flags=0x0 at=IMG+0x51fbd71 last_typed_call=D3D12SerializeVersionedRootSignature veh_owner=gfx_x tid=11932 class=BREAKPOINT(int3; ExceptionAddress = адрес int3, PRECEDENT) flag_names=[-] key=0x63dc751c n=1
+UEF reached (no frame handler handled it) code=0x80000003 flags=0x0 at=IMG+0x51fbd71 last_typed_call=none veh_owner=chad_x tid=11932
+UEF reached (no frame handler handled it) code=0x80000003 flags=0x0 at=IMG+0x51fbd71 last_typed_call=none veh_owner=audio_x tid=11932
+UEF reached (no frame handler handled it) code=0x80000003 flags=0x0 at=IMG+0x51fbd71 last_typed_call=none veh_owner=apu_x tid=11932
+UEF reached (no frame handler handled it) code=0x80000003 flags=0x0 at=IMG+0x51fbd71 last_typed_call=XGCreateTextureComputer veh_owner=gfx_extra tid=11932

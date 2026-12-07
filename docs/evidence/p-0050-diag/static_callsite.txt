@@ -1,0 +1,170 @@
+051fb700  48 c1 ea 2f                  shr      rdx, 0x2f
+051fb704  48 31 c2                     xor      rdx, rax
+051fb707  48 89 d0                     mov      rax, rdx
+051fb70a  48 31 c8                     xor      rax, rcx
+051fb70d  49 0f af c0                  imul     rax, r8
+051fb711  49 89 c7                     mov      r15, rax
+051fb714  49 c1 ef 2f                  shr      r15, 0x2f
+051fb718  49 31 c7                     xor      r15, rax
+051fb71b  8b 05 17 c8 0a 04            mov      eax, dword ptr [rip + 0x40ac817]   ; rip->IMG+0x92a7f38
+051fb721  4d 0f af f8                  imul     r15, r8
+051fb725  85 c0                        test     eax, eax
+051fb727  0f 84 9a 00 00 00            je       0x1451fb7c7
+051fb72d  48 39 ca                     cmp      rdx, rcx
+051fb730  0f 84 91 00 00 00            je       0x1451fb7c7
+051fb736  4c 89 f9                     mov      rcx, r15
+051fb739  48 c1 e9 21                  shr      rcx, 0x21
+051fb73d  4c 31 f9                     xor      rcx, r15
+051fb740  49 0f af c9                  imul     rcx, r9
+051fb744  44 8d 48 ff                  lea      r9d, [rax - 1]
+051fb748  48 89 ca                     mov      rdx, rcx
+051fb74b  48 c1 ea 21                  shr      rdx, 0x21
+051fb74f  48 31 ca                     xor      rdx, rcx
+051fb752  48 8b 0d e7 c7 0a 04         mov      rcx, qword ptr [rip + 0x40ac7e7]   ; rip->IMG+0x92a7f40
+051fb759  49 0f af d2                  imul     rdx, r10
+051fb75d  49 89 d0                     mov      r8, rdx
+051fb760  49 c1 e8 21                  shr      r8, 0x21
+051fb764  41 31 d0                     xor      r8d, edx
+051fb767  45 21 c8                     and      r8d, r9d
+051fb76a  4d 89 c2                     mov      r10, r8
+051fb76d  49 c1 e2 04                  shl      r10, 4
+051fb771  4a 8d 14 11                  lea      rdx, [rcx + r10]
+051fb775  4e 8b 14 11                  mov      r10, qword ptr [rcx + r10]
+051fb779  4d 85 d2                     test     r10, r10
+051fb77c  41 0f 95 c3                  setne    r11b
+051fb780  74 3c                        je       0x1451fb7be
+051fb782  4d 39 fa                     cmp      r10, r15
+051fb785  74 37                        je       0x1451fb7be
+051fb787  45 89 c9                     mov      r9d, r9d
+051fb78a  4c 8d 51 10                  lea      r10, [rcx + 0x10]
+051fb78e  66 90                        nop      
+051fb790  49 c1 e0 04                  shl      r8, 4
+051fb794  4d 01 d0                     add      r8, r10
+051fb797  49 29 c8                     sub      r8, rcx
+051fb79a  49 c1 e8 04                  shr      r8, 4
+051fb79e  45 21 c8                     and      r8d, r9d
+051fb7a1  4d 89 c3                     mov      r11, r8
+051fb7a4  49 c1 e3 04                  shl      r11, 4
+051fb7a8  4a 8b 34 19                  mov      rsi, qword ptr [rcx + r11]
+051fb7ac  4a 8d 14 19                  lea      rdx, [rcx + r11]
+051fb7b0  48 85 f6                     test     rsi, rsi
+051fb7b3  41 0f 95 c3                  setne    r11b
+051fb7b7  74 05                        je       0x1451fb7be
+051fb7b9  4c 39 fe                     cmp      rsi, r15
+051fb7bc  75 d2                        jne      0x1451fb790
+051fb7be  45 84 db                     test     r11b, r11b
+051fb7c1  0f 85 8f 04 00 00            jne      0x1451fbc56
+051fb7c7  8b 05 63 c7 0a 04            mov      eax, dword ptr [rip + 0x40ac763]   ; rip->IMG+0x92a7f30
+051fb7cd  48 89 ee                     mov      rsi, rbp
+051fb7d0  4c 8d 2d f9 29 a4 04         lea      r13, [rip + 0x4a429f9]   ; rip->IMG+0x9c3e1d0
+051fb7d7  48 b9 00 00 00 00 00 00 18 00 movabs   rcx, 0x18000000000000
+051fb7e1  41 89 eb                     mov      r11d, ebp
+051fb7e4  ba 0e 0e 00 00               mov      edx, 0xe0e
+051fb7e9  41 89 e8                     mov      r8d, ebp
+051fb7ec  48 8d 9c 24 82 00 00 00      lea      rbx, [rsp + 0x82]
+051fb7f4  c6 44 24 28 00               mov      byte ptr [rsp + 0x28], 0
+051fb7f9  48 c1 ee 20                  shr      rsi, 0x20
+051fb7fd  4c 6b f0 38                  imul     r14, rax, 0x38
+051fb801  f7 c6 00 00 00 07            test     esi, 0x7000000
+051fb807  4b 8d 44 35 00               lea      rax, [r13 + r14]
+051fb80c  4b 89 2c 2e                  mov      qword ptr [r14 + r13], rbp
+051fb810  48 89 44 24 70               mov      qword ptr [rsp + 0x70], rax
+051fb815  0f 94 c0                     sete     al
+051fb818  49 85 cc                     test     r12, rcx
+051fb81b  b9 0a 0b 00 00               mov      ecx, 0xb0a
+051fb820  40 0f 94 c7                  sete     dil
+051fb824  c4 e2 70 f7 ce               bextr    ecx, esi, ecx
+051fb829  c4 62 68 f7 cd               bextr    r9d, ebp, edx
+051fb82e  41 81 e0 ff 3f 00 00         and      r8d, 0x3fff
+051fb835  48 89 ea                     mov      rdx, rbp
+051fb838  83 e6 07                     and      esi, 7
+051fb83b  41 c1 eb 1c                  shr      r11d, 0x1c
+051fb83f  40 20 c7                     and      dil, al
+051fb842  48 89 e8                     mov      rax, rbp
+051fb845  ff c1                        inc      ecx
+051fb847  48 c1 ea 23                  shr      rdx, 0x23
+051fb84b  41 01 f3                     add      r11d, esi
+051fb84e  41 ff c1                     inc      r9d
+051fb851  41 ff c0                     inc      r8d
+051fb854  48 c1 e8 35                  shr      rax, 0x35
+051fb858  44 8d 14 bd 00 00 00 00      lea      r10d, [rdi*4]
+051fb860  89 4c 24 38                  mov      dword ptr [rsp + 0x38], ecx
+051fb864  48 89 d9                     mov      rcx, rbx
+051fb867  80 e2 7f                     and      dl, 0x7f
+051fb86a  44 89 5c 24 20               mov      dword ptr [rsp + 0x20], r11d
+051fb86f  24 03                        and      al, 3
+051fb871  41 80 c2 05                  add      r10b, 5
+051fb875  88 44 24 40                  mov      byte ptr [rsp + 0x40], al
+051fb879  44 88 54 24 30               mov      byte ptr [rsp + 0x30], r10b
+051fb87e  e8 1d 3c e2 ff               call     0x14501f4a0
+051fb883  8a 43 0c                     mov      al, byte ptr [rbx + 0xc]
+051fb886  44 8a 43 0d                  mov      r8b, byte ptr [rbx + 0xd]
+051fb88a  48 89 ea                     mov      rdx, rbp
+051fb88d  89 f9                        mov      ecx, edi
+051fb88f  48 89 6c 24 78               mov      qword ptr [rsp + 0x78], rbp
+051fb894  48 c1 ed 36                  shr      rbp, 0x36
+051fb898  48 c1 ea 30                  shr      rdx, 0x30
+051fb89c  c0 e1 04                     shl      cl, 4
+051fb89f  40 80 e5 40                  and      bpl, 0x40
+051fb8a3  80 e2 80                     and      dl, 0x80
+051fb8a6  24 af                        and      al, 0xaf
+051fb8a8  41 80 e0 3f                  and      r8b, 0x3f
+051fb8ac  08 c8                        or       al, cl
+051fb8ae  41 08 d0                     or       r8b, dl
+051fb8b1  0c 40                        or       al, 0x40
+051fb8b3  44 08 c5                     or       bpl, r8b
+051fb8b6  88 43 0c                     mov      byte ptr [rbx + 0xc], al
+051fb8b9  40 88 6b 0d                  mov      byte ptr [rbx + 0xd], bpl
+051fb8bd  4c 89 e5                     mov      rbp, r12
+051fb8c0  49 c1 ec 29                  shr      r12, 0x29
+051fb8c4  48 8b 03                     mov      rax, qword ptr [rbx]
+051fb8c7  48 8b 4b 06                  mov      rcx, qword ptr [rbx + 6]
+051fb8cb  41 81 e4 00 f0 00 00         and      r12d, 0xf000
+051fb8d2  4b 89 44 2e 08               mov      qword ptr [r14 + r13 + 8], rax
+051fb8d7  4b 89 4c 2e 0e               mov      qword ptr [r14 + r13 + 0xe], rcx
+051fb8dc  48 8d 8c 24 82 00 00 00      lea      rcx, [rsp + 0x82]
+051fb8e4  66 47 89 64 2e 30            mov      word ptr [r14 + r13 + 0x30], r12w
+051fb8ea  40 84 ff                     test     dil, dil
+051fb8ed  0f 85 b6 02 00 00            jne      0x1451fbba9
+051fb8f3  48 8d 9c 24 94 00 00 00      lea      rbx, [rsp + 0x94]
+051fb8fb  4c 8d b4 24 90 00 00 00      lea      r14, [rsp + 0x90]
+051fb903  ba 08 00 00 00               mov      edx, 8
+051fb908  49 89 d8                     mov      r8, rbx
+051fb90b  4d 89 f1                     mov      r9, r14
+051fb90e  e8 6d 04 00 00               call     0x1451fbd80
+051fb913  45 8b 0e                     mov      r9d, dword ptr [r14]
+051fb916  44 8b 03                     mov      r8d, dword ptr [rbx]
+051fb919  49 89 ea                     mov      r10, rbp
+051fb91c  4c 8b 5c 24 78               mov      r11, qword ptr [rsp + 0x78]
+051fb921  48 8b 6c 24 70               mov      rbp, qword ptr [rsp + 0x70]
+051fb926  b9 00 00 01 00               mov      ecx, 0x10000
+051fb92b  49 bd cd 8c 55 ed d7 af 51 ff movabs   r13, 0xff51afd7ed558ccd
+051fb935  43 8d 44 01 ff               lea      eax, [r9 + r8 - 1]
+051fb93a  41 f7 d9                     neg      r9d
+051fb93d  41 21 c1                     and      r9d, eax
+051fb940  44 39 c9                     cmp      ecx, r9d
+051fb943  72 0f                        jb       0x1451fb954
+051fb945  89 c8                        mov      eax, ecx
+051fb947  31 d2                        xor      edx, edx
+051fb949  41 f7 f1                     div      r9d
+051fb94c  81 fa 01 40 00 00            cmp      edx, 0x4001
+051fb952  72 08                        jb       0x1451fb95c
+051fb954  81 c1 00 00 01 00            add      ecx, 0x10000
+051fb95a  eb e4                        jmp      0x1451fb940
+051fb95c  41 8d 80 ff ff 00 00         lea      eax, [r8 + 0xffff]
+051fb963  c1 e9 10                     shr      ecx, 0x10
+051fb966  25 00 00 ff ff               and      eax, 0xffff0000
+051fb96b  41 81 f8 01 80 01 00         cmp      r8d, 0x18001
+051fb972  66 89 4d 16                  mov      word ptr [rbp + 0x16], cx
+051fb976  66 b9 01 00                  mov      cx, 1
+051fb97a  41 0f 42 c0                  cmovb    eax, r8d
+051fb97e  80 bc 24 88 00 00 00 03      cmp      byte ptr [rsp + 0x88], 3
+051fb986  89 45 2c                     mov      dword ptr [rbp + 0x2c], eax
+051fb989  74 08                        je       0x1451fb993
+051fb98b  0f b7 8c 24 86 00 00 00      movzx    ecx, word ptr [rsp + 0x86]
+051fb993  48 ba 00 00 e0 ff ff ff 07 00 movabs   rdx, 0x7ffffffe00000
+051fb99d  66 89 4d 28                  mov      word ptr [rbp + 0x28], cx
+051fb9a1  66 c7 45 2a 00 00            mov      word ptr [rbp + 0x2a], 0
+051fb9a7  49 85 d2                     test     r10, rdx
+051fb9aa  0f 84 d0 00 00 00            je       0x1451fba80
+051fb9b0  b8 15 05 00 00               mov      eax, 0x515

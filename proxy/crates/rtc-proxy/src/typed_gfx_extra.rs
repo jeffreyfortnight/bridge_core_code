@@ -528,6 +528,63 @@ extern "system" fn is_tiled(this: *mut Computer) -> u8 {
     tiled as u8
 }
 
+// P-0050: table trampolines. They only forward calls unless RTC_DIAG_XG_TRACE=1;
+// the image is never patched and the 14-slot vtable shape is unchanged.
+extern "system" fn d_add_ref(this: *mut c_void) -> u64 {
+    let r = add_ref(this.cast::<Computer>()) as u64;
+    crate::xg_trace::log_call::<0>(this, 0, 0, r);
+    r
+}
+extern "system" fn d_release(this: *mut c_void) -> u64 {
+    let r = release(this.cast::<Computer>()) as u64;
+    crate::xg_trace::log_call::<1>(this, 0, 0, r);
+    r
+}
+extern "system" fn d_notimpl<const N: usize>(this: *mut c_void) -> u64 {
+    let r = notimpl::<N>(this);
+    crate::xg_trace::log_call::<N>(this, 0, 0, r);
+    r
+}
+extern "system" fn d_copy<const N: usize>(
+    this: *mut c_void,
+    dst: *mut u8,
+    x: u64,
+    y: u64,
+    src: *const u8,
+    row: u32,
+    total: u32,
+) -> u64 {
+    let r = copy_linear(this, dst, x, y, src, row, total);
+    crate::xg_trace::log_call::<N>(this, dst as usize as u64, src as usize as u64, r);
+    r
+}
+extern "system" fn d_tiling(
+    this: *mut c_void,
+    tiles: *mut u32,
+    packed: *mut PackedMips,
+    shape: *mut TileShape,
+    count: *mut u32,
+    first: u32,
+    out: *mut SubTiling,
+) -> u64 {
+    let r = get_resource_tiling(
+        this.cast::<Computer>(),
+        tiles,
+        packed,
+        shape,
+        count,
+        first,
+        out,
+    );
+    crate::xg_trace::log_call::<10>(this, tiles as usize as u64, count as usize as u64, r);
+    r
+}
+extern "system" fn d_is_tiled(this: *mut c_void) -> u64 {
+    let r = is_tiled(this.cast::<Computer>()) as u64;
+    crate::xg_trace::log_call::<12>(this, 0, 0, r);
+    r
+}
+
 type SlotPtr = *const ();
 
 #[repr(C)]
@@ -558,20 +615,20 @@ static LEGACY_VTBL: LegacyVtbl = LegacyVtbl {
 
 static TILING_VTBL: TilingVtbl = TilingVtbl {
     slots: [
-        add_ref as SlotPtr,
-        release as SlotPtr,
-        notimpl::<2> as SlotPtr,
-        notimpl::<3> as SlotPtr,
-        notimpl::<4> as SlotPtr,
-        notimpl::<5> as SlotPtr,
-        notimpl::<6> as SlotPtr,
-        notimpl::<7> as SlotPtr,
-        copy_linear as SlotPtr,     // CopyIntoSubresource
-        copy_linear as SlotPtr,     // CopyFromSubresource (same dst<-src shape)
-        get_resource_tiling as SlotPtr,
-        notimpl::<11> as SlotPtr,
-        is_tiled as SlotPtr,
-        notimpl::<13> as SlotPtr,
+        d_add_ref as SlotPtr,
+        d_release as SlotPtr,
+        d_notimpl::<2> as SlotPtr,
+        d_notimpl::<3> as SlotPtr,
+        d_notimpl::<4> as SlotPtr,
+        d_notimpl::<5> as SlotPtr,
+        d_notimpl::<6> as SlotPtr,
+        d_notimpl::<7> as SlotPtr,
+        d_copy::<8> as SlotPtr,     // CopyIntoSubresource
+        d_copy::<9> as SlotPtr,     // CopyFromSubresource (same dst<-src shape)
+        d_tiling as SlotPtr,
+        d_notimpl::<11> as SlotPtr,
+        d_is_tiled as SlotPtr,
+        d_notimpl::<13> as SlotPtr,
     ],
 };
 
@@ -634,7 +691,7 @@ mod tests {
     fn header_contract_puts_get_resource_tiling_at_plus_0x50() {
         assert_eq!(XG_EXPECTED_VTBL_SLOTS, 14);
         assert_eq!(XG_SLOT_GET_RESOURCE_TILING * core::mem::size_of::<usize>(), 0x50);
-        assert_eq!(TILING_VTBL.slots[XG_SLOT_GET_RESOURCE_TILING], get_resource_tiling as SlotPtr);
+        assert_eq!(TILING_VTBL.slots[XG_SLOT_GET_RESOURCE_TILING], d_tiling as SlotPtr);
     }
 
     #[test]

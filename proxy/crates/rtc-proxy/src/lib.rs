@@ -32,6 +32,8 @@ mod typed_common;
 #[cfg(rtc_module = "gfx_extra")]
 mod hash_trace;
 #[cfg(rtc_module = "gfx_extra")]
+mod xg_trace;
+#[cfg(rtc_module = "gfx_extra")]
 mod typed_gfx_extra;
 #[cfg(any(
     rtc_module = "alloc_shim",
