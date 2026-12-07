@@ -239,6 +239,75 @@ fn env_flag(names: &[&str]) -> bool {
     names.iter().any(|n| flag_is_on(std::env::var(n).ok().as_deref()))
 }
 
+/// P-0061 DIAG (default OFF): keep a small lock-free ring of PSO-creation-family
+/// returns so the VEH can print them ONCE at the title's int3. A per-call log line
+/// was measured to perturb timing (82 723 lines moved the wall), so the hot path
+/// writes only atomics. No return value or out-parameter is changed here.
+pub fn diag_pso_create() -> bool {
+    static FLAG: OnceLock<bool> = OnceLock::new();
+    *FLAG.get_or_init(|| env_flag(&["RTC_DIAG_PSO_CREATE"]))
+}
+
+const PSO_RING_LEN: usize = 8;
+const PSO_WORDS: usize = 4; // slot, hr, out_arg, out_value
+
+struct PsoDiagRing {
+    words: Box<[AtomicUsize]>,
+    seq: AtomicUsize,
+}
+
+static PSO_DIAG: OnceLock<PsoDiagRing> = OnceLock::new();
+static PSO86_CALLS: AtomicUsize = AtomicUsize::new(0);
+static PSO57_CALLS: AtomicUsize = AtomicUsize::new(0);
+
+fn pso_diag_ring() -> &'static PsoDiagRing {
+    PSO_DIAG.get_or_init(|| PsoDiagRing {
+        words: (0..PSO_RING_LEN * PSO_WORDS)
+            .map(|_| AtomicUsize::new(0))
+            .collect(),
+        seq: AtomicUsize::new(0),
+    })
+}
+
+fn pso_diag_note(slot: usize, hr: u32, out_arg: u64, out_val: u64) {
+    let r = pso_diag_ring();
+    let n = r.seq.fetch_add(1, Relaxed);
+    let base = (n % PSO_RING_LEN) * PSO_WORDS;
+    r.words[base].store(slot, Relaxed);
+    r.words[base + 1].store(hr as usize, Relaxed);
+    r.words[base + 2].store(out_arg as usize, Relaxed);
+    r.words[base + 3].store(out_val as usize, Relaxed);
+    if slot == 86 {
+        PSO86_CALLS.fetch_add(1, Relaxed);
+    } else if slot == 57 {
+        PSO57_CALLS.fetch_add(1, Relaxed);
+    }
+}
+
+/// Called once from the VEH at `IMG+0x5707b8c` with the diagnostic flag on.
+pub fn diag_dump_pso_ring() -> String {
+    let Some(r) = PSO_DIAG.get() else {
+        return "PSO DIAG no calls recorded".to_string();
+    };
+    let seq = r.seq.load(Relaxed);
+    let mut s = format!(
+        "PSO DIAG count={seq} slot86={} slot57={} recent(last first):",
+        PSO86_CALLS.load(Relaxed),
+        PSO57_CALLS.load(Relaxed)
+    );
+    for k in 0..PSO_RING_LEN {
+        let base = ((seq + PSO_RING_LEN - 1 - k) % PSO_RING_LEN) * PSO_WORDS;
+        s.push_str(&format!(
+            " [slot={} hr={:#x} out_arg={:#x} out={:#x}]",
+            r.words[base].load(Relaxed),
+            r.words[base + 1].load(Relaxed) as u32,
+            r.words[base + 2].load(Relaxed),
+            r.words[base + 3].load(Relaxed)
+        ));
+    }
+    s
+}
+
 /// P-0028: log the EFFECTIVE RTC_/BRIDGE_ environment at device creation, so the
 /// actual flag stack (not the REPORTED one) is on record before the first crash.
 fn dump_effective_flags() {
@@ -283,6 +352,20 @@ extern "system" fn high_slot_hit(slot: u32, regs: *const u64, frame: *const u64)
          stk0={:#x} stk1={:#x} stk2={:#x} stk3={:#x} ret={:#x} ring={:?} -> E_NOTIMPL (honest failure)",
         i, i * 8, n, r[0], r[1], r[2], r[3], s[0], s[1], s[2], s[3], ret, ring
     );
+    if diag_pso_create() && matches!(i, 10 | 57 | 62 | 67 | 86) {
+        // Header-derived out-parameter: CreatePipelineState and Deserialize* pass
+        // ppPipelineState in r9 (r[3]); the console create-family methods use the
+        // same trailing out-pointer convention. Log the pointer AND the value;
+        // the old `out_stale` line below reads r8 (the IID), not the out-parameter.
+        let out_arg = r[3];
+        let out_val = if out_arg != 0 && readable(out_arg as usize, 8) {
+            unsafe { *(out_arg as *const u64) }
+        } else {
+            u64::MAX
+        };
+        pso_diag_note(i, E_NOTIMPL as u32, out_arg, out_val);
+    }
+
     if i == 0x3e {
         compute_pso_probe(n, r[0], r[1], r[2], r[3], s[0], s[1]);
     }

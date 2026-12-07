@@ -1,6 +1,6 @@
 # STATUS — bridge_core_2
 
-Updated: 2026-12-07 (P-0056). This file wins over every other document. One line per closed wall lives in
+Updated: 2026-12-07 (P-0061). This file wins over every other document. One line per closed wall lives in
 `docs/HISTORY.md`; the code history is `git log`.
 
 ## Phase
@@ -490,7 +490,10 @@ VEH-handled `AV read` events from `NTDLL+0x43aef`, target `rax+4` ending
 ## Current wall (MEASURED, P-0051)
 
 With the fix stack `RTC_XG_COMPUTER=full RTC_XMEM_SCATTER_MIXED=1` (both default OFF), the terminal
-int3 `UEF at=IMG+0x51fbd71` is **CLOSED: 6 -> 0 in 5/5**. Guard counts in those five runs:
+int3 `UEF at=IMG+0x51fbd71` is **CLOSED: 6 -> 0 in 5/5**. On the `RTC_DEV_CMDLIST_LAYOUT=1` path
+the next wall is `IMG+0x5707b8c`; P-0061 measured it as a failed title-side object create whose
+key is the title's own global, and REFUTED the proposed slot-86 causality (see P-0061 section).
+Its cause remains UNKNOWN. Guard counts in those five runs:
 `f2cc4b=0`, `1d52fa1=0`, `555e3b1=0`, `6eb888=0`, sentinel=0, placed 24-63, committed 48-66,
 scatter `ret=1` 31-32/run, `E1K firsttick` 1/run, PAGENUM unaligned 0. `E1k` (≥ 2 s past
 `firsttick` on ALL threads) remains OPEN — no frame yet.
@@ -586,6 +589,37 @@ run now stops at `IMG+0x5707b8c`, a title `int3` null-lookup assert (key `rsi = 
 the stack — the wall is named, its cause is UNKNOWN. OFF did not reproduce `0x56b69` this session
 (pid 22928 died earlier at `IMG+0x2474ce1`).
 
+## MEASURED static + DIAG (P-0061, 2026-12-07) — slot 86 named; `0x5707b8c` hypothesis REFUTED
+
+- **Slot map corrected (MEASURED, trusted local header + `tools/table_map.py`).** The base device
+  table is 83 slots (0..82), but `D3D12Device1_Function_Table` adds 83/84/85 and
+  `D3D12Device2_Function_Table` adds **86 (`0x56`, offset `0x2b0`) `CreatePipelineState`**.
+  `SerializeGraphicsPipelineStateX` is slot 56 (`0x38`), `DeserializeGraphicsPipelineStateX` is
+  57 (`0x39`), `CreateGraphicsPipelineStateX` is 60. The old "`0x56` = UNKNOWN/Serialize" line in
+  SKILL/STATUS is WRONG; `tools/table_map.py --check 0x56` still says UNKNOWN only because that
+  tool parses the 83-entry base table. Our `high_slot_hit` answers 86 with `E_NOTIMPL` and leaves
+  `*out` untouched; DIAG measured `hr=0x80004001 out=0x0` with `out_arg=r9`.
+- **`IMG+0x5707b8c` is a failed create, not a hash lookup (MEASURED, image READ ONLY).**
+  Function bounds `IMG+0x5707ad0..0x5707b91`: `test rax,rax; je int3` after
+  `IMG+0x5204e60 -> IMG+0x34beb0`. `rsi` is the second argument, used only for `[rsi+8]`;
+  tracing back through `IMG+0xcc2520`/`IMG+0x1d962a0` shows it is the previous value of the
+  title's global `IMG+0x84dcbf0`, which is overwritten with the create result at `IMG+0xcc3990`.
+  A `.text` RIP-relative scan found all 24 references to that global family: only title code and
+  init/cleanup write them, never a device create out-parameter. So `rsi=0` is the title's own
+  empty global slot, not a PSO handle from our layer. `rcx` at the trap is a tag/key forwarded to
+  `IMG+0x501f330`; the "256 buckets / 728 entries" reading of `{0xff,0x2d8}` is UNPROVEN.
+- **Causality REFUTED (MEASURED).** In the preserved P-0059 run pid 9932 that actually reached
+  the wall: 54 832 `DEV slot=0x56` calls, the last before the trap at line 166417 uses stack
+  `0x46128ff...`, while the wall thread (tid 13672, line 166523) has `rsp=0x46122fe...` — a
+  different thread stack. Therefore "slot 86 returned NULL immediately before the assert" is
+  not true in the only preserved reproduction. The new `RTC_DIAG_PSO_CREATE` runs did not reach
+  this wall (pid 15484 -> `0x344196` after 82 723 per-call log lines; pid 27388 ring mode ->
+  `0xf2cc4b`; control pid 17308 -> `0x344196`), so no same-run correlation was obtained. Wall
+  cause stays UNKNOWN; the fix path in P-0062 is **NOT** executed without a verdict.
+- `tools/verify.ps1` -> ALL PASS (`docs/evidence/p-0061/verify.log`). Evidence:
+  `docs/evidence/p-0061/` and `docs/evidence/p-0061-diag/`. `RTC_DIAG_PSO_CREATE` (ring buffer,
+  default OFF) is a diagnostic only, not in the production stack.
+
 ## Stability protocol (P-0053, mandatory for every remaining run)
 
 One launch at a time; hard timeout ≤ 60 s with process-tree kill; commit preflight before launch
@@ -608,10 +642,12 @@ REPORTED a hang and Explorer restart; machine stability outranks sprint progress
 | `RTC_XMEM_SCATTER_MIXED` | `1` | OFF | P-0051: a mixed physical-page array is mapped/unmapped per element by the existing loop; default OFF keeps the honest P-0033 refusal. Used with `full` in the 5/5 fix stack |
 | `RTC_ALLOC_INFO_FORMAT_EXACT` | `1` | OFF | P-0054: adds factual GDKX bytes for formats 113/114, 116..120, 189..191 to device slot 25 `GetResourceAllocationInfo`; closes `IMG+0x344196` 5/5. Default OFF keeps A/B table |
 | `RTC_DEV_CMDLIST_LAYOUT` | `1` | OFF | P-0059: `CreateCommandListX` returns the console-shaped List object (full `d3d12_xs.h` inline region, `put/limits = 0` → out-of-line table); closes `IMG+0x56b69` 7/7 ON. Read once via `OnceLock`; changing it mid-run is unsupported. OFF keeps the old 0x38-byte wrapper |
+| `RTC_DIAG_PSO_CREATE` | `1` | OFF | P-0061: lock-free ring of the last 8 returns from device slots 86/57/67/10/62 plus call counts; printed ONCE from the VEH at `IMG+0x5707b8c`. No per-call log line (that variant moved the wall). Diagnostic only; not in the production stack |
 
 The spec's `RTC_CRED_OBJECT` flag was deliberately NOT added: P-0044 measured that no credential
-object is implicated. GDKX slot `0x56` stays UNKNOWN (P-0051 only names `IMG+0x56b69` as an AV
-read); the PSO backlog is untouched.
+object is implicated. GDKX slot `0x56` is now named `CreatePipelineState` (P-0061, Device2
+extension of the same header); the PSO-container path is still untouched because P-0061 refuted
+its proposed causality to `IMG+0x5707b8c`.
 
 ## Reproduction (REPORTED — the measured flag stack that reaches the wall)
 
@@ -636,13 +672,13 @@ P-0059 ON stack = the stack above plus `RTC_DEV_CMDLIST_LAYOUT=1`; it reaches `I
 ## Next
 
 1. CLOSED (P-0051/P-0054/P-0059): `IMG+0x51fbd71` 6 -> 0, `IMG+0x344196` 7 -> 0, and
-   `IMG+0x56b69` 0 in 7/7 ON runs. OPEN: `IMG+0x5707b8c` — the next wall on the ON path: a title
-   `int3` null-lookup assert (`key rsi = 0`, `result rax = 0`, container `rcx` starts
-   `{0xff, 0x2d8}`, caller `IMG+0xcc2673`), no proxy frame. Next: name that container (cdb on a
-   fresh dump; `IMG+0x5204e60` lookup, `IMG+0xcc2520` encoder) and decide whether it wants a
-   title-side object we never create; keep `RTC_DEV_CMDLIST_LAYOUT=1` in the stack while
-   measuring. Not a skip-assert. Keep bounded runs with cooldown. E1k stays OPEN; no ≥2 s
-   all-thread survival measured, so no tag is added.
+   `IMG+0x56b69` 0 in 7/7 ON runs. OPEN: `IMG+0x5707b8c` — the next wall on the ON path. P-0061
+   named it as a failed title create (`IMG+0x34beb0`), not a hash lookup, and REFUTED the
+   slot-86 NULL-handle hypothesis. Next: find why the title's global slot `IMG+0x84dcbf0` stays
+   empty — disassemble/regress the create path `IMG+0x5707ad0` and its object creation, without
+   an assert skip. Do NOT implement P-0062 until a measured verdict names the missing object.
+   Keep `RTC_DEV_CMDLIST_LAYOUT=1` in the stack while measuring; one bounded run at a time with
+   cooldown. E1k stays OPEN; no ≥2 s all-thread survival measured, so no tag is added.
 2. W1 (`IMG+0x1712b25`, memset of 2.19 MB to `0x217800`) is NOT reached now. It stays open and
    unmeasured; do not close it from the P-0032 observation.
 3. Host commit returns within 5 s of exit (P-0037), with a ~350 MiB/run drift: the `PREFLIGHT`
@@ -663,14 +699,14 @@ P-0059 ON stack = the stack above plus `RTC_DEV_CMDLIST_LAYOUT=1`; it reaches `I
   route: intercept shader/PSO creation and rebuild PC PSOs from DXIL (the path VIctory et al. take), or
   find/force the game's DXIL fallback. The RDNA2 cache cannot be forwarded.
 - P1b RESULT (MEASURED, typed-log slot histogram, 79038 device calls): the game calls ONLY
-  `DeserializeGraphicsPipelineStateX` (slot 57/0x39, 25450x) + slot 0x56 (50468x, **UNKNOWN**: 86 is
-  past the 83-slot header table; P-0040 dropped the old unproven "SerializeGraphicsPipelineStateX"
-  label) and other non-PSO slots. It NEVER calls `CreateGraphicsPipelineState` (slot 10)
-  or `CreateGraphicsPipelineStateX` (slot 60/0x3c). So there is NO device DXIL->PSO path; the title is
-  100% reliant on the RDNA2 PSO cache. The realistic clean-room route is now: intercept the DXIL shader
-  loads (shaders.rpf) and `DeserializeGraphicsPipelineStateX`, and rebuild PC PSOs from DXIL (match cache
-  entries to DXIL by name/hash). This is a major subsystem (multi-session). Slot 86 (top method, beyond
-  the 76-entry device table) still to name if it proves PSO-relevant.
+  `DeserializeGraphicsPipelineStateX` (slot 57/0x39, 25450x) + slot 0x56 (50468x) and other non-PSO
+  slots. P-0061 MEASURED from the Device2 extension of the trusted header that slot 86/`0x56` is
+  **`CreatePipelineState`**, so the old "Serialize" label was wrong and the earlier claim that the
+  title has no PSO-creation call is no longer supportable. It still NEVER calls
+  `CreateGraphicsPipelineState` (slot 10) or `CreateGraphicsPipelineStateX` (slot 60/0x3c), and the
+  RDNA2 cache blob still contains no DXIL link. P-0061 also REFUTED the proposed chain from our
+  slot-86 failure to `IMG+0x5707b8c`, so no PSO container was added. The DXIL/GFX10 translation
+  remains the hard core of P1b.
 - PSO CACHE FORMAT (MEASURED, RTC_PSO_DUMP blobs): `D3D12XBOX_DESERIALIZE_GRAPHICS_PIPELINE_STATE` =
   packet(0x184, RDNA2 pipeline config) + meta(0xbc, vertex layout: ASCII POSITION/COLOR/TEXCOORD) +
   per-shader { GpuInstructions (RDNA2 microcode, 0x140-0x200), meta (0x30-0xd0) }. The 16-byte "hash"

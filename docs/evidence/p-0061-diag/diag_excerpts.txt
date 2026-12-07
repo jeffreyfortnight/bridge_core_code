@@ -1,0 +1,127 @@
+COUNTS PSO slot==82723, PSO DIAG=0, BREAKCTX at=IMG+0x5707b8c=0, at=IMG+0x5707b8c=0, at=IMG+0x344196=11, last_typed_call=34
+
+FIRST PSO LINES
+4069: PSO slot=86 hr=0x80004001 out_arg=0xeff7cffa28 out=0x0 rcx=0x2892d958760 rdx=0xeff7cffa00 r8=0x7ff70c2a06b8 r9=0xeff7cffa28 stk0=0x0 stk1=0x0
+4072: PSO slot=86 hr=0x80004001 out_arg=0xeff7cffa28 out=0x0 rcx=0x2892d958760 rdx=0xeff7cffa00 r8=0x7ff70c2a06b8 r9=0xeff7cffa28 stk0=0x0 stk1=0x0
+4075: PSO slot=86 hr=0x80004001 out_arg=0xeff7cffa28 out=0x0 rcx=0x2892d958760 rdx=0xeff7cffa00 r8=0x7ff70c2a06b8 r9=0xeff7cffa28 stk0=0x0 stk1=0x0
+4078: PSO slot=86 hr=0x80004001 out_arg=0xeff7cffa28 out=0x0 rcx=0x2892d958760 rdx=0xeff7cffa00 r8=0x7ff70c2a06b8 r9=0xeff7cffa28 stk0=0x0 stk1=0x0
+4081: PSO slot=86 hr=0x80004001 out_arg=0xeff7cffa28 out=0x0 rcx=0x2892d958760 rdx=0xeff7cffa00 r8=0x7ff70c2a06b8 r9=0xeff7cffa28 stk0=0x0 stk1=0x0
+4084: PSO slot=86 hr=0x80004001 out_arg=0xeff7cffa28 out=0x0 rcx=0x2892d958760 rdx=0xeff7cffa00 r8=0x7ff70c2a06b8 r9=0xeff7cffa28 stk0=0x0 stk1=0x0
+4229: PSO slot=67 hr=0x80004001 out_arg=0xeff60cd718 out=0x27c09de16b0 rcx=0x2892d958760 rdx=0x2880fc74718 r8=0x7ff70c2a06b8 r9=0xeff60cd718 stk0=0x10 stk1=0x27c09de16b0
+4230: PSO slot=67 hr=0x80004001 out_arg=0xeff5fcd798 out=0x27c09ddaef0 rcx=0x2892d958760 rdx=0x2880fc746b8 r8=0x7ff70c2a06b8 r9=0xeff5fcd798 stk0=0x10 stk1=0x27c09ddaef0
+4233: PSO slot=67 hr=0x80004001 out_arg=0xeff64cd5c8 out=0x28928890f60 rcx=0x2892d958760 rdx=0x2880fc74898 r8=0x7ff70c2a06b8 r9=0xeff64cd5c8 stk0=0x10 stk1=0x28928890f60
+4236: PSO slot=67 hr=0x80004001 out_arg=0xeff65cd888 out=0x289288814f0 rcx=0x2892d958760 rdx=0x2880fc748f8 r8=0x7ff70c2a06b8 r9=0xeff65cd888 stk0=0x10 stk1=0x289288814f0
+4237: PSO slot=67 hr=0x80004001 out_arg=0xeff61cd878 out=0x27c09de37e0 rcx=0x2892d958760 rdx=0x2880fc74778 r8=0x7ff70c2a06b8 r9=0xeff61cd878 stk0=0x10 stk1=0x27c09de37e0
+4241: PSO slot=67 hr=0x80004001 out_arg=0xeff62cd758 out=0x27c09dea0d0 rcx=0x2892d958760 rdx=0x2880fc747d8 r8=0x7ff70c2a06b8 r9=0xeff62cd758 stk0=0x10 stk1=0x27c09dea0d0
+
+LAST PSO LINES
+247446: PSO slot=86 hr=0x80004001 out_arg=0xeff69ff738 out=0x0 rcx=0x2892d958760 rdx=0xeff69ff710 r8=0x7ff70c2a06b8 r9=0xeff69ff738 stk0=0xa44000ddce7 stk1=0x3809567500000bcc
+247449: PSO slot=86 hr=0x80004001 out_arg=0xeff6bff838 out=0x0 rcx=0x2892d958760 rdx=0xeff6bff810 r8=0x7ff70c2a06b8 r9=0xeff6bff838 stk0=0xa44000ddce7 stk1=0x3809567500000bcc
+247452: PSO slot=86 hr=0x80004001 out_arg=0xeff6aff678 out=0x0 rcx=0x2892d958760 rdx=0xeff6aff650 r8=0x7ff70c2a06b8 r9=0xeff6aff678 stk0=0xa42000ddce7 stk1=0x5407567500000bcc
+247455: PSO slot=86 hr=0x80004001 out_arg=0xeff68ff9a8 out=0x0 rcx=0x2892d958760 rdx=0xeff68ff980 r8=0x7ff70c2a06b8 r9=0xeff68ff9a8 stk0=0xa42000ddce7 stk1=0x5407567500000bcc
+247460: PSO slot=86 hr=0x80004001 out_arg=0xeff67ff7a8 out=0x0 rcx=0x2892d958760 rdx=0xeff67ff780 r8=0x7ff70c2a06b8 r9=0xeff67ff7a8 stk0=0xa42000ddce7 stk1=0x380b567500000bcc
+247463: PSO slot=86 hr=0x80004001 out_arg=0xeff69ff738 out=0x0 rcx=0x2892d958760 rdx=0xeff69ff710 r8=0x7ff70c2a06b8 r9=0xeff69ff738 stk0=0xa42000ddce7 stk1=0x380b567500000bcc
+247466: PSO slot=86 hr=0x80004001 out_arg=0xeff6bff838 out=0x0 rcx=0x2892d958760 rdx=0xeff6bff810 r8=0x7ff70c2a06b8 r9=0xeff6bff838 stk0=0xa3f000ddce7 stk1=0x3809567500000bcc
+247471: PSO slot=86 hr=0x80004001 out_arg=0xeff6aff678 out=0x0 rcx=0x2892d958760 rdx=0xeff6aff650 r8=0x7ff70c2a06b8 r9=0xeff6aff678 stk0=0xa3f000ddce7 stk1=0x3809567500000bcc
+247475: PSO slot=86 hr=0x80004001 out_arg=0xeff68ff9a8 out=0x0 rcx=0x2892d958760 rdx=0xeff68ff980 r8=0x7ff70c2a06b8 r9=0xeff68ff9a8 stk0=0xa44000ddce7 stk1=0x3809567500000bcc
+247482: PSO slot=86 hr=0x80004001 out_arg=0xeff67ff7a8 out=0x0 rcx=0x2892d958760 rdx=0xeff67ff780 r8=0x7ff70c2a06b8 r9=0xeff67ff7a8 stk0=0xa44000ddce7 stk1=0x3809567500000bcc
+247485: PSO slot=86 hr=0x80004001 out_arg=0xeff69ff738 out=0x0 rcx=0x2892d958760 rdx=0xeff69ff710 r8=0x7ff70c2a06b8 r9=0xeff69ff738 stk0=0xa42000ddce7 stk1=0x5407567500000bcc
+247488: PSO slot=86 hr=0x80004001 out_arg=0xeff6bff838 out=0x0 rcx=0x2892d958760 rdx=0xeff6bff810 r8=0x7ff70c2a06b8 r9=0xeff6bff838 stk0=0xa42000ddce7 stk1=0x5407567500000bcc
+247492: PSO slot=86 hr=0x80004001 out_arg=0xeff6aff678 out=0x0 rcx=0x2892d958760 rdx=0xeff6aff650 r8=0x7ff70c2a06b8 r9=0xeff6aff678 stk0=0xa42000ddce7 stk1=0x380b567500000bcc
+247496: PSO slot=86 hr=0x80004001 out_arg=0xeff68ff9a8 out=0x0 rcx=0x2892d958760 rdx=0xeff68ff980 r8=0x7ff70c2a06b8 r9=0xeff68ff9a8 stk0=0xa42000ddce7 stk1=0x380b567500000bcc
+247501: PSO slot=86 hr=0x80004001 out_arg=0xeff67ff7a8 out=0x0 rcx=0x2892d958760 rdx=0xeff67ff780 r8=0x7ff70c2a06b8 r9=0xeff67ff7a8 stk0=0xa3f000ddce7 stk1=0x3809567500000bcc
+247504: PSO slot=86 hr=0x80004001 out_arg=0xeff69ff738 out=0x0 rcx=0x2892d958760 rdx=0xeff69ff710 r8=0x7ff70c2a06b8 r9=0xeff69ff738 stk0=0xa3f000ddce7 stk1=0x3809567500000bcc
+247507: PSO slot=86 hr=0x80004001 out_arg=0xeff6bff838 out=0x0 rcx=0x2892d958760 rdx=0xeff6bff810 r8=0x7ff70c2a06b8 r9=0xeff6bff838 stk0=0xa44000ddce7 stk1=0x3809567500000bcc
+247510: PSO slot=86 hr=0x80004001 out_arg=0xeff6aff678 out=0x0 rcx=0x2892d958760 rdx=0xeff6aff650 r8=0x7ff70c2a06b8 r9=0xeff6aff678 stk0=0xa44000ddce7 stk1=0x3809567500000bcc
+247513: PSO slot=86 hr=0x80004001 out_arg=0xeff68ff9a8 out=0x0 rcx=0x2892d958760 rdx=0xeff68ff980 r8=0x7ff70c2a06b8 r9=0xeff68ff9a8 stk0=0xa42000ddce7 stk1=0x5407567500000bcc
+247518: PSO slot=86 hr=0x80004001 out_arg=0xeff67ff7a8 out=0x0 rcx=0x2892d958760 rdx=0xeff67ff780 r8=0x7ff70c2a06b8 r9=0xeff67ff7a8 stk0=0xa42000ddce7 stk1=0x5407567500000bcc
+247521: PSO slot=86 hr=0x80004001 out_arg=0xeff69ff738 out=0x0 rcx=0x2892d958760 rdx=0xeff69ff710 r8=0x7ff70c2a06b8 r9=0xeff69ff738 stk0=0xa42000ddce7 stk1=0x380b567500000bcc
+247524: PSO slot=86 hr=0x80004001 out_arg=0xeff6bff838 out=0x0 rcx=0x2892d958760 rdx=0xeff6bff810 r8=0x7ff70c2a06b8 r9=0xeff6bff838 stk0=0xa42000ddce7 stk1=0x380b567500000bcc
+247527: PSO slot=86 hr=0x80004001 out_arg=0xeff6aff678 out=0x0 rcx=0x2892d958760 rdx=0xeff6aff650 r8=0x7ff70c2a06b8 r9=0xeff6aff678 stk0=0xa3f000ddce7 stk1=0x3809567500000bcc
+247530: PSO slot=86 hr=0x80004001 out_arg=0xeff68ff9a8 out=0x0 rcx=0x2892d958760 rdx=0xeff68ff980 r8=0x7ff70c2a06b8 r9=0xeff68ff9a8 stk0=0xa3f000ddce7 stk1=0x3809567500000bcc
+
+FATAL-LIKE LINES (last 30)
+2535: VEH code=0x80000003 flags=0x0 at=IMG+0x1cf336c last_typed_call=XMemMapPhysicalPages veh_owner=alloc_shim tid=23388 class=BREAKPOINT(int3; ExceptionAddress = адрес int3, PRECEDENT) flag_names=[-] key=0xe7269c69 n=1
+2541: BREAKCTX at=IMG+0x1cf336c rip=0x7ff707db336c tid=23388 rsp=0xeff7cff7e0 rax=0x289d7760000 rcx=0x27c09cf0000 rdx=0x0 rbx=0x289c0560000 rbp=0x0 rsi=0x7ff70d6a7378 rdi=0x2600000 r8=0x27c09df12c0 r9=0x0 r10=0x27c09df0000 r11=0xeff7cff640 r12=0x20 r13=0xb r14=0x289d7760000 r15=0x1 eflags=0x206
+3889: VEH code=0x80000003 flags=0x0 at=IMG+0x247af2d last_typed_call=XMemMapPhysicalPages veh_owner=alloc_shim tid=23388 class=BREAKPOINT(int3; ExceptionAddress = адрес int3, PRECEDENT) flag_names=[-] key=0xdbc8625f n=1
+3895: BREAKCTX at=IMG+0x247af2d rip=0x7ff70853af2d tid=23388 rsp=0xeff7cff7c0 rax=0x4000000 rcx=0x2880d5ded80 rdx=0x0 rbx=0xeff7cff820 rbp=0x80 rsi=0xf48 rdi=0xeff7cff812 r8=0xeff7cff590 r9=0x289d7760300 r10=0xeff r11=0xeff7cff690 r12=0x2 r13=0xb r14=0xeff7cff840 r15=0x0 eflags=0x212
+247609: VEH code=0x80000003 flags=0x0 at=IMG+0x344196 last_typed_call=none veh_owner=chad_x tid=26484 class=BREAKPOINT(int3; ExceptionAddress = адрес int3, PRECEDENT) flag_names=[-] key=0x2e89b56b n=1
+247617: VEH code=0x80000003 flags=0x0 at=IMG+0x344196 last_typed_call=none veh_owner=audio_x tid=26484 class=BREAKPOINT(int3; ExceptionAddress = адрес int3, PRECEDENT) flag_names=[-] key=0x015ecbab n=1
+247623: VEH code=0x80000003 flags=0x0 at=IMG+0x344196 last_typed_call=none veh_owner=apu_x tid=26484 class=BREAKPOINT(int3; ExceptionAddress = адрес int3, PRECEDENT) flag_names=[-] key=0xf87000db n=1
+247634: VEH code=0x80000003 flags=0x0 at=IMG+0x344196 last_typed_call=XGCreateTextureComputer veh_owner=gfx_extra tid=26484 class=BREAKPOINT(int3; ExceptionAddress = адрес int3, PRECEDENT) flag_names=[-] key=0x09de2a74 n=1
+247640: VEH code=0x80000003 flags=0x0 at=IMG+0x344196 last_typed_call=XMemMapPhysicalPagesScatter veh_owner=alloc_shim tid=26484 class=BREAKPOINT(int3; ExceptionAddress = адрес int3, PRECEDENT) flag_names=[-] key=0x0b752d4b n=1
+247648: BREAKCTX at=IMG+0x344196 rip=0x7ff706404196 tid=26484 rsp=0xeff61fe610 rax=0xeff61fe648 rcx=0x27c09cf0000 rdx=0x0 rbx=0x76 rbp=0x30 rsi=0xeff61fe6c0 rdi=0xeff61fe648 r8=0x27c09df2280 r9=0x7ffcb38e7da4 r10=0x27c09df0000 r11=0x0 r12=0x384000 r13=0x5a0 r14=0x3 r15=0xa00 eflags=0x286
+247655: VEH code=0x80000003 flags=0x0 at=IMG+0x344196 last_typed_call=D3D12SerializeVersionedRootSignature veh_owner=gfx_x tid=26484 class=BREAKPOINT(int3; ExceptionAddress = адрес int3, PRECEDENT) flag_names=[-] key=0xf88352e3 n=1
+247663: UEF reached (no frame handler handled it) code=0x80000003 flags=0x0 at=IMG+0x344196 last_typed_call=none veh_owner=chad_x tid=26484
+247664: UEF reached (no frame handler handled it) code=0x80000003 flags=0x0 at=IMG+0x344196 last_typed_call=none veh_owner=audio_x tid=26484
+247665: UEF reached (no frame handler handled it) code=0x80000003 flags=0x0 at=IMG+0x344196 last_typed_call=none veh_owner=apu_x tid=26484
+247666: UEF reached (no frame handler handled it) code=0x80000003 flags=0x0 at=IMG+0x344196 last_typed_call=XGCreateTextureComputer veh_owner=gfx_extra tid=26484
+
+CONTEXT around line 247609
+247597: DEV slot=0x85 (#129) state 0xffffffff -> COMMON (PC rejects non-COMMON at create; P-0032)
+247598: DEV slot=0x85 (#129) desc flags 0x4 -> 0x14 (heap flags 0x421, dropped 0x0)
+247599: OBJ LIST slot=0x16 off=0xb0 rcx=0x289b4778ff0 rdx=0x1 r8=0xeff7cff9a0 r9=0x0
+247600: OBJ LIST slot=0x15 off=0xa8 rcx=0x289b4778ff0 rdx=0x1 r8=0x2880feb6af8 r9=0x7ffd7508f39e
+247601: OBJ LIST slot=0x2c off=0x160 rcx=0x289b4778ff0 rdx=0x0 r8=0x289c213f2d0 r9=0x7ffd7508f39e
+247602: DEV slot=0x85 (#129) REAL CreatePlacedResource hr=0x0 res=0x28016660030 off=0x21dd0000
+247603: OBJ LIST slot=0x14 off=0xa0 rcx=0x289b4778ff0 rdx=0x11 r8=0x1 r9=0x0
+247604: OBJ LIST slot=0x22 off=0x110 rcx=0x289b4778ff0 rdx=0x289dd8fe9b0 r8=0xdf6b r9=0xdf6b
+247605: OBJ LIST slot=0x30 off=0x180 rcx=0x289b4778ff0 rdx=0x0 r8=0x1 r9=0xeff7cff980
+247606: OBJ LIST slot=0x92 off=0x490 past measured PC vtable -> E_NOTIMPL
+247607: DEV slot=0x12 off=0x90 CreateShaderResourceView (#1653) rcx=0x2892d958760 rdx=0x28016660030 r8=0xeff61fe8d0 r9=0x289d77658c0 | rcx_is_wrapper=true
+247608: DEV slot=0x13 off=0x98 CreateUnorderedAccessView (#1654) rcx=0x2892d958760 rdx=0x28016660030 r8=0x0 r9=0xeff61fe9c8 | rcx_is_wrapper=true
+247609: VEH code=0x80000003 flags=0x0 at=IMG+0x344196 last_typed_call=none veh_owner=chad_x tid=26484 class=BREAKPOINT(int3; ExceptionAddress = адрес int3, PRECEDENT) flag_names=[-] key=0x2e89b56b n=1
+247610: VEH bt[21]: PROXY+0x8354 <- NTDLL+0xc6df6 <- NTDLL+0xc6595 <- NTDLL+0x16a47e <- IMG+0x344196 <- IMG+0x51fbdb5 <- IMG+0x164dee <- IMG+0x1df0038 <- IMG+0xcc2cdd <- IMG+0xcc263e <- IMG+0x1d962f5 <- IMG+0xcd17bc <- IMG+0xcca128 <- IMG+0xcba748 <- IMG+0x56fdc26 <- IMG+0x63e78 <- IMG+0x4eaa05a <- IMG+0x221c29c <- IMG+0x2215eca <- KERNEL32+0x2dda7 <- NTDLL+0xc9c5c
+247611: VEH regs rip=IMG+0x344196 rsp=0xeff61fe610 rax=0xeff61fe648 rcx=0x27c09cf0000 rdx=0x0 r8=0x27c09df2280 r9=0x7ffcb38e7da4 rbx=0x76 rbp=0x30 rsi=0xeff61fe6c0 rdi=0xeff61fe648 eflags=0x286 [rsp]=0x2(no-module) [rsp+8]=IMG+0x71c1560 [rsp+0x70]=0xeff61fe808 [rsp+0x78]=0xeff61fe6d0
+247612: OBJ LIST slot=0x32 off=0x190 rcx=0x289b4778ff0 rdx=0x1 r8=0xeff7cff980 r9=0x0
+247613: OBJ LIST slot=0x46 off=0x230 past measured PC vtable -> E_NOTIMPL
+247614: VEH code_bytes start=IMG+0x344136 len=128 split_at_exception_address=96: 08488b0248897c2420ff90c8000000c5f81003c5f8110648817e0800100000743948c7470800000000488b159a5b410841b80100000041b901000000488b0248897c2420488d7c24384889f9ff90c8000000c5f81007c5f81106837e04007401 | cc4883c4485b5d5f5e415c415d415e415fc34189c54d89e7e931fdffffba0800
+247615: VEH ledger[last 12]: dll=chad_x (empty)
+247616: VEH summary: distinct=38 dropped=0 [0xe06d7363/0xaaa1d43b@0x7ffd8d69569a=x2 0xe06d7363/0xaaa1d484@0x7ffd8d69569a=x3 0xe06d7363/0x58ae4fdc@0x7ffd8d69569a=x2558 0xe06d7363/0x73a0c029@0x7ffd8d69569a=x89 0xe06d7363/0xd68fb9b0@0x7ffd8d69569a=x89 0xe06d7363/0x5890b76e@0x7ffd8d69569a=x89 0x000006d9/0xe9a2e6c6@0x7ffd8d69569a=x1 0xe06d7363/0xdc2bc13e@0x7ffd8d69569a=x1 0xe06d7363/0xaf4ab535@0x7ffd8d69569a=x1 0xe06d7363/0xc42bacd4@0x7ffd8d69569a=x1 0xe06d7363/0xc42bad24@0x7ffd8d69569a=x1 0xe06d7363/0xc42bae08@0x7ffd8d69569a=x1 0xe06d7363/0xc42bae5b@0x7ffd8d69569a=x1 0xe06d7363/0xc42bafc0@0x7ffd8d69569a=x1 0xe06d7363/0xc42bb013@0x7ffd8d69569a=x1 0xe06d7363/0xc2fb03b6@0x7ffd8d69569a=x1 0xe06d7363/0xc2fb0424@0x7ffd8d69569a=x1 0xe06d7363/0xa44b347b@0x7ffd8d69569a=x1 0xe06d7363/0xa44b34e7@0x7ffd8d69569a=x1 0xe06d7363/0xb2a2d584@0x7ffd8d69569a=x1 0xe06d7363/0xc0550f3e@0x7ffd8d69569a=x1 0xe06d7363/0xc5fc8bf1@0x7ffd8d69569a=x1 0xe06d7363/0xc5fc8c29@0x7ffd8d69569a=x1 0xe06d7363/0xc21c900c@0x7ffd8d69569a=x1]
+247617: VEH code=0x80000003 flags=0x0 at=IMG+0x344196 last_typed_call=none veh_owner=audio_x tid=26484 class=BREAKPOINT(int3; ExceptionAddress = адрес int3, PRECEDENT) flag_names=[-] key=0x015ecbab n=1
+
+CONTEXT around line 247617
+247605: OBJ LIST slot=0x30 off=0x180 rcx=0x289b4778ff0 rdx=0x0 r8=0x1 r9=0xeff7cff980
+247606: OBJ LIST slot=0x92 off=0x490 past measured PC vtable -> E_NOTIMPL
+247607: DEV slot=0x12 off=0x90 CreateShaderResourceView (#1653) rcx=0x2892d958760 rdx=0x28016660030 r8=0xeff61fe8d0 r9=0x289d77658c0 | rcx_is_wrapper=true
+247608: DEV slot=0x13 off=0x98 CreateUnorderedAccessView (#1654) rcx=0x2892d958760 rdx=0x28016660030 r8=0x0 r9=0xeff61fe9c8 | rcx_is_wrapper=true
+247609: VEH code=0x80000003 flags=0x0 at=IMG+0x344196 last_typed_call=none veh_owner=chad_x tid=26484 class=BREAKPOINT(int3; ExceptionAddress = адрес int3, PRECEDENT) flag_names=[-] key=0x2e89b56b n=1
+247610: VEH bt[21]: PROXY+0x8354 <- NTDLL+0xc6df6 <- NTDLL+0xc6595 <- NTDLL+0x16a47e <- IMG+0x344196 <- IMG+0x51fbdb5 <- IMG+0x164dee <- IMG+0x1df0038 <- IMG+0xcc2cdd <- IMG+0xcc263e <- IMG+0x1d962f5 <- IMG+0xcd17bc <- IMG+0xcca128 <- IMG+0xcba748 <- IMG+0x56fdc26 <- IMG+0x63e78 <- IMG+0x4eaa05a <- IMG+0x221c29c <- IMG+0x2215eca <- KERNEL32+0x2dda7 <- NTDLL+0xc9c5c
+247611: VEH regs rip=IMG+0x344196 rsp=0xeff61fe610 rax=0xeff61fe648 rcx=0x27c09cf0000 rdx=0x0 r8=0x27c09df2280 r9=0x7ffcb38e7da4 rbx=0x76 rbp=0x30 rsi=0xeff61fe6c0 rdi=0xeff61fe648 eflags=0x286 [rsp]=0x2(no-module) [rsp+8]=IMG+0x71c1560 [rsp+0x70]=0xeff61fe808 [rsp+0x78]=0xeff61fe6d0
+247612: OBJ LIST slot=0x32 off=0x190 rcx=0x289b4778ff0 rdx=0x1 r8=0xeff7cff980 r9=0x0
+247613: OBJ LIST slot=0x46 off=0x230 past measured PC vtable -> E_NOTIMPL
+247614: VEH code_bytes start=IMG+0x344136 len=128 split_at_exception_address=96: 08488b0248897c2420ff90c8000000c5f81003c5f8110648817e0800100000743948c7470800000000488b159a5b410841b80100000041b901000000488b0248897c2420488d7c24384889f9ff90c8000000c5f81007c5f81106837e04007401 | cc4883c4485b5d5f5e415c415d415e415fc34189c54d89e7e931fdffffba0800
+247615: VEH ledger[last 12]: dll=chad_x (empty)
+247616: VEH summary: distinct=38 dropped=0 [0xe06d7363/0xaaa1d43b@0x7ffd8d69569a=x2 0xe06d7363/0xaaa1d484@0x7ffd8d69569a=x3 0xe06d7363/0x58ae4fdc@0x7ffd8d69569a=x2558 0xe06d7363/0x73a0c029@0x7ffd8d69569a=x89 0xe06d7363/0xd68fb9b0@0x7ffd8d69569a=x89 0xe06d7363/0x5890b76e@0x7ffd8d69569a=x89 0x000006d9/0xe9a2e6c6@0x7ffd8d69569a=x1 0xe06d7363/0xdc2bc13e@0x7ffd8d69569a=x1 0xe06d7363/0xaf4ab535@0x7ffd8d69569a=x1 0xe06d7363/0xc42bacd4@0x7ffd8d69569a=x1 0xe06d7363/0xc42bad24@0x7ffd8d69569a=x1 0xe06d7363/0xc42bae08@0x7ffd8d69569a=x1 0xe06d7363/0xc42bae5b@0x7ffd8d69569a=x1 0xe06d7363/0xc42bafc0@0x7ffd8d69569a=x1 0xe06d7363/0xc42bb013@0x7ffd8d69569a=x1 0xe06d7363/0xc2fb03b6@0x7ffd8d69569a=x1 0xe06d7363/0xc2fb0424@0x7ffd8d69569a=x1 0xe06d7363/0xa44b347b@0x7ffd8d69569a=x1 0xe06d7363/0xa44b34e7@0x7ffd8d69569a=x1 0xe06d7363/0xb2a2d584@0x7ffd8d69569a=x1 0xe06d7363/0xc0550f3e@0x7ffd8d69569a=x1 0xe06d7363/0xc5fc8bf1@0x7ffd8d69569a=x1 0xe06d7363/0xc5fc8c29@0x7ffd8d69569a=x1 0xe06d7363/0xc21c900c@0x7ffd8d69569a=x1]
+247617: VEH code=0x80000003 flags=0x0 at=IMG+0x344196 last_typed_call=none veh_owner=audio_x tid=26484 class=BREAKPOINT(int3; ExceptionAddress = адрес int3, PRECEDENT) flag_names=[-] key=0x015ecbab n=1
+247618: VEH bt[21]: PROXY+0x9994 <- NTDLL+0xc6df6 <- NTDLL+0xc6595 <- NTDLL+0x16a47e <- IMG+0x344196 <- IMG+0x51fbdb5 <- IMG+0x164dee <- IMG+0x1df0038 <- IMG+0xcc2cdd <- IMG+0xcc263e <- IMG+0x1d962f5 <- IMG+0xcd17bc <- IMG+0xcca128 <- IMG+0xcba748 <- IMG+0x56fdc26 <- IMG+0x63e78 <- IMG+0x4eaa05a <- IMG+0x221c29c <- IMG+0x2215eca <- KERNEL32+0x2dda7 <- NTDLL+0xc9c5c
+247619: VEH regs rip=IMG+0x344196 rsp=0xeff61fe610 rax=0xeff61fe648 rcx=0x27c09cf0000 rdx=0x0 r8=0x27c09df2280 r9=0x7ffcb38e7da4 rbx=0x76 rbp=0x30 rsi=0xeff61fe6c0 rdi=0xeff61fe648 eflags=0x286 [rsp]=0x2(no-module) [rsp+8]=IMG+0x71c1560 [rsp+0x70]=0xeff61fe808 [rsp+0x78]=0xeff61fe6d0
+247620: VEH code_bytes start=IMG+0x344136 len=128 split_at_exception_address=96: 08488b0248897c2420ff90c8000000c5f81003c5f8110648817e0800100000743948c7470800000000488b159a5b410841b80100000041b901000000488b0248897c2420488d7c24384889f9ff90c8000000c5f81007c5f81106837e04007401 | cc4883c4485b5d5f5e415c415d415e415fc34189c54d89e7e931fdffffba0800
+247621: VEH ledger[last 12]: dll=audio_x (empty)
+247622: VEH summary: distinct=38 dropped=0 [0xe06d7363/0x7d76ea7b@0x7ffd8d69569a=x3 0xe06d7363/0x7d76eac4@0x7ffd8d69569a=x3 0xe06d7363/0x2b83661c@0x7ffd8d69569a=x2558 0xe06d7363/0x4675d669@0x7ffd8d69569a=x89 0xe06d7363/0xa964cff0@0x7ffd8d69569a=x89 0xe06d7363/0x2b65cdae@0x7ffd8d69569a=x89 0x000006d9/0xbc77fd06@0x7ffd8d69569a=x1 0xe06d7363/0xaf00d77e@0x7ffd8d69569a=x1 0xe06d7363/0x821fcb75@0x7ffd8d69569a=x1 0xe06d7363/0x9700c314@0x7ffd8d69569a=x1 0xe06d7363/0x9700c364@0x7ffd8d69569a=x1 0xe06d7363/0x9700c448@0x7ffd8d69569a=x1 0xe06d7363/0x9700c49b@0x7ffd8d69569a=x1 0xe06d7363/0x9700c600@0x7ffd8d69569a=x1 0xe06d7363/0x9700c653@0x7ffd8d69569a=x1 0xe06d7363/0x95d019f6@0x7ffd8d69569a=x1 0xe06d7363/0x95d01a64@0x7ffd8d69569a=x1 0xe06d7363/0x77204abb@0x7ffd8d69569a=x1 0xe06d7363/0x77204b27@0x7ffd8d69569a=x1 0xe06d7363/0x8577ebc4@0x7ffd8d69569a=x1 0xe06d7363/0x932a257e@0x7ffd8d69569a=x1 0xe06d7363/0x98d1a231@0x7ffd8d69569a=x1 0xe06d7363/0x98d1a269@0x7ffd8d69569a=x1 0xe06d7363/0x94f1a64c@0x7ffd8d69569a=x1]
+247623: VEH code=0x80000003 flags=0x0 at=IMG+0x344196 last_typed_call=none veh_owner=apu_x tid=26484 class=BREAKPOINT(int3; ExceptionAddress = адрес int3, PRECEDENT) flag_names=[-] key=0xf87000db n=1
+247624: VEH bt[21]: PROXY+0xcec4 <- NTDLL+0xc6df6 <- NTDLL+0xc6595 <- NTDLL+0x16a47e <- IMG+0x344196 <- IMG+0x51fbdb5 <- IMG+0x164dee <- IMG+0x1df0038 <- IMG+0xcc2cdd <- IMG+0xcc263e <- IMG+0x1d962f5 <- IMG+0xcd17bc <- IMG+0xcca128 <- IMG+0xcba748 <- IMG+0x56fdc26 <- IMG+0x63e78 <- IMG+0x4eaa05a <- IMG+0x221c29c <- IMG+0x2215eca <- KERNEL32+0x2dda7 <- NTDLL+0xc9c5c
+247625: VEH regs rip=IMG+0x344196 rsp=0xeff61fe610 rax=0xeff61fe648 rcx=0x27c09cf0000 rdx=0x0 r8=0x27c09df2280 r9=0x7ffcb38e7da4 rbx=0x76 rbp=0x30 rsi=0xeff61fe6c0 rdi=0xeff61fe648 eflags=0x286 [rsp]=0x2(no-module) [rsp+8]=IMG+0x71c1560 [rsp+0x70]=0xeff61fe808 [rsp+0x78]=0xeff61fe6d0
+
+CONTEXT around line 247623
+247611: VEH regs rip=IMG+0x344196 rsp=0xeff61fe610 rax=0xeff61fe648 rcx=0x27c09cf0000 rdx=0x0 r8=0x27c09df2280 r9=0x7ffcb38e7da4 rbx=0x76 rbp=0x30 rsi=0xeff61fe6c0 rdi=0xeff61fe648 eflags=0x286 [rsp]=0x2(no-module) [rsp+8]=IMG+0x71c1560 [rsp+0x70]=0xeff61fe808 [rsp+0x78]=0xeff61fe6d0
+247612: OBJ LIST slot=0x32 off=0x190 rcx=0x289b4778ff0 rdx=0x1 r8=0xeff7cff980 r9=0x0
+247613: OBJ LIST slot=0x46 off=0x230 past measured PC vtable -> E_NOTIMPL
+247614: VEH code_bytes start=IMG+0x344136 len=128 split_at_exception_address=96: 08488b0248897c2420ff90c8000000c5f81003c5f8110648817e0800100000743948c7470800000000488b159a5b410841b80100000041b901000000488b0248897c2420488d7c24384889f9ff90c8000000c5f81007c5f81106837e04007401 | cc4883c4485b5d5f5e415c415d415e415fc34189c54d89e7e931fdffffba0800
+247615: VEH ledger[last 12]: dll=chad_x (empty)
+247616: VEH summary: distinct=38 dropped=0 [0xe06d7363/0xaaa1d43b@0x7ffd8d69569a=x2 0xe06d7363/0xaaa1d484@0x7ffd8d69569a=x3 0xe06d7363/0x58ae4fdc@0x7ffd8d69569a=x2558 0xe06d7363/0x73a0c029@0x7ffd8d69569a=x89 0xe06d7363/0xd68fb9b0@0x7ffd8d69569a=x89 0xe06d7363/0x5890b76e@0x7ffd8d69569a=x89 0x000006d9/0xe9a2e6c6@0x7ffd8d69569a=x1 0xe06d7363/0xdc2bc13e@0x7ffd8d69569a=x1 0xe06d7363/0xaf4ab535@0x7ffd8d69569a=x1 0xe06d7363/0xc42bacd4@0x7ffd8d69569a=x1 0xe06d7363/0xc42bad24@0x7ffd8d69569a=x1 0xe06d7363/0xc42bae08@0x7ffd8d69569a=x1 0xe06d7363/0xc42bae5b@0x7ffd8d69569a=x1 0xe06d7363/0xc42bafc0@0x7ffd8d69569a=x1 0xe06d7363/0xc42bb013@0x7ffd8d69569a=x1 0xe06d7363/0xc2fb03b6@0x7ffd8d69569a=x1 0xe06d7363/0xc2fb0424@0x7ffd8d69569a=x1 0xe06d7363/0xa44b347b@0x7ffd8d69569a=x1 0xe06d7363/0xa44b34e7@0x7ffd8d69569a=x1 0xe06d7363/0xb2a2d584@0x7ffd8d69569a=x1 0xe06d7363/0xc0550f3e@0x7ffd8d69569a=x1 0xe06d7363/0xc5fc8bf1@0x7ffd8d69569a=x1 0xe06d7363/0xc5fc8c29@0x7ffd8d69569a=x1 0xe06d7363/0xc21c900c@0x7ffd8d69569a=x1]
+247617: VEH code=0x80000003 flags=0x0 at=IMG+0x344196 last_typed_call=none veh_owner=audio_x tid=26484 class=BREAKPOINT(int3; ExceptionAddress = адрес int3, PRECEDENT) flag_names=[-] key=0x015ecbab n=1
+247618: VEH bt[21]: PROXY+0x9994 <- NTDLL+0xc6df6 <- NTDLL+0xc6595 <- NTDLL+0x16a47e <- IMG+0x344196 <- IMG+0x51fbdb5 <- IMG+0x164dee <- IMG+0x1df0038 <- IMG+0xcc2cdd <- IMG+0xcc263e <- IMG+0x1d962f5 <- IMG+0xcd17bc <- IMG+0xcca128 <- IMG+0xcba748 <- IMG+0x56fdc26 <- IMG+0x63e78 <- IMG+0x4eaa05a <- IMG+0x221c29c <- IMG+0x2215eca <- KERNEL32+0x2dda7 <- NTDLL+0xc9c5c
+247619: VEH regs rip=IMG+0x344196 rsp=0xeff61fe610 rax=0xeff61fe648 rcx=0x27c09cf0000 rdx=0x0 r8=0x27c09df2280 r9=0x7ffcb38e7da4 rbx=0x76 rbp=0x30 rsi=0xeff61fe6c0 rdi=0xeff61fe648 eflags=0x286 [rsp]=0x2(no-module) [rsp+8]=IMG+0x71c1560 [rsp+0x70]=0xeff61fe808 [rsp+0x78]=0xeff61fe6d0
+247620: VEH code_bytes start=IMG+0x344136 len=128 split_at_exception_address=96: 08488b0248897c2420ff90c8000000c5f81003c5f8110648817e0800100000743948c7470800000000488b159a5b410841b80100000041b901000000488b0248897c2420488d7c24384889f9ff90c8000000c5f81007c5f81106837e04007401 | cc4883c4485b5d5f5e415c415d415e415fc34189c54d89e7e931fdffffba0800
+247621: VEH ledger[last 12]: dll=audio_x (empty)
+247622: VEH summary: distinct=38 dropped=0 [0xe06d7363/0x7d76ea7b@0x7ffd8d69569a=x3 0xe06d7363/0x7d76eac4@0x7ffd8d69569a=x3 0xe06d7363/0x2b83661c@0x7ffd8d69569a=x2558 0xe06d7363/0x4675d669@0x7ffd8d69569a=x89 0xe06d7363/0xa964cff0@0x7ffd8d69569a=x89 0xe06d7363/0x2b65cdae@0x7ffd8d69569a=x89 0x000006d9/0xbc77fd06@0x7ffd8d69569a=x1 0xe06d7363/0xaf00d77e@0x7ffd8d69569a=x1 0xe06d7363/0x821fcb75@0x7ffd8d69569a=x1 0xe06d7363/0x9700c314@0x7ffd8d69569a=x1 0xe06d7363/0x9700c364@0x7ffd8d69569a=x1 0xe06d7363/0x9700c448@0x7ffd8d69569a=x1 0xe06d7363/0x9700c49b@0x7ffd8d69569a=x1 0xe06d7363/0x9700c600@0x7ffd8d69569a=x1 0xe06d7363/0x9700c653@0x7ffd8d69569a=x1 0xe06d7363/0x95d019f6@0x7ffd8d69569a=x1 0xe06d7363/0x95d01a64@0x7ffd8d69569a=x1 0xe06d7363/0x77204abb@0x7ffd8d69569a=x1 0xe06d7363/0x77204b27@0x7ffd8d69569a=x1 0xe06d7363/0x8577ebc4@0x7ffd8d69569a=x1 0xe06d7363/0x932a257e@0x7ffd8d69569a=x1 0xe06d7363/0x98d1a231@0x7ffd8d69569a=x1 0xe06d7363/0x98d1a269@0x7ffd8d69569a=x1 0xe06d7363/0x94f1a64c@0x7ffd8d69569a=x1]
+247623: VEH code=0x80000003 flags=0x0 at=IMG+0x344196 last_typed_call=none veh_owner=apu_x tid=26484 class=BREAKPOINT(int3; ExceptionAddress = адрес int3, PRECEDENT) flag_names=[-] key=0xf87000db n=1
+247624: VEH bt[21]: PROXY+0xcec4 <- NTDLL+0xc6df6 <- NTDLL+0xc6595 <- NTDLL+0x16a47e <- IMG+0x344196 <- IMG+0x51fbdb5 <- IMG+0x164dee <- IMG+0x1df0038 <- IMG+0xcc2cdd <- IMG+0xcc263e <- IMG+0x1d962f5 <- IMG+0xcd17bc <- IMG+0xcca128 <- IMG+0xcba748 <- IMG+0x56fdc26 <- IMG+0x63e78 <- IMG+0x4eaa05a <- IMG+0x221c29c <- IMG+0x2215eca <- KERNEL32+0x2dda7 <- NTDLL+0xc9c5c
+247625: VEH regs rip=IMG+0x344196 rsp=0xeff61fe610 rax=0xeff61fe648 rcx=0x27c09cf0000 rdx=0x0 r8=0x27c09df2280 r9=0x7ffcb38e7da4 rbx=0x76 rbp=0x30 rsi=0xeff61fe6c0 rdi=0xeff61fe648 eflags=0x286 [rsp]=0x2(no-module) [rsp+8]=IMG+0x71c1560 [rsp+0x70]=0xeff61fe808 [rsp+0x78]=0xeff61fe6d0
+247626: OBJ LIST slot=0x24 off=0x120 rcx=0x289b4778ff0 rdx=0x0 r8=0x56789eb9de260 r9=0x7ffcb390d630
+247627: OBJ LIST slot=0x22 off=0x110 rcx=0x289b4778ff0 rdx=0x289dd8fe9b0 r8=0x7e3f r9=0x7e3f
+247628: OBJ LIST slot=0x30 off=0x180 rcx=0x289b4778ff0 rdx=0x0 r8=0x1 r9=0xeff7cff900
+247629: OBJ LIST slot=0x92 off=0x490 past measured PC vtable -> E_NOTIMPL
+247630: VEH code_bytes start=IMG+0x344136 len=128 split_at_exception_address=96: 08488b0248897c2420ff90c8000000c5f81003c5f8110648817e0800100000743948c7470800000000488b159a5b410841b80100000041b901000000488b0248897c2420488d7c24384889f9ff90c8000000c5f81007c5f81106837e04007401 | cc4883c4485b5d5f5e415c415d415e415fc34189c54d89e7e931fdffffba0800
+247631: VEH ledger[last 12]: dll=apu_x (empty)

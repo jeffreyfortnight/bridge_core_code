@@ -183,3 +183,12 @@ P-0059: `IMG+0x56b69` CLOSED (0 in 7/7 ON runs). Wall -> cause -> fix: the title
   `1d52fa1/555e3b1/f2cc4b/6eb888 = 0`, `PAGENUM unaligned = 0`, sentinel 0; E1k OPEN at the
   next wall `IMG+0x5707b8c` (title null-lookup assert, no proxy frame).
   (docs/evidence/p-0059/).
+
+P-0061: slot `0x56` NAMED, proposed PSO causality REFUTED — MEASURED: trusted GDKX Device2 table gives
+  slot 86 = `CreatePipelineState` (56 = Serialize, 57 = Deserialize, 60 = CreateGraphicsX); the
+  base-table-only `table_map.py` label UNKNOWN was not a refutation. `IMG+0x5707b8c` is a failed
+  title create (`IMG+0x34beb0`), not a hash lookup: `rsi` is the title's own global
+  `IMG+0x84dcbf0`, written only by title code/initialisation, never a device out-parameter; in the
+  preserved wall log the last slot-86 calls are on another thread stack. DIAG runs moved to older
+  intermittent walls, so no same-run causality. No fix installed; `RTC_DIAG_PSO_CREATE` ring default
+  OFF; `verify.ps1` ALL PASS (docs/evidence/p-0061/).

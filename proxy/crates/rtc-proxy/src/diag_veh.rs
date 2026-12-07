@@ -653,6 +653,16 @@ mod win {
             describe_addr(rip.wrapping_sub(32)),
             dump_hex(rip.wrapping_sub(32), 64)
         ));
+        // P-0061 DIAG (default OFF): correlate the title's failed-create assert with the
+        // most recent PSO-family out-parameter. Never swallows the exception.
+        #[cfg(rtc_module = "gfx_x")]
+        if crate::devwrap::diag_pso_create() && describe_addr(address) == "IMG+0x5707b8c" {
+            trace_try(&format!(
+                "PSO DIAG assert rsi={:#x} rcx={:#x} rax={:#x}",
+                r(0xA8), r(0x80), r(0x78)
+            ));
+            trace_try(&crate::devwrap::diag_dump_pso_ring());
+        }
         // Stack words that look like return addresses inside the image, with their RVA.
         let mut chain = Vec::new();
         for i in 0..128 {

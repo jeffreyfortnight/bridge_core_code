@@ -6,6 +6,8 @@ param(
   [switch]$XgMixed,
   [switch]$Slot25Trace,
   [switch]$AllocExact,
+  [switch]$CmdListLayout,
+  [switch]$DiagPsoCreate,
   [int]$TimeoutSec = 60,
   [double]$MinCommitGiB = 12
 )
@@ -45,6 +47,8 @@ $env:RTC_XG_COMPUTER = if ($XgFull) { "full" } else { "tiling" }
 $env:RTC_XMEM_SCATTER_MIXED = if ($XgMixed) { "1" } else { "0" }
 $env:RTC_SLOT25_TRACE = if ($Slot25Trace) { "1" } else { "0" }
 $env:RTC_ALLOC_INFO_FORMAT_EXACT = if ($AllocExact) { "1" } else { "0" }
+$env:RTC_DEV_CMDLIST_LAYOUT = if ($CmdListLayout) { "1" } else { "0" }
+$env:RTC_DIAG_PSO_CREATE = if ($DiagPsoCreate) { "1" } else { "0" }
 $env:RTC_XG_TILING_EXACT = "0"; $env:RTC_XMEM_SCATTER_LOCK = "0"; $env:RTC_DIAG_SCATTER_RACE = "0"
 $env:RTC_DIAG_CREATE_LOG = "0"; $env:RTC_DESC_HEAP_CONSOLE = "0"; $env:RTC_POOL_COMMIT = "0"
 $env:RTC_APU_SKIP_ASSERT = "0"; $env:RTC_DIAG_APU_ONESHOT = "0"; $env:RTC_DIAG_HASH_TRACE = "0"
@@ -56,6 +60,8 @@ if ($XgFull) { $mode += "xg-full" }
 if ($XgMixed) { $mode += "mixed" }
 if ($Slot25Trace) { $mode += "slot25-trace" }
 if ($AllocExact) { $mode += "alloc-exact" }
+if ($CmdListLayout) { $mode += "cmdlist-console" }
+if ($DiagPsoCreate) { $mode += "diag-pso-create" }
 if ($mode.Count -eq 0) { $mode += "baseline" }
 $modeStr = $mode -join "+"
 # Windows PowerShell passes a case-insensitive env dictionary to Start-Process;

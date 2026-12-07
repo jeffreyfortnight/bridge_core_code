@@ -53,6 +53,10 @@ left cleared pages `MEM_FREE` and could not split the last page of a large place
   +0x144/+0x344, PSO shadow +0x544) with `put/limits = 0`, so every command takes the
   out-of-line table (slot 14 `Dispatch` measured). New wall: `IMG+0x5707b8c`, a title
   null-lookup assert with no proxy frame (cause UNKNOWN). E1k still OPEN.
+  P-0061 named device slot `0x56` = `CreatePipelineState` from the trusted Device2 header, but
+  REFUTED the proposed chain to this wall: the trap is a failed title create keyed by its own
+  global, and the last slot-86 calls in the preserved wall log were on another thread. P-0062's
+  PSO container is therefore NOT implemented; the wall and E1k stay OPEN.
 Rollback: drop the last flag. GATE: `E1K firsttick` + ≥ 2 s survival, all threads.
 
 ## P2 — Present (E2)

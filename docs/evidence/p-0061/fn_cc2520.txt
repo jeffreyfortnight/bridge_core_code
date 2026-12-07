@@ -1,0 +1,140 @@
+00cc2520  41 57                        push     r15
+00cc2522  41 56                        push     r14
+00cc2524  41 55                        push     r13
+00cc2526  41 54                        push     r12
+00cc2528  56                           push     rsi
+00cc2529  57                           push     rdi
+00cc252a  55                           push     rbp
+00cc252b  53                           push     rbx
+00cc252c  48 83 ec 78                  sub      rsp, 0x78
+00cc2530  4c 89 c6                     mov      rsi, r8
+00cc2533  4c 8b 84 24 f0 00 00 00      mov      r8, qword ptr [rsp + 0xf0]
+00cc253b  4c 8b a4 24 08 01 00 00      mov      r12, qword ptr [rsp + 0x108]
+00cc2543  8b ac 24 f8 00 00 00         mov      ebp, dword ptr [rsp + 0xf8]
+00cc254a  4c 8b ac 24 e0 00 00 00      mov      r13, qword ptr [rsp + 0xe0]
+00cc2552  49 89 ce                     mov      r14, rcx
+00cc2555  4c 8d 7c 24 68               lea      r15, [rsp + 0x68]
+00cc255a  48 89 d3                     mov      rbx, rdx
+00cc255d  4c 89 cf                     mov      rdi, r9
+00cc2560  4c 89 f9                     mov      rcx, r15
+00cc2563  4c 89 f2                     mov      rdx, r14
+00cc2566  e8 15 01 00 00               call     0x140cc2680
+00cc256b  41 80 7f 08 01               cmp      byte ptr [r15 + 8], 1
+00cc2570  75 53                        jne      0x140cc25c5
+00cc2572  44 89 f2                     mov      edx, r14d
+00cc2575  41 0f b7 ce                  movzx    ecx, r14w
+00cc2579  c1 ea 10                     shr      edx, 0x10
+00cc257c  40 f6 c5 40                  test     bpl, 0x40
+00cc2580  0f 85 90 00 00 00            jne      0x140cc2616
+00cc2586  c4 c1 78 10 45 00            vmovups  xmm0, xmmword ptr [r13]
+00cc258c  48 8d 44 24 50               lea      rax, [rsp + 0x50]
+00cc2591  49 89 f1                     mov      r9, rsi
+00cc2594  c5 f8 29 00                  vmovaps  xmmword ptr [rax], xmm0
+00cc2598  4c 8b 03                     mov      r8, qword ptr [rbx]
+00cc259b  4c 89 64 24 38               mov      qword ptr [rsp + 0x38], r12
+00cc25a0  89 6c 24 30                  mov      dword ptr [rsp + 0x30], ebp
+00cc25a4  48 89 44 24 28               mov      qword ptr [rsp + 0x28], rax
+00cc25a9  48 89 7c 24 20               mov      qword ptr [rsp + 0x20], rdi
+00cc25ae  e8 fd 00 00 00               call     0x140cc26b0
+00cc25b3  90                           nop      
+00cc25b4  48 83 c4 78                  add      rsp, 0x78
+00cc25b8  5b                           pop      rbx
+00cc25b9  5d                           pop      rbp
+00cc25ba  5f                           pop      rdi
+00cc25bb  5e                           pop      rsi
+00cc25bc  41 5c                        pop      r12
+00cc25be  41 5d                        pop      r13
+00cc25c0  41 5e                        pop      r14
+00cc25c2  41 5f                        pop      r15
+00cc25c4  c3                           ret      
+00cc25c5  44 8a 84 24 00 01 00 00      mov      r8b, byte ptr [rsp + 0x100]
+00cc25cd  8a 84 24 e8 00 00 00         mov      al, byte ptr [rsp + 0xe8]
+00cc25d4  48 8b 54 24 68               mov      rdx, qword ptr [rsp + 0x68]
+00cc25d9  40 f6 c5 40                  test     bpl, 0x40
+00cc25dd  75 64                        jne      0x140cc2643
+00cc25df  c4 c1 78 10 45 00            vmovups  xmm0, xmmword ptr [r13]
+00cc25e5  4c 8d 4c 24 50               lea      r9, [rsp + 0x50]
+00cc25ea  c4 c1 78 29 01               vmovaps  xmmword ptr [r9], xmm0
+00cc25ef  48 8b 0b                     mov      rcx, qword ptr [rbx]
+00cc25f2  44 88 44 24 38               mov      byte ptr [rsp + 0x38], r8b
+00cc25f7  48 89 54 24 28               mov      qword ptr [rsp + 0x28], rdx
+00cc25fc  48 89 f2                     mov      rdx, rsi
+00cc25ff  49 89 f8                     mov      r8, rdi
+00cc2602  4c 89 64 24 40               mov      qword ptr [rsp + 0x40], r12
+00cc2607  89 6c 24 30                  mov      dword ptr [rsp + 0x30], ebp
+00cc260b  88 44 24 20                  mov      byte ptr [rsp + 0x20], al
+00cc260f  e8 6c 01 00 00               call     0x140cc2780
+00cc2614  eb 9d                        jmp      0x140cc25b3
+00cc2616  c4 c1 78 10 45 00            vmovups  xmm0, xmmword ptr [r13]
+00cc261c  48 8d 44 24 50               lea      rax, [rsp + 0x50]
+00cc2621  49 89 f1                     mov      r9, rsi
+00cc2624  c5 f8 29 00                  vmovaps  xmmword ptr [rax], xmm0
+00cc2628  4c 8b 03                     mov      r8, qword ptr [rbx]
+00cc262b  89 6c 24 30                  mov      dword ptr [rsp + 0x30], ebp
+00cc262f  48 89 44 24 28               mov      qword ptr [rsp + 0x28], rax
+00cc2634  48 89 7c 24 20               mov      qword ptr [rsp + 0x20], rdi
+00cc2639  e8 22 06 00 00               call     0x140cc2c60
+00cc263e  e9 70 ff ff ff               jmp      0x140cc25b3
+00cc2643  c4 c1 78 10 45 00            vmovups  xmm0, xmmword ptr [r13]
+00cc2649  4c 8d 4c 24 50               lea      r9, [rsp + 0x50]
+00cc264e  c4 c1 78 29 01               vmovaps  xmmword ptr [r9], xmm0
+00cc2653  48 8b 0b                     mov      rcx, qword ptr [rbx]
+00cc2656  44 88 44 24 38               mov      byte ptr [rsp + 0x38], r8b
+00cc265b  48 89 54 24 28               mov      qword ptr [rsp + 0x28], rdx
+00cc2660  48 89 f2                     mov      rdx, rsi
+00cc2663  49 89 f8                     mov      r8, rdi
+00cc2666  89 6c 24 30                  mov      dword ptr [rsp + 0x30], ebp
+00cc266a  88 44 24 20                  mov      byte ptr [rsp + 0x20], al
+00cc266e  e8 5d 54 a4 04               call     0x145707ad0
+00cc2673  e9 3b ff ff ff               jmp      0x140cc25b3
+00cc2678  cc                           int3     
+00cc2679  cc                           int3     
+00cc267a  cc                           int3     
+00cc267b  cc                           int3     
+00cc267c  cc                           int3     
+00cc267d  cc                           int3     
+00cc267e  cc                           int3     
+00cc267f  cc                           int3     
+00cc2680  56                           push     rsi
+00cc2681  48 83 ec 20                  sub      rsp, 0x20
+00cc2685  48 89 ce                     mov      rsi, rcx
+00cc2688  4c 89 01                     mov      qword ptr [rcx], r8
+00cc268b  85 d2                        test     edx, edx
+00cc268d  74 07                        je       0x140cc2696
+00cc268f  e8 2c c2 5b 00               call     0x14127e8c0
+00cc2694  eb 02                        jmp      0x140cc2698
+00cc2696  31 c0                        xor      eax, eax
+00cc2698  88 46 08                     mov      byte ptr [rsi + 8], al
+00cc269b  48 83 c4 20                  add      rsp, 0x20
+00cc269f  5e                           pop      rsi
+00cc26a0  c3                           ret      
+00cc26a1  cc                           int3     
+00cc26a2  cc                           int3     
+00cc26a3  cc                           int3     
+00cc26a4  cc                           int3     
+00cc26a5  cc                           int3     
+00cc26a6  cc                           int3     
+00cc26a7  cc                           int3     
+00cc26a8  cc                           int3     
+00cc26a9  cc                           int3     
+00cc26aa  cc                           int3     
+00cc26ab  cc                           int3     
+00cc26ac  cc                           int3     
+00cc26ad  cc                           int3     
+00cc26ae  cc                           int3     
+00cc26af  cc                           int3     
+00cc26b0  41 56                        push     r14
+00cc26b2  56                           push     rsi
+00cc26b3  57                           push     rdi
+00cc26b4  55                           push     rbp
+00cc26b5  53                           push     rbx
+00cc26b6  48 83 ec 60                  sub      rsp, 0x60
+00cc26ba  48 8b 9c 24 b0 00 00 00      mov      rbx, qword ptr [rsp + 0xb0]
+00cc26c2  89 cd                        mov      ebp, ecx
+00cc26c4  4c 89 ce                     mov      rsi, r9
+00cc26c7  4d 89 c6                     mov      r14, r8
+00cc26ca  89 d7                        mov      edi, edx
+00cc26cc  48 89 d9                     mov      rcx, rbx
+00cc26cf  e8 6c 5a 7b 01               call     0x142478140
+00cc26d4  84 c0                        test     al, al
+00cc26d6  0f 84 9a 00 00 00            je       0x140cc2776

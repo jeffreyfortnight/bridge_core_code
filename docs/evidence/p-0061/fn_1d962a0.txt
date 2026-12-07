@@ -1,0 +1,60 @@
+01d962a0  48 83 ec 58                  sub      rsp, 0x58
+01d962a4  45 0f b6 51 0d               movzx    r10d, byte ptr [r9 + 0xd]
+01d962a9  4c 8b 9c 24 80 00 00 00      mov      r11, qword ptr [rsp + 0x80]
+01d962b1  48 8d 44 24 50               lea      rax, [rsp + 0x50]
+01d962b6  c6 44 24 40 00               mov      byte ptr [rsp + 0x40], 0
+01d962bb  c6 44 24 28 01               mov      byte ptr [rsp + 0x28], 1
+01d962c0  48 89 10                     mov      qword ptr [rax], rdx
+01d962c3  31 d2                        xor      edx, edx
+01d962c5  48 89 54 24 48               mov      qword ptr [rsp + 0x48], rdx
+01d962ca  48 89 54 24 30               mov      qword ptr [rsp + 0x30], rdx
+01d962cf  48 89 c2                     mov      rdx, rax
+01d962d2  41 83 e2 10                  and      r10d, 0x10
+01d962d6  4c 89 5c 24 20               mov      qword ptr [rsp + 0x20], r11
+01d962db  41 c1 e2 03                  shl      r10d, 3
+01d962df  44 0b 94 24 88 00 00 00      or       r10d, dword ptr [rsp + 0x88]
+01d962e7  41 83 ca 48                  or       r10d, 0x48
+01d962eb  44 89 54 24 38               mov      dword ptr [rsp + 0x38], r10d
+01d962f0  e8 2b c2 f2 fe               call     0x140cc2520
+01d962f5  90                           nop      
+01d962f6  48 83 c4 58                  add      rsp, 0x58
+01d962fa  c3                           ret      
+01d962fb  cc                           int3     
+01d962fc  cc                           int3     
+01d962fd  cc                           int3     
+01d962fe  cc                           int3     
+01d962ff  cc                           int3     
+01d96300  41 56                        push     r14
+01d96302  56                           push     rsi
+01d96303  57                           push     rdi
+01d96304  53                           push     rbx
+01d96305  48 83 ec 28                  sub      rsp, 0x28
+01d96309  44 89 c7                     mov      edi, r8d
+01d9630c  48 89 d6                     mov      rsi, rdx
+01d9630f  e8 3c d2 11 03               call     0x144eb3550
+01d96314  89 f9                        mov      ecx, edi
+01d96316  49 89 c6                     mov      r14, rax
+01d96319  e8 32 d2 11 03               call     0x144eb3550
+01d9631e  48 89 c3                     mov      rbx, rax
+01d96321  4d 85 f6                     test     r14, r14
+01d96324  74 26                        je       0x141d9634c
+01d96326  49 83 ee 80                  sub      r14, -0x80
+01d9632a  ba 06 00 00 00               mov      edx, 6
+01d9632f  4c 89 f1                     mov      rcx, r14
+01d96332  e8 a9 a6 03 03               call     0x144dd09e0
+01d96337  84 c0                        test     al, al
+01d96339  75 6f                        jne      0x141d963aa
+01d9633b  4c 89 f1                     mov      rcx, r14
+01d9633e  ba 07 00 00 00               mov      edx, 7
+01d96343  e8 98 a6 03 03               call     0x144dd09e0
+01d96348  84 c0                        test     al, al
+01d9634a  75 5e                        jne      0x141d963aa
+01d9634c  48 85 db                     test     rbx, rbx
+01d9634f  74 26                        je       0x141d96377
+01d96351  48 83 eb 80                  sub      rbx, -0x80
+01d96355  ba 06 00 00 00               mov      edx, 6
+01d9635a  48 89 d9                     mov      rcx, rbx
+01d9635d  e8 7e a6 03 03               call     0x144dd09e0
+01d96362  84 c0                        test     al, al
+01d96364  75 44                        jne      0x141d963aa
+01d96366  48 89 d9                     mov      rcx, rbx

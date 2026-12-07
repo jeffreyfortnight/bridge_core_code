@@ -1,0 +1,56 @@
+LAST ITEMS BEFORE WALL
+166382: DEV slot=0x56 off=0x2b0 (#83595) rcx=0x199bcc9f900 rdx=0x4612aff8e0 r8=0x7ff7370806b8 r9=0x4612aff908 stk0=0x2d7000ddce7 stk1=0x7270897300000470 stk2=0xd75ab664b8153f8e stk3=0xb1ab319e5f55e555 ret=0x7ff733319a8d ring=Routine -> E_NOTIMPL (honest failure)
+166383: DEV slot=0x2b0 out_stale=0x4c6ff624765a30f3
+166384: DEV slot=0x56 off=0x2b0 (#83596) rcx=0x199bcc9f900 rdx=0x46129ffb30 r8=0x7ff7370806b8 r9=0x46129ffb58 stk0=0x438000ddce7 stk1=0x7270897300000638 stk2=0xdaddc19ced32b93e stk3=0xd7b24cf38b20af3e ret=0x7ff733319a8d ring=Routine -> E_NOTIMPL (honest failure)
+166385: DEV slot=0x2b0 out_stale=0x4c6ff624765a30f3
+166386: DEV slot=0x56 off=0x2b0 (#83597) rcx=0x199bcc9f900 rdx=0x4612bffbb0 r8=0x7ff7370806b8 r9=0x4612bffbd8 stk0=0x2d4000ddce7 stk1=0x7270897300000470 stk2=0xd8f37c20ebdb2b96 stk3=0x2eeb0dc58d852b9b ret=0x7ff733319a8d ring=Routine -> E_NOTIMPL (honest failure)
+166387: DEV slot=0x2b0 out_stale=0x4c6ff624765a30f3
+166388: DEV slot=0x56 off=0x2b0 (#83598) rcx=0x199bcc9f900 rdx=0x4612cff7f0 r8=0x7ff7370806b8 r9=0x4612cff818 stk0=0x2d6000ddce7 stk1=0x7270897300000470 stk2=0xa427205b5d325f8e stk3=0x67ac799e6ee4dfac ret=0x7ff733319a8d ring=Routine -> E_NOTIMPL (honest failure)
+166389: DEV slot=0x2b0 out_stale=0x4c6ff624765a30f3
+166392: DEV slot=0x56 off=0x2b0 (#83599) rcx=0x199bcc9f900 rdx=0x46128ff940 r8=0x7ff7370806b8 r9=0x46128ff968 stk0=0x436000ddce7 stk1=0x7270897300000634 stk2=0x62ae61f5289f5f4e stk3=0xa66c533572d7adff ret=0x7ff733319a8d ring=Routine -> E_NOTIMPL (honest failure)
+166393: DEV slot=0x2b0 out_stale=0x4c6ff624765a30f3
+166394: DEV slot=0x56 off=0x2b0 (#83600) rcx=0x199bcc9f900 rdx=0x4612aff8e0 r8=0x7ff7370806b8 r9=0x4612aff908 stk0=0x499000ddce7 stk1=0x72708973000006cc stk2=0xc2a77473c77f9296 stk3=0x2b9db5e6c5c215c6 ret=0x7ff733319a8d ring=Routine -> E_NOTIMPL (honest failure)
+166395: DEV slot=0x2b0 out_stale=0x4c6ff624765a30f3
+166396: DEV slot=0x56 off=0x2b0 (#83601) rcx=0x199bcc9f900 rdx=0x46129ffb30 r8=0x7ff7370806b8 r9=0x46129ffb58 stk0=0x435000ddce7 stk1=0x7270897300000634 stk2=0xa0a7cdf89170e9ee stk3=0x2338fe9bd70ff3f ret=0x7ff733319a8d ring=Routine -> E_NOTIMPL (honest failure)
+166397: DEV slot=0x2b0 out_stale=0x4c6ff624765a30f3
+166398: DEV slot=0x56 off=0x2b0 (#83602) rcx=0x199bcc9f900 rdx=0x4612bffbb0 r8=0x7ff7370806b8 r9=0x4612bffbd8 stk0=0x450000ddce7 stk1=0x7270897300000684 stk2=0xba72becb545f680e stk3=0x5f25ae77d9a7fa6c ret=0x7ff733319a8d ring=Routine -> E_NOTIMPL (honest failure)
+166399: DEV slot=0x2b0 out_stale=0x4c6ff624765a30f3
+166400: DEV slot=0x56 off=0x2b0 (#83603) rcx=0x199bcc9f900 rdx=0x4612cff7f0 r8=0x7ff7370806b8 r9=0x4612cff818 stk0=0x45c000ddce7 stk1=0x7270897300000664 stk2=0x7198d5be7ebf69e stk3=0xe4ce17e3a2350c84 ret=0x7ff733319a8d ring=Routine -> E_NOTIMPL (honest failure)
+166401: DEV slot=0x2b0 out_stale=0x4c6ff624765a30f3
+166402: DEV slot=0x56 off=0x2b0 (#83604) rcx=0x199bcc9f900 rdx=0x46128ff940 r8=0x7ff7370806b8 r9=0x46128ff968 stk0=0x438000ddce7 stk1=0x727089730000063c stk2=0x66f5669de1f6b62e stk3=0xfd29f914e70a3db ret=0x7ff733319a8d ring=Routine -> E_NOTIMPL (honest failure)
+166403: DEV slot=0x2b0 out_stale=0x4c6ff624765a30f3
+166404: DEV slot=0x56 off=0x2b0 (#83605) rcx=0x199bcc9f900 rdx=0x4612aff8e0 r8=0x7ff7370806b8 r9=0x4612aff908 stk0=0x440000ddce7 stk1=0x7270897300000614 stk2=0x8031bc39afb054b6 stk3=0xb77e49e3c1ec9f6f ret=0x7ff733319a8d ring=Routine -> E_NOTIMPL (honest failure)
+166405: DEV slot=0x2b0 out_stale=0x4c6ff624765a30f3
+166407: DEV slot=0x56 off=0x2b0 (#83606) rcx=0x199bcc9f900 rdx=0x46129ffb30 r8=0x7ff7370806b8 r9=0x46129ffb58 stk0=0x426000ddce7 stk1=0x7270897300000558 stk2=0x773757d87fe435ce stk3=0x5b0b3d3d9962cf23 ret=0x7ff733319a8d ring=Routine -> E_NOTIMPL (honest failure)
+166408: DEV slot=0x2b0 out_stale=0x4c6ff624765a30f3
+166409: DEV slot=0x56 off=0x2b0 (#83607) rcx=0x199bcc9f900 rdx=0x4612bffbb0 r8=0x7ff7370806b8 r9=0x4612bffbd8 stk0=0x44d000ddce7 stk1=0x7270897300000578 stk2=0xe5f218df664f622e stk3=0xe40be725bbd18b73 ret=0x7ff733319a8d ring=Routine -> E_NOTIMPL (honest failure)
+166410: DEV slot=0x2b0 out_stale=0x4c6ff624765a30f3
+166411: DEV slot=0x56 off=0x2b0 (#83608) rcx=0x199bcc9f900 rdx=0x4612cff7f0 r8=0x7ff7370806b8 r9=0x4612cff818 stk0=0x272000ddce7 stk1=0x72708973000003b4 stk2=0xb2d8eb55b5c25b5e stk3=0xfeaf45577bac2f4f ret=0x7ff733319a8d ring=Routine -> E_NOTIMPL (honest failure)
+166412: DEV slot=0x2b0 out_stale=0x4c6ff624765a30f3
+166417: DEV slot=0x56 off=0x2b0 (#83609) rcx=0x199bcc9f900 rdx=0x46128ff940 r8=0x7ff7370806b8 r9=0x46128ff968 stk0=0x292000ddce7 stk1=0x72708973000003d4 stk2=0x9964939653ceccd6 stk3=0x6725a4dbb72a6eb6 ret=0x7ff733319a8d ring=Routine -> E_NOTIMPL (honest failure)
+166418: DEV slot=0x2b0 out_stale=0x4c6ff624765a30f3
+
+FIRST WALL ITEMS
+166492: VEH code=0x80000003 flags=0x0 at=IMG+0x5707b8c last_typed_call=none veh_owner=chad_x tid=13672 class=BREAKPOINT(int3; ExceptionAddress = адрес int3, PRECEDENT) flag_names=[-] key=0xa4a7f6ae n=1
+166493: VEH bt[18]: PROXY+0x8354 <- NTDLL+0xc6df6 <- NTDLL+0xc6595 <- NTDLL+0x16a47e <- IMG+0x5707b8c <- IMG+0xcc2673 <- IMG+0x1d962f5 <- IMG+0xcc397f <- IMG+0x570627f <- IMG+0x5705c0d <- IMG+0xcba7f1 <- IMG+0x56fdc26 <- IMG+0x63e78 <- IMG+0x4eaa05a <- IMG+0x221c29c <- IMG+0x2215eca <- KERNEL32+0x2dda7 <- NTDLL+0xc9c5c
+166494: VEH regs rip=IMG+0x5707b8c rsp=0x46122fe1c0 rax=0x0 rcx=0x18c80002a90 rdx=0x18c993256f0 r8=0x50000016f0 r9=0x33f0050000016f0 rbx=0x0 rbp=0x48 rsi=0x0 rdi=0x46122fe41a eflags=0x246 [rsp]=0x18c9a01ac80(no-module) [rsp+8]=IMG+0x6eba05 [rsp+0x70]=0x46122fe360 [rsp+0x78]=0x46122fe41a
+166498: VEH code=0x80000003 flags=0x0 at=IMG+0x5707b8c last_typed_call=none veh_owner=audio_x tid=13672 class=BREAKPOINT(int3; ExceptionAddress = адрес int3, PRECEDENT) flag_names=[-] key=0x95df0cee n=1
+166499: VEH bt[18]: PROXY+0x9994 <- NTDLL+0xc6df6 <- NTDLL+0xc6595 <- NTDLL+0x16a47e <- IMG+0x5707b8c <- IMG+0xcc2673 <- IMG+0x1d962f5 <- IMG+0xcc397f <- IMG+0x570627f <- IMG+0x5705c0d <- IMG+0xcba7f1 <- IMG+0x56fdc26 <- IMG+0x63e78 <- IMG+0x4eaa05a <- IMG+0x221c29c <- IMG+0x2215eca <- KERNEL32+0x2dda7 <- NTDLL+0xc9c5c
+166500: VEH regs rip=IMG+0x5707b8c rsp=0x46122fe1c0 rax=0x0 rcx=0x18c80002a90 rdx=0x18c993256f0 r8=0x50000016f0 r9=0x33f0050000016f0 rbx=0x0 rbp=0x48 rsi=0x0 rdi=0x46122fe41a eflags=0x246 [rsp]=0x18c9a01ac80(no-module) [rsp+8]=IMG+0x6eba05 [rsp+0x70]=0x46122fe360 [rsp+0x78]=0x46122fe41a
+166504: VEH code=0x80000003 flags=0x0 at=IMG+0x5707b8c last_typed_call=none veh_owner=apu_x tid=13672 class=BREAKPOINT(int3; ExceptionAddress = адрес int3, PRECEDENT) flag_names=[-] key=0x88b5421e n=1
+166505: VEH bt[18]: PROXY+0xcec4 <- NTDLL+0xc6df6 <- NTDLL+0xc6595 <- NTDLL+0x16a47e <- IMG+0x5707b8c <- IMG+0xcc2673 <- IMG+0x1d962f5 <- IMG+0xcc397f <- IMG+0x570627f <- IMG+0x5705c0d <- IMG+0xcba7f1 <- IMG+0x56fdc26 <- IMG+0x63e78 <- IMG+0x4eaa05a <- IMG+0x221c29c <- IMG+0x2215eca <- KERNEL32+0x2dda7 <- NTDLL+0xc9c5c
+166506: VEH regs rip=IMG+0x5707b8c rsp=0x46122fe1c0 rax=0x0 rcx=0x18c80002a90 rdx=0x18c993256f0 r8=0x50000016f0 r9=0x33f0050000016f0 rbx=0x0 rbp=0x48 rsi=0x0 rdi=0x46122fe41a eflags=0x246 [rsp]=0x18c9a01ac80(no-module) [rsp+8]=IMG+0x6eba05 [rsp+0x70]=0x46122fe360 [rsp+0x78]=0x46122fe41a
+166511: VEH code=0x80000003 flags=0x0 at=IMG+0x5707b8c last_typed_call=XGCreateTextureComputer veh_owner=gfx_extra tid=13672 class=BREAKPOINT(int3; ExceptionAddress = адрес int3, PRECEDENT) flag_names=[-] key=0x9bc46bb7 n=1
+166512: VEH bt[18]: PROXY+0xf85d <- NTDLL+0xc6df6 <- NTDLL+0xc6595 <- NTDLL+0x16a47e <- IMG+0x5707b8c <- IMG+0xcc2673 <- IMG+0x1d962f5 <- IMG+0xcc397f <- IMG+0x570627f <- IMG+0x5705c0d <- IMG+0xcba7f1 <- IMG+0x56fdc26 <- IMG+0x63e78 <- IMG+0x4eaa05a <- IMG+0x221c29c <- IMG+0x2215eca <- KERNEL32+0x2dda7 <- NTDLL+0xc9c5c
+166513: VEH regs rip=IMG+0x5707b8c rsp=0x46122fe1c0 rax=0x0 rcx=0x18c80002a90 rdx=0x18c993256f0 r8=0x50000016f0 r9=0x33f0050000016f0 rbx=0x0 rbp=0x48 rsi=0x0 rdi=0x46122fe41a eflags=0x246 [rsp]=0x18c9a01ac80(no-module) [rsp+8]=IMG+0x6eba05 [rsp+0x70]=0x46122fe360 [rsp+0x78]=0x46122fe41a
+166517: VEH code=0x80000003 flags=0x0 at=IMG+0x5707b8c last_typed_call=XMemVirtualAlloc veh_owner=alloc_shim tid=13672 class=BREAKPOINT(int3; ExceptionAddress = адрес int3, PRECEDENT) flag_names=[-] key=0x87e46e8e n=1
+166518: VEH bt[18]: PROXY+0xfb34 <- NTDLL+0xc6df6 <- NTDLL+0xc6595 <- NTDLL+0x16a47e <- IMG+0x5707b8c <- IMG+0xcc2673 <- IMG+0x1d962f5 <- IMG+0xcc397f <- IMG+0x570627f <- IMG+0x5705c0d <- IMG+0xcba7f1 <- IMG+0x56fdc26 <- IMG+0x63e78 <- IMG+0x4eaa05a <- IMG+0x221c29c <- IMG+0x2215eca <- KERNEL32+0x2dda7 <- NTDLL+0xc9c5c
+166519: VEH regs rip=IMG+0x5707b8c rsp=0x46122fe1c0 rax=0x0 rcx=0x18c80002a90 rdx=0x18c993256f0 r8=0x50000016f0 r9=0x33f0050000016f0 rbx=0x0 rbp=0x48 rsi=0x0 rdi=0x46122fe41a eflags=0x246 [rsp]=0x18c9a01ac80(no-module) [rsp+8]=IMG+0x6eba05 [rsp+0x70]=0x46122fe360 [rsp+0x78]=0x46122fe41a
+166523: BREAKCTX at=IMG+0x5707b8c rip=0x7ff7365a7b8c tid=13672 rsp=0x46122fe1c0 rax=0x0 rcx=0x18c80002a90 rdx=0x18c993256f0 rbx=0x0 rbp=0x48 rsi=0x0 rdi=0x46122fe41a r8=0x50000016f0 r9=0x33f0050000016f0 r10=0x18ce2630000 r11=0x46122fdb20 r12=0x0 r13=0x46122fe3d0 r14=0x0 r15=0x46122fe2b8 eflags=0x246
+166528: VEH code=0x80000003 flags=0x0 at=IMG+0x5707b8c last_typed_call=D3D12SerializeVersionedRootSignature veh_owner=gfx_x tid=13672 class=BREAKPOINT(int3; ExceptionAddress = адрес int3, PRECEDENT) flag_names=[-] key=0x7ef391ca n=1
+166529: VEH bt[18]: PROXY+0x41e70 <- NTDLL+0xc6df6 <- NTDLL+0xc6595 <- NTDLL+0x16a47e <- IMG+0x5707b8c <- IMG+0xcc2673 <- IMG+0x1d962f5 <- IMG+0xcc397f <- IMG+0x570627f <- IMG+0x5705c0d <- IMG+0xcba7f1 <- IMG+0x56fdc26 <- IMG+0x63e78 <- IMG+0x4eaa05a <- IMG+0x221c29c <- IMG+0x2215eca <- KERNEL32+0x2dda7 <- NTDLL+0xc9c5c
+166530: VEH regs rip=IMG+0x5707b8c rsp=0x46122fe1c0 rax=0x0 rcx=0x18c80002a90 rdx=0x18c993256f0 r8=0x50000016f0 r9=0x33f0050000016f0 rbx=0x0 rbp=0x48 rsi=0x0 rdi=0x46122fe41a eflags=0x246 [rsp]=0x18c9a01ac80(no-module) [rsp+8]=IMG+0x6eba05 [rsp+0x70]=0x46122fe360 [rsp+0x78]=0x46122fe41a
+166534: UEF reached (no frame handler handled it) code=0x80000003 flags=0x0 at=IMG+0x5707b8c last_typed_call=none veh_owner=chad_x tid=13672
+166535: UEF reached (no frame handler handled it) code=0x80000003 flags=0x0 at=IMG+0x5707b8c last_typed_call=none veh_owner=audio_x tid=13672
+166536: UEF reached (no frame handler handled it) code=0x80000003 flags=0x0 at=IMG+0x5707b8c last_typed_call=none veh_owner=apu_x tid=13672
+166537: UEF reached (no frame handler handled it) code=0x80000003 flags=0x0 at=IMG+0x5707b8c last_typed_call=XGCreateTextureComputer veh_owner=gfx_extra tid=13672
