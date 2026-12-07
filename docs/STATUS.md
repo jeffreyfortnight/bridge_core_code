@@ -563,6 +563,13 @@ run (pid 7556, 26.62 s, `0x344196` 0, slot25 fail 0) reproduced it, and all 625
 wrote it. No fix is claimed: the repair is object **shape** (writable record stream), a new gated flag
 default OFF, gated on the same ≥5/5 criteria.
 
+**P-0058 E1k probe (MEASURED, `docs/evidence/p-0058/`).** `tools/scratch/e1k_probe.py` reads a
+bounded log: pid 7556 `E1K firsttick` at line 15 097 of 162 000, 18 tids after it, 22 fatal lines
+later (the `0x56b69` VEH copies and `UEF`); pid 2652 the same (15 093 / 163 140). **E1k stays
+OPEN** — the marker sits at ~9 % of each log and the `0x56b69` AV closes it, so no frame is
+presented; the `≥ 2 s` half is additionally unprovable from logs (no wall-clock field). placed /
+committed spread 136/97 (pid 7556) and 113/83 (pid 2652) is timing of the same stack, not a wall.
+
 ## Stability protocol (P-0053, mandatory for every remaining run)
 
 One launch at a time; hard timeout ≤ 60 s with process-tree kill; commit preflight before launch
