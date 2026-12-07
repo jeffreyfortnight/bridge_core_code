@@ -1,0 +1,58 @@
+# P-0049 — intermittent scatter/race: not reproduced in 20 production runs
+
+## Instrumentation (default OFF)
+
+`RTC_DIAG_SCATTER_RACE=1` writes one `SCATTER_RACE` line per exported physical
+map/clear/scatter call and one `SCATTER_SPAN` line per contiguous half-open VA
+span. Each line carries `seq`, `op`, `tid`, monotonic `t0/t1` in nanoseconds,
+`va_min/va_max`, page count, outcome and `gle`. The contiguous wrapper logs
+`map`/`clear`; the scatter wrapper logs `scatter`/`clear`/`scatter_fail`.
+`tools/scatter_race.py` is a standard-library-only offline analyzer that joins
+the span lines and reports pairs overlapping in BOTH time and VA on different
+threads. Its pure predicates are covered by `--self-test` (PASS).
+
+`RTC_XMEM_SCATTER_LOCK=1` is a separate gated batch lock around the whole
+map/clear/scatter export call. It is default OFF and is used here only for the
+A/B measurement. It is NOT in the production flag stack.
+
+## MEASURED — diagnostic, lock OFF (docs/evidence/p-0049-diag/)
+
+| run | pid | ops | spans | cross-thread VA+time overlaps | failed ops | scatter wall |
+|---|---|---:|---:|---:|---:|---|
+| 1 | 24676 | 17 | 19 | 0 | 0 | 0 |
+| 2 | 21520 | 17 | 19 | 0 | 0 | 0 |
+
+Operations run on several tids (5636, 23412, 18388 in run 1), but their
+intervals are disjoint. The largest clear/scatter pairs touch the same VAs only
+seconds apart, not concurrently. No `SCATTERFAIL` and no `gle=487` were logged.
+`PAGELEDGER` dumps are empty in these runs (the scatter path never faulted), so
+a direct P-0033 ledger comparison of "live-range remap during title write" is
+UNKNOWN; the proxy-side VA/time data itself is MEASURED above. DIAG perturbs
+timing, so its endpoint is not used as a wall verdict.
+
+## MEASURED — A/B production, no DIAG
+
+| series | lock | runs | `0xf2cc4b` | alt AV `0x25a087d` | `SCATTERFAIL` | sentinel | `6eb888` / `1d52fa1` / `555e3b1` | scatter `ret=1` | placed / committed | `0x51fbd71` |
+|---|---|---:|---:|---:|---:|---:|---|---|---|---|
+| p-0049 | ON | 10 | 0/10 | 0/10 | 0/10 | 0/10 | 0/0/0 | 11/11 each | 9 / 30 | 6 distinct events each |
+| p-0049-nolock | OFF | 10 | 0/10 | 0/10 | 0/10 | 0/10 | 0/0/0 | 11/11 each | 9 / 30 | 6 distinct events each |
+
+Pids with lock: 27580, 18388, 21316, 12668, 24856, 27692, 4512, 26388, 16064,
+9660. Pids without lock: 27860, 9148, 29432, 28148, 16724, 12720, 16204, 15880,
+26204, 19096. Every run has `E1K firsttick` once and PAGENUM unaligned 0.
+
+## Verdict
+
+H-C (hash table corrupted by an intermittent scatter race) is NOT supported:
+no cross-thread VA/time overlap was measured, and both locked and unlocked
+production series stayed at zero for the two intermittent guards in 20 runs.
+The earlier 1/10 `0xf2cc4b` (P-0045) and 1/3 alternate AV (P-0046) remain
+REPORTED historical observations with no current-stack reproduction; their
+cause is UNKNOWN, not "fixed by the lock". No causal fix is installed and no
+wall is closed here. The diagnostic and the gated lock remain available for a
+future repro, default OFF.
+
+Separate MEASURED observation, not a P-0049 verdict: most runs also log 12
+VEH-handled `AV read` events from `NTDLL+0x43aef` with a target ending `0x4434`
+(rax = target - 4); the terminal unhandled endpoint in all 20 runs is still
+`UEF at=IMG+0x51fbd71`. This is recorded, not diagnosed in this sprint.

@@ -1,6 +1,6 @@
 # STATUS — bridge_core_2
 
-Updated: 2026-12-07 (P-0048). This file wins over every other document. One line per closed wall lives in
+Updated: 2026-12-07 (P-0049). This file wins over every other document. One line per closed wall lives in
 `docs/HISTORY.md`; the code history is `git log`.
 
 ## Phase
@@ -460,7 +460,34 @@ task's RGBA8 256x256 expectation conflicts with the addrlib rule (RGBA8/64KB = 1
 256x256); the documented rule was implemented and the discrepancy recorded. Evidence:
 `docs/evidence/p-0048/`. `tools/verify.ps1` ALL PASS.
 
-## Current wall (MEASURED, P-0045/P-0046/P-0047/P-0048)
+## MEASURED launch (P-0049, 2026-12-07) — scatter race NOT reproduced (20 runs)
+
+`RTC_DIAG_SCATTER_RACE=1` (default OFF) now logs one `SCATTER_RACE` per exported
+physical map/clear/scatter call and one `SCATTER_SPAN` per contiguous VA span,
+with `tid`, monotonic `t0/t1` in ns, half-open range, outcome and `gle`.
+`tools/scatter_race.py` (std-only, `--self-test` PASS) reports cross-thread
+pairs overlapping in both time and VA. MEASURED 2 diagnostic runs, lock OFF:
+17 calls / 19 spans each, on several tids, **0 overlap pairs**, 0 `SCATTERFAIL`,
+0 `gle=487`. No `PAGELEDGER` dump was emitted, so the P-0033 ledger comparison
+with title writes is UNKNOWN. DIAG perturbs timing; its endpoint is not a wall
+verdict.
+
+Gated `RTC_XMEM_SCATTER_LOCK=1` (default OFF) serializes the whole export call.
+MEASURED A/B, 10 production runs with it and 10 without: `0xf2cc4b` **0/20**,
+alternate AV `0x25a087d` **0/20**, `SCATTERFAIL` 0/20, sentinel 0/20,
+`6eb888`/`1d52fa1`/`555e3b1` 0/20, 11/11 scatter `ret=1`, placed 9, committed
+30/30, `E1K firsttick` once and PAGENUM unaligned 0 in every run. The terminal
+unhandled wall stays `UEF at=IMG+0x51fbd71` (6 distinct events per run).
+Verdict: **H-C is not supported**; the historical 1/10 and 1/3 intermittent
+events stay REPORTED with cause UNKNOWN. The lock is NOT in the production
+stack and no causal fix is claimed. Evidence: `docs/evidence/p-0049/`,
+`docs/evidence/p-0049-diag/`. `tools/verify.ps1` ALL PASS.
+
+Separate MEASURED detail (not a P-0049 verdict): most runs also have 12
+VEH-handled `AV read` events from `NTDLL+0x43aef`, target `rax+4` ending
+`0x4434`; they are handled, and the unhandled endpoint remains the int3 above.
+
+## Current wall (MEASURED, P-0045/P-0046/P-0047/P-0048/P-0049)
 
 The image boots, creates resources, root signatures and computes texture layouts, then usually dies on
 `UEF reached ... at=IMG+0x51fbd71` — an int3 trap gated by a false return from
@@ -479,7 +506,9 @@ No frame yet.
 | `RTC_DIAG_CRED_TRACE` | `1` | OFF | P-0044 diagnostic: logs each `cred_x` export with return classification; not in the repro stack |
 | `RTC_XG_COMPUTER` | `tiling` / `legacy` | `legacy` | P-0045 gate: 14-slot `XGTextureAddressComputer` table vs the 9-slot A/B object; `tiling` is in the production stack, `legacy` is OFF-by-default A/B |
 | `RTC_DIAG_HASH_TRACE` | `1` | OFF | P-0047 diagnostic: logs hash-table snapshot at the int3 and `GetResourceTiling` outputs; optional `RTC_DIAG_HASH_ENTRY`/`BASE`/`COUNT` RVAs arm DR0/DR2 (timing-sensitive, not in the repro stack) |
-| `RTC_XG_TILING_EXACT` | `1` | OFF | P-0048: factual DXGI format bytes + addrlib tile aspect; fixes format 65 but does NOT close the hash wall; A/B via `-NoXgExact`, not in the production stack |
+| `RTC_XG_TILING_EXACT` | `1` | OFF | P-0048: factual DXGI format bytes + addrlib tile aspect; fixes format 65 but does NOT close the hash wall; A/B via `-XgExact`, not in the production stack |
+| `RTC_DIAG_SCATTER_RACE` | `1` | OFF | P-0049 diagnostic: logs each physical map/clear/scatter call with tid/ns/VA spans; `tools/scatter_race.py` finds cross-thread VA+time overlaps; not in the repro stack |
+| `RTC_XMEM_SCATTER_LOCK` | `1` | OFF | P-0049 gated A/B: one batch lock around the whole map/clear/scatter export call; 10/10 with and 10/10 without both have zero intermittent guards, so no causal fix is claimed and the flag stays OFF |
 
 The spec's `RTC_CRED_OBJECT` flag was deliberately NOT added: P-0044 measured that no credential
 object is implicated. GDKX slot `0x56` stays UNKNOWN; the PSO backlog is untouched.
@@ -517,7 +546,8 @@ Run through the launcher: `rtc-launcher rtc/config/layer.toml` (or `tools/repro_
    slot 0x85 placed >= 9 and committed 30/30, PAGENUM unaligned = 0.
 5. Then E2: present hook, `F` line, p50/p95/p99.
 6. Keep every new path default OFF (`RTC_APU_ACP_XAPU_BRIDGE`, `RTC_DIAG_APU_ONESHOT`,
-   `RTC_DIAG_FAULT_CTX`, `RTC_DIAG_PAGE_LEDGER`, `RTC_POOL_COMMIT=demand`).
+   `RTC_DIAG_FAULT_CTX`, `RTC_DIAG_PAGE_LEDGER`, `RTC_DIAG_SCATTER_RACE`,
+   `RTC_XMEM_SCATTER_LOCK`, `RTC_POOL_COMMIT=demand`).
 - WALL NATURE (MEASURED, GDKX `d3d12_xs.h`): `D3D12XBOX_DESERIALIZE_GRAPHICS_PIPELINE_STATE` =
   `{ pRootSignature, pPacket/PacketSize, pMetaData/MetaDataSize, PS/VS/GS/ES/HS/LS/FS }`, each shader =
   `D3D12XBOX_DESERIALIZE_SHADER { pGpuInstructions/GpuInstructionsSize, pMetaData/MetaDataSize }`. The
@@ -593,8 +623,10 @@ Run through the launcher: `rtc-launcher rtc/config/layer.toml` (or `tools/repro_
   short run, must be revisited if a session ever outlives its pool. `RTC_DIAG_CREATE_LOG` and
   `RTC_DIAG_DESCALLOC` stay OFF and are not part of the repro stack.
 - `IMG+0xf2cc4b` recurred once in 10 P-0045 runs (run 4, 6 events) though P-0034 had it 0 in 5/5.
-  It is INTERMITTENT under the current stack, not a regression of this fix (no sentinel executes in
-  any of the 10); keep it in the per-run regression guard.
+  It is INTERMITTENT historically, not a regression of that fix (no sentinel executes in any of the
+  10); keep it in the per-run regression guard. P-0049 did not reproduce it in 20 current-stack runs
+  (10 lock ON, 10 lock OFF) and measured no cross-thread VA/time overlap in 2 DIAG runs; its cause is
+  UNKNOWN and the lock is not claimed as a fix.
 - `GetResourceTiling` has 2 `grade=HYPOTHESIS` format-65 cases per run (outside the verified format
   table). The tiling values are derived from tile bytes/element count, not proven against GDKX for
   that format; visual correctness is not claimed.

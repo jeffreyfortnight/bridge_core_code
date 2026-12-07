@@ -1,0 +1,22 @@
+﻿{
+  "reports": [
+    {
+      "source": "rtc-typed-24676.log",
+      "flags": {
+        "RTC_DIAG_SCATTER_RACE": "1"
+      },
+      "calls": 17,
+      "spans": 19,
+      "failed_calls": [],
+      "overlap_pairs": 0,
+      "overlap_classes": {},
+      "ledger_by_tid": {},
+      "pairs": []
+    }
+  ],
+  "total_calls": 17,
+  "total_spans": 19,
+  "total_overlap_pairs": 0,
+  "total_failed_calls": 0,
+  "verdict": "NO_OVERLAP_MEASURED"
+}

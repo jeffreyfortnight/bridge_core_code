@@ -10,6 +10,115 @@ use crate::typed_common::*;
 pub const PREVIEW_MAX: usize = 8;
 pub const BOOL_FALSE: i32 = 0;
 
+// P-0049: opt-in timeline of physical map/clear operations. One line per call plus
+// one line per contiguous VA span inside a scatter call, keyed by thread id and
+// monotonic nanoseconds. An offline script finds overlapping spans from different
+// threads. Default OFF; the diagnostic never changes the production stack.
+#[cfg(windows)]
+use std::sync::atomic::{AtomicU64, Ordering};
+#[cfg(windows)]
+use std::sync::OnceLock;
+#[cfg(windows)]
+use std::time::Instant;
+
+const RACE_PAGE: usize = crate::page_pool::PAGE;
+
+#[cfg(windows)]
+static RACE_BASE: OnceLock<Instant> = OnceLock::new();
+#[cfg(windows)]
+static RACE_SEQ: AtomicU64 = AtomicU64::new(0);
+#[cfg(windows)]
+static RACE_ON: OnceLock<bool> = OnceLock::new();
+
+// Pure predicate: the offline/testable part of the flag check.
+fn race_flag(value: Option<&str>) -> bool {
+    matches!(value, Some("1"))
+}
+
+#[cfg(windows)]
+fn race_enabled() -> bool {
+    *RACE_ON.get_or_init(|| race_flag(std::env::var("RTC_DIAG_SCATTER_RACE").ok().as_deref()))
+}
+
+#[cfg(windows)]
+fn race_now_ns() -> u128 {
+    RACE_BASE.get_or_init(Instant::now).elapsed().as_nanos()
+}
+
+#[cfg(windows)]
+fn race_start() -> (u64, u32, u128) {
+    (
+        RACE_SEQ.fetch_add(1, Ordering::Relaxed),
+        unsafe { GetCurrentThreadId() },
+        race_now_ns(),
+    )
+}
+
+// Group scattered VAs into half-open [start, end) spans of consecutive 64 KiB pages.
+// This keeps the offline overlap check exact: a wide min/max over a sparse array
+// would report false overlaps between disjoint pages of the same reservation.
+fn race_spans(vas: &[usize]) -> Vec<(usize, usize, usize)> {
+    let mut sorted = vas.to_vec();
+    sorted.sort_unstable();
+    sorted.dedup();
+    let mut out: Vec<(usize, usize, usize)> = Vec::new();
+    for va in sorted {
+        let Some(end) = va.checked_add(RACE_PAGE) else { continue };
+        if let Some(last) = out.last_mut() {
+            if va == last.1 {
+                last.1 = end;
+                last.2 += 1;
+                continue;
+            }
+        }
+        out.push((va, end, 1));
+    }
+    out
+}
+
+#[cfg(windows)]
+#[allow(clippy::too_many_arguments)]
+fn race_log_call(
+    op: &str,
+    seq: u64,
+    tid: u32,
+    t0: u128,
+    t1: u128,
+    va_min: usize,
+    va_max: usize,
+    pages: usize,
+    spans: usize,
+    kind: &str,
+    ok: bool,
+    gle: u32,
+    array: usize,
+) {
+    trace(&format!(
+        "SCATTER_RACE seq={seq} op={op} tid={tid} t0={t0} t1={t1} \
+         va_min={va_min:#x} va_max={va_max:#x} pages={pages} spans={spans} \
+         kind={kind} ok={ok} gle={gle} array={array:#x}"
+    ));
+}
+
+#[cfg(windows)]
+#[allow(clippy::too_many_arguments)]
+fn race_log_span(
+    op: &str,
+    seq: u64,
+    tid: u32,
+    t0: u128,
+    t1: u128,
+    va_min: usize,
+    va_max: usize,
+    pages: usize,
+    ok: bool,
+) {
+    trace(&format!(
+        "SCATTER_SPAN seq={seq} op={op} tid={tid} t0={t0} t1={t1} \
+         va_min={va_min:#x} va_max={va_max:#x} pages={pages} ok={ok}"
+    ));
+}
+
 pub fn find_region(va: usize, regions: &[Region]) -> Option<(Region, usize)> {
     regions
         .iter()
@@ -71,6 +180,7 @@ pub const REASON: &str = "no PC backend for physical-page semantics; identical t
 #[link(name = "kernel32")]
 unsafe extern "system" {
     fn SetLastError(code: u32);
+    fn GetCurrentThreadId() -> u32;
 }
 
 #[cfg(windows)]
@@ -106,8 +216,9 @@ pub unsafe extern "system" fn rtc_typed_xmem_map_physical_pages(
         number_of_pages
     );
 
+    let _batch = crate::phys_map::batch_lock();
+    let (rs, rtid, rt0) = if race_enabled() { race_start() } else { (0, 0, 0) };
     let result = if page_array.is_null() {
-
         crate::phys_map::unmap(virtual_address, number_of_pages)
     } else {
         let full = read_all_words(page_array as usize, number_of_pages);
@@ -117,6 +228,16 @@ pub unsafe extern "system" fn rtc_typed_xmem_map_physical_pages(
             crate::phys_map::map_contiguous(virtual_address, &full)
         }
     };
+    if rtid != 0 {
+        let va = virtual_address as usize;
+        let end = va.saturating_add(number_of_pages.saturating_mul(RACE_PAGE));
+        let op = if page_array.is_null() { "clear" } else { "map" };
+        let kind = if page_array.is_null() { "Null" } else { "contiguous" };
+        let gle = result.err().unwrap_or(0);
+        let t1 = race_now_ns();
+        race_log_call(op, rs, rtid, rt0, t1, va, end, number_of_pages, 1, kind, result.is_ok(), gle, page_array as usize);
+        race_log_span(op, rs, rtid, rt0, t1, va, end, number_of_pages, result.is_ok());
+    }
     match result {
         Ok(mapped) => {
             ledger_ret(seq, 1);
@@ -155,6 +276,9 @@ pub unsafe extern "system" fn rtc_typed_xmem_map_physical_pages_scatter(
 
     let vas = read_all_words(virtual_address_array as usize, number_of_pages);
     let pages = read_all_words(page_array as usize, number_of_pages);
+    let _batch = crate::phys_map::batch_lock();
+    let (rs, rtid, rt0) = if race_enabled() { race_start() } else { (0, 0, 0) };
+    let spans = if rtid != 0 { race_spans(&vas) } else { Vec::new() };
     let kind = if page_array.is_null() {
         crate::abi_pages::ArrayKind::Null
     } else {
@@ -209,6 +333,25 @@ pub unsafe extern "system" fn rtc_typed_xmem_map_physical_pages_scatter(
         for (j, va2) in vas.iter().enumerate().take(i) {
             let _ = crate::phys_map::unmap(*va2 as *mut c_void, 1);
             let _ = j;
+        }
+    }
+    if rtid != 0 {
+        let (va_min, va_max) = match (spans.first(), spans.last()) {
+            (Some(f), Some(l)) => (f.0, l.1),
+            _ => (0, 0),
+        };
+        let op = match plan {
+            crate::phys_map::MapOp::Unmap { .. } => "clear",
+            crate::phys_map::MapOp::Map { .. } => "scatter",
+            crate::phys_map::MapOp::Fail { .. } => "scatter_fail",
+        };
+        let t1 = race_now_ns();
+        race_log_call(
+            op, rs, rtid, rt0, t1, va_min, va_max, number_of_pages, spans.len(),
+            &format!("{kind:?}"), error == 0, error, page_array as usize,
+        );
+        for (start, end, count) in spans.iter().copied() {
+            race_log_span(op, rs, rtid, rt0, t1, start, end, count, error == 0);
         }
     }
     crate::page_ledger::record(
@@ -383,7 +526,34 @@ mod tests {    use super::*;
 
     #[test]
     fn read_words_never_reads_unreadable_memory() {
-
         assert!(read_words(0, 5, 8).is_empty());
+    }
+
+    #[test]
+    fn race_flag_is_opt_in_only() {
+        assert!(race_flag(Some("1")));
+        assert!(!race_flag(Some("0")));
+        assert!(!race_flag(Some("true")));
+        assert!(!race_flag(None));
+    }
+
+    #[test]
+    fn race_spans_merge_adjacent_pages_and_keep_gaps() {
+        let base = 0x20_0000_0000usize;
+        let vas = [
+            base + 2 * RACE_PAGE,
+            base + RACE_PAGE,
+            base,
+            base,
+            base + 5 * RACE_PAGE,
+            base + 6 * RACE_PAGE,
+        ];
+        assert_eq!(
+            race_spans(&vas),
+            vec![
+                (base, base + 3 * RACE_PAGE, 3),
+                (base + 5 * RACE_PAGE, base + 7 * RACE_PAGE, 2),
+            ]
+        );
     }
 }

@@ -12,7 +12,10 @@ param(
   [switch]$NoHeapCache,
   [switch]$NoXgComputer,
   [switch]$NoBreakctx,
-  [switch]$CreateLog
+  [switch]$CreateLog,
+  [switch]$ScatterRace,
+  [switch]$ScatterLock,
+  [switch]$XgExact
 )
 $ErrorActionPreference = "Continue"
 $root = Split-Path -Parent $PSScriptRoot
@@ -41,6 +44,11 @@ if ($NoHeapCache) { Remove-Item Env:RTC_SLOT85_HEAP_CACHE -ErrorAction SilentlyC
 # P-0045: the 14-slot XGTextureAddressComputer table is part of the production stack now;
 # -NoXgComputer reproduces the old 9-slot table and the sentinel execute fault.
 $env:RTC_XG_COMPUTER = if ($NoXgComputer) { "legacy" } else { "tiling" }
+# P-0048/P-0049: exact tiling and scatter serialization are opt-in gates. They are
+# NOT part of the baseline production stack until a verdict puts them there.
+if ($XgExact) { $env:RTC_XG_TILING_EXACT = "1" } else { Remove-Item Env:RTC_XG_TILING_EXACT -ErrorAction SilentlyContinue }
+if ($ScatterLock) { $env:RTC_XMEM_SCATTER_LOCK = "1" } else { Remove-Item Env:RTC_XMEM_SCATTER_LOCK -ErrorAction SilentlyContinue }
+if ($ScatterRace) { $env:RTC_DIAG_SCATTER_RACE = "1" } else { Remove-Item Env:RTC_DIAG_SCATTER_RACE -ErrorAction SilentlyContinue }
 if ($CreateLog) { $env:RTC_DIAG_CREATE_LOG = "1" } else { Remove-Item Env:RTC_DIAG_CREATE_LOG -ErrorAction SilentlyContinue }
 if ($Descalloc) {
   $env:RTC_DIAG_DESCALLOC = "1"
@@ -80,7 +88,7 @@ function CountHits([string]$path, [string]$needle) {
 
 $csv = Join-Path $evid "commit.csv"
 if (-not (Test-Path $csv)) {
-  "run,pid,mode,free_before_mb,free_after_mb,exit_code,wall,guard_1d52fa1,guard_6eb888,guard_555e3b1,slot85_ok,slot85_committed,heapcache_hits,descalloc_entries,fault" |
+  "run,pid,mode,free_before_mb,free_after_mb,exit_code,wall,guard_1d52fa1,guard_6eb888,guard_555e3b1,guard_f2cc4b,alt_av_25a087d,execute_sentinel,scatter_fail,race_overlap,slot85_ok,slot85_committed,heapcache_hits,descalloc_entries,fault" |
     Set-Content -Encoding utf8 $csv
 }
 
@@ -89,6 +97,9 @@ $cfg = Join-Path $root "rtc/config/layer.toml"
 $mode = @()
 if (-not $NoHeapCache) { $mode += "heapcache" }
 if (-not $NoXgComputer) { $mode += "xgtiling" }
+if ($ScatterLock) { $mode += "scatterlock" }
+if ($ScatterRace) { $mode += "racediag" }
+if ($XgExact) { $mode += "xgexact" }
 if ($Console) { $mode += "console" }
 if ($CreateLog) { $env:RTC_DIAG_CREATE_LOG = "1" } else { Remove-Item Env:RTC_DIAG_CREATE_LOG -ErrorAction SilentlyContinue }
 if ($Descalloc) { $mode += "descalloc" }
@@ -111,7 +122,7 @@ for ($i = 1; $i -le $Runs; $i++) {
   $exit = $LASTEXITCODE
 
   if (-not $gamePid) {
-    "$i,,$modeStr,$freeBefore,,$exit,NO_PID,0,0,0,0,0,0,0," | Add-Content -Encoding utf8 $csv
+    "$i,,$modeStr,$freeBefore,,$exit,NO_PID,0,0,0,0,0,0,0,0,0,0,0,0,0," | Add-Content -Encoding utf8 $csv
     Write-Host "  no pid (launcher failed)"; continue
   }
 
@@ -119,6 +130,19 @@ for ($i = 1; $i -le $Runs; $i++) {
   $g1 = GuardEvents $typed "1d52fa1"
   $g2 = GuardEvents $typed "6eb888"
   $g3 = GuardEvents $typed "555e3b1"
+  $g4 = GuardEvents $typed "f2cc4b"
+  $g5 = GuardEvents $typed "25a087d"
+  $sentinel = CountHits $typed "target=0xffffffff00000001"
+  $scatterFail = CountHits $typed "SCATTERFAIL "
+  $raceOverlap = -1
+  if ($ScatterRace) {
+    $raceJson = Join-Path $evid "race$i.json"
+    python (Join-Path $root "tools/scatter_race.py") $typed | Set-Content -Encoding utf8 $raceJson
+    if ($LASTEXITCODE -eq 0) {
+      $raceReport = Get-Content -Raw -Encoding utf8 $raceJson | ConvertFrom-Json
+      $raceOverlap = $raceReport.total_overlap_pairs
+    }
+  }
   $ok = CountHits $typed "REAL CreatePlacedResource hr=0x0"
   $cm = CountHits $typed "committed state="
   $hc = CountHits $typed "HEAPCACHE hit"
@@ -137,9 +161,9 @@ for ($i = 1; $i -le $Runs; $i++) {
   if ($fault) { $wall = $fault }
   if (-not $wall) { $wall = "unknown" }
 
-  "$i,$gamePid,$modeStr,$freeBefore,$freeAfter,$exit,$wall,$g1,$g2,$g3,$ok,$cm,$hc,$de,$fault" |
+  "$i,$gamePid,$modeStr,$freeBefore,$freeAfter,$exit,$wall,$g1,$g2,$g3,$g4,$g5,$sentinel,$scatterFail,$raceOverlap,$ok,$cm,$hc,$de,$fault" |
     Add-Content -Encoding utf8 $csv
-  Write-Host ("  RUNSUM run={0} pid={1} wall={2} g6eb888={3} slot85_ok={4} committed={5} heapcache_hits={6} descalloc_entries={7} free_before_mb={8}" -f `
-      $i, $gamePid, $wall, $g2, $ok, $cm, $hc, $de, $freeBefore)
+  Write-Host ("  RUNSUM run={0} pid={1} wall={2} gf2cc4b={3} altAV={4} sentinel={5} scatterfail={6} overlaps={7} g6eb888={8} slot85_ok={9} committed={10} free_before_mb={11}" -f `
+      $i, $gamePid, $wall, $g4, $g5, $sentinel, $scatterFail, $raceOverlap, $g2, $ok, $cm, $freeBefore)
 }
 Write-Host "series done -> $csv"

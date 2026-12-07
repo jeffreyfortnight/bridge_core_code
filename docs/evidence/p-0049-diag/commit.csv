@@ -1,0 +1,3 @@
+﻿run,pid,mode,free_before_mb,free_after_mb,exit_code,wall,guard_1d52fa1,guard_6eb888,guard_555e3b1,guard_f2cc4b,alt_av_25a087d,execute_sentinel,scatter_fail,race_overlap,slot85_ok,slot85_committed,heapcache_hits,descalloc_entries,fault
+1,24676,heapcache+xgtiling+racediag,33251,31684,-2147483645,IMG+0x1cf336c,0,0,0,0,0,0,0,0,9,30,36,0,
+2,21520,heapcache+xgtiling+racediag,31515,31254,-2147483645,AV read 0x19878e94434,0,0,0,0,0,0,0,0,9,30,36,0,AV read 0x19878e94434

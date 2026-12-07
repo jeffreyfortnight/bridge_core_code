@@ -25,6 +25,30 @@ const RUNS_ENV: &str = "RTC_PHYS_MAP_RUNS";
 
 const ALIGN_ENV: &str = "RTC_PHYS_MAP_ALIGN";
 
+// P-0049: batch-level serialization of physical map/clear operations. The mapping
+// sequence (split placeholder -> MapViewOfFile3, release -> preserve placeholder) is
+// not atomic; two threads can interleave in one VA range. The lock is taken by the
+// typed export wrappers for the WHOLE call, never inside map_contiguous/unmap, so the
+// scatter loop cannot deadlock itself. Default OFF; opt in with
+// RTC_XMEM_SCATTER_LOCK=1 after a measured race.
+const SERIALIZE_ENV: &str = "RTC_XMEM_SCATTER_LOCK";
+static BATCH_LOCK: std::sync::Mutex<()> = std::sync::Mutex::new(());
+
+fn serialize_requested(value: Option<&str>) -> bool {
+    matches!(value, Some("1"))
+}
+
+pub fn batch_lock() -> Option<std::sync::MutexGuard<'static, ()>> {
+    static ON: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
+    let on = *ON.get_or_init(|| {
+        serialize_requested(std::env::var(SERIALIZE_ENV).ok().as_deref())
+    });
+    if !on {
+        return None;
+    }
+    Some(BATCH_LOCK.lock().unwrap_or_else(|e| e.into_inner()))
+}
+
 #[repr(C)]
 struct Mbi {
     base: usize,
@@ -612,6 +636,14 @@ mod tests {
     fn a_different_section_starts_a_new_run() {
         let pages = [(1, 10), (2, 11), (2, 12)];
         assert_eq!(group_runs(&pages), vec![(0, 1, 1), (1, 2, 2)]);
+    }
+
+    #[test]
+    fn serialize_flag_is_opt_in_only() {
+        assert!(serialize_requested(Some("1")));
+        assert!(!serialize_requested(Some("0")));
+        assert!(!serialize_requested(Some("true")));
+        assert!(!serialize_requested(None));
     }
 
     #[test]

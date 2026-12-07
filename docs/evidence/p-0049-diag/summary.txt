@@ -1,0 +1,15 @@
+# P-0049 diagnostic series — lock OFF
+
+Runs 1/2 (pids 24676/21520) used `RTC_DIAG_SCATTER_RACE=1` with
+`RTC_XMEM_SCATTER_LOCK` unset. `commit.csv` holds the per-run counters;
+`race1.json`/`race2.json` are the outputs of `tools/scatter_race.py`.
+
+Both runs logged 17 map/clear/scatter calls and 19 contiguous VA spans on
+several threads. The analyzer found 0 cross-thread pairs overlapping in both
+time and VA, and 0 failed operations. No `SCATTERFAIL`, `0xf2cc4b`, or
+`0x25a087d` was observed. No `PAGELEDGER` dump was emitted because no scatter
+operation faulted, so the requested P-0033 ledger cross-check is UNKNOWN here.
+
+DIAG changes timing (runs ended at `IMG+0x1cf336c` and a VEH-handled read AV),
+so these logs are evidence about operation overlap, not about the production
+wall. See `docs/evidence/p-0049/summary.txt` for the 20-run A/B verdict.

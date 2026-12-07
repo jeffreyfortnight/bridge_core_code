@@ -32,6 +32,11 @@ left cleared pages `MEM_FREE` and could not split the last page of a large place
   (MEASURED, P-0045): int3 `UEF at=IMG+0x51fbd71` in a hash-table slot scan. The W1 memset
   (`IMG+0x1712b25`) is not reached any more and stays open. Descriptor heap walls
   `0x555e3b1`/`rip=0` stay gone.
+  P-0047/P-0048 kept the terminal int3 at `IMG+0x51fbd71` open (exact tiling removed the
+  format-65 guesses but did not close it). P-0049 measured the historical intermittent scatter
+  failures as NOT reproduced: 20 production runs (10 with the gated batch lock, 10 without) had
+  `0xf2cc4b` 0/20 and alternate AV `0x25a087d` 0/20; 2 DIAG runs found 0 cross-thread VA+time
+  overlaps. No causal fix is claimed and the lock stays default OFF.
 Rollback: drop the last flag. GATE: `E1K firsttick` + ≥ 2 s survival, all threads.
 
 ## P2 — Present (E2)

@@ -131,6 +131,15 @@ P-0042: IMG+0x6eb888 CLOSED (descriptor wall). Wall -> cause -> fix: the assert 
   execute 0xffffffff00000001 REMAINS and is measured to be a different wall (credential path).
   tools/verify.ps1 -> ALL PASS (docs/evidence/p-0041, p-0042).
 
+P-0049: no wall closed — the historical intermittent scatter failures were NOT reproduced. MEASURED:
+  `RTC_DIAG_SCATTER_RACE=1` logged 17 calls / 19 VA spans in each of 2 DIAG runs on several tids with
+  0 cross-thread VA+time overlaps and 0 `SCATTERFAIL`; `tools/scatter_race.py --self-test` PASS.
+  A/B production, 10 runs with `RTC_XMEM_SCATTER_LOCK=1` and 10 without: `0xf2cc4b` 0/20, alternate
+  AV `0x25a087d` 0/20, sentinel 0/20, 11/11 scatter successes, placed 9, committed 30/30. Terminal
+  wall remains `IMG+0x51fbd71`. Cause of the older 1/10 and 1/3 events is UNKNOWN; the lock is a
+  gated A/B tool, default OFF, not a claimed fix. tools/verify.ps1 -> ALL PASS
+  (docs/evidence/p-0049, p-0049-diag).
+
 P-0045: sentinel execute `0xffffffff00000001` CLOSED (fatal -> 0, 5/5 final runs). Wall -> cause ->
   fix: the title called slot 10 (`+0x50`) of `XGTextureAddressComputer` on our `XGCreateTextureComputer`
   object; our table had 9 slots and the title executed the out-of-bounds neighbour, not a credential
