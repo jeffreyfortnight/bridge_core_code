@@ -1,0 +1,86 @@
+# FLAGS — bridge_core_2 (registry; keep in sync with code; linted by tools/flag_lint.py)
+
+Classes: `PROD` (in the production stack), `AB` (opt-in gate, default OFF), `DIAG-cold` (fires only on
+a fault/init), `DIAG-hot` (per-call; NEVER in the production stack), `INFRA` (service/compile-time).
+A flag exists only if the code reads it; a script that sets an unknown flag is a lint failure.
+Defaults live in the code; the production values live in `tools/scratch/bounded_run.ps1` and in
+`docs/STATUS.md` "Reproduction" (they change only together).
+
+## Production stack (ON in bounded_run defaults)
+| Flag | Value | Role |
+|---|---|---|
+| RTC_FRAMEPACE_X | 1 | console frame clock (slot 80 WaitFrameEventX) |
+| RTC_GFX_DEVICE | real | real PC device creation |
+| RTC_GFX_VM | precedent | ConfigureVirtualMemory translation |
+| RTC_CRED_FACTORY | object | DStorage factory object (cred_x module) |
+| RTC_DEV_SLOT85_IMPL | 1 | slot 133 `CreatePlacedResourceX1` implementation |
+| RTC_SLOT85_HEAP | section | heap over section |
+| RTC_SLOT85_LAYOUT | swizzle | layout translation |
+| RTC_SLOT85_MSAA | committed | unplaceable textures -> committed pool (P-0032) |
+| RTC_PHYS_MAP_ALIGN | reservation | physical map alignment |
+| RTC_DEV_ALLOC2 | 1 | alloc2 path |
+| RTC_DESC_HEAP_ABI | 1 | descriptor-heap ABI (slots 9/10 out-param, P-0028) |
+| RTC_DESC_HEAP_SKIP_ASSERT | 1 | skip console-only handle-base assert IMG+0x1cf336c (logged every hit) |
+| RTC_SLOT25_ARGS | 1 | GetResourceAllocationInfo args |
+| RTC_DEV_COMMITTED3 | 1 | committed resource path |
+| RTC_SPAN_SKIP_ASSERT | 1 | skip console-only 2 MiB span check IMG+0x247af2d (logged every hit) |
+| RTC_DEV_COMPUTE_PSO | 1 | compute PSO path |
+| RTC_DEV_COMPUTE_PSO_SUBSTITUTE | 0x9568 | RT-only substitute (garbage if dispatched; DIAG-grade risk) |
+| RTC_DEV_CMDSIG_XLAT | 1 | command signature translation |
+| RTC_DEV_PAGE_POOL | 1 | page pool |
+| RTC_DEV_SAMPLER_UNBOUNDED | 1 | unbounded sampler |
+| RTC_PROXY_FWD_GFX_X_D3D12SERIALIZEVERSIONEDROOTSIGNATURE | 1 | forward root-sig serialize to PC |
+| RTC_DEV_CBV_RAW | 1 | raw CBV |
+| RTC_MAP_PLACEHOLDER | late | placeholder mapping |
+| RTC_APU | 2 | DIAG silent-audio bridge (no decode; P3 replaces) |
+| RTC_APU_XAPU_PIPELINE | 1 | XApu command->result pipeline |
+| RTC_APU_ACP_XAPU_BRIDGE | 1 | ACP->XApu result linkage |
+| RTC_APU_BRIDGE_FRAMES | 960 | bridge write size (0 = write nothing) |
+| RTC_APU_BRIDGE_CHANNELS | 1 (default) | channel count of the synthetic result tail |
+| RTC_SLOT85_HEAP_CACHE | 1 | one PC heap per allocation base (P-0039/42) |
+| RTC_XG_COMPUTER | full | 14-slot XG computer, header-correct (P-0051 fix) |
+| RTC_XMEM_SCATTER_MIXED | 1 | mixed page arrays per-element (P-0051 fix) |
+| RTC_ALLOC_INFO_FORMAT_EXACT | 1 | factual format bytes 113/114/116..120/189..191 (P-0054 fix) |
+| RTC_DEV_CMDLIST_LAYOUT | 1 | console-shaped List object (P-0059 fix) |
+
+## DIAG-cold (ON in the stack; fire only on fault/init; no per-call hot trace)
+| Flag | Value | Role |
+|---|---|---|
+| RTC_DIAG_CPP_THROW | 1 | decode 0xE06D7363 throws at the fault |
+| RTC_DIAG_ROOT_SIG | 1 | log root-sig creates (infrequent) |
+| RTC_DIAG_FAULT_CTX | 1 | one-shot fault context dump |
+| RTC_DIAG_PAGE_LEDGER | 1 | static page-array ring; dump only on fault |
+| RTC_DIAG_BREAKCTX | 1 | context at int3 |
+
+## A/B gates (default OFF; the old path stays reproducible)
+| Flag | Values | Role |
+|---|---|---|
+| RTC_XG_COMPUTER | full / tiling / legacy | A/B: header-correct 14-slot table vs the P-0045 tiling table vs the 9-slot object |
+| RTC_XG_TILING_EXACT | 1 | P-0048 exact tiling (superseded by full) |
+| RTC_XMEM_SCATTER_LOCK | 1 | P-0049 batch lock (no causal fix claimed) |
+| RTC_POOL_COMMIT | demand | demand commit (not viable yet, IMG+0x19f4f58) |
+| RTC_APU_ACP_XAPU_BRIDGE | 0 | baseline without the ACP->XApu linkage (-NoBridge) |
+| RTC_DEV_CMDLIST_LAYOUT | 0 | old 0x38-byte wrapper (-NoCmdList) |
+
+## DIAG-hot / one-shot (default OFF; NEVER in the production stack)
+RTC_DIAG_DESCALLOC(+_ENTRY/_ENTRY2/_HEAD/_MAX), RTC_DIAG_HASH_TRACE(+_ENTRY/_BASE/_COUNT/_MAX),
+RTC_DIAG_XG_TRACE, RTC_DIAG_SCATTER_RACE, RTC_DIAG_CREATE_LOG, RTC_DIAG_PSO_CREATE,
+RTC_DIAG_CRED_TRACE, RTC_DIAG_APU_ONESHOT, RTC_APU_SKIP_ASSERT, RTC_SLOT25_TRACE,
+RTC_DEV_ALLOC2_TRACE, RTC_DEV_LIST_TRACE, RTC_DEV_CMDSIG_DUMP, RTC_DEV_COMPUTE_PSO_DUMP,
+RTC_DEV_COMPUTE_PSO_MEM, RTC_PSO_DUMP, RTC_ROOT_SIG_DUMP, RTC_ACP_TRACE, RTC_SLOT85_DIAG,
+RTC_D3D12_DEBUG, RTC_D3D12_GBV, RTC_PHYS_MAP_RUNS, RTC_PROBE_PROT, RTC_VT_AUDIT,
+RTC_DIAG_ALLOC_TABLE, RTC_COMMIT_TRACE.
+REMOVED A2 (dead): RTC_DXIL_DUMP, RTC_DEV_COMPUTE_PSO_CORRUPT, RTC_DEV_COMPUTE_PSO_CORRUPT_TAIL,
+RTC_DEV_COMPUTE_PSO_SKIP, RTC_DESC_HEAP_CONSOLE, RTC_DEV_SLOT15_FWD. One more flag was removed as
+dead because no code ever read it (a texture-computer selector that the old repro scripts assigned and
+the old repro stack documented); its exact name is recorded in the A5 audit commit message, not
+repeated here, so that a grep for live flags stays clean.
+
+## INFRA / compile-time (whitelisted by flag_lint)
+RTC_PROXY_MODULE, RTC_PROXY_ALIAS, RTC_CONFIG, RTC_PROXY_DIR, RTC_PROXY_TRACE_DIR,
+RTC_PROXY_FWD_(prefix), RTC_PROXY_RET_(prefix), RTC_PROXY_FWD_DUMP, RTC_RUN_TIMEOUT_S,
+RTC_PREFLIGHT_COMMIT_MB, RTC_LAYER_UEF, RTC_DIAG_VEH, RTC_DIAG_UEF, RTC_DIAG_VEH_BYTES,
+RTC_TYPED_TRACE, RTC_XMEM_64K, RTC_XMEM_FLAGS, RTC_XMEM_PHYS.
+
+Legacy aliases: several reads also accept a `BRIDGE_*` spelling (`env_flag(&["RTC_X", "BRIDGE_X"])`).
+They are not part of this registry and must not be used in scripts.

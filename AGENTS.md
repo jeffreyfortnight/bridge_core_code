@@ -36,6 +36,8 @@ not verified here), UNKNOWN. Never upgrade REPORTED to MEASURED without running 
   wins over every other document.
 - `docs/ROADMAP.md` — phases, gates, and the progress percentage per phase.
 - `docs/HISTORY.md` — one line per closed wall: wall -> cause -> fix -> commit.
+- `docs/FLAGS.md` — the flag registry (class, value, role); linted by `tools/flag_lint.py`.
+- `SKILL.md` — accumulated method, ABI contracts and traps. Knowledge, not status.
 - `README.md` — what this is, layout, and the flag table pointer.
 - Nothing else is required for a change. No patch files, no ADR files, no journal: `git log` is history.
 
@@ -64,6 +66,16 @@ at the first failure. That is the gate; ALL PASS is required before any commit. 
 Local measurement precedes external advice. Never open an external request for something this repo can
 answer by reading its own code, running a test, or reading a public header (GDKX).
 
+Document discipline (anti-drift):
+- STATUS stays lean (<~200 lines). Session narrative lives in `git log` + `docs/evidence/`, never in
+  STATUS. A STATUS that reads like a journal is a bug.
+- The Reproduction stack in STATUS and the defaults in `tools/scratch/bounded_run.ps1` change only
+  together, in one commit.
+- Evidence logs under `docs/evidence/` ARE committed; `.gitignore` carries a negation for them. A
+  `verify.log` referenced by HISTORY/STATUS must exist in the repository.
+- Every flag the code reads is listed in `docs/FLAGS.md`; every flag a script sets is read by code
+  (`tools/flag_lint.py` fails the gate otherwise).
+
 ## 6. Code
 - Rust first; std-only in the proxy and layer crates. No fake returns: an unknown contract is an honest
   failure with the arguments logged.
@@ -75,6 +87,9 @@ answer by reading its own code, running a test, or reading a public header (GDKX
 - Do not call Direct3D from inside the proxy with an argument shape that never returned an HRESULT here:
   `D3D12Core` throws a C++ exception that unwinds through a Rust frame and corrupts the process.
 - Prefer deleting a superseded diagnostic over keeping it "just in case"; `git log` keeps it.
+- Flag classes: `DIAG-cold` (fires only on a fault or at init) may sit in the production stack;
+  `DIAG-hot` (a log or a trap per call) NEVER does — it perturbs timing and moves the wall.
+  `docs/FLAGS.md` carries the class of every flag.
 - Objects handed to the title carry the console's public inline-state region (header-derived, e.g.
   `D3D12XboxPutBuffer`, device `m_OutOfLineFlags`), full-size and zeroed; a wrapper smaller than that
   region is heap corruption. Cite the GDKX header and the interface.

@@ -5,8 +5,21 @@ Format: `P-xxxx: wall -> cause -> fix — measured: <command> -> <artifact>`.
 P-0000: flat snapshot would not build -> files flattened, no crate layout -> reconstructed rtc/ + proxy/
   workspaces (75 files) — measured: tools/verify.ps1 -> ALL PASS (rtc 6/6, proxy 300/300, check OK).
 
-Prior walls P-0001..P-0062 are REPORTED (carried in the snapshot's embedded status, not re-measured
-here). They are listed in the code comments and will be re-verified as each is touched.
+Walls from the pre-reconstruction snapshot (the old `bridge_core` mirror, which used its own
+P-numbering) are REPORTED, not re-measured here; each one is re-verified as it is touched. The
+P-numbers below P-0027 belong to that snapshot and do not address this repository's code.
+
+Infra steps of the A-series audit (not closed walls, recorded so the numbering stays legible):
+A1: E1k made measurable (t_ms on firsttick/VEH/UEF, launcher T0 + TARGET exit_code, runner
+  mode/exit/guards/survival_ms, .gitignore negation for evidence logs) — measured: verify ALL PASS;
+  bounded a1-sanity2 -> wall IMG+0x5707b8c, guards 0, survival_ms=13687.
+A2: superseded DXIL capture (ReadFile hook + inflate scan) and dead A/B flags removed — measured:
+  verify ALL PASS; bounded a2-sanity -> same wall, same placed/committed.
+A3: dead files removed (stale brief, cfg_diff/redact, 4 legacy repro scripts, 5 one-shot probes) —
+  measured: verify ALL PASS, no dangling references in live documents.
+A4: device table parsed to 139 slots; slot 0x85 named `CreatePlacedResourceX1`, 87
+  `OpenExistingHeapFromAddress`, 0x56 `CreatePipelineState` — measured: table_map --check 0x85;
+  verify ALL PASS; the bounded endpoint moved to IMG+0xabfe1b with all guards 0 (STATUS.md).
 
 P-0027: rip=0 at d3d12_xs.dll+0x33080 (NULL descriptor-heap real vtable slot) -> heap_get_gpu_handle
   forwards to real slot 12 which is NULL -> guard the heap handle getters (NULLSLOT log + 0, not AV) +
@@ -132,15 +145,6 @@ P-0042: IMG+0x6eb888 CLOSED (descriptor wall). Wall -> cause -> fix: the assert 
   execute 0xffffffff00000001 REMAINS and is measured to be a different wall (credential path).
   tools/verify.ps1 -> ALL PASS (docs/evidence/p-0041, p-0042).
 
-P-0049: no wall closed — the historical intermittent scatter failures were NOT reproduced. MEASURED:
-  `RTC_DIAG_SCATTER_RACE=1` logged 17 calls / 19 VA spans in each of 2 DIAG runs on several tids with
-  0 cross-thread VA+time overlaps and 0 `SCATTERFAIL`; `tools/scatter_race.py --self-test` PASS.
-  A/B production, 10 runs with `RTC_XMEM_SCATTER_LOCK=1` and 10 without: `0xf2cc4b` 0/20, alternate
-  AV `0x25a087d` 0/20, sentinel 0/20, 11/11 scatter successes, placed 9, committed 30/30. Terminal
-  wall remains `IMG+0x51fbd71`. Cause of the older 1/10 and 1/3 events is UNKNOWN; the lock is a
-  gated A/B tool, default OFF, not a claimed fix. tools/verify.ps1 -> ALL PASS
-  (docs/evidence/p-0049, p-0049-diag).
-
 P-0045: sentinel execute `0xffffffff00000001` CLOSED (fatal -> 0, 5/5 final runs). Wall -> cause ->
   fix: the title called slot 10 (`+0x50`) of `XGTextureAddressComputer` on our `XGCreateTextureComputer`
   object; our table had 9 slots and the title executed the out-of-bounds neighbour, not a credential
@@ -151,6 +155,15 @@ P-0045: sentinel execute `0xffffffff00000001` CLOSED (fatal -> 0, 5/5 final runs
   committed 30/30, PAGENUM unaligned 0; new wall `UEF at=IMG+0x51fbd71` (int3 hash-slot trap).
   One earlier run in 10 hit `f2cc4b` (intermittent, recorded in STATUS). tools/verify.ps1 -> ALL PASS
   (docs/evidence/p-0044, p-0045).
+
+P-0049: no wall closed — the historical intermittent scatter failures were NOT reproduced. MEASURED:
+  `RTC_DIAG_SCATTER_RACE=1` logged 17 calls / 19 VA spans in each of 2 DIAG runs on several tids with
+  0 cross-thread VA+time overlaps and 0 `SCATTERFAIL`; `tools/scatter_race.py --self-test` PASS.
+  A/B production, 10 runs with `RTC_XMEM_SCATTER_LOCK=1` and 10 without: `0xf2cc4b` 0/20, alternate
+  AV `0x25a087d` 0/20, sentinel 0/20, 11/11 scatter successes, placed 9, committed 30/30. Terminal
+  wall remains `IMG+0x51fbd71`. Cause of the older 1/10 and 1/3 events is UNKNOWN; the lock is a
+  gated A/B tool, default OFF, not a claimed fix. tools/verify.ps1 -> ALL PASS
+  (docs/evidence/p-0049, p-0049-diag).
 
 P-0051: `IMG+0x51fbd71` int3 CLOSED (6 -> 0, 5/5). Wall -> cause -> fix: `IMG+0x3441f0` rejects
   NumStandardMips >= 7; our `GetResourceTiling` put all 9 mips into `NumStandardMips` with
