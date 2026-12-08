@@ -32,9 +32,11 @@ it is NOT counted in either arm.
   rendering concern, not part of E1k.
 - The old `0x5707b8c` reappeared in 4/5 early ON runs with a different cause: a **fresh reserved**
   allocation base whose `OpenExistingHeapFromAddress` still returns E_INVALIDARG even after a
-  64 KiB commit window (`c2-on1` log, slot #380). A local PC probe (`heap_open_probe.log`) shows
-  plain `VirtualAlloc(MEM_RESERVE)` cannot be opened by that API at all (0xC200) with base, VA, or
-  full-region commit. This is a NEW open wall in the same family, not a C2 regression.
+  64 KiB commit window (`c2-on1` log, slot #380). This is a NEW open wall in the same family, not a
+  C2 regression. **CORRECTION (D1, MEASURED):** the `heap_open_probe.log` cited here was invalid —
+  it called console slot 87 instead of PC slot 48. The corrected probe shows the API does open a
+  committed region, but only when the **whole allocation region** is committed; a 64 KiB window is
+  never enough. See `docs/evidence/d1/`.
 - With the promoted B3 defaults, one ON run passed all old guards and reached `IMG+0x2474606`
   (`call qword [IMG+0x67939c8]; int3`, `fn_2474606.txt`, `window_20236_2474606.txt`). Cause UNKNOWN.
 - E1k remains OPEN: no run has `survival_ms >= 2000` without a fatal.

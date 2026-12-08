@@ -1,0 +1,43 @@
+D3D12GetDebugInterface hr=0x0; EnableDebugLayer(slot 3) called
+D3D12CreateDevice hr=0x0 dev=0x27e38321d80
+QI(ID3D12Device3) hr=0x0 dev3=0x27e38321d80
+PC slot 48 fn=0x7ffdb6e27dc0 (console slot 87 is NOT used)
+
+== SANITY: MEM_RESERVE|MEM_COMMIT one call, PAGE_READWRITE ==
+  MBI at base            base=0x27ebf1c0000 alloc_base=0x27ebf1c0000 state=0x1000 protect=0x4 type=0x20000 region=0x4000000
+SANITY open hr=0x0 (i32=0) heap=0x27e386e0240 gle=87
+
+== 1. RESERVE only (protect=noaccess) ==
+  MBI at base            base=0x27ebf1c0000 alloc_base=0x27ebf1c0000 state=0x2000 protect=0x0 type=0x20000 region=0x4000000
+  MBI at +32M            base=0x27ec11c0000 alloc_base=0x27ebf1c0000 state=0x2000 protect=0x0 type=0x20000 region=0x2000000
+  OpenExistingHeapFromAddress(base) hr=0x80070057 (i32=-2147024809) heap=0x0 gle=6
+
+== 2. RESERVE + commit 64K at base ==
+  commit base 64K        -> 0x27ebf1c0000 err=6
+  MBI at base            base=0x27ebf1c0000 alloc_base=0x27ebf1c0000 state=0x1000 protect=0x4 type=0x20000 region=0x10000
+  MBI at +32M            base=0x27ec11c0000 alloc_base=0x27ebf1c0000 state=0x2000 protect=0x0 type=0x20000 region=0x2000000
+  OpenExistingHeapFromAddress(base) hr=0x80070057 (i32=-2147024809) heap=0x0 gle=6
+
+== 3. RESERVE + commit 64K at +32M ==
+  commit window @32M     -> 0x27ec11c0000 err=6
+  MBI at base            base=0x27ebf1c0000 alloc_base=0x27ebf1c0000 state=0x2000 protect=0x0 type=0x20000 region=0x2000000
+  MBI at +32M            base=0x27ec11c0000 alloc_base=0x27ebf1c0000 state=0x1000 protect=0x4 type=0x20000 region=0x10000
+  OpenExistingHeapFromAddress(base) hr=0x80070057 (i32=-2147024809) heap=0x0 gle=6
+
+== 4. RESERVE + commit FULL region ==
+  commit full region     -> 0x27ebf1c0000 err=6
+  MBI at base            base=0x27ebf1c0000 alloc_base=0x27ebf1c0000 state=0x1000 protect=0x4 type=0x20000 region=0x4000000
+  MBI at +32M            base=0x27ec11c0000 alloc_base=0x27ebf1c0000 state=0x1000 protect=0x4 type=0x20000 region=0x2000000
+  OpenExistingHeapFromAddress(base) hr=0x0 (i32=0) heap=0x27e386e0240 gle=87
+  MBI after open         base=0x27ebf1c0000 alloc_base=0x27ebf1c0000 state=0x1000 protect=0x4 type=0x20000 region=0x4000000
+
+== MATRIX RESULT ==
+ sanity one-call commit : 0x0
+ reserve only           : 0x80070057
+ commit 64K at base     : 0x80070057
+ commit 64K at +32M     : 0x80070057
+ commit full region     : 0x0
+
+VERDICT GUIDE:
+ sanity S_OK + full-region S_OK + reserve fails => open needs the WHOLE region committed;
+   a 64 KiB window is not enough. (HYPOTHESIS confirmed/refuted by the rows above.)
