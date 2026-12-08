@@ -202,6 +202,8 @@ mod win {
     static KERNEL32_BASE: AtomicUsize = AtomicUsize::new(0);
     static PREV_UEF: AtomicUsize = AtomicUsize::new(0);
     static FULL_TABLE_LOGGED: AtomicU32 = AtomicU32::new(0);
+    // H1: cold, once-per-process real device-removal reason at the abort wall.
+    static DEVREASON_LOGGED: AtomicU32 = AtomicU32::new(0);
     static KEYS: Mutex<KeyTable> = Mutex::new(KeyTable::new());
 
     fn wide(s: &str) -> Vec<u16> {
@@ -1025,6 +1027,16 @@ mod win {
                         current_tid(),
                         crate::devwrap::pso_thread_dump()
                     ));
+                    // H1: at the abort the PC device is already lost; name the REAL reason.
+                    // One cold vtable query on our cached PC device; no flag, no title call.
+                    if rva == 0x2474606 && DEVREASON_LOGGED.fetch_add(1, Ordering::SeqCst) == 0 {
+                        let reason = unsafe { crate::devwrap::device_reason_public() };
+                        trace_try(&format!(
+                            "DEVREMOVED at=IMG+{rva:#x} reason={reason:#x} t_ms={} tid={}",
+                            crate::typed_common::tick_ms(),
+                            current_tid()
+                        ));
+                    }
                     // E2: cold, read-only dump of the title's deferred-release ring/bucket and
                     // the slot-12 result in rdi. Never calls slot 12 and never writes memory.
                     if rva == 0x2474606 && crate::devwrap::drain_ctx_enabled() {

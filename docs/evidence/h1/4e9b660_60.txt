@@ -1,0 +1,60 @@
+04e9b660  56                           push     rsi
+04e9b661  48 83 ec 20                  sub      rsp, 0x20
+04e9b665  89 ce                        mov      esi, ecx
+04e9b667  85 c9                        test     ecx, ecx
+04e9b669  78 08                        js       0x144e9b673
+04e9b66b  89 f0                        mov      eax, esi
+04e9b66d  48 83 c4 20                  add      rsp, 0x20
+04e9b671  5e                           pop      rsi
+04e9b672  c3                           ret      
+04e9b673  8d 86 fb ff 85 77            lea      eax, [rsi + 0x7785fffb]
+04e9b679  83 f8 1b                     cmp      eax, 0x1b
+04e9b67c  77 ed                        ja       0x144e9b66b
+04e9b67e  b9 07 00 00 08               mov      ecx, 0x8000007
+04e9b683  0f a3 c1                     bt       ecx, eax
+04e9b686  73 e3                        jae      0x144e9b66b
+04e9b688  e8 73 8e 5d fd               call     0x142474500
+04e9b68d  eb dc                        jmp      0x144e9b66b
+04e9b68f  cc                           int3     
+04e9b690  48 89 d0                     mov      rax, rdx
+04e9b693  48 8b 51 48                  mov      rdx, qword ptr [rcx + 0x48]
+04e9b697  48 85 d2                     test     rdx, rdx
+04e9b69a  74 0f                        je       0x144e9b6ab
+04e9b69c  49 89 c8                     mov      r8, rcx
+04e9b69f  48 89 c1                     mov      rcx, rax
+04e9b6a2  49 83 c0 40                  add      r8, 0x40
+04e9b6a6  e9 55 0d 1c fb               jmp      0x14005c400
+04e9b6ab  48 89 c1                     mov      rcx, rax
+04e9b6ae  e9 ed 25 1f fc               jmp      0x14108dca0
+04e9b6b3  cc                           int3     
+04e9b6b4  cc                           int3     
+04e9b6b5  cc                           int3     
+04e9b6b6  cc                           int3     
+04e9b6b7  cc                           int3     
+04e9b6b8  cc                           int3     
+04e9b6b9  cc                           int3     
+04e9b6ba  cc                           int3     
+04e9b6bb  cc                           int3     
+04e9b6bc  cc                           int3     
+04e9b6bd  cc                           int3     
+04e9b6be  cc                           int3     
+04e9b6bf  cc                           int3     
+04e9b6c0  48 83 ec 68                  sub      rsp, 0x68
+04e9b6c4  c5 fa 10 4a 08               vmovss   xmm1, dword ptr [rdx + 8]
+04e9b6c9  c5 fb 10 02                  vmovsd   xmm0, qword ptr [rdx]
+04e9b6cd  f6 41 10 04                  test     byte ptr [rcx + 0x10], 4
+04e9b6d1  4d 89 c1                     mov      r9, r8
+04e9b6d4  c5 f2 5c cb                  vsubss   xmm1, xmm1, xmm3
+04e9b6d8  75 28                        jne      0x144e9b702
+04e9b6da  4c 8d 44 24 50               lea      r8, [rsp + 0x50]
+04e9b6df  c4 c1 78 13 00               vmovlps  qword ptr [r8], xmm0
+04e9b6e4  c4 c1 7a 11 48 08            vmovss   dword ptr [r8 + 8], xmm1
+04e9b6ea  c5 f8 28 02                  vmovaps  xmm0, xmmword ptr [rdx]
+04e9b6ee  48 8d 54 24 40               lea      rdx, [rsp + 0x40]
+04e9b6f3  c5 f8 29 02                  vmovaps  xmmword ptr [rdx], xmm0
+04e9b6f7  e8 34 00 00 00               call     0x144e9b730
+04e9b6fc  90                           nop      
+04e9b6fd  48 83 c4 68                  add      rsp, 0x68
+04e9b701  c3                           ret      
+04e9b702  4c 8d 44 24 30               lea      r8, [rsp + 0x30]
+04e9b707  c4 c1 78 13 00               vmovlps  qword ptr [r8], xmm0

@@ -1,0 +1,24 @@
+00ba3760  48 8d 0d d1 72 6c 08         lea      rcx, [rip + 0x86c72d1]   ; rip->IMG+0x926aa38
+00ba3767  e9 44 a3 1f 04               jmp      0x144d9dab0
+00ba376c  cc                           int3     
+00ba376d  cc                           int3     
+00ba376e  cc                           int3     
+00ba376f  cc                           int3     
+00ba3770  56                           push     rsi
+00ba3771  57                           push     rdi
+00ba3772  53                           push     rbx
+00ba3773  48 83 ec 60                  sub      rsp, 0x60
+00ba3777  80 79 3a 02                  cmp      byte ptr [rcx + 0x3a], 2
+00ba377b  0f 84 99 00 00 00            je       0x140ba381a
+00ba3781  4c 8d 44 24 30               lea      r8, [rsp + 0x30]
+00ba3786  48 89 ce                     mov      rsi, rcx
+00ba3789  89 d7                        mov      edi, edx
+00ba378b  4c 8d 4c 24 20               lea      r9, [rsp + 0x20]
+00ba3790  31 d2                        xor      edx, edx
+00ba3792  49 c7 00 00 00 00 00         mov      qword ptr [r8], 0
+00ba3799  0f b7 41 0c                  movzx    eax, word ptr [rcx + 0xc]
+00ba379d  25 ff 0f 00 00               and      eax, 0xfff
+00ba37a2  0f af 41 08                  imul     eax, dword ptr [rcx + 8]
+00ba37a6  49 89 40 08                  mov      qword ptr [r8 + 8], rax
+00ba37aa  48 8b 49 60                  mov      rcx, qword ptr [rcx + 0x60]
+00ba37ae  48 8b 01                     mov      rax, qword ptr [rcx]

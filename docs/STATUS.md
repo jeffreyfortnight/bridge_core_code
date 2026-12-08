@@ -35,8 +35,12 @@ source is F2's stale PC fence (`GetCompletedValue=u64::MAX` through `mirror_poll
 fence object is stale is still UNKNOWN. G3's gated monotonic clamp removed that branch A
 (armed DR0, zero branch-A hits) but the same `IMG+0x2474606` int3 now comes through
 `IMG+0x4e9b68d <- IMG+0xba37bd` with `rbx=0x887A0005` (`DXGI_ERROR_DEVICE_REMOVED`); the gate
-stays default OFF and unpromoted because E1k is not closed. See `docs/evidence/e1/`..`e4/`,
-`docs/evidence/f1/`..`f3/`, `docs/evidence/g1/`, `docs/evidence/g2/`, `docs/evidence/g3/`.
+stays default OFF and unpromoted because E1k is not closed. H1 reframed both symptoms as
+downstream of an earlier PC device loss: cold `GetDeviceRemovedReason` at the wall measured
+`reason=0x887A0001` (`DXGI_ERROR_INVALID_CALL`), and `IMG+0xba37b1` is PC `ID3D12Resource::Map`
+(slot 8), not the root. See `docs/evidence/e1/`..`e4/`,
+`docs/evidence/f1/`..`f3/`, `docs/evidence/g1/`, `docs/evidence/g2/`, `docs/evidence/g3/`,
+`docs/evidence/h1/`.
 
 `IMG+0x5707b8c` (fresh-region heap-open family) is CLOSED by D4a: D1's corrected local probe
 (PC slot 48, sanity S_OK) measured that the API needs the WHOLE region committed; D3 caught the
@@ -102,11 +106,11 @@ PAGENUM unaligned=0, placed>=9, committed 30/30, skipassert logged (console-only
 
 ## Next
 1. W-fatal `IMG+0x2474606`: F1/F2/G1/G2 named and cold-captured the fence-mirror branch A
-   (`rdx=-1 [rdi]=-1`), G3's gated monotonic clamp removed that branch (armed DR, zero hits) but
-   the same int3 now arrives via `IMG+0x4e9b68d <- IMG+0xba37bd` with
-   `DXGI_ERROR_DEVICE_REMOVED (0x887A0005)`. The next measurement is a NEW G1 cycle on that
-   caller: name the object/vtable slot at `0xba37b1` and why the PC device reports removal, before
-   any fix. The clamp stays default OFF; queue `0x23` and premature free remain closed.
+   (`rdx=-1 [rdi]=-1`); G3's clamp removed that branch and exposed `ID3D12Resource::Map` returning
+   `DEVICE_REMOVED`. H1 measured the REAL reason at the wall as `DXGI_ERROR_INVALID_CALL
+   (0x887A0001)` and named `IMG+0xba37b1` as PC `ID3D12Resource::Map` (slot 8) — a reporter, not the
+   root. The next measurement is H2: a cold device-loss watchdog plus GPU-submit ring to name the
+   invalid call that occurred BEFORE the loss. The clamp stays default OFF.
 2. Repeat the D1/D3 cycle for whichever endpoint the promoted stack reproduces. A run with no fatal
    after firsttick and `survival_ms >= 2000` is a PASS-candidate; confirm 5/5 before tagging.
 3. Then E2: present hook, `F` line, p50/p95/p99.

@@ -1,0 +1,8 @@
+﻿=== bounded tag=h1-devreason mode=xg-full+mixed+alloc-exact+cmdlist-console fre
+e=31.2 ===
+BOUNDED pid=11896 mode=xg-full+mixed+alloc-exact+cmdlist-console exit=214748365
+1 timeout=False wall=IMG+0x2474606 dur=42.13 free_after=31.02 load_before=12 pl
+aced=226 committed=473 scatter_ok=32 firsttick=1 survival_ms=24953 fatal=10 e1k
+=OPEN-fatal skipassert=2 sentinel=0 pagenum_unaligned=0 reserve_windows=1 guard
+s[1d52fa1=0 555e3b1=0 f2cc4b=0 6eb888=0 51fbd71=0 344196=0 56b69=0 5707b8c=0 ab
+fe1b=0 34c0bd=0 14a6390=0 2474606=13]

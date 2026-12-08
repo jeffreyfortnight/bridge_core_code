@@ -1,0 +1,80 @@
+00ba3790  31 d2                        xor      edx, edx
+00ba3792  49 c7 00 00 00 00 00         mov      qword ptr [r8], 0
+00ba3799  0f b7 41 0c                  movzx    eax, word ptr [rcx + 0xc]
+00ba379d  25 ff 0f 00 00               and      eax, 0xfff
+00ba37a2  0f af 41 08                  imul     eax, dword ptr [rcx + 8]
+00ba37a6  49 89 40 08                  mov      qword ptr [r8 + 8], rax
+00ba37aa  48 8b 49 60                  mov      rcx, qword ptr [rcx + 0x60]
+00ba37ae  48 8b 01                     mov      rax, qword ptr [rcx]
+00ba37b1  ff 50 40                     call     qword ptr [rax + 0x40]
+00ba37b4  89 c1                        mov      ecx, eax
+00ba37b6  89 c3                        mov      ebx, eax
+00ba37b8  e8 a3 7e 2f 04               call     0x144e9b660
+00ba37bd  85 db                        test     ebx, ebx
+00ba37bf  78 59                        js       0x140ba381a
+00ba37c1  48 8b 4e 40                  mov      rcx, qword ptr [rsi + 0x40]
+00ba37c5  48 85 c9                     test     rcx, rcx
+00ba37c8  74 59                        je       0x140ba3823
+00ba37ca  48 8b 44 24 20               mov      rax, qword ptr [rsp + 0x20]
+00ba37cf  48 8d 54 24 28               lea      rdx, [rsp + 0x28]
+00ba37d4  4c 8d 4c 24 40               lea      r9, [rsp + 0x40]
+00ba37d9  4c 8d 15 d0 2f 57 ff         lea      r10, [rip - 0xa8d030]   ; rip->IMG+0x1167b0
+00ba37e0  41 89 f8                     mov      r8d, edi
+00ba37e3  49 89 11                     mov      qword ptr [r9], rdx
+00ba37e6  48 89 02                     mov      qword ptr [rdx], rax
+00ba37e9  48 8d 15 40 0d 8e 01         lea      rdx, [rip + 0x18e0d40]   ; rip->IMG+0x2484530
+00ba37f0  49 89 51 08                  mov      qword ptr [r9 + 8], rdx
+00ba37f4  48 8d 15 85 0b 46 ff         lea      rdx, [rip - 0xb9f47b]   ; rip->IMG+0x4380
+00ba37fb  4d 89 51 10                  mov      qword ptr [r9 + 0x10], r10
+00ba37ff  49 89 51 18                  mov      qword ptr [r9 + 0x18], rdx
+00ba3803  48 89 f2                     mov      rdx, rsi
+00ba3806  e8 f5 4c 8e 04               call     0x145488500
+00ba380b  48 8b 4e 60                  mov      rcx, qword ptr [rsi + 0x60]
+00ba380f  31 d2                        xor      edx, edx
+00ba3811  45 31 c0                     xor      r8d, r8d
+00ba3814  48 8b 01                     mov      rax, qword ptr [rcx]
+00ba3817  ff 50 48                     call     qword ptr [rax + 0x48]
+00ba381a  90                           nop      
+00ba381b  48 83 c4 60                  add      rsp, 0x60
+00ba381f  5b                           pop      rbx
+00ba3820  5f                           pop      rdi
+00ba3821  5e                           pop      rsi
+00ba3822  c3                           ret      
+00ba3823  44 0f b7 46 0c               movzx    r8d, word ptr [rsi + 0xc]
+00ba3828  48 8b 54 24 20               mov      rdx, qword ptr [rsp + 0x20]
+00ba382d  48 8b 4e 50                  mov      rcx, qword ptr [rsi + 0x50]
+00ba3831  41 81 e0 ff 0f 00 00         and      r8d, 0xfff
+00ba3838  44 0f af 46 08               imul     r8d, dword ptr [rsi + 8]
+00ba383d  e8 1e cd 39 05               call     0x145f40560
+00ba3842  eb c7                        jmp      0x140ba380b
+00ba3844  cc                           int3     
+00ba3845  cc                           int3     
+00ba3846  cc                           int3     
+00ba3847  cc                           int3     
+00ba3848  cc                           int3     
+00ba3849  cc                           int3     
+00ba384a  cc                           int3     
+00ba384b  cc                           int3     
+00ba384c  cc                           int3     
+00ba384d  cc                           int3     
+00ba384e  cc                           int3     
+00ba384f  cc                           int3     
+00ba3850  48 83 ec 28                  sub      rsp, 0x28
+00ba3854  8b 89 9c 00 00 00            mov      ecx, dword ptr [rcx + 0x9c]
+00ba385a  e8 a1 ec 36 04               call     0x144f12500
+00ba385f  48 85 c0                     test     rax, rax
+00ba3862  74 14                        je       0x140ba3878
+00ba3864  48 8b 48 08                  mov      rcx, qword ptr [rax + 8]
+00ba3868  48 8b 90 d8 09 00 00         mov      rdx, qword ptr [rax + 0x9d8]
+00ba386f  48 83 c4 28                  add      rsp, 0x28
+00ba3873  e9 08 00 00 00               jmp      0x140ba3880
+00ba3878  90                           nop      
+00ba3879  48 83 c4 28                  add      rsp, 0x28
+00ba387d  c3                           ret      
+00ba387e  cc                           int3     
+00ba387f  cc                           int3     
+00ba3880  56                           push     rsi
+00ba3881  57                           push     rdi
+00ba3882  48 83 ec 28                  sub      rsp, 0x28
+00ba3886  48 85 d2                     test     rdx, rdx
+00ba3889  74 33                        je       0x140ba38be

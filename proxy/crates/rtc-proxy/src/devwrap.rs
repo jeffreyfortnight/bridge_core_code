@@ -2190,6 +2190,22 @@ unsafe fn device_reason(real: *mut c_void) -> i32 {
     f(real)
 }
 
+/// H1: cold read-only query for the VEH. Uses the one PC device created by
+/// `d3d12_xbox_create_device`; no wrapper is created and no title call is made here.
+/// Returns 0 when no live wrapper exists instead of dereferencing stale memory.
+pub unsafe fn device_reason_public() -> i32 {
+    let w = WRAPPER.load(Relaxed);
+    let need = core::mem::size_of::<DevWrap>();
+    if w == 0 || crate::typed_common::readable_len(w, need) < need {
+        return 0;
+    }
+    let w = &*(w as *const DevWrap);
+    if w.freed.load(Relaxed) != 0 || w.real.is_null() {
+        return 0;
+    }
+    device_reason(w.real)
+}
+
 unsafe extern "system" fn register_page_pool_x(
     _this: *mut c_void,
     address: u64,
