@@ -1,0 +1,12 @@
+
+struct D3D12Fence1_Function_Table
+{
+    D3D12Fence_Function_Table FenceFunction;
+
+    D3D12_FENCE_FLAGS (D3DAPI* GetCreationFlags)(
+        _Inout_ ID3D12Fence1* pFence);
+
+    D3D12_GPU_VIRTUAL_ADDRESS(D3DAPI* GetGpuAddressX)(
+        _Inout_ ID3D12Fence1* pFence);
+};
+

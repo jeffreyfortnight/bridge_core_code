@@ -1,0 +1,5 @@
+0x3a580  _RNvNtCs2B7vByQAvL_9rtc_proxy7objwrap21fence_get_gpu_address  +0x0
+0xa2070  _RNvNtCs2B7vByQAvL_9rtc_proxy7objwrap6TABLES  +0xa20
+runtime slot12fn=0x7ffdd695a580 -> RVA 0x3a580 (base 0x7ffdd6920000)
+runtime verified_vt=0x7ffdd69c2070 -> RVA 0xa2070
+size_of(Once)=4, size_of(AtomicUsize)=8 => KindTables stride=160*8+8+4 rounded to 8 = 1296 = 0x510; 2*0x510=0xa20 => TABLES[2]=Fence

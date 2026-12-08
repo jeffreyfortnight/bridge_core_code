@@ -1,0 +1,81 @@
+}
+
+static MIRROR_LOCK: Mutex<()> = Mutex::new(());
+static MIRRORS: Mutex<Vec<(usize, usize)>> = Mutex::new(Vec::new());
+static MIRROR_POLLER: Once = Once::new();
+
+unsafe fn fence_addref(real: *mut c_void) {
+    if real.is_null() {
+        return;
+    }
+    let vt = *(real as *const *const usize);
+    let f: unsafe extern "system" fn(*mut c_void) -> u32 = core::mem::transmute(*vt.add(1));
+    f(real);
+}
+unsafe fn fence_completed(real: *mut c_void) -> u64 {
+    let vt = *(real as *const *const usize);
+    let f: unsafe extern "system" fn(*mut c_void) -> u64 = core::mem::transmute(*vt.add(8));
+    f(real)
+}
+fn mirror_poller() {
+    loop {
+        std::thread::sleep(std::time::Duration::from_micros(500));
+        let snapshot: Vec<(usize, usize)> =
+            MIRRORS.lock().unwrap_or_else(|e| e.into_inner()).clone();
+        for (real, word) in snapshot {
+            if real == 0 || word == 0 {
+                continue;
+            }
+            let value = unsafe { fence_completed(real as *mut c_void) };
+            unsafe { (*(word as *const AtomicU64)).store(value, Relaxed) };
+        }
+    }
+}
+
+unsafe extern "system" fn fence_get_gpu_address(this: *mut c_void) -> u64 {
+    if this.is_null() {
+        return 0;
+    }
+    let wp = unsafe { book(this) };
+    if wp.is_null() {
+        return 0;
+    }
+    let w = unsafe { &mut *wp };
+    if w.magic & !MAGIC_KIND_MASK != MAGIC_BASE {
+        return 0;
+    }
+    let _guard = MIRROR_LOCK.lock().unwrap_or_else(|e| e.into_inner());
+    if w.aux == 0 {
+        let mirror = Box::into_raw(Box::new(AtomicU64::new(0)));
+        w.aux = mirror as u64;
+        if !w.real.is_null() {
+            fence_addref(w.real);
+            MIRRORS
+                .lock()
+                .unwrap_or_else(|e| e.into_inner())
+                .push((w.real as usize, mirror as usize));
+            MIRROR_POLLER.call_once(|| {
+                std::thread::spawn(mirror_poller);
+            });
+        }
+    }
+    w.aux
+}
+
+pub unsafe fn set_fence_mirror(this: *mut c_void, value: u64) {
+    if this.is_null() {
+        return;
+    }
+    let _guard = MIRROR_LOCK.lock().unwrap_or_else(|e| e.into_inner());
+    let wp = unsafe { book(this) };
+    if wp.is_null() {
+        return;
+    }
+    let w = unsafe { &*wp };
+    if w.magic & !MAGIC_KIND_MASK != MAGIC_BASE || w.aux == 0 {
+        return;
+    }
+    if readable(w.aux as usize, 8) {
+        (*(w.aux as *const AtomicU64)).store(value, Relaxed);
+    }
+}
