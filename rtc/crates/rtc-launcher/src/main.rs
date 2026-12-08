@@ -195,7 +195,12 @@ unsafe extern "system" {
     fn CreateToolhelp32Snapshot(flags: u32, pid: u32) -> HANDLE;
     fn Thread32First(snap: HANDLE, te: *mut ThreadEntry32) -> i32;
     fn Thread32Next(snap: HANDLE, te: *mut ThreadEntry32) -> i32;
+    // The undecorated `Module32First` binds to the ANSI variant: the first runtime dump
+    // (d0-safety, hang-11176.log) came back with double-decoded names like
+    // `慧敭獟慣汲瑥彴慭瑳牥攮數` because ANSI bytes were read as UTF-16. Bind the W entry points.
+    #[link_name = "Module32FirstW"]
     fn Module32First(snap: HANDLE, me: *mut ModuleEntry32) -> i32;
+    #[link_name = "Module32NextW"]
     fn Module32Next(snap: HANDLE, me: *mut ModuleEntry32) -> i32;
     fn OpenThread(access: u32, inherit: i32, tid: u32) -> HANDLE;
     fn GetLastError() -> u32;
@@ -943,9 +948,21 @@ mod tests {
         );
         let exe = unsafe { GetModuleHandleW(core::ptr::null()) } as usize;
         assert!(exe != 0, "GetModuleHandleW(NULL) failed");
+        let own = modules
+            .iter()
+            .find(|(base, _, _)| *base == exe)
+            .expect("the current executable module is missing from the snapshot");
+        // The first runtime dump used the ANSI entry point and produced double-decoded names;
+        // a real UTF-16 name must be printable ASCII for our own exe (rtc_launcher-*.exe).
         assert!(
-            modules.iter().any(|(base, _, _)| *base == exe),
-            "the current executable module is missing from the snapshot"
+            own.2.ends_with(".exe") || own.2.ends_with(".EXE"),
+            "module name is not a readable UTF-16 path: {:?}",
+            own.2
+        );
+        assert!(
+            own.2.is_ascii(),
+            "module name is not ASCII — Module32First bound to the ANSI variant again: {:?}",
+            own.2
         );
         assert!(modules
             .iter()

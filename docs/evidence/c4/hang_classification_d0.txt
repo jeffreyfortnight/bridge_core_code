@@ -1,0 +1,29 @@
+# C4 — hang-11176 (d0-safety) classified by module
+
+Decoded from the first dump made by the new snapshot. The dump was taken with the ANSI
+binding bug (names double-decoded); the module NAME is recovered by taking the low byte of
+each UTF-16 unit and cutting at the first .dll/.exe. Bases and sizes were always correct.
+
+threads=89 modules=154 (snapshot succeeded)
+
+| threads | module |
+|---|---|
+| 46 | game_scarlett_master.exe |
+| 10 | nvwgf2umx.dll |
+| 8 | ntdll.dll |
+| 8 | gameinputredist.dll |
+| 4 | ucrtbase.dll |
+| 4 | Bink2Scarlett.dll |
+| 2 | combase.dll |
+| 1 | windhawk.dll |
+| 1 | rtc_layer.dll |
+| 1 | CRYPT32.dll |
+| 1 | inputhost.dll |
+| 1 | shcore.dll |
+| 1 | d3d12_xs.dll |
+| 1 | msvcrt.dll |
+
+## Our modules (candidate hang owners)
+
+- tid=16448 start=0x7ffdb10ca450 module=rtc_layer.dll +0x2a450
+- tid=20112 start=0x7ffdb8e370f0 module=d3d12_xs.dll +0x570f0

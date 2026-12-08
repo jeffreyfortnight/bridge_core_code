@@ -25,7 +25,17 @@ current executable module. MEASURED: `cargo test -p rtc-launcher` -> 1 passed (`
 The dump header now records `modules=<n>`, so an empty snapshot is visible instead of being hidden
 behind 89 unresolved lines.
 
-No hang has occurred since this change, so the new format has no post-fatal runtime evidence yet.
+### Second defect, found by the first runtime dump
+
+The `d0-safety` run (pid 11176) hung after the fatal and produced the first dump with the new code:
+`HANG dump pid=11176 threads=89 modules=154` — the snapshot works and every thread is classified.
+But the names came back double-decoded (`慧敭獟慣汲瑥彴慭瑳牥攮數` for `game_scarlett_master.exe`):
+the extern had bound to the **ANSI** `Module32First`/`Module32Next` entry points, so ANSI bytes were
+read as UTF-16. Fixed with explicit `#[link_name = "Module32FirstW"/"Module32NextW"]`. The unit test
+now also requires the launcher's own module name to end in `.exe` and to be ASCII, which fails on the
+ANSI binding. MEASURED: `cargo test -p rtc-launcher` -> 1 passed.
+
+No hang has occurred since the W fix, so the corrected names have no post-fatal dump yet.
 
 ## Existing dump classified statically (MEASURED)
 
@@ -38,6 +48,30 @@ can create threads (`objwrap.rs` fence mirror poller; DIAG DR workers), but this
 whether any of the 28 unresolved addresses belongs to one: no target module snapshot was recorded
 in that run.
 
-**Verdict: UNKNOWN, instrumented.** The old hypothesis "audio-bridge worker or frame-clock wait"
-is not supported by the start address. No A/B fix is claimed, and no hardware setting was touched.
-Full classification: `hang_classification.txt`.
+## First runtime classification (MEASURED, d0-safety pid 11176)
+
+The first dump made by the new snapshot (`docs/evidence/d0-safety/hang-11176.log`) classified all
+89 threads: `modules=154`, zero `module=?`. Because of the ANSI bug above the names needed decoding;
+`hang_classification_d0.txt` holds the recovered table:
+
+- 46 `game_scarlett_master.exe` (title), 10 `nvwgf2umx.dll`, 8 `ntdll.dll`, 8 `gameinputredist.dll`,
+  4 `ucrtbase.dll`, 4 `Bink2Scarlett.dll`, 2 `combase.dll`, and one each of `windhawk.dll`,
+  `CRYPT32.dll`, `inputhost.dll`, `shcore.dll`, `msvcrt.dll`.
+- **Two threads start in OUR modules**: tid 16448 in `rtc_layer.dll +0x2a450`, tid 20112 in
+  `d3d12_xs.dll +0x570f0`.
+
+**Verdict: our threads are alive after the fatal — the hang is not purely title threads.** They are
+candidates for the non-exit, not yet proof: the dump has no stacks. Both addresses are Rust
+`std::thread` entry thunks (TEB via `gs:[0x58]`, closure refcount). The only matching spawn sites in
+this repository are:
+
+- `rtc_layer.dll +0x2a450` — `rtc-log-writer` (`framelog.rs:122`, `writer_loop`), started by
+  `framelog::init` on layer init.
+- `d3d12_xs.dll +0x570f0` — `mirror_poller` (`objwrap.rs:657`), started on the first fence with a
+  mirror. The other two proxy spawns (`rtc-descalloc`, `rtc-hash`) are DIAG-only and stay unarmed
+  without their env flags.
+
+Neither thread is joined by the title, and a live Rust thread alone does not keep a process alive;
+so this names the candidates, it does not prove the cause. No fix is claimed here and no hardware
+setting was touched. Full static classification of the old dump: `hang_classification.txt`; runtime
+one: `hang_classification_d0.txt`.
