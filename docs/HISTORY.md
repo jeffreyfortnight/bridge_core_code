@@ -246,3 +246,9 @@ C4: post-fatal hang threads now resolved against the TARGET module snapshot (the
 C5: docs/code/runner sync after the 3D-texture wall — MEASURED: the depth/UAV translation is a
   production default (5/5 ON vs 4/5 OFF), STATUS Reproduction == bounded_run.ps1 defaults,
   flag_lint OK, verify ALL PASS (docs/evidence/c5/).
+
+D4a: fresh-region `IMG+0x5707b8c` heap-open failure -> committed texture on the failure path
+  (larp heaps precedent; `RTC_SLOT85_HEAP_FALLBACK`) — MEASURED: D1's corrected slot-48 probe and
+  D3's wall-thread ring named the cause; 5/5 ON have `5707b8c=0`, OFF reproduces it 3/5, the one ON
+  run that met a fresh region returned `hr=0` from the committed branch; verify ALL PASS.
+  Promoted to the production stack; W-fatal `0x2474606` remains open (docs/evidence/d4a/).

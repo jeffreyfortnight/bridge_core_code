@@ -1,0 +1,2 @@
+﻿=== bounded tag=d4a-off4 mode=xg-full+mixed+alloc-exact+cmdlist-console free=38.98 ===
+BOUNDED pid=25304 mode=xg-full+mixed+alloc-exact+cmdlist-console exit=2147483651 timeout=False wall=IMG+0x2474606 dur=39.07 free_after=38.82 load_before=24 placed=226 committed=474 scatter_ok=33 firsttick=1 survival_ms=22375 fatal=22 e1k=OPEN-fatal skipassert=2 sentinel=0 pagenum_unaligned=0 reserve_windows=0 guards[1d52fa1=0 555e3b1=0 f2cc4b=0 6eb888=0 51fbd71=0 344196=0 56b69=0 5707b8c=0 abfe1b=0 34c0bd=0 14a6390=0 2474606=12]

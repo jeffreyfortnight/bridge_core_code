@@ -1,0 +1,1 @@
+﻿MODE xg-full+mixed+alloc-exact+cmdlist-console+diag-pso-thread TIMEOUT 60 FREE_BEFORE 40.35 FRAMES 960

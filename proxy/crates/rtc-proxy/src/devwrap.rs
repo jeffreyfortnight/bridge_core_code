@@ -2914,6 +2914,83 @@ fn legal_ds_state(flags: u32, want: u32, enabled: bool) -> u32 {
     }
 }
 
+/// D4a: `RTC_SLOT85_HEAP_FALLBACK=1` turns a heap-open failure into a committed resource instead
+/// of an early E_INVALIDARG. PRECEDENT larp `heaps.rs`: "a buffer could not be placed in a heap of
+/// ours: committed instead". MEASURED D1: the PC opens a heap only over a fully committed region,
+/// so a fresh reserved console base can never be opened with a 64 KiB window.
+fn heap_fallback() -> bool {
+    static FLAG: OnceLock<bool> = OnceLock::new();
+    *FLAG.get_or_init(|| env_flag(&["RTC_SLOT85_HEAP_FALLBACK"]))
+}
+
+/// D4a pure: the fallback is for textures only. A buffer's contents live at the console VA the
+/// title writes through, so moving it to a committed resource would silently break the data; a
+/// texture is read through descriptors we translate.
+fn fallback_applies(enabled: bool, dimension: u32) -> bool {
+    enabled && dimension != 1
+}
+
+/// D4a: create a committed PC resource from the console desc. Mirrors the committed path used when
+/// a placed texture create fails (same flag translation and state legalisation), without a heap.
+/// The returned resource has a different VA than the console ResourceLocation — a documented debt
+/// (STATUS Risks); for E1k a created resource is what the title needs.
+unsafe fn committed_from_desc(
+    real: *mut c_void,
+    rvt: *const usize,
+    desc: *const c_void,
+    state: u32,
+    clear: *const c_void,
+    iid: *const Guid,
+    out: *mut *mut c_void,
+    n: u32,
+) -> i32 {
+    let old_flags = unsafe { *(desc as *const u32).add(12) };
+    let (pc_flags, dropped) = translate_resource_flags(old_flags, 0);
+    let old_layout = unsafe { *(desc as *const u32).add(11) };
+    let mut d = [0u64; RESOURCE_DESC_PC_BYTES / 8];
+    unsafe {
+        core::ptr::copy_nonoverlapping(desc as *const u8, d.as_mut_ptr() as *mut u8, RESOURCE_DESC_PC_BYTES);
+    }
+    if old_layout > 3 {
+        d[5] &= 0xffff_ffff;
+    }
+    d[6] = (d[6] & !0xffff_ffff) | (pc_flags & !RESOURCE_FLAG_ALLOW_CROSS_ADAPTER) as u64;
+    let st = legal_ds_state(
+        pc_flags & !RESOURCE_FLAG_ALLOW_CROSS_ADAPTER,
+        state_for_layout(state),
+        depth_uav_xlat(),
+    );
+    let heap_props: [u32; 5] = [1, 0, 0, 0, 0];
+    let commit: CommitFn = unsafe { core::mem::transmute(*rvt.add(27)) };
+    let mut res: *mut c_void = null_mut();
+    let hr = unsafe {
+        commit(
+            real,
+            heap_props.as_ptr() as *const u8,
+            0,
+            d.as_ptr() as *const u8,
+            st,
+            clear,
+            iid,
+            &mut res,
+        )
+    };
+    dlog!(
+        "DEV slot=0x85 (#{}) heap-open fallback -> committed flags {old_flags:#x} -> {pc_flags:#x} \
+         (dropped {dropped:#x}) state={st:#x} hr={:#x} res={res:p}",
+        n,
+        hr as u32
+    );
+    if hr >= 0 && !res.is_null() {
+        unsafe { *out = res };
+        pso_thread::note(133, S_OK, res as usize as u64);
+        S_OK
+    } else {
+        pso_thread::note(133, if hr < 0 { hr } else { E_FAIL }, 0);
+        if hr < 0 { hr } else { E_FAIL }
+    }
+}
+
 /// B3: `RTC_SLOT85_RESERVED_OK=1` accepts a reserved region for a placed-resource create.
 fn slot85_reserved_ok() -> bool {
     static FLAG: OnceLock<bool> = OnceLock::new();
@@ -3441,10 +3518,21 @@ unsafe extern "system" fn create_placed_resource_x(
             hr_addr as u32
         ));
         if hr_addr < 0 || heap.is_null() {
+            let dimension = unsafe { *(desc as *const u32) };
+            let use_fallback = fallback_applies(heap_fallback(), dimension);
+            release_com(dev3);
+            if use_fallback {
+                dlog!(
+                    "DEV slot=0x85 (#{}) OpenExistingHeapFromAddress failed (hr={:#x}); \
+                     RTC_SLOT85_HEAP_FALLBACK -> committed resource (larp heaps precedent)",
+                    n,
+                    hr_addr as u32
+                );
+                return unsafe { committed_from_desc(real, rvt, desc, state, clear, iid, out, n) };
+            }
             // D3: without this note the ring hides the failing create and shows only the last
             // successful 0x85, which reads as "the create worked".
             pso_thread::note(133, if hr_addr < 0 { hr_addr } else { E_FAIL }, 0);
-            release_com(dev3);
             return if hr_addr < 0 { hr_addr } else { E_FAIL };
         }
     }
@@ -3752,6 +3840,16 @@ mod slot85_tests {
         assert_eq!(legal_ds_state(0x2, 0x8, true), 0x10);
         assert_eq!(legal_ds_state(0x2, 0x10, true), 0x10);
         assert_eq!(legal_ds_state(0x4, 0x8, true), 0x8);
+    }
+
+    #[test]
+    fn heap_fallback_is_textures_only() {
+        // D4a: a buffer's contents live at the console VA, so only textures may move to a
+        // committed resource; the gate itself stays opt-in.
+        assert!(fallback_applies(true, 3));
+        assert!(fallback_applies(true, 2));
+        assert!(!fallback_applies(true, 1), "buffers must keep the honest failure");
+        assert!(!fallback_applies(false, 3), "OFF keeps the early E_INVALIDARG");
     }
 
     #[test]

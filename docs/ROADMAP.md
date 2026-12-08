@@ -8,7 +8,7 @@ Progress is honest: a phase is at 100% only when its gate is MEASURED here, not 
 | Phase | Goal | Gate (MEASURED) | Progress |
 |---|---|---|---|
 | P0 Foundation | Reconstructed, builds, tests, check | `tools/verify.ps1` ALL PASS | 100% |
-| P1 First frame (E1k) | Image lives ≥ 2 s past `E1K firsttick` | marker + 2 s survival, all threads | E1k OPEN; 12 walls closed (all gates now production defaults); gate measurable |
+| P1 First frame (E1k) | Image lives ≥ 2 s past `E1K firsttick` | marker + 2 s survival, all threads | E1k OPEN; 13 walls closed (all gates now production defaults); gate measurable |
 | P1b PSO path | PC PSOs from a GFX10 ISA translator + colour-twin path for console DS\|UAV textures (PRECEDENT larp; not needed for E1k) | PC PSOs from translated microcode, twin writes/copies, first frame | 0% |
 | P2 Present (E2) | Present hook, `F` line, p50/p95/p99 | frame log with metrics | 0% |
 | P3 Audio | Real APU/DSP decode (replace silent bridge) | audible output, no assert | 0% |
@@ -20,10 +20,10 @@ Reconstruct the flat snapshot into `rtc/` + `proxy/`; green build/test/check. Ro
 GATE PASSED 2026-12-06: `tools/verify.ps1` ALL PASS (MEASURED).
 
 ## P1 — First frame (E1k) — current
-Twelve walls are closed on the way (see HISTORY.md): `rip=0` (P-0027), `0x555e3b1` (P-0028),
+Thirteen walls are closed on the way (see HISTORY.md): `rip=0` (P-0027), `0x555e3b1` (P-0028),
 `0x1d52fa1` (P-0032), `0xf2cc4b` (P-0034), `0x6eb888` (P-0042), the sentinel `0xffffffff00000001`
 (P-0045), `0x51fbd71` (P-0051), `0x344196` (P-0054), `0x56b69` (P-0059), plus `0x5707b8c`,
-`0xabfe1b` and `0x14a6390`; their gates are production defaults since C3/C5.
+`0xabfe1b` and `0x14a6390`; their gates are production defaults since C3/C5/D4a.
 The gate is measurable since A1 (`t_ms` on firsttick/VEH/UEF, `survival_ms`/`e1k` in the runner);
 the current endpoint is `IMG+0x2474606` (`call [IMG+0x67939c8]; int3`) — STATUS.md.
 Rollback: drop the last flag. GATE: `E1K firsttick` + ≥ 2 s survival, all threads.

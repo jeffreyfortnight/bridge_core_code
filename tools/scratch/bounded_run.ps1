@@ -14,6 +14,8 @@ param(
   [switch]$NoReserveCommit, # A/B: no 64 KiB window before the PC heap open
   [switch]$NoAlloc2NoPoison,# A/B: forward the poisoned allocation info verbatim
   [switch]$NoDepthUavXlat,  # A/B: console flags verbatim (reproduces IMG+0x14a6390)
+  [switch]$HeapFallback,    # D4a is now a production default; kept as an explicit no-op alias
+  [switch]$NoHeapFallback,  # A/B: restore the early E_INVALIDARG on a failed heap open (D4a OFF)
   [switch]$NoSwizzle,       # RTC_SLOT85_LAYOUT=standard instead of swizzle
   [switch]$DebugLayer,      # RTC_D3D12_DEBUG=1 (DIAG-cold; validation messages only)
   [switch]$Audit,           # RTC_VT_AUDIT=1
@@ -81,6 +83,8 @@ $env:RTC_SLOT85_RESERVE_COMMIT = if ($NoReserveCommit) { "0" } else { "1" }
 $env:RTC_ALLOC2_NO_POISON = if ($NoAlloc2NoPoison) { "0" } else { "1" }
 # C5: closed 5/5 ON vs 4/5 OFF; production default ON, -NoDepthUavXlat keeps the console flags.
 $env:RTC_SLOT85_DEPTH_UAV_XLAT = if ($NoDepthUavXlat) { "0" } else { "1" }
+# D4a: promoted after 5/5 ON vs 3/5 OFF reproduction; -NoHeapFallback keeps the old path.
+$env:RTC_SLOT85_HEAP_FALLBACK = if ($NoHeapFallback) { "0" } else { "1" }
 $env:RTC_D3D12_DEBUG = if ($DebugLayer) { "1" } else { "0" }
 $env:RTC_VT_AUDIT = if ($Audit) { "1" } else { "0" }
 $env:RTC_DIAG_APU_ONESHOT = if ($Oneshot) { "1" } else { "0" }
@@ -104,6 +108,7 @@ if ($NoReservedOk) { $mode += "no-reserved-ok" }
 if ($NoReserveCommit) { $mode += "no-reserve-commit" }
 if ($NoAlloc2NoPoison) { $mode += "no-alloc2-no-poison" }
 if ($NoDepthUavXlat) { $mode += "no-depth-uav-xlat" }
+if ($NoHeapFallback) { $mode += "no-heap-fallback" }
 if ($NoSwizzle) { $mode += "no-swizzle" }
 if ($DebugLayer) { $mode += "debug-layer" }
 if ($Audit) { $mode += "vt-audit" }

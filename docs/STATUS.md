@@ -11,20 +11,20 @@ E1k — the image must live past its first tick. Exit criterion: the process liv
 bounded_run reports `survival_ms`/`fatal`/`e1k`. `IDENT` and `PATCH` are confirmed. Per-export
 `PFIRST` is NOT the gate.
 
-## Current wall (MEASURED, C2)
-`IMG+0x2474606` — `call qword [IMG+0x67939c8]; int3` (`docs/evidence/c2/fn_2474606.txt`). Seen once
-in the first promoted-default ON run `c2-on5b` (pid 20236): all old endpoints `5707b8c`,
-`abfe1b`, `34c0bd`, `14a6390` = 0, `survival_ms=28343`, still `e1k=OPEN-fatal`. The last typed lines
-are many SRV/UAV creates and `OBJ QUEUE slot=0x23 ... E_NOTIMPL`; the exact failed call is UNKNOWN.
+## Current wall (MEASURED, D2/D4a)
+`IMG+0x2474606` — abort/terminate trap (`call qword [IMG+0x67939c8]; int3`, D2). It is now the
+dominant endpoint: 5/5 D4a ON runs and 2/5 OFF controls end there with every other guard 0;
+`survival_ms` 21.9-22.5 s, still `e1k=OPEN-fatal`. Last typed line before the trap repeatedly includes
+`OBJ QUEUE slot=0x23 ... E_NOTIMPL` (`ExecuteCommandLists2X` per GDKX header, D2), but D2 verdict is
+V-C: same-thread causality is NOT proved. No fix for this wall is promoted yet.
 
-`IMG+0x14a6390` is CLOSED: C1's local PC probe named both DS|UAV conflict and illegal UAV initial
-state for a DS resource; C2's targeted gate removes it in 5/5 ON runs, OFF reproduces it in 4/5.
-The B3 gates are now production defaults (C3) and so is the depth/UAV translation (C5); old paths
-remain A/B controls. In 4/5 early ON runs
-the old `0x5707b8c` reappeared as a *different* fresh-region heap-open failure
-(`OpenExistingHeapFromAddress` on a plain reserved region; local probe `heap_open_probe.log`):
-not a C2 regression, but a separate open wall in the same family. See `docs/evidence/c1/`,
-`docs/evidence/c2/summary.md`, `docs/evidence/c3/summary.md`.
+`IMG+0x5707b8c` (fresh-region heap-open family) is CLOSED by D4a: D1's corrected local probe
+(PC slot 48, sanity S_OK) measured that the API needs the WHOLE region committed; D3 caught the
+failing create on the wall thread; `RTC_SLOT85_HEAP_FALLBACK` creates a committed texture instead of
+returning E_INVALIDARG. 5/5 ON have 0 occurrences, OFF reproduces it in 3/5. `IMG+0x14a6390` is
+closed by C2/C5 (DS|UAV conflict + illegal DS state; 5/5 ON, 4/5 OFF). B3 gates and the depth/UAV
+translation are production defaults; old paths remain A/B controls. See `docs/evidence/c1/`,
+`docs/evidence/c2/`, `docs/evidence/d1/`, `docs/evidence/d3/`, `docs/evidence/d4a/`.
 
 Post-fatal hang (C4): the launcher now resolves thread starts against the TARGET module snapshot;
 the old dump classified statically as 46 title threads / 15 system modules / 28 unresolved. Cause
@@ -33,9 +33,9 @@ of not exiting is UNKNOWN; no fix, no hardware setting changed. See `docs/eviden
 ## Closed walls (see HISTORY.md)
 rip=0 (P-0027) / 0x555e3b1 (P-0028), 0x1d52fa1 (P-0032), 0xf2cc4b (P-0034), 0x6eb888 (P-0042),
 sentinel 0xffffffff00000001 (P-0045), 0x51fbd71 (P-0051), 0x344196 (P-0054), 0x56b69 (P-0059).
-`0x5707b8c` and `0xabfe1b` (B3/B4), `0x14a6390` (C2): closed behind gates that are now PRODUCTION
-defaults (C3); the old paths remain reproducible with -NoReservedOk / -NoReserveCommit /
--NoAlloc2NoPoison / -NoDepthUavXlat.
+`0x5707b8c` and `0xabfe1b` (B3/B4 + D4a fresh-region variant), `0x14a6390` (C2): closed behind
+gates that are now PRODUCTION defaults; the old paths remain reproducible with -NoReservedOk /
+-NoReserveCommit / -NoAlloc2NoPoison / -NoDepthUavXlat / -NoHeapFallback.
 
 ## Reproduction (MEASURED best stack == bounded_run.ps1 defaults)
 Run: `tools/scratch/bounded_run.ps1 -Tag <id>` (one launch, preflight >= 12 GiB, 60 s hard kill,
@@ -56,6 +56,8 @@ Stack (all ON unless noted):
     RTC_SLOT85_RESERVED_OK=1 RTC_SLOT85_RESERVE_COMMIT=1 RTC_ALLOC2_NO_POISON=1
     # C5: 0x14a6390 closed 5/5 ON vs 4/5 OFF; -NoDepthUavXlat reproduces the old wall
     RTC_SLOT85_DEPTH_UAV_XLAT=1
+    # D4a: fresh-region heap-open failure -> committed texture (5/5 ON vs 3/5 OFF).
+    RTC_SLOT85_HEAP_FALLBACK=1
     # console-only assert skips (ABI translation, logged on every hit as `VEH skip console assert`):
     RTC_DESC_HEAP_SKIP_ASSERT=1 RTC_SPAN_SKIP_ASSERT=1
     # DIAG-cold (fire only on fault/init, no per-call hot trace):
@@ -67,7 +69,8 @@ Stack (all ON unless noted):
     # RTC_DIAG_APU_ONESHOT
 A/B controls: -LegacyXg -NoMixed -NoAllocExact -NoCmdList -NoBridge -Frames N -Audit -Oneshot
 -Slot25Trace -DiagPsoCreate -DiagPsoThread -NoReservedOk -NoReserveCommit -NoAlloc2NoPoison
--NoSwizzle -NoDepthUavXlat -DebugLayer (DIAG-cold, perturbs the run; no fix based on it).
+-NoSwizzle -NoDepthUavXlat -NoHeapFallback -DebugLayer (DIAG-cold, perturbs the run; no fix based on it).
+-QueueSlot23 is the D4b gate, still OFF by default until its own verdict.
 Logs: %LOCALAPPDATA%/rtc/logs (substitute.log) and %TEMP%/rtc-typed-<pid>.log.
 RULE: this stack and bounded_run.ps1 defaults change only together, in one commit.
 
@@ -77,21 +80,28 @@ PAGENUM unaligned=0, placed>=9, committed 30/30, skipassert logged (console-only
 `0xabfe1b`, `0x34c0bd`, `0x14a6390` and `0x2474606` are counted separately: wall family, not guards.
 
 ## Next
-1. Name `IMG+0x2474606`: `call [IMG+0x67939c8]` via a global pointer, then int3. Static/xref first,
-   then at most one cold DR point; no guessed gate. Separate from it: a fresh reserved allocation
-   base whose `OpenExistingHeapFromAddress` fails even with a 64 KiB commit window — local probe
-   shows a plain `VirtualAlloc(MEM_RESERVE)` region is not openable by that API at all.
-2. Repeat the C1/C2 cycle for whichever endpoint the current promoted stack reproduces. A run with
-   no fatal after firsttick and `survival_ms >= 2000` is a PASS-candidate; confirm 5/5 before tagging.
+1. W-fatal `IMG+0x2474606` is named statically (D2: abort/terminate reporter, V-C trigger) and is
+   the dominant endpoint after D4a. The leading hypothesis is the named but unimplemented console
+   queue slot `0x23 = ExecuteCommandLists2X`; measure the wall thread's ring with that gate before
+   claiming a fix. The D1 verdict has already replaced the old (invalid) claim that a plain
+   `MEM_RESERVE` region cannot be opened at all: it opens only when the WHOLE region is committed.
+2. Repeat the D1/D3 cycle for whichever endpoint the promoted stack reproduces. A run with no fatal
+   after firsttick and `survival_ms >= 2000` is a PASS-candidate; confirm 5/5 before tagging.
 3. Then E2: present hook, `F` line, p50/p95/p99.
 
 ## Risks (top)
+- D4a debt: a committed fallback resource has a DIFFERENT GPU VA than the console ResourceLocation.
+  It is enough for E1k create/survival, not for a finished frame; full VA mapping is P1b/E2 work.
+  Only ON runs that actually meet a fresh reserved region exercise the branch (1/5 in the A/B set).
 - `RTC_SLOT85_RESERVE_COMMIT` commits a 64 KiB window per reserved placement; there is no honest
   eviction hook, so the windows are COUNTED (`reserve_windows=N` in summary) and released only when
   the process exits. Revisit before E5.
 - CPU reached 90 C and the machine rebooted during `c2-on5` (owner report + Kernel-Power 41 at
   12:17:54). Temperature sensors are not exposed here (WMI/counters return no data); only read-only
   load/commit checks, cooldown and one launch at a time are used. No hardware setting was changed.
+  A previous session's last ON launch and this session's first OFF launch overlapped ~10 s at
+  startup; the runner's stale-process preflight passed for every counted run, and all later launches
+  were strictly serial (docs/evidence/d4a/summary.md).
 - `RTC_D3D12_DEBUG=1` moves the fatal to `IMG+0x247af2d` at ~18 s (MEASURED b4-debug); it is a
   perturbation, not a verdict source for the create wall.
 - `RTC_SLOT85_HEAP_CACHE` keeps one PC heap per allocation base for the process lifetime; never
