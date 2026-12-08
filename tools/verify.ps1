@@ -48,6 +48,15 @@ if (-not $SkipCheck) {
 }
 Pop-Location
 
+# C++ migration track (R0..). Additive until R4 flips the production default:
+# the Rust steps above stay the production gate while the oracle is frozen.
+. "$PSScriptRoot\vcvars.ps1"
+Push-Location $root
+Step 'cpp configure' { cmake --preset msvc-release }
+Step 'cpp build' { cmake --build --preset msvc-release }
+Step 'cpp test' { ctest --preset msvc-release }
+Pop-Location
+
 Step 'flag lint' { python "$root/tools/flag_lint.py" }
 
 Write-Host "ALL PASS" -ForegroundColor Green

@@ -48,6 +48,9 @@ at the first failure. That is the gate; ALL PASS is required before any commit. 
 `rtc` build+test, the seven `proxy` module tests, the proxy DLL build, and `check --exe <image>`
 (0 missing imports). Builds, tests, `check`/`gen` and diagnostic launches are pre-authorized.
 `cargo test` without `-p rtc-proxy` tests only the build tool and reports 0 tests — a silent no-op.
+Since R0 it also runs the C++ scaffold (`. tools/vcvars.ps1`, `cmake --preset msvc-release`, build,
+`ctest`) — additive; Rust remains the production gate until the R4 flip. The C++ build tree is
+`build/` inside the repository (AGENTS §1: no writes outside the repo root without asking).
 
 ## 5. Work loop (regression protection + progress fixing)
 1. Read `docs/STATUS.md`. Nothing else unless the wall needs it.
@@ -96,6 +99,16 @@ Document discipline (anti-drift):
 - Flag classes: `DIAG-cold` (fires only on a fault or at init) may sit in the production stack;
   `DIAG-hot` (a log or a trap per call) NEVER does — it perturbs timing and moves the wall.
   `docs/FLAGS.md` carries the class of every flag.
+- C++ era (R-track): C++23 first for new code; MSVC 14.44+, CMake 3.28+/Ninja, offline, Windows SDK
+  only (a vendored MIT Zydis is allowed in `tools/` only). Rust stays the production default until
+  the R4 flip; before that it is the frozen differential oracle, not a thing to edit for new work.
+- MSVC x64 has no inline asm: naked trampolines/thunks are MASM (`loader/tramp.asm`), same register
+  order as `tramp.rs`; `tests/test_tramp.cpp` proves GPR sampling and XMM preservation.
+- ABI entry points are `extern "C"` + `noexcept`; no exception crosses the ABI boundary.
+- Hot path (per-call ABI) is zero-alloc: `core::NoAllocScope`, and a test fails on any allocation
+  under the guard. Keep that gate strict; a diagnostic that allocates per call is DIAG-hot.
+- Clean-room: the GPL reference supplies facts/contracts only, expression is ours; provenance is
+  recorded in `docs/PROVENANCE.md`.
 - Objects handed to the title carry the console's public inline-state region (header-derived, e.g.
   `D3D12XboxPutBuffer`, device `m_OutOfLineFlags`), full-size and zeroed; a wrapper smaller than that
   region is heap corruption. Cite the GDKX header and the interface.

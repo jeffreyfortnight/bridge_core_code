@@ -1,6 +1,7 @@
 # build artifacts
 **/target/
 /proxy-out/
+/build/
 
 # standalone probe binaries (tools/scratch/*.rs is tracked, the build output is not)
 /tools/scratch/*.exe

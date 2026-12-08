@@ -11,6 +11,12 @@ picture quality or sound; every shim is an ABI translation or a diagnostic, defa
 
     AGENTS.md              operating contract (rules, boundaries, work loop, security)
     README.md              this file
+    CMakeLists.txt         C++ scaffold (R0): core/, loader/, tests/
+    CMakePresets.json      msvc-release preset (Ninja + MSVC, build/ in-repo)
+    build/                 C++ build tree (git-ignored)
+    core/                  C++ foundation: base, arena/zero-alloc gate, ring, maps, sha256
+    loader/                C++ loader track (R1): MASM IAT trampolines first
+    tests/                 C++ check harness (check.h, unit tests, trampoline probe)
     SKILL.md               accumulated method/contracts/knowledge (not status)
     docs/STATUS.md         single source of truth: phase, current wall, reproduction, next
     docs/ROADMAP.md        phases, gates, progress %
@@ -24,6 +30,7 @@ picture quality or sound; every shim is an ABI translation or a diagnostic, defa
     proxy/modules.toml     module -> proxy DLL name map
     gdkx/                  vendored Microsoft GDK headers (trusted local reference; see AGENTS.md §7)
     tools/verify.ps1       the gate: build + test + check, stops at first failure
+    tools/vcvars.ps1       imports the MSVC x64 environment for the C++ track
     tools/table_map.py     console device function table from the header (139 slots)
     tools/scratch/         standalone diagnostic probes and bounded_run.ps1 (not part of any crate)
 
@@ -32,15 +39,19 @@ Module `cred_x` (DLL `xcrdapi.dll`) is a historical misnomer: the module really 
 the launcher config all reference it.
 
 ## Toolchain
-rustc/cargo 1.98.0, target `x86_64-pc-windows-msvc`, `[net] offline = true`, static CRT
-(`rtc/rust-toolchain.toml`, `proxy/rust-toolchain.toml`, `.cargo/config.toml` in each workspace).
+Production (until the R4 flip): rustc/cargo 1.98.0, target `x86_64-pc-windows-msvc`,
+`[net] offline = true`, static CRT (`rtc/rust-toolchain.toml`, `proxy/rust-toolchain.toml`,
+`.cargo/config.toml` in each workspace).
+C++ track (R0+): MSVC 14.44+ (v19.44), CMake 3.28+/Ninja, MASM; offline, Windows SDK only.
+`docs/PROVENANCE.md` records what the GPL reference contributes (facts, not code).
 
 ## Build and test (definition of done)
 
     powershell -NoProfile -File tools/verify.ps1
 
-Runs `rtc` build+test, the seven `proxy` module tests, the proxy DLL build, `check --exe <image>` and
-`tools/flag_lint.py`. `-SkipCheck` drops the image step (CI without the target image).
+Runs `rtc` build+test, the seven `proxy` module tests, the proxy DLL build, `check --exe <image>`,
+`tools/flag_lint.py`, and (since R0) the C++ scaffold: `tools/vcvars.ps1`, `cmake --preset
+msvc-release`, build, `ctest`. `-SkipCheck` drops the image step (CI without the target image).
 Every new control is an env flag, default OFF; the registry is `docs/FLAGS.md`.
 
 ## Status

@@ -12,6 +12,13 @@ E1k — the image must live past its first tick. Exit criterion: the process liv
 bounded_run reports `survival_ms`/`fatal`/`e1k`. `IDENT` and `PATCH` are confirmed. Per-export
 `PFIRST` is NOT the gate.
 
+## Migration track (R0)
+The C++ scaffold is additive and green: `cmake --preset msvc-release` + `ctest` run inside
+`tools/verify.ps1` (MEASURED `docs/evidence/r0/verify.log`; 12 unit tests incl. the MASM trampoline
+probe: GPR sampling order and XMM preservation). Production is still the Rust stack. R1 (loader)
+starts only after J2 names the invalid call that precedes the device loss, so the rewrite cannot
+confound the wall evidence.
+
 ## Current wall (MEASURED, J1)
 `IMG+0x2474606` — abort trap (`call qword [IMG+0x67939c8]; int3`), the dominant endpoint of the
 production stack (`survival_ms` ~22-25 s, `e1k=OPEN-fatal`). Root: an earlier PC device loss, cold

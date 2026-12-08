@@ -219,3 +219,12 @@ XG-компьютер (`xg_xs.h`, доверенный):
 
 - Формат отчёта и правила общения — AGENTS.md §0/§8. Гейт E1k — STATUS.md.
 - Не обещать кадр: впереди PSO/GFX10-транслятор (многосессионная подсистема), RPF9 зашифрован. Слот `0x56` теперь назван (`CreatePipelineState`), но контейнер PSO не реализован: P-0061 опроверг presumed-причинность `IMG+0x5707b8c`, поэтому P-0062 не выполнялся.
+
+## 9. C++ контракты (R-трек)
+
+- Сборка: MSVC 14.44+ / CMake 3.28+ / Ninja; дерево `build/` ВНУТРИ репозитория (AGENTS §1: запись вне корня — только с разрешения). `tools/vcvars.ps1` импортирует окружение в текущий процесс. Ловушка (MEASURED R0): VS-генератор с MASM в подкаталоге кладёт obj в `loader.dir\Release\loader\...` и падает A1000 — поэтому гейт использует Ninja.
+- Трамплин (MEASURED `tests/test_tramp.cpp`): `push rax,rcx,rdx,r8,r9` -> `sub rsp,96` -> `xmm0..3` в `[rsp+32..95]` -> `call on_call(slot,&saved[0])` -> восстановление -> `jmp [RTC_ORIG+8*slot]`. `saved[]` по возрастанию адресов: `r9,r8,rdx,rcx,rax`; args 0..3 = `saved[3,2,1,0]`. Выравнивание: вход `rsp%16=8`, 5 push (40) -> 0, `sub 96` -> 0, `call` -> callee 8. Порядок не менять: это байтовый порт `tramp.rs`.
+- `on_call` не тянет слой: инициализация — через `on_call_extra` (R1 заменит на `ensure_initialized`); тест подменяет его XMM-клоббером — так проверяется сохранение xmm0..3.
+- Zero-alloc гейт: guarded global `operator new` (`core/alloc_guard.cpp`) + `core::NoAllocScope`; счётчик per-thread, `allocs_under_guard()`; тест обязан падать на любой аллокации под guard. `std::vector`/`std::string` ловятся без правки call-site.
+- ABI-входы: `extern "C"` + `noexcept`; исключение не пересекает границу. D3D12Core бросает C++ exception — не звать Direct3D из proxy формой аргументов, не возвращавшей HRESULT.
+- Clean-room: GPL-референс даёт только факты/контракты; выражение — своё; provenance — `docs/PROVENANCE.md`.

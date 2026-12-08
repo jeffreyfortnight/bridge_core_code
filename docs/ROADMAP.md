@@ -15,6 +15,22 @@ Progress is honest: a phase is at 100% only when its gate is MEASURED here, not 
 | P4 Picture | Fixed 1440p, DRS off, real RT passes | correct image, delta-time stable | 0% |
 | P5 Performance | DLSS SR + Frame-Gen + Reflex, memory budget | ≥ target fps, VRAM headroom ≥ 1 GiB | 0% |
 
+## C++ migration track (R0-R6) — owner mandate
+
+Production stays Rust until the R4 gate. R0 is additive and does not enter the production stack;
+R1-R4 must not run interleaved with an E1k measurement (the rewrite would confound the guards).
+P1b/P3/P4/P5 are implemented in R5, on C++.
+
+| Phase | Goal | Gate (MEASURED) | Progress |
+|---|---|---|---|
+| R0 Scaffold | CMake/Ninja/MSVC, `core/`, `tests/check.h`, MASM trampolines, CI job, gate step | `tools/verify.ps1` ALL PASS incl. ctest | 100% (12 tests; `docs/evidence/r0/verify.log`) |
+| R1 Loader | `pe/` + `loader/` (inject, IAT, crash, sha256 identity) | 3/3 bounded runs, guards identical to the oracle | 0% |
+| R2 Proxy | abi/runtime/codegen + 7 DLLs | refdiff dispatch parity, `check` 0 missing, 3/3 guards | 0% |
+| R3 HLE/GPU | xmem/audio/dstorage/device/heap/fence contracts | 3/3 guards + wall identical, contract tests green | 0% |
+| R4 Flip | C++ production default, Rust oracle removed | 5/5 C++ production runs, guards stable | 0% |
+| R5 GPU/shader/formats | GFX10→IR→DXIL, bcpack/xma; E1k/J2 continue on C++ | wall movement, first frame | 0% |
+| R6 Tools | disasm/pe_rva/table_map/flag_lint → C++ | tools parity vs Python outputs | 0% |
+
 ## P0 — Foundation (DONE)
 Reconstruct the flat snapshot into `rtc/` + `proxy/`; green build/test/check. Rollback: git.
 GATE PASSED 2026-12-06: `tools/verify.ps1` ALL PASS (MEASURED).
