@@ -7,8 +7,16 @@ from __future__ import annotations
 import re
 import sys
 
-FATAL = ("UEF reached", "VEH code=0xc0000005", "VEH code=0x80000003", "VEH code=0x80000004")
+CODES = ("0x80000003", "0xc0000005", "0x80000004")
 TMS = re.compile(r"t_ms=(\d+)")
+
+
+def is_fatal(line: str) -> bool:
+    # A1: t_ms sits between "VEH"/"UEF reached" and "code=", so match the code field, and only on
+    # the full VEH line (a "VEH repeat code=" line is a de-duplicated repeat of an earlier one).
+    if "UEF reached" in line:
+        return True
+    return line.startswith("VEH t_ms=") and any(f"code={c}" in line for c in CODES)
 
 
 def probe(log: str, out: str | None = None) -> str:
@@ -19,7 +27,7 @@ def probe(log: str, out: str | None = None) -> str:
     fm = TMS.search(lines[fi])
     first = int(fm.group(1)) if fm else 0
     after = lines[fi + 1:]
-    fatal = [l for l in after if any(k in l for k in FATAL)]
+    fatal = [l for l in after if is_fatal(l)]
     last = max((int(m.group(1)) for l in after if (m := TMS.search(l))), default=first)
     surv = last - first
     if fatal:

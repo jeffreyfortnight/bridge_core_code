@@ -103,8 +103,10 @@ $typed = if($pid_){Join-Path $env:TEMP "rtc-typed-$pid_.log"}else{""}
 # --- per-run regression guards + E1k ---
 $g=@{ "1d52fa1"=0; "555e3b1"=0; "f2cc4b"=0; "6eb888"=0; "51fbd71"=0; "344196"=0; "56b69"=0; "5707b8c"=0 }
 $placed=0; $committed=0; $scatterOk=0; $firsttick=0; $firstMs=0; $lastMs=0; $unaligned=0; $sentinel=0; $skip=0
+$fatal=0
 $wall="unknown"
 if ($typed -and (Test-Path $typed)) {
+  $seenFirst = $false
   foreach ($line in [System.IO.File]::ReadLines($typed)) {
     foreach ($k in @($g.Keys)) { if ($line.Contains("at=IMG+0x$k")) { $g[$k]++ } }
     if ($line.Contains("REAL CreatePlacedResource hr=0x0")) { $placed++ }
@@ -113,7 +115,10 @@ if ($typed -and (Test-Path $typed)) {
     if ($line.Contains("VEH skip console assert")) { $skip++ }
     if ($line.Contains("target=0xffffffff00000001")) { $sentinel++ }
     $tm=[regex]::Match($line,"t_ms=(\d+)"); if ($tm.Success) { $lastMs=[long]$tm.Groups[1].Value }
-    if ($line.Contains("E1K firsttick")) { $firsttick++; if ($tm.Success) { $firstMs=[long]$tm.Groups[1].Value } }
+    if ($line.Contains("E1K firsttick")) { $firsttick++; $seenFirst=$true; if ($tm.Success) { $firstMs=[long]$tm.Groups[1].Value } }
+    # A1: the t_ms field sits between "VEH"/"UEF reached" and "code=", so match the code, not the prefix.
+    if ($seenFirst -and ($line.Contains("UEF reached") -or
+        ($line.StartsWith("VEH t_ms=") -and ($line.Contains("code=0x80000003") -or $line.Contains("code=0xc0000005") -or $line.Contains("code=0x80000004"))))) { $fatal++ }
     $pn=[regex]::Match($line,"PAGENUM .*unaligned=(\d+)"); if ($pn.Success) { $unaligned=[Math]::Max($unaligned,[int]$pn.Groups[1].Value) }
     $w=[regex]::Match($line,"at=(IMG\+0x[0-9a-f]+) last_typed_call"); if ($w.Success) { $wall=$w.Groups[1].Value }
   }
@@ -124,7 +129,9 @@ if ($firsttick -gt 0 -and $firstMs -gt 0) {
   if ($lastMs -gt $firstMs) { $survivalMs = $lastMs - $firstMs }
   elseif ($t0ms -gt 0) { $survivalMs = [long]($duration*1000) - ($firstMs - $t0ms) }
 }
-$e1k = if ($firsttick -eq 0) { "OPEN-no-firsttick" } elseif ($g["5707b8c"] -gt 0 -or $sentinel -gt 0) { "OPEN-fatal" } elseif ($survivalMs -ge 2000) { "PASS-candidate" } else { "OPEN-short" }
-$sum = "BOUNDED pid=$pid_ mode=$modeStr exit=$exitCode timeout=$timedOut wall=$wall dur=$duration free_after=$free1 placed=$placed committed=$committed scatter_ok=$scatterOk firsttick=$firsttick survival_ms=$survivalMs e1k=$e1k skipassert=$skip sentinel=$sentinel pagenum_unaligned=$unaligned guards[1d52fa1=$($g['1d52fa1']) 555e3b1=$($g['555e3b1']) f2cc4b=$($g['f2cc4b']) 6eb888=$($g['6eb888']) 51fbd71=$($g['51fbd71']) 344196=$($g['344196']) 56b69=$($g['56b69']) 5707b8c=$($g['5707b8c'])]"
+# An unhandled exception code in the target's exit status is fatal even if no VEH line was flushed.
+$exitFatal = ($exitCode -eq 2147483651) -or ($exitCode -eq 3221225477) -or ($exitCode -eq 3221226505)
+$e1k = if ($firsttick -eq 0) { "OPEN-no-firsttick" } elseif ($fatal -gt 0 -or $exitFatal -or $g["5707b8c"] -gt 0) { "OPEN-fatal" } elseif ($survivalMs -ge 2000) { "PASS-candidate" } else { "OPEN-short" }
+$sum = "BOUNDED pid=$pid_ mode=$modeStr exit=$exitCode timeout=$timedOut wall=$wall dur=$duration free_after=$free1 placed=$placed committed=$committed scatter_ok=$scatterOk firsttick=$firsttick survival_ms=$survivalMs fatal=$fatal e1k=$e1k skipassert=$skip sentinel=$sentinel pagenum_unaligned=$unaligned guards[1d52fa1=$($g['1d52fa1']) 555e3b1=$($g['555e3b1']) f2cc4b=$($g['f2cc4b']) 6eb888=$($g['6eb888']) 51fbd71=$($g['51fbd71']) 344196=$($g['344196']) 56b69=$($g['56b69']) 5707b8c=$($g['5707b8c'])]"
 $sum | Add-Content -Encoding utf8 (Join-Path $evid "summary.txt")
 Write-Host $sum

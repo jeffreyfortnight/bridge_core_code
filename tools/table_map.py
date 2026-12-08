@@ -65,7 +65,8 @@ def member_name(decl: str) -> str:
 
 def expand(src: str, name: str, depth: int = 0) -> list[str]:
     """Slots of one table, with nested `*_Function_Table` members expanded in place."""
-    if depth > 4:
+    if depth > 16:
+        # Device11 nests eleven device tables plus D3D12Object plus GraphicsUnknown.
         raise SystemExit(f"nested table recursion too deep at {name}")
     out: list[str] = []
     for m in members(struct_body(src, name)):
@@ -79,7 +80,19 @@ def expand(src: str, name: str, depth: int = 0) -> list[str]:
 
 
 def table(src: str) -> list[str]:
-    return expand(src, "D3D12Device_Function_Table")
+    """Cumulative device table: base 83 slots + Device1..Device11 extensions.
+    Each DeviceN table repeats the full previous prefix and appends new slots;
+    we verify the prefix and keep only the appended tail (MEASURED against the header)."""
+    cum = expand(src, "D3D12Device_Function_Table")
+    for n in range(1, 12):
+        name = f"D3D12Device{n}_Function_Table"
+        if f"struct {name}" not in src:
+            continue
+        t = expand(src, name)
+        if t[:len(cum)] != cum:
+            raise SystemExit(f"{name}: prefix diverges from cumulative table — header model changed")
+        cum = t
+    return cum
 
 
 def main() -> int:

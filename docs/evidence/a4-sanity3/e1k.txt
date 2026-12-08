@@ -1,0 +1,2 @@
+C:\Users\ItcyP\AppData\Local\Temp/rtc-typed-14128.log: E1K OPEN (fatal after firsttick, survival_ms=13594)
+  VEH t_ms=104849890 code=0x80000003 flags=0x0 at=IMG+0xabfe1b last_typed_call=none veh_owner=chad_x tid=15976 class=BREAKPOINT(int3; ExceptionAddress = адрес int

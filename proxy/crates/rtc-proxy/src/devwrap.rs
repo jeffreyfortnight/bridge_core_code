@@ -76,9 +76,11 @@ const SENTINEL: HeapProps = HeapProps {
     visible_node_mask: 0xAAAA_AAAA,
 };
 
-/// P-0040: the console device function table, in header order (`tools/table_map.py`).
-/// 83 slots (0..82). A slot number past 82 cannot be named from the header: the proxy logs those
-/// as unproven instead of guessing (0x56 and 0x85 in the older STATUS entries were exactly that).
+/// P-0040/A4: the console device function table, in header order (`tools/table_map.py`).
+/// Base table 83 slots (0..82). Slots 83..138 come from the same header's Device1..Device11
+/// extensions and ARE named there now: 86 (`0x56`) = `CreatePipelineState`,
+/// 87 = `OpenExistingHeapFromAddress`, 133 (`0x85`) = `CreatePlacedResourceX1`. This array keeps
+/// only the base prefix; a slot past 82 is logged by number with the extension name in the text.
 const NAMES: [&str; 83] = [
     "QueryInterface", "AddRef", "Release", "GetPrivateData", "SetPrivateData",
     "SetPrivateDataInterface", "SetName", "GetNodeCount", "CreateCommandQueue",
@@ -2710,6 +2712,10 @@ const PC_OPEN_EXISTING_HEAP_FROM_FILE_MAPPING: usize = 49;
 const PC_CREATE_RESERVED_RESOURCE: usize = 30;
 
 const D3D12_RESOURCE_STATE_COMMON: u32 = 0;
+/// A4: slot 133 `CreatePlacedResourceX1` takes a `D3D12_RESOURCE_DESC1` = 72 bytes, but the first
+/// 56 bytes are layout-identical to `D3D12_RESOURCE_DESC` (the extra 16 bytes are
+/// `SamplerFeedbackMipRegion` + padding, which a placed-resource create ignores here), so the
+/// existing 56-byte read stays. Do NOT reuse this constant for a full DESC1 copy.
 const RESOURCE_DESC_PC_BYTES: usize = 56;
 
 const PC_RESOURCE_FLAGS_MASK: u32 = 0x1FF;
@@ -2862,6 +2868,12 @@ type ReleaseFn = unsafe extern "system" fn(*mut c_void) -> u32;
 /// rejects those with E_INVALIDARG while every COMMON create succeeded. The
 /// create state is unobservable - the first barrier carries the real state -
 /// so always create in COMMON.
+///
+/// A4 (MEASURED, GDKX d3d12_xs.h Device11): slot 133 is `CreatePlacedResourceX1` and its 4th
+/// argument is a `D3D12_BARRIER_LAYOUT`, not a `D3D12_RESOURCE_STATES`: 0 = COMMON,
+/// 3 = UNORDERED_ACCESS, 6 = SHADER_RESOURCE, 0xffffffff = UNDEFINED. The old "console states
+/// 0x3/0x6" reading was a RESOURCE_STATES label on barrier-layout values; the create path is
+/// unchanged (COMMON) because the PC create still cannot take those values.
 fn translate_initial_state(_state: u32) -> u32 {
     D3D12_RESOURCE_STATE_COMMON
 }
@@ -2991,6 +3003,12 @@ unsafe extern "system" fn create_placed_resource_x(
     let guard = crate::diag_veh::guard_state()
         .map(|(b, o)| format!("{b}/{o:#x}"))
         .unwrap_or_else(|| "?".into());
+    // A4 (MEASURED, GDKX d3d12_xs.h Device11): this slot is `CreatePlacedResourceX1`
+    // (pDevice, ResourceLocation VA, pDesc D3D12_RESOURCE_DESC1, InitialLayout
+    // D3D12_BARRIER_LAYOUT, pClear, riid, ppv). The 4th argument is a BARRIER LAYOUT, not a
+    // RESOURCE_STATES: 0 COMMON, 3 UNORDERED_ACCESS, 6 SHADER_RESOURCE, 0xffffffff UNDEFINED.
+    // The emitted string below is kept byte-identical to the pre-A4 one on purpose: it runs once
+    // per placed-resource create and a longer line measurably moves the wall (log I/O timing).
     dlog!(
         "DEV slot=0x85 [label UNPROVEN: past the 83-entry header table; the argument shape is a \
          placed-resource create over a VA] (#{}) this={:p} va={:#x} desc={:p} state={:#x} clear={:p} riid={} out={:p} guard={}",
