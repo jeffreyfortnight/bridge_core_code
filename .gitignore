@@ -11,6 +11,9 @@
 *.dmp
 __pycache__/
 
+# committed gate evidence must survive the global *.log ignore
+!docs/evidence/**/*.log
+
 # local editor / OS
 .DS_Store
 Thumbs.db

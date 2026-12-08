@@ -187,7 +187,21 @@ const _: () = assert!(core::mem::size_of::<Mbi>() == 48);
 unsafe extern "system" {
     fn GetCurrentThreadId() -> u32;
     fn QueryPerformanceCounter(out: *mut i64) -> i32;
+    fn GetTickCount64() -> u64;
     fn VirtualQuery(addr: *const c_void, out: *mut Mbi, len: usize) -> usize;
+}
+
+/// Process-wide monotonic-ish milliseconds (same clock in every proxy DLL and the launcher).
+/// Cold-path instrumentation only (firsttick / fatal lines). Never call from a hot loop.
+pub fn tick_ms() -> u64 {
+    #[cfg(windows)]
+    {
+        unsafe { GetTickCount64() }
+    }
+    #[cfg(not(windows))]
+    {
+        0
+    }
 }
 
 pub fn readable_len(addr: usize, want: usize) -> usize {

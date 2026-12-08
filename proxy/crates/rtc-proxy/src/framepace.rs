@@ -162,7 +162,8 @@ pub fn wait_frame_event(st: &mut State, level: Level, kind: u32, timeout_ms: u32
     let marker = if FIRST_TICK.swap(true, Relaxed) { "" } else { "E1K firsttick " };
     let line = (level >= Level::IntervalsAndWaitTrace || !marker.is_empty()).then(|| {
         format!(
-            "{marker}FRAME slot=0x50 WaitFrameEventX kind={kind} period_us={interval_us} timeout_ms={timeout_ms} flags={flags:#x} call#{} token={token} hr={hr:#x}",
+            "{marker}t_ms={} FRAME slot=0x50 WaitFrameEventX kind={kind} period_us={interval_us} timeout_ms={timeout_ms} flags={flags:#x} call#{} token={token} hr={hr:#x}",
+            crate::typed_common::tick_ms(),
             st.wait_calls
         )
     });

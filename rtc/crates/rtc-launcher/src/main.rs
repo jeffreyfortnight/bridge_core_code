@@ -191,6 +191,7 @@ unsafe extern "system" {
     fn LoadLibraryW(name: *const u16) -> HANDLE;
     fn FreeLibrary(module: HANDLE) -> i32;
     fn GetProcAddress(m: HANDLE, name: *const u8) -> *const c_void;
+    fn GetTickCount64() -> u64;
     fn GetLastError() -> u32;
     fn Sleep(ms: u32);
 }
@@ -694,6 +695,9 @@ fn run() -> Result<i32, String> {
         if created == 0 {
             return Err(format!("CreateProcessW failed (err {})", GetLastError()));
         }
+        // T0: the process-wide clock the proxy DLLs also use (GetTickCount64), so survival
+        // windows in the typed log can be compared with the launcher's own timeline.
+        println!("T0 tick_ms={}", GetTickCount64());
         println!("target pid {}", process.dwProcessId);
 
         if let Err(error) = inject_at_entry(&process, &dll_path, timeout_ms) {
@@ -734,6 +738,10 @@ fn run() -> Result<i32, String> {
         if got_exit_code == 0 {
             return Err(format!("GetExitCodeProcess failed (err {})", GetLastError()));
         }
+        // The target's exit code in the launcher's OWN log: PowerShell 5.1 hands back a
+        // Process object from Start-Process whose ExitCode is unusable, so the runner reads
+        // this line instead of guessing.
+        println!("TARGET exit_code={exit_code} hex=0x{exit_code:08x}");
         // P-0033 (W3): does the commit come back after our process is gone?
         // P-0040: MEASURED (P-0037) that the pool a run held returns within ~5 s of the process
         // exiting (43994 -> 32856 immediately -> 43630 at +5 s). Measuring at t=0 therefore reads

@@ -999,7 +999,8 @@ mod win {
             }
             if let Some((rip, flag)) = unsafe { skip_console_assert(info, address) } {
                 trace_try(&format!(
-                    "VEH skip console assert at {} -> rip={} (flags: {flag}=1)",
+                    "VEH skip console assert t_ms={} at={} -> rip={} (flags: {flag}=1)",
+                    crate::typed_common::tick_ms(),
                     describe_addr(address),
                     describe_addr(rip)
                 ));
@@ -1046,8 +1047,9 @@ mod win {
         }
 
         trace_try(&format!(
-            "VEH code={code:#010x} flags={flags:#x} at={} last_typed_call={} veh_owner={PROXY_ALIAS} tid={} class={} \
+            "VEH t_ms={} code={code:#010x} flags={flags:#x} at={} last_typed_call={} veh_owner={PROXY_ALIAS} tid={} class={} \
              flag_names=[{}] key={hash:#010x} n={count}",
+            crate::typed_common::tick_ms(),
             describe_addr(address),
             last_call_name(),
             current_tid(),
@@ -1069,8 +1071,9 @@ mod win {
             if !rec.is_null() {
                 let (code, flags, address) = unsafe { ((*rec).code, (*rec).flags, (*rec).address as usize) };
                 trace_try(&format!(
-                    "UEF reached (no frame handler handled it) code={code:#010x} flags={flags:#x} at={} \
+                    "UEF reached t_ms={} (no frame handler handled it) code={code:#010x} flags={flags:#x} at={} \
                      last_typed_call={} veh_owner={PROXY_ALIAS} tid={}",
+                    crate::typed_common::tick_ms(),
                     describe_addr(address),
                     last_call_name(),
                     current_tid()

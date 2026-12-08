@@ -1,0 +1,14 @@
+﻿WARN: expect_sha256 is ignored in v0; no hash is claimed as verified
+proxy ok acphal.dll (347648 bytes)
+proxy ok chad.dll (304128 bytes)
+proxy ok d3d12_xs.dll (671232 bytes)
+proxy ok xapu.dll (325120 bytes)
+proxy ok xcrdapi.dll (309760 bytes)
+proxy ok xg_xs.dll (317952 bytes)
+proxy ok xmem.dll (388608 bytes)
+PREFLIGHT free_commit=0x7ea23e000 free_mb=32418 required_mb=8192
+PREFLIGHT verdict=OK
+target pid 7732
+image base 0x7ff6e3f40000, entry point 0x7ff6e95e1ec8
+reached entry point after 35 ms
+COMMIT free_before_mb=32418 free_after_mb=32259 (measured 8 s after exit)
