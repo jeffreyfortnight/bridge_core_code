@@ -1,0 +1,39 @@
+D3D12GetDebugInterface hr=0x0 dbg=0x1a1e6aa07e0
+D3D12CreateDevice hr=0x0 dev=0x1a1e90da110
+SANITY CreateDescriptorHeap(14) hr=0x0 heap=0x1a1e725dd20
+SANITY buffer committed                              dim=1 65536x1x1 f0 flags=0x0 state=0x0 -> hr=0x0 res=0x1a22f817660
+SANITY UAV buffer committed                          dim=1 65536x1x1 f0 flags=0x4 state=0x0 -> hr=0x0 res=0x1a22f817660
+
+== MATRIX: 3D 768x768x6 R16_TYPELESS(53) ==
+3D                                                   dim=3 768x768x6 f53 flags=0x6 state=0x0 -> hr=0x80070057 res=0x0
+3D                                                   dim=3 768x768x6 f53 flags=0x6 state=0x10 -> hr=0x80070057 res=0x0
+3D                                                   dim=3 768x768x6 f53 flags=0x6 state=0x400 -> hr=0x80070057 res=0x0
+3D                                                   dim=3 768x768x6 f53 flags=0x6 state=0x8 -> hr=0x80070057 res=0x0
+3D                                                   dim=3 768x768x6 f53 flags=0x2 state=0x0 -> hr=0x0 res=0x1a1e944bcb0
+3D                                                   dim=3 768x768x6 f53 flags=0x2 state=0x10 -> hr=0x0 res=0x1a1e944bcb0
+3D                                                   dim=3 768x768x6 f53 flags=0x2 state=0x400 -> hr=0x0 res=0x1a1e944bcb0
+3D                                                   dim=3 768x768x6 f53 flags=0x2 state=0x8 -> hr=0x80070057 res=0x0
+3D                                                   dim=3 768x768x6 f53 flags=0x4 state=0x0 -> hr=0x0 res=0x1a1e944bcb0
+3D                                                   dim=3 768x768x6 f53 flags=0x4 state=0x10 -> hr=0x80070057 res=0x0
+3D                                                   dim=3 768x768x6 f53 flags=0x4 state=0x400 -> hr=0x0 res=0x1a1e944bcb0
+3D                                                   dim=3 768x768x6 f53 flags=0x4 state=0x8 -> hr=0x0 res=0x1a1e944bcb0
+3D                                                   dim=3 768x768x6 f53 flags=0x0 state=0x0 -> hr=0x0 res=0x1a1e944bcb0
+3D                                                   dim=3 768x768x6 f53 flags=0x0 state=0x10 -> hr=0x80070057 res=0x0
+3D                                                   dim=3 768x768x6 f53 flags=0x0 state=0x400 -> hr=0x0 res=0x1a1e944bcb0
+3D                                                   dim=3 768x768x6 f53 flags=0x0 state=0x8 -> hr=0x80070057 res=0x0
+
+== CONTROL: 2D array 768x768x6 R16_TYPELESS(53) ==
+2Darray                                              dim=2 768x768x6 f53 flags=0x6 state=0x0 -> hr=0x80070057 res=0x0
+2Darray                                              dim=2 768x768x6 f53 flags=0x2 state=0x0 -> hr=0x80070057 res=0x0
+2Darray                                              dim=2 768x768x6 f53 flags=0x4 state=0x0 -> hr=0x80070057 res=0x0
+
+== CONTROL: 3D flags=4 format variants ==
+3D fmt                                               dim=3 768x768x6 f53 flags=0x4 state=0x8 -> hr=0x0 res=0x1a1e944bcb0
+3D fmt                                               dim=3 768x768x6 f54 flags=0x4 state=0x8 -> hr=0x0 res=0x1a1e944bcb0
+3D fmt                                               dim=3 768x768x6 f10 flags=0x4 state=0x8 -> hr=0x0 res=0x1a1e944bcb0
+
+VERDICT GUIDE:
+ 3D flags=6 fails & flags=2 ok & flags=4 ok  => DS|UAV conflict only; drop UAV (larp host_desc).
+ 3D flags=2 fails & flags=4 ok               => 3D depth unsupported; drop DS on 3D, keep UAV.
+ 3D flags=4 fails but 2Darray flags=4 ok     => 3D UAV unsupported; translate to 2D array.
+ state=0x400 fails but state=0 ok            => initial state illegal; legalize committed state.

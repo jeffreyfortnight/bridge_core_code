@@ -1,0 +1,11 @@
+debug layer enabled hr=0x00000000
+D3D12CreateDevice hr=0x00000000 device=0x137f1411a30
+CreateHeap(16 MiB) hr=0x00000000 heap=0x13837c5cf10
+heap desc size=16777216 align=0x10000 flags=0x0
+GetNodeCount=1 desc bytes=[00000001, 00000000, 00000000, 00000000, 0ae00000, 00000000, 00000001, 00010001, 00000000, 00000001, 00000000, 00000001, 00020004, 00000000]
+CreateCommandQueue (sanity) -> hr=0x00000000 queue=0x13837c65720
+CreatePlacedResource offset=0x0 width=182452224 layout=1 flags=0x20004 -> hr=0x80070057 res=0x0
+CreateCommittedResource (sanity) -> hr=0x80070057 res=0x0
+info queue: 2 message(s)
+  [0] ID3D12Device::CreatePlacedResource: D3D12_RESOURCE_DESC::Flags has unrecognized bits. The value is 0x20004, and the unrecognized bits are 0x20000.
+  [1] ID3D12Device::CreateCommittedResource: D3D12_RESOURCE_DESC::Flags has unrecognized bits. The value is 0x20004, and the unrecognized bits are 0x20000.
