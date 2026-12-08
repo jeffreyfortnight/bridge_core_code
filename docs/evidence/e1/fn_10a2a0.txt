@@ -1,0 +1,50 @@
+0010a2a0  56                           push     rsi
+0010a2a1  57                           push     rdi
+0010a2a2  48 83 ec 28                  sub      rsp, 0x28
+0010a2a6  48 89 ce                     mov      rsi, rcx
+0010a2a9  48 83 c1 08                  add      rcx, 8
+0010a2ad  e8 fe ff c9 04               call     0x144daa2b0
+0010a2b2  80 3d df 96 83 0a 01         cmp      byte ptr [rip + 0xa8396df], 1   ; rip->IMG+0xa943998
+0010a2b9  75 66                        jne      0x14010a321
+0010a2bb  48 8d 7c 24 20               lea      rdi, [rsp + 0x20]
+0010a2c0  31 d2                        xor      edx, edx
+0010a2c2  48 89 f9                     mov      rcx, rdi
+0010a2c5  e8 c6 2b ca 04               call     0x144dace90
+0010a2ca  48 8b 07                     mov      rax, qword ptr [rdi]
+0010a2cd  48 8d 7c 24 20               lea      rdi, [rsp + 0x20]
+0010a2d2  b2 01                        mov      dl, 1
+0010a2d4  48 89 f9                     mov      rcx, rdi
+0010a2d7  48 89 46 10                  mov      qword ptr [rsi + 0x10], rax
+0010a2db  e8 b0 2b ca 04               call     0x144dace90
+0010a2e0  48 8b 07                     mov      rax, qword ptr [rdi]
+0010a2e3  48 89 f9                     mov      rcx, rdi
+0010a2e6  b2 02                        mov      dl, 2
+0010a2e8  48 89 46 18                  mov      qword ptr [rsi + 0x18], rax
+0010a2ec  e8 9f 2b ca 04               call     0x144dace90
+0010a2f1  48 8b 07                     mov      rax, qword ptr [rdi]
+0010a2f4  48 89 f9                     mov      rcx, rdi
+0010a2f7  b2 03                        mov      dl, 3
+0010a2f9  48 89 46 20                  mov      qword ptr [rsi + 0x20], rax
+0010a2fd  e8 8e 2b ca 04               call     0x144dace90
+0010a302  48 8b 07                     mov      rax, qword ptr [rdi]
+0010a305  48 89 f9                     mov      rcx, rdi
+0010a308  b2 04                        mov      dl, 4
+0010a30a  48 89 46 28                  mov      qword ptr [rsi + 0x28], rax
+0010a30e  e8 7d 2b ca 04               call     0x144dace90
+0010a313  48 8b 07                     mov      rax, qword ptr [rdi]
+0010a316  48 89 46 30                  mov      qword ptr [rsi + 0x30], rax
+0010a31a  48 c7 06 00 00 20 41         mov      qword ptr [rsi], 0x41200000
+0010a321  48 89 f0                     mov      rax, rsi
+0010a324  48 83 c4 28                  add      rsp, 0x28
+0010a328  5f                           pop      rdi
+0010a329  5e                           pop      rsi
+0010a32a  c3                           ret      
+0010a32b  cc                           int3     
+0010a32c  cc                           int3     
+0010a32d  cc                           int3     
+0010a32e  cc                           int3     
+0010a32f  cc                           int3     
+0010a330  48 29 d1                     sub      rcx, rdx
+0010a333  48 0f ba e1 37               bt       rcx, 0x37
+0010a338  0f 93 c0                     setae    al
+0010a33b  c3                           ret      

@@ -1,0 +1,30 @@
+02474870  e9 8b fc ff ff               jmp      0x142474500
+02474875  cc                           int3     
+02474876  cc                           int3     
+02474877  cc                           int3     
+02474878  cc                           int3     
+02474879  cc                           int3     
+0247487a  cc                           int3     
+0247487b  cc                           int3     
+0247487c  cc                           int3     
+0247487d  cc                           int3     
+0247487e  cc                           int3     
+0247487f  cc                           int3     
+02474880  41 57                        push     r15
+02474882  41 56                        push     r14
+02474884  41 55                        push     r13
+02474886  41 54                        push     r12
+02474888  56                           push     rsi
+02474889  57                           push     rdi
+0247488a  53                           push     rbx
+0247488b  48 83 ec 20                  sub      rsp, 0x20
+0247488f  44 0f b6 41 20               movzx    r8d, byte ptr [rcx + 0x20]
+02474894  48 89 d0                     mov      rax, rdx
+02474897  4c 8b 71 18                  mov      r14, qword ptr [rcx + 0x18]
+0247489b  48 89 d7                     mov      rdi, rdx
+0247489e  40 b6 01                     mov      sil, 1
+024748a1  48 c1 e8 38                  shr      rax, 0x38
+024748a5  44 29 c0                     sub      eax, r8d
+024748a8  48 69 c0 10 02 00 00         imul     rax, rax, 0x210
+024748af  49 8b 9c 06 00 02 00 00      mov      rbx, qword ptr [r14 + rax + 0x200]
+024748b7  48 89 d9                     mov      rcx, rbx

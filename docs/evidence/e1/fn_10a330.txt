@@ -1,0 +1,60 @@
+0010a330  48 29 d1                     sub      rcx, rdx
+0010a333  48 0f ba e1 37               bt       rcx, 0x37
+0010a338  0f 93 c0                     setae    al
+0010a33b  c3                           ret      
+0010a33c  cc                           int3     
+0010a33d  cc                           int3     
+0010a33e  cc                           int3     
+0010a33f  cc                           int3     
+0010a340  e9 0b 00 00 00               jmp      0x14010a350
+0010a345  cc                           int3     
+0010a346  cc                           int3     
+0010a347  cc                           int3     
+0010a348  cc                           int3     
+0010a349  cc                           int3     
+0010a34a  cc                           int3     
+0010a34b  cc                           int3     
+0010a34c  cc                           int3     
+0010a34d  cc                           int3     
+0010a34e  cc                           int3     
+0010a34f  cc                           int3     
+0010a350  b1 01                        mov      cl, 1
+0010a352  e9 09 00 00 00               jmp      0x14010a360
+0010a357  cc                           int3     
+0010a358  cc                           int3     
+0010a359  cc                           int3     
+0010a35a  cc                           int3     
+0010a35b  cc                           int3     
+0010a35c  cc                           int3     
+0010a35d  cc                           int3     
+0010a35e  cc                           int3     
+0010a35f  cc                           int3     
+0010a360  53                           push     rbx
+0010a361  48 83 ec 20                  sub      rsp, 0x20
+0010a365  89 cb                        mov      ebx, ecx
+0010a367  b1 ff                        mov      cl, 0xff
+0010a369  e8 22 00 00 00               call     0x14010a390
+0010a36e  80 f3 01                     xor      bl, 1
+0010a371  08 c3                        or       bl, al
+0010a373  74 06                        je       0x14010a37b
+0010a375  48 83 c4 20                  add      rsp, 0x20
+0010a379  5b                           pop      rbx
+0010a37a  c3                           ret      
+0010a37b  89 c3                        mov      ebx, eax
+0010a37d  e8 0e e1 27 00               call     0x140388490
+0010a382  89 d8                        mov      eax, ebx
+0010a384  eb ef                        jmp      0x14010a375
+0010a386  cc                           int3     
+0010a387  cc                           int3     
+0010a388  cc                           int3     
+0010a389  cc                           int3     
+0010a38a  cc                           int3     
+0010a38b  cc                           int3     
+0010a38c  cc                           int3     
+0010a38d  cc                           int3     
+0010a38e  cc                           int3     
+0010a38f  cc                           int3     
+0010a390  48 83 ec 28                  sub      rsp, 0x28
+0010a394  80 f9 ff                     cmp      cl, 0xff
+0010a397  75 07                        jne      0x14010a3a0
+0010a399  e8 72 e2 15 05               call     0x145268610
