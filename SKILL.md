@@ -114,9 +114,20 @@
   `verified_vt` при этом попал в `objwrap::TABLES[2]` (Fence). In-game дамп подтвердил `kind=2`.
   F2: `mirror_poller` пишет `-1` в зеркало, потому что PC `GetCompletedValue` на shared fence
   тайтла возвращает `u64::MAX`; локальный PC-проб на свежем fence даёт 0/7, PC-слоты 8/10 верны.
-  F3: подавление только `-1` в зеркале оставляет зеркало валидным (`0x356`), но стена остаётся
-  12/12 → `rdi` на int3 НЕ сравниваемое значение (abort-репортер его портит); gate удалён.
-  Console queue `Signal2X` (0x22) — ДРУГОЙ метод, чем опровергнутый `ExecuteCommandLists2X` (0x23).
+  F3: старое подавление `-1` оставляет зеркало валидным (`0x356`), но стена остаётся 12/12 —
+  вывод «зеркало не сравнивается» из F3 НЕ следует.
+- G1–G3 (MEASURED, docs/evidence/g1..g3): `0x10a2a0` сохраняет `rdi` (push/pop), поэтому после
+  `call [vtable+0x60]` compares `mov rdx,[rdi]`; ветка A = `cmp rdx,-1; je 0x4fb0e24`, а
+  `0x4fb0e24` — `call abort_thunk` (возврат `0x4fb0e29`). `rdi=0x99c` на int3 — LIVE-регистр,
+  испорченный репортёром (его тело перезагружает rdi в `0x247452e`), читать его как сравниваемое
+  значение ЗАПРЕЩЕНО. G2: холодный DR0 на `0x4fb0e24` (DIAG `RTC_DIAG_VERIFY_CTX`, default OFF,
+  арминг только из verifier `IMG+0x4fb0aef`) поймал `rdx=-1`, `rdi=` наше зеркало, `[rdi]=-1`
+  ДО репортёра; F3-дамп `0x356` был позже (гонка). Смещения CONTEXT AMD64 из winnt.h:
+  DR0=0x48 DR6=0x68 DR7=0x70 RDX=0x88 RSI=0xa8 RDI=0xb0 **R12=0xd8 R14=0xe8** RIP=0xf8
+  (`0xd0` — это R11, не R14). G3: gated `RTC_FENCE_MIRROR_MONOTONIC` (default OFF, не промоутнут)
+  убирает ветку A (DR вооружён, branchA-хитов 0), но тот же int3 `0x2474606` теперь идёт через
+  `IMG+0x4e9b68d <- IMG+0xba37bd` с `DXGI_ERROR_DEVICE_REMOVED (0x887a0005)`; источник HRESULT
+  UNKNOWN. Console queue `Signal2X` (0x22) — ДРУГОЙ метод, чем опровергнутый `ExecuteCommandLists2X` (0x23).
 - Iron: во время нагрузки температура CPU достигала 90 C и был reboot (Kernel-Power 41).
   Показатели железа только читать; менять настройки CPU/вентиляторов/реестр запрещено.
   Встроенные датчики температуры здесь недоступны — в прогонах использовать один launch,
