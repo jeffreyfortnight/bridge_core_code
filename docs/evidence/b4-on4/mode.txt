@@ -1,0 +1,1 @@
+﻿MODE xg-full+mixed+alloc-exact+cmdlist-console+reserved-ok+reserve-commit+no-3d-uav+alloc2-no-poison TIMEOUT 60 FREE_BEFORE 27.12 FRAMES 960

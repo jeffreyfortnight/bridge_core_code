@@ -61,6 +61,9 @@ Defaults live in the code; the production values live in `tools/scratch/bounded_
 | RTC_POOL_COMMIT | demand | demand commit (not viable yet, IMG+0x19f4f58) |
 | RTC_APU_ACP_XAPU_BRIDGE | 0 | baseline without the ACP->XApu linkage (-NoBridge) |
 | RTC_DEV_CMDLIST_LAYOUT | 0 | old 0x38-byte wrapper (-NoCmdList) |
+| RTC_SLOT85_RESERVED_OK | 1 | B3: slot 133 accepts a VA in a MEM_RESERVE region (the console reserve-now/map-later model). OFF keeps the old refusal |
+| RTC_SLOT85_RESERVE_COMMIT | 1 | B4: commit one 64 KiB window at a reserved placement VA before the PC heap open (gated, default OFF). MEASURED: protect=0x0 -> OpenExistingHeapFromAddress E_INVALIDARG |
+| RTC_ALLOC2_NO_POISON | 1 | B3: slot 108 never forwards a poisoned allocation info (`u64::MAX` / high dword != 0); falls back to the layer model. OFF forwards the PC answer verbatim |
 
 ## DIAG-hot / one-shot (default OFF; NEVER in the production stack)
 RTC_DIAG_DESCALLOC, RTC_DIAG_DESCALLOC_ENTRY, RTC_DIAG_DESCALLOC_ENTRY2, RTC_DIAG_DESCALLOC_HEAD,

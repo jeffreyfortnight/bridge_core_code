@@ -11,34 +11,39 @@ E1k — the image must live past its first tick. Exit criterion: the process liv
 bounded_run reports `survival_ms`/`fatal`/`e1k`. `IDENT` and `PATCH` are confirmed. Per-export
 `PFIRST` is NOT the gate.
 
-## Current wall (MEASURED, A4 — two endpoints of one family)
-Both are `int3` after a FAILED create, with no proxy frame on the stack; the cause is UNKNOWN.
+## Current wall (MEASURED, B4)
+`IMG+0x14a6390` — `test rax,rax; je int3` after create-wrapper `IMG+0x5204e60` returns 0
+(`docs/evidence/b3/fn_14a6330.txt`). The wall thread's last create-family call is slot `0x85` with
+`hr=0x80070057`, `out=0` (`docs/evidence/b4/pso_thread_wall_9948.txt`): same-thread causality CONFIRMED.
+The last typed lines show that slot 108 was translated honestly (model size `0x6c0000`), then the PC
+refused BOTH the placed and the committed creation of a 3D `R16_TYPELESS` texture (768x768, depth 6,
+flags `0x6`) — `docs/evidence/b3/window_31556_14a6390.txt`. The exact invalid desc field is UNKNOWN:
+the D3D12 debug layer moves the fatal to `IMG+0x247af2d` early, so it gives no verdict here.
 
-1. `IMG+0x5707b8c` (P-0061) — `test rax,rax; je int3` after the create `IMG+0x5204e60 ->
-   IMG+0x34beb0`. `rsi` is the title's own global `IMG+0x84dcbf0` (empty); the result is stored
-   there on success. Only title code/init writes that global, never a device out-param. The
-   slot-86 NULL causality is REFUTED (the last slot-86 calls in the preserved wall log are on
-   another thread stack). Seen in four runs: a1-sanity (pid 23324), a1-sanity2 (pid 30484),
-   a2-sanity (pid 4328), audit-final (pid 11348) — 224 placed each.
-2. `IMG+0xabfe1b` (A4) — reached from `IMG+0x193e142 <- IMG+0x34c001 <- IMG+0x14a6351 <-
-   IMG+0x14a6252 <- IMG+0x14a61b6 <- IMG+0xf7db62 <- IMG+0xf7c8c1 <- IMG+0xcc1f00 <-
-   IMG+0x570009b`, i.e. a SIBLING create wrapper of `IMG+0x34beb0`. Seen in three runs with
-   committed evidence: a4-sanity (pid 9168) and a4-sanity3 (pid 14128) — 226 placed each. Not yet
-   disassembled.
+Seen in five clean ON runs: b3-on1 (31556), b4-on2 (30288), b4-ring2 (9948), b4-noswizzle (11648),
+b4-on4 (26576). `survival_ms` ~13-14 s, `fatal > 0`, `e1k=OPEN-fatal` in all of them.
 
-The endpoint is NOT stable run-to-run: it splits 4:3 over the last seven runs (0x5707b8c with 224
-placed, 0xabfe1b with 226 placed) with no executable delta between them
-(docs/evidence/a4/ab_log_text.md). Every closed-wall guard stayed 0, so this is a fork in the
-title's init path, not a regression. 3 of 7 runs HUNG after the fatal (no process exit within the
-60 s cap; the runner kills the tree and reports `exit=killed`).
+The previous two endpoints are **gone in all 5/5 ON runs** (`5707b8c=abfe1b=34c0bd=0`), and the
+control with gates OFF still reproduces `IMG+0xabfe1b` (`b3-off-control`, 28924). The gates are NOT
+promoted to the production stack. `0x5707b8c` needed two translations: `RESERVED_OK` alone reaches
+`OpenExistingHeapFromAddress hr=0x80070057` on a `protect=0x0` region (`window_29660_5707b8c.txt`);
+`RESERVE_COMMIT` (one 64 KiB window) removes it. Refuted for the new wall: swizzle setting, dropping
+`ALLOW_DEPTH_STENCIL` (early `0xC0000005` regression), dropping `ALLOW_UNORDERED_ACCESS` (no change),
+and the debug layer (different fatal). See `docs/evidence/b3/summary.md`, `docs/evidence/b4/summary.md`.
+
+Post-fatal hang: instrumented and now named. `b4-on2` produced `hang-30288.log` (89 threads); the
+fatal tid 11640 starts at `IMG+0x2215ea0`, a generic title worker thunk. The cause of not exiting is
+still UNKNOWN; the runner cap is 60 s, the launcher waits 55 s so its dump fires first.
 
 ## Closed walls (see HISTORY.md)
 rip=0 (P-0027) / 0x555e3b1 (P-0028), 0x1d52fa1 (P-0032), 0xf2cc4b (P-0034), 0x6eb888 (P-0042),
 sentinel 0xffffffff00000001 (P-0045), 0x51fbd71 (P-0051), 0x344196 (P-0054), 0x56b69 (P-0059).
+`0x5707b8c` and `0xabfe1b` (B3/B4): closed only behind default-OFF A/B gates, NOT promoted to the
+production stack; both still reproduce with gates OFF.
 
 ## Reproduction (MEASURED best stack == bounded_run.ps1 defaults)
-Run: `tools/scratch/bounded_run.ps1 -Tag <id>` (one launch, preflight >= 12 GiB, 60 s kill, 10 s
-cooldown). It writes `mode.txt`, `launcher.out.txt`, `launcher.err.txt` and one `summary.txt` line
+Run: `tools/scratch/bounded_run.ps1 -Tag <id>` (one launch, preflight >= 12 GiB, 60 s hard kill,
+10 s cooldown; the launcher's own timeout is 55 s so the B0 thread dump fires before the kill). It writes `mode.txt`, `launcher.out.txt`, `launcher.err.txt` and one `summary.txt` line
 with mode/exit/wall/duration/placed/committed/scatter/firsttick/survival_ms/fatal/e1k/skipassert/
 sentinel/guards.
 Stack (all ON unless noted):
@@ -61,27 +66,30 @@ Stack (all ON unless noted):
     # RTC_DIAG_HASH_TRACE, RTC_DIAG_XG_TRACE, RTC_SLOT25_TRACE, RTC_DIAG_PSO_CREATE, RTC_VT_AUDIT,
     # RTC_DIAG_APU_ONESHOT
 A/B controls: -LegacyXg -NoMixed -NoAllocExact -NoCmdList -NoBridge -Frames N -Audit -Oneshot
--Slot25Trace -DiagPsoCreate.
+-Slot25Trace -DiagPsoCreate -DiagPsoThread -ReservedOk -ReserveCommit -Alloc2NoPoison -NoSwizzle
+-DebugLayer (DIAG-cold, perturbs the run; no fix based on it).
 Logs: %LOCALAPPDATA%/rtc/logs (substitute.log) and %TEMP%/rtc-typed-<pid>.log.
 RULE: this stack and bounded_run.ps1 defaults change only together, in one commit.
 
 ## Per-run regression guards (bounded_run reports all of them)
 0x1d52fa1=0, 0x555e3b1=0, 0xf2cc4b=0, 0x6eb888=0, 0x51fbd71=0, 0x344196=0, 0x56b69=0, sentinel=0,
-PAGENUM unaligned=0, placed>=9, committed 30/30, skipassert logged (console-only). `0x5707b8c` is
-counted separately: it is the open wall, not a guard.
+PAGENUM unaligned=0, placed>=9, committed 30/30, skipassert logged (console-only). `0x5707b8c`,
+`0xabfe1b`, `0x34c0bd` and `0x14a6390` are counted separately: they are the open wall family, not guards.
 
 ## Next
-1. Disassemble `IMG+0xabfe1b` and its caller `IMG+0x34c001` (`tools/disasm.py`, `tools/pe_rva.py`,
-   `tools/table_map.py`) and compare with the `IMG+0x34beb0` chain from P-0061: which create do we
-   fail, and why does the title take one branch or the other. Static first, then at most 2 COLD DR
-   points, one bounded run at a time. No assert skip. Do NOT implement a PSO container (P-0062)
-   without a measured verdict.
-2. E1k is measurable now: a run with no fatal after firsttick and `survival_ms >= 2000` is a
-   PASS-candidate; confirm 5/5 before tagging. All recent runs are OPEN-fatal (survival ~13-14 s,
-   then the create assert).
+1. Name the exact invalid field of the committed 3D-texture desc (`R16_TYPELESS`, 768x768x6, flags
+   `0x6`) with a LOCAL controlled PC device probe, static first. Do not gate another translation
+   without that verdict; both flag-drop variants were refuted and deleted (B4 summary).
+2. Then repeat the B1/B2 cycle for any new endpoint. A run with no fatal after firsttick and
+   `survival_ms >= 2000` is a PASS-candidate; confirm 5/5 before tagging. All current runs are
+   OPEN-fatal (survival ~13-14 s).
 3. Then E2: present hook, `F` line, p50/p95/p99.
 
 ## Risks (top)
+- `RTC_SLOT85_RESERVE_COMMIT` commits a 64 KiB window per reserved placement; for a long session the
+  windows are never released. Fine for short runs; revisit before E5 (heap debt analogous to the cache).
+- `RTC_D3D12_DEBUG=1` moves the fatal to `IMG+0x247af2d` at ~18 s (MEASURED b4-debug); it is a
+  perturbation, not a verdict source for the create wall.
 - `RTC_SLOT85_HEAP_CACHE` keeps one PC heap per allocation base for the process lifetime; never
   freed while the cache lives. Fine for short runs; revisit for long sessions (heap debt).
   Free commit drifts ~0.2-0.3 GiB per run (30.8 -> 30.0 GiB over four runs).

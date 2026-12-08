@@ -1,0 +1,89 @@
+HANG tid=30992 start=0x7ff6ccf21ec8 module=?
+HANG tid=21240 start=0x7ffcedbcd7f0 module=windhawk.dll +0x1d7f0
+HANG tid=31576 start=0x7ffd0b47a450 module=?
+HANG tid=23480 start=0x7ffd8dde4e50 module=?
+HANG tid=31684 start=0x7ffd90014990 module=ntdll.dll +0x24990
+HANG tid=6576 start=0x7ffd90014990 module=ntdll.dll +0x24990
+HANG tid=25216 start=0x7ffd90014990 module=ntdll.dll +0x24990
+HANG tid=26484 start=0x7ffd90014990 module=ntdll.dll +0x24990
+HANG tid=30800 start=0x7ffd90014990 module=ntdll.dll +0x24990
+HANG tid=30404 start=0x7ff6cce68b00 module=?
+HANG tid=28908 start=0x7ff6c9a95ea0 module=?
+HANG tid=29824 start=0x7ff6c9a95ea0 module=?
+HANG tid=11640 start=0x7ff6c9a95ea0 module=?
+HANG tid=29232 start=0x7ff6c9a95ea0 module=?
+HANG tid=23860 start=0x7ff6c9a95ea0 module=?
+HANG tid=24600 start=0x7ff6c9a95ea0 module=?
+HANG tid=24012 start=0x7ff6c9a95ea0 module=?
+HANG tid=29476 start=0x7ff6c9a95ea0 module=?
+HANG tid=22600 start=0x7ff6c9a95ea0 module=?
+HANG tid=7156 start=0x7ff6c9a95ea0 module=?
+HANG tid=29856 start=0x7ff6c9a95ea0 module=?
+HANG tid=30092 start=0x7ff6c9a95ea0 module=?
+HANG tid=31052 start=0x7ff6c9a95ea0 module=?
+HANG tid=25720 start=0x7ff6c9a95ea0 module=?
+HANG tid=29372 start=0x7ff6c9a95ea0 module=?
+HANG tid=29424 start=0x7ff6c9a95ea0 module=?
+HANG tid=30776 start=0x7ffd90014990 module=ntdll.dll +0x24990
+HANG tid=25376 start=0x7ffd8d31b320 module=?
+HANG tid=29252 start=0x7ffd66e1f590 module=?
+HANG tid=26388 start=0x7ffd66dfd770 module=?
+HANG tid=26960 start=0x7ffd66dfd770 module=?
+HANG tid=30304 start=0x7ffd66e6d860 module=?
+HANG tid=31468 start=0x7ffd66e5df10 module=?
+HANG tid=31288 start=0x7ffd66e40360 module=?
+HANG tid=31400 start=0x7ffd6704bd20 module=?
+HANG tid=6216 start=0x7ffd8ead7fb0 module=shcore.dll +0x47fb0
+HANG tid=23988 start=0x7ffd90014990 module=ntdll.dll +0x24990
+HANG tid=23380 start=0x7ff6c9a95ea0 module=?
+HANG tid=11292 start=0x7ff6c9a95ea0 module=?
+HANG tid=30788 start=0x7ff6c9a95ea0 module=?
+HANG tid=31264 start=0x7ff6c9a95ea0 module=?
+HANG tid=8872 start=0x7ffd750a668c module=?
+HANG tid=1096 start=0x7ffd750a668c module=?
+HANG tid=21472 start=0x7ffd750a668c module=?
+HANG tid=4516 start=0x7ffd750a668c module=?
+HANG tid=29596 start=0x7ffd8daccd00 module=ucrtbase.dll +0x2cd00
+HANG tid=408 start=0x7ffd8daccd00 module=ucrtbase.dll +0x2cd00
+HANG tid=30180 start=0x7ffd8daccd00 module=ucrtbase.dll +0x2cd00
+HANG tid=24196 start=0x7ffd8daccd00 module=ucrtbase.dll +0x2cd00
+HANG tid=29700 start=0x7ffd750a668c module=?
+HANG tid=20228 start=0x7ffd750a668c module=?
+HANG tid=20100 start=0x7ffd750a668c module=?
+HANG tid=6676 start=0x7ffd750a668c module=?
+HANG tid=2212 start=0x7ffd750a668c module=?
+HANG tid=12424 start=0x7ffd750a668c module=?
+HANG tid=29140 start=0x7ff6c9a95ea0 module=?
+HANG tid=28648 start=0x7ff6c9a95ea0 module=?
+HANG tid=28960 start=0x7ff6c9a95ea0 module=?
+HANG tid=4824 start=0x7ff6c9a95ea0 module=?
+HANG tid=3012 start=0x7ff6c9a95ea0 module=?
+HANG tid=30712 start=0x7ff6c9a95ea0 module=?
+HANG tid=30540 start=0x7ff6c9a95ea0 module=?
+HANG tid=29480 start=0x7ffd18e36e50 module=?
+HANG tid=29532 start=0x7ffd1bf73e10 module=?
+HANG tid=24620 start=0x7ffd1bf73e10 module=?
+HANG tid=860 start=0x7ffd1bf73e10 module=?
+HANG tid=31300 start=0x7ffd1bf73e10 module=?
+HANG tid=25368 start=0x7ff6c9a95ea0 module=?
+HANG tid=24044 start=0x7ff6c9a95ea0 module=?
+HANG tid=31584 start=0x7ff6c9a95ea0 module=?
+HANG tid=18292 start=0x7ffd8f61f100 module=msvcrt.dll +0x3f100
+HANG tid=14928 start=0x7ff6c9a95ea0 module=?
+HANG tid=31340 start=0x7ff6c9a95ea0 module=?
+HANG tid=14216 start=0x7ff6c9a95ea0 module=?
+HANG tid=31740 start=0x7ffd90014990 module=ntdll.dll +0x24990
+HANG tid=25400 start=0x7ffd66e487d0 module=?
+HANG tid=31712 start=0x7ffd66e4bfb0 module=?
+HANG tid=30772 start=0x7ff6c9a95ea0 module=?
+HANG tid=2536 start=0x7ff6c9a95ea0 module=?
+HANG tid=31008 start=0x7ff6c9a95ea0 module=?
+HANG tid=31624 start=0x7ff6c9a95ea0 module=?
+HANG tid=24844 start=0x7ff6c9a95ea0 module=?
+HANG tid=31088 start=0x7ff6c9a95ea0 module=?
+HANG tid=31064 start=0x7ff6c9a95ea0 module=?
+HANG tid=30724 start=0x7ff6c9a95ea0 module=?
+HANG tid=29588 start=0x7ff6c9a95ea0 module=?
+HANG tid=21924 start=0x7ff6c9a95ea0 module=?
+HANG tid=3436 start=0x7ff6c9a95ea0 module=?
+HANG tid=23892 start=0x7ffd8dde4e50 module=?

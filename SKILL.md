@@ -46,6 +46,21 @@
 - `CreatePlacedResourceX1(pDevice, ResourceLocation VA, pDesc D3D12_RESOURCE_DESC1, InitialLayout D3D12_BARRIER_LAYOUT, pClear, riid, ppv)`: 4-й аргумент — **barrier layout**, не RESOURCE_STATES. «console states 0x3/0x6» из P-0032 — это `UNORDERED_ACCESS`/`SHADER_RESOURCE` layout'ы. Создание всё равно всегда в COMMON (P-0032), поведение не менялось. Полный DESC1 = 72 байта, но первые 56 layout-совместимы с DESC — читаем 56 (`SamplerFeedbackMipRegion` игнорируется).
 - `IMG+0x5707b8c` (P-0061, MEASURED, статика + дамп):
   int3 после **failed create** `IMG+0x34beb0`, а не пустой lookup. `rsi` — не ключ хэш-таблицы, а предыдущее значение глобального слота тайтла `IMG+0x84dcbf0`; после успеха результат сохраняется туда же. Глобальные слоты пишутся только кодом тайтла и инициализацией, НЕ out-параметрами устройства. Гипотеза «наш отказ на слоте 86 даёт NULL-ключ и этот ассерт» опровергнута: в сохранённом прогоне с ассертом вызовы 86 идут на другом стеке. Причина ассерта UNKNOWN; P-0062 не реализован без вердикта.
+- B1/B2 (MEASURED): та же цепочка failed-create вызывает только ресурные слоты 133/127/108, НЕ PSO
+  (V-B). Per-thread ring `RTC_DIAG_PSO_THREAD` (8 записей, один TLS-store на вызов, дамп ОДИН раз из
+  VEH на стене) — единственный способ доказать same-thread причинность; глобальный ring P-0061 её
+  не даёт. На стене `0xabfe1b` ring заканчивается слотом `0x6c out=0xffffffffffffffff`.
+- Слот 108 `GetResourceAllocationInfo2` (B3, MEASURED): PC отдаёт `SizeInBytes = u64::MAX` через
+  SRET; тайтл проверяет `cmp dword [size+4],0` и ассертит. Контракт-перевод — НЕ.forward poison,
+  а layer-модель; gated `RTC_ALLOC2_NO_POISON`, default OFF.
+- Слот 133 `CreatePlacedResourceX1` (B4, MEASURED): консоль резервирует VA (`MEM_RESERVE`,
+  protect=0) и мапит страницы позже. Принимать reserve можно, но PC `OpenExistingHeapFromAddress`
+  требует доступных страниц: одно 64 KiB `MEM_COMMIT/PAGE_READWRITE` окно по VA
+  (`RTC_SLOT85_RESERVE_COMMIT`) снимает отказ. Оба gate default OFF; в ON-прогонах старые стены = 0,
+  новая стена `IMG+0x14a6390` (PC отклоняет committed 3D-текстуру, точное поле UNKNOWN).
+- Анти-паттерн (B4, MEASURED): debug layer уводит ассерт на `IMG+0x247af2d` и не даёт вердикта;
+  снятие UAV или DS у 3D-текстуры либо не меняет стену, либо ломает игру до первого тика.
+  Такой «похожий на правду» фикс удалён, а не оставлен default OFF.
 - Объект командного списка (`d3d12_xs.h`, MEASURED P-0059): `m_pFunction` +0x00, bits +0x08, `m_RefCount` +0x0C, `m_Type` +0x10, `m_Putter` +0x18 (5×u64), `m_Reserved2[64]` +0x40, `m_cpuState` +0x140, `m_GraphicsRootPacketHeader[128]` +0x144, `m_ComputeRootPacketHeader[128]` +0x344, `m_GraphicsPSOShadow[8]` +0x544. Наша книга — ЗА консольной областью (+0x968); `RTC_DEV_CMDLIST_LAYOUT=1` (default OFF).
 
 Дескрипторные кучи и память:

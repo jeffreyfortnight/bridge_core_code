@@ -1013,7 +1013,7 @@ mod win {
             // B2: name the create-family calls THIS thread made before the wall. P-0061's global
             // ring could not settle same-thread causality; this one is per-thread by construction.
             if let Some(rva) = image_rva(address) {
-                if matches!(rva, 0x5707b8c | 0xabfe1b | 0x34c0bd | 0x193e00f) {
+                if matches!(rva, 0x5707b8c | 0xabfe1b | 0x34c0bd | 0x193e00f | 0x14a6390) {
                     trace_try(&format!(
                         "PSO THREAD WALL at={} rva={rva:#x} tid={} ring:[{}]",
                         describe_addr(address),

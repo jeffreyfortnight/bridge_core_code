@@ -1,0 +1,11 @@
+DEV slot=0x85 [label UNPROVEN: past the 83-entry header table; the argument shape is a placed-resource create over a VA] (#380) this=0x294ccf65fa0 va=0x291c2bf0000 desc=0xa21d3fe430 state=0x6 clear=0xa21d3fe3f8 riid={696442be-a72e-4059-bc79-5b5c98040fad} out=0x293c4a2d6a0 guard=1/0x7a84
+DEV slot=0x85 (#380) desc words=[3, 0, 0, 0, 800, 0, 2000, 10001, 35, 1, 0, 0, 800002, 0]
+OBJ LIST slot=0x34 off=0x1a0 rcx=0x295542361b0 rdx=0x2955b7c78c0 r8=0x293acbe3944 r9=0x0
+OBJ LIST slot=0x14 off=0xa0 rcx=0x295542361b0 rdx=0x4 r8=0x0 r9=0x1
+OBJ LIST slot=0x7e off=0x3f0 rcx=0x295542361b0 rdx=0x0 r8=0xa21eeff300 r9=0x29554234ba0
+OBJ LIST slot=0x22 off=0x110 rcx=0x295542361b0 rdx=0x2957d4241e0 r8=0x9048 r9=0x9048
+OBJ LIST slot=0x4b off=0x258 past measured PC vtable -> E_NOTIMPL
+DEV slot=0x85 (#380) accepted RESERVED region base=0x28dab590000 size=0x1e89a0000 va=0x291c2bf0000 (RTC_SLOT85_RESERVED_OK=1)
+DEV slot=0x85 (#380) region alloc_base=0x28dab590000 region_size=0x1e89a0000 type=0x20000 protect=0x0 -> heap offset=0x417660000
+DEV slot=0x85 (#380) OpenExistingHeapFromAddress hr=0x80070057 heap=0x0
+VEH t_ms=108051890 code=0x80000003 flags=0x0 at=IMG+0x5707b8c last_typed_call=none veh_owner=chad_x tid=31364 class=BREAKPOINT(int3; ExceptionAddress = адрес int3, PRECEDENT) flag_names=[-] key=0xab97f6de n=1

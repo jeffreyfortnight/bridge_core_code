@@ -206,3 +206,20 @@ P-0061: slot `0x56` NAMED, proposed PSO causality REFUTED — MEASURED: trusted 
   preserved wall log the last slot-86 calls are on another thread stack. DIAG runs moved to older
   intermittent walls, so no same-run causality. No fix installed; `RTC_DIAG_PSO_CREATE` ring default
   OFF; `verify.ps1` ALL PASS (docs/evidence/p-0061/).
+
+B0/B1/B2: two failed-create endpoints named and same-thread causality settled — MEASURED: static
+  disasm `IMG+0x34beb0 -> 0x193de10 -> 133/127` + `0xabfad0 -> 108`, no PSO slot (V-B, B1);
+  per-thread ring at `IMG+0xabfe1b` ends with slot `0x6c out=0xffffffffffffffff` on the wall thread
+  (B2, 2/2); the post-fatal hang is now dumped (B0, `hang-30288.log`, 89 threads) with cause UNKNOWN.
+  No guess-fix installed (docs/evidence/b0/, b1/, b2/, b4/).
+
+B3: `IMG+0xabfe1b` (slot 108 PC poison `u64::MAX`) -> layer allocation model, gated
+  `RTC_ALLOC2_NO_POISON` (default OFF) — MEASURED: control pid 28924 keeps the wall + guards,
+  ON runs (31556/30288/9948/11648/26576) have `abfe1b=0`; new wall `IMG+0x14a6390`. Not promoted
+  to the production stack (docs/evidence/b3/summary.md).
+
+B4: `IMG+0x5707b8c` (slot 133 refused a `MEM_RESERVE` VA; then PC heap open refused `protect=0x0`)
+  -> gated `RTC_SLOT85_RESERVED_OK` + one 64 KiB `RTC_SLOT85_RESERVE_COMMIT` window (default OFF)
+  — MEASURED: `window_29660_5707b8c.txt` names the heap-open refusal, all ON runs have `5707b8c=0`;
+  new wall `IMG+0x14a6390` (PC refuses a 3D texture desc, exact field UNKNOWN). Swizzle/flag-drop
+  hypotheses refuted and deleted; E1k still OPEN (docs/evidence/b4/summary.md).

@@ -116,6 +116,7 @@ unsafe extern "system" {
     fn GetProcAddress(module: *mut c_void, name: *const u8) -> *mut c_void;
     fn OutputDebugStringA(s: *const u8);
     fn VirtualQuery(addr: *const c_void, info: *mut MemoryBasicInformation, len: usize) -> usize;
+    fn VirtualAlloc(addr: *mut c_void, size: usize, ty: u32, protect: u32) -> *mut c_void;
 }
 
 const UTF16_D3D12CORE: [u16; 14] = [
@@ -137,7 +138,10 @@ struct MemoryBasicInformation {
 }
 const _: () = assert!(core::mem::size_of::<MemoryBasicInformation>() == 48);
 const MEM_COMMIT: u32 = 0x1000;
+const MEM_RESERVE: u32 = 0x2000;
 const MEM_IMAGE: u32 = 0x0100_0000;
+const PAGE_READWRITE: u32 = 0x04;
+const HEAP_WINDOW: usize = 0x1_0000; // D3D12 address heaps are 64 KiB aligned
 
 static LOGGER: AtomicUsize = AtomicUsize::new(0);
 static CALLS: AtomicUsize = AtomicUsize::new(0);
@@ -1541,6 +1545,7 @@ unsafe extern "system" fn get_resource_allocation_info2_x(
     }
     let pc_descs_ptr = pc_descs.as_ptr() as *const u8;
 
+    let mut pc_poisoned = false;
     if alloc2_mode() == Alloc2Mode::Pc && !this.is_null() {
         let w = unsafe { &*(this as *const DevWrap) };
         if !w.real.is_null() {
@@ -1560,7 +1565,17 @@ unsafe extern "system" fn get_resource_allocation_info2_x(
             // The real device returns this 16-byte struct through the SRET convention, so the
             // HRESULT is in EAX and is not reachable from Rust: record the VALUE, mark hr PENDING.
             pso_thread::note(108, pso_thread::PENDING, answer[0]);
-            return r;
+            // B3: a poisoned answer must not reach the title — it asserts on it (IMG+0xabfe1b).
+            // Fall through to the layer's own model instead of forwarding the refusal.
+            if alloc2_no_poison() && alloc2_poisoned(answer[0]) {
+                dlog!(
+                    "DEV slot=0x6c alloc2 pc POISON size={:#x} align={:#x} -> model fallback (RTC_ALLOC2_NO_POISON=1)",
+                    answer[0], answer[1]
+                );
+                pc_poisoned = true;
+            } else {
+                return r;
+            }
         }
     }
 
@@ -1605,7 +1620,7 @@ unsafe extern "system" fn get_resource_allocation_info2_x(
             }
             dlog!(
                 "DEV slot=0x6c alloc2 model visible={visible_mask:#x} count={count} raw={raw} \
-                 -> size={:#x} align={:#x} info1={info1:p}",
+                 -> size={:#x} align={:#x} info1={info1:p} pc_poisoned={pc_poisoned}",
                 total.size, total.alignment
             );
             trace_alloc2(&format!(
@@ -2800,6 +2815,56 @@ unsafe extern "system" fn create_list_x(
 
 const SLOT_85: usize = 0x85;
 
+// ---------------------------------------------------------------------------------------------
+// B3 (MEASURED by B1/B2): the two contracts this chain fails.
+//
+// 1. `CreatePlacedResourceX1` refused a VA whose region is only MEM_RESERVE. The console model is
+//    "reserve the VA, map physical pages later", and the layer already handles
+//    XMemMapPhysicalPages; the offset we need (va - allocation_base) is defined for a reserved
+//    region too, so requiring MEM_COMMIT was our own invention.
+// 2. `GetResourceAllocationInfo2` forwarded the PC refusal `SizeInBytes = u64::MAX` verbatim. The
+//    title asserts that the high dword of the size is zero (IMG+0xabfe1b), and the console ABI has
+//    no such "does not fit" answer at this stage: the title owns the memory.
+// Both fixes are gated, default OFF, so the old behaviour stays reproducible for A/B.
+// ---------------------------------------------------------------------------------------------
+
+/// B3: `RTC_SLOT85_RESERVED_OK=1` accepts a reserved region for a placed-resource create.
+fn slot85_reserved_ok() -> bool {
+    static FLAG: OnceLock<bool> = OnceLock::new();
+    *FLAG.get_or_init(|| env_flag(&["RTC_SLOT85_RESERVED_OK"]))
+}
+
+/// B3: which `VirtualQuery` states may carry a placed resource. Pure, so it is unit-tested.
+fn region_state_ok(state: u32, reserved_ok: bool) -> bool {
+    state == MEM_COMMIT || (reserved_ok && state == MEM_RESERVE)
+}
+
+/// B4: `RTC_SLOT85_RESERVE_COMMIT=1` commits a 64 KiB window at a reserved placement VA before
+/// `OpenExistingHeapFromAddress`. MEASURED: a reserved region has `protect=0x0` and the PC heap open
+/// returns E_INVALIDARG; committed regions have `protect=0x4` and open successfully. Gated, OFF keeps
+/// the honest refusal.
+fn reserve_commit() -> bool {
+    static FLAG: OnceLock<bool> = OnceLock::new();
+    *FLAG.get_or_init(|| env_flag(&["RTC_SLOT85_RESERVE_COMMIT"]))
+}
+
+/// Pure: the 64 KiB window that backs one address heap at `va`. Unit-tested.
+fn commit_window(va: usize) -> (usize, usize) {
+    (va & !(HEAP_WINDOW - 1), HEAP_WINDOW)
+}
+
+/// B3: `RTC_ALLOC2_NO_POISON=1` never hands the title a poisoned allocation info.
+fn alloc2_no_poison() -> bool {
+    static FLAG: OnceLock<bool> = OnceLock::new();
+    *FLAG.get_or_init(|| env_flag(&["RTC_ALLOC2_NO_POISON"]))
+}
+
+/// A D3D12 allocation info is poisoned when `SizeInBytes` does not fit 32 bits (the title asserts on
+/// the high dword) or is the documented `UINT64_MAX` refusal. Pure, so it is unit-tested.
+fn alloc2_poisoned(size: u64) -> bool {
+    size == u64::MAX || (size >> 32) != 0
+}
+
 const IID_PC_DEVICE3: Guid = Guid {
     d1: 0x81da_dc15,
     d2: 0x2bad,
@@ -3144,13 +3209,39 @@ unsafe extern "system" fn create_placed_resource_x(
 
     let mut mbi = MemoryBasicInformation::default();
     let got = VirtualQuery(va as *const c_void, &mut mbi, core::mem::size_of::<MemoryBasicInformation>());
-    if got == 0 || mbi.state != MEM_COMMIT || mbi.allocation_base == 0 || mbi.ty == MEM_IMAGE {
+    let reserved_ok = slot85_reserved_ok();
+    if got == 0 || !region_state_ok(mbi.state, reserved_ok) || mbi.allocation_base == 0 || mbi.ty == MEM_IMAGE {
         dlog!(
-            "DEV slot=0x85 (#{}) VirtualQuery got={} state={:#x} type={:#x} alloc_base={:#x} -> E_INVALIDARG",
+            "DEV slot=0x85 (#{}) VirtualQuery got={} state={:#x} type={:#x} alloc_base={:#x} reserved_ok={reserved_ok} -> E_INVALIDARG",
             n, got, mbi.state, mbi.ty, mbi.allocation_base
         );
         pso_thread::note(133, E_INVALIDARG, 0);
         return E_INVALIDARG;
+    }
+    if mbi.state == MEM_RESERVE {
+        dlog!(
+            "DEV slot=0x85 (#{}) accepted RESERVED region base={:#x} region_size={:#x} va={:#x} protect={:#x} (RTC_SLOT85_RESERVED_OK=1)",
+            n, mbi.allocation_base, mbi.region_size, va, mbi.protect
+        );
+        // B4: the PC heap open needs accessible pages. Commit one 64 KiB window at the placement
+        // VA (the console title reserves the whole pool and maps pages on demand). Never commit the
+        // multi-GiB region: that would change the title's memory model and commit budget.
+        if reserve_commit() {
+            let (base, size) = commit_window(va);
+            let got = unsafe { VirtualAlloc(base as *mut c_void, size, MEM_COMMIT, PAGE_READWRITE) };
+            if got.is_null() {
+                dlog!(
+                    "DEV slot=0x85 (#{}) reserve commit base={:#x} size={:#x} FAILED -> E_INVALIDARG",
+                    n, base, size
+                );
+                pso_thread::note(133, E_INVALIDARG, 0);
+                return E_INVALIDARG;
+            }
+            dlog!(
+                "DEV slot=0x85 (#{}) reserve commit base={:#x} size={:#x} -> {:#x} (RTC_SLOT85_RESERVE_COMMIT=1)",
+                n, base, size, got as usize
+            );
+        }
     }
     let Some(offset) = heap_offset(va, mbi.allocation_base) else { return E_INVALIDARG };
     dlog!(
@@ -3417,6 +3508,10 @@ unsafe extern "system" fn create_placed_resource_x(
                     heap_words[0], heap_flags, hr2 as u32, hr as u32
                 );
             }
+            if hr2 < 0 && debug_layer_enabled() {
+                // B4 DIAG-cold: the validation message names the exact invalid desc field.
+                log_info_queue(real, &format!("0x85 (#{n}) committed texture"));
+            }
             if hr2 >= 0 && !res2.is_null() {
                 subst_log(&format!(
                     "res_va committed tex res={res2:p} gpu={:#x}",
@@ -3532,6 +3627,36 @@ mod slot85_tests {
         for s in [0xFFFF_FFFF, 0, 0x3, 0x4, 0x6, 0xFFFF_FFFE] {
             assert_eq!(translate_initial_state(s), 0);
         }
+    }
+
+    #[test]
+    fn region_state_accepts_reserved_only_when_gated() {
+        // B3: MEASURED that the title places resources inside a reserved VA (state=0x2000).
+        assert!(region_state_ok(MEM_COMMIT, false));
+        assert!(!region_state_ok(MEM_RESERVE, false), "OFF keeps the old refusal");
+        assert!(region_state_ok(MEM_RESERVE, true), "ON accepts the console model");
+        assert!(!region_state_ok(0x1_0000, true), "MEM_FREE is never a placement target");
+        assert!(!region_state_ok(0, true), "state 0 (no region) is never accepted");
+    }
+
+    #[test]
+    fn reserve_commit_uses_one_64k_window() {
+        // B4: D3D12 address heaps are 64 KiB aligned; commit only that window, never the pool.
+        assert_eq!(commit_window(0x291c2bf0000), (0x291c2bf0000 & !0xffff, 0x10000));
+        assert_eq!(commit_window(0x10001), (0x10000, 0x10000));
+        assert_eq!(commit_window(0x1_0000), (0x1_0000, 0x10000));
+    }
+
+    #[test]
+    fn alloc2_poison_is_the_high_dword_or_u64_max() {
+        // B3: the title asserts `cmp dword [size+4], 0` (IMG+0xabfe1b).
+        assert!(alloc2_poisoned(u64::MAX));
+        assert!(alloc2_poisoned(0x1_0000_0000));
+        assert!(alloc2_poisoned(0xffff_ffff_0000_1000));
+        assert!(!alloc2_poisoned(0));
+        assert!(!alloc2_poisoned(0x1000));
+        assert!(!alloc2_poisoned(0xffff_ffff));
+        assert!(!alloc2_poisoned(0x8000_0000));
     }
 
     #[test]

@@ -10,6 +10,11 @@ param(
   [switch]$Slot25Trace,
   [switch]$DiagPsoCreate,
   [switch]$DiagPsoThread,
+  [switch]$ReservedOk,
+  [switch]$ReserveCommit,   # RTC_SLOT85_RESERVE_COMMIT=1
+  [switch]$Alloc2NoPoison,
+  [switch]$NoSwizzle,       # RTC_SLOT85_LAYOUT=standard instead of swizzle
+  [switch]$DebugLayer,      # RTC_D3D12_DEBUG=1 (DIAG-cold; validation messages only)
   [switch]$Audit,           # RTC_VT_AUDIT=1
   [switch]$Oneshot,         # RTC_DIAG_APU_ONESHOT=1
   [switch]$NoBridge,        # RTC_APU_ACP_XAPU_BRIDGE=0
@@ -34,7 +39,8 @@ if ($stale.Count -gt 0) { Write-Host "PREFLIGHT REFUSE stale: $($stale.Id -join 
 # --- production stack (keep in sync with docs/STATUS.md "Reproduction") ---
 $env:RTC_FRAMEPACE_X="1"; $env:RTC_GFX_DEVICE="real"; $env:RTC_GFX_VM="precedent"
 $env:RTC_CRED_FACTORY="object"; $env:RTC_DEV_SLOT85_IMPL="1"; $env:RTC_SLOT85_HEAP="section"
-$env:RTC_SLOT85_LAYOUT="swizzle"; $env:RTC_SLOT85_MSAA="committed"
+$env:RTC_SLOT85_LAYOUT = if ($NoSwizzle) { "standard" } else { "swizzle" }
+$env:RTC_SLOT85_MSAA="committed"
 $env:RTC_PHYS_MAP_ALIGN="reservation"; $env:RTC_DEV_ALLOC2="1"; $env:RTC_DESC_HEAP_ABI="1"
 $env:RTC_DESC_HEAP_SKIP_ASSERT="1"; $env:RTC_SLOT25_ARGS="1"; $env:RTC_DEV_COMMITTED3="1"
 $env:RTC_SPAN_SKIP_ASSERT="1"; $env:RTC_DIAG_CPP_THROW="1"; $env:RTC_DEV_COMPUTE_PSO="1"
@@ -54,13 +60,20 @@ $env:RTC_DEV_CMDLIST_LAYOUT = if ($NoCmdList) { "0" } else { "1" }
 $env:RTC_SLOT25_TRACE = if ($Slot25Trace) { "1" } else { "0" }
 $env:RTC_DIAG_PSO_CREATE = if ($DiagPsoCreate) { "1" } else { "0" }
 $env:RTC_DIAG_PSO_THREAD = if ($DiagPsoThread) { "1" } else { "0" }
+# B3 contract fixes, default OFF (A/B keeps the old path reproducible)
+$env:RTC_SLOT85_RESERVED_OK = if ($ReservedOk) { "1" } else { "0" }
+$env:RTC_SLOT85_RESERVE_COMMIT = if ($ReserveCommit) { "1" } else { "0" }
+$env:RTC_ALLOC2_NO_POISON = if ($Alloc2NoPoison) { "1" } else { "0" }
+$env:RTC_D3D12_DEBUG = if ($DebugLayer) { "1" } else { "0" }
 $env:RTC_VT_AUDIT = if ($Audit) { "1" } else { "0" }
 $env:RTC_DIAG_APU_ONESHOT = if ($Oneshot) { "1" } else { "0" }
 # explicit OFF (no stale inheritance)
 $env:RTC_XG_TILING_EXACT="0"; $env:RTC_XMEM_SCATTER_LOCK="0"; $env:RTC_DIAG_SCATTER_RACE="0"
 $env:RTC_DIAG_CREATE_LOG="0"; $env:RTC_POOL_COMMIT="0"
 $env:RTC_APU_SKIP_ASSERT="0"; $env:RTC_DIAG_HASH_TRACE="0"; $env:RTC_DIAG_XG_TRACE="0"
-$env:RTC_PREFLIGHT_COMMIT_MB="8192"; $env:RTC_RUN_TIMEOUT_S="$TimeoutSec"
+# B0: let the launcher dump hang threads 5 s BEFORE the runner's hard kill; otherwise the
+# runner wins the race and no hang-<pid>.log is written (MEASURED b3-off-control).
+$env:RTC_PREFLIGHT_COMMIT_MB="8192"; $env:RTC_RUN_TIMEOUT_S="$([Math]::Max(1, $TimeoutSec - 5))"
 
 $mode = @()
 $mode += if ($LegacyXg) { "xg-tiling" } else { "xg-full" }
@@ -70,6 +83,11 @@ $mode += if ($NoCmdList) { "cmdlist-old" } else { "cmdlist-console" }
 if ($Slot25Trace) { $mode += "slot25-trace" }
 if ($DiagPsoCreate) { $mode += "diag-pso" }
 if ($DiagPsoThread) { $mode += "diag-pso-thread" }
+if ($ReservedOk) { $mode += "reserved-ok" }
+if ($ReserveCommit) { $mode += "reserve-commit" }
+if ($Alloc2NoPoison) { $mode += "alloc2-no-poison" }
+if ($NoSwizzle) { $mode += "no-swizzle" }
+if ($DebugLayer) { $mode += "debug-layer" }
 if ($Audit) { $mode += "vt-audit" }
 if ($Oneshot) { $mode += "oneshot" }
 if ($NoBridge) { $mode += "no-bridge" }
@@ -107,7 +125,7 @@ $typed = if($pid_){Join-Path $env:TEMP "rtc-typed-$pid_.log"}else{""}
 $hang = if ($pid_) { Join-Path $env:LOCALAPPDATA "rtc/logs/hang-$pid_.log" } else { "" }
 if ($hang -and (Test-Path $hang)) { Copy-Item -Force $hang (Join-Path $evid "hang-$pid_.log") }
 # --- per-run regression guards + E1k ---
-$g=@{ "1d52fa1"=0; "555e3b1"=0; "f2cc4b"=0; "6eb888"=0; "51fbd71"=0; "344196"=0; "56b69"=0; "5707b8c"=0; "abfe1b"=0; "34c0bd"=0 }
+$g=@{ "1d52fa1"=0; "555e3b1"=0; "f2cc4b"=0; "6eb888"=0; "51fbd71"=0; "344196"=0; "56b69"=0; "5707b8c"=0; "abfe1b"=0; "34c0bd"=0; "14a6390"=0 }
 $placed=0; $committed=0; $scatterOk=0; $firsttick=0; $firstMs=0; $lastMs=0; $unaligned=0; $sentinel=0; $skip=0
 $fatal=0
 $wall="unknown"
@@ -137,7 +155,7 @@ if ($firsttick -gt 0 -and $firstMs -gt 0) {
 }
 # An unhandled exception code in the target's exit status is fatal even if no VEH line was flushed.
 $exitFatal = ($exitCode -eq 2147483651) -or ($exitCode -eq 3221225477) -or ($exitCode -eq 3221226505)
-$e1k = if ($firsttick -eq 0) { "OPEN-no-firsttick" } elseif ($fatal -gt 0 -or $exitFatal -or $g["5707b8c"] -gt 0) { "OPEN-fatal" } elseif ($survivalMs -ge 2000) { "PASS-candidate" } else { "OPEN-short" }
-$sum = "BOUNDED pid=$pid_ mode=$modeStr exit=$exitCode timeout=$timedOut wall=$wall dur=$duration free_after=$free1 placed=$placed committed=$committed scatter_ok=$scatterOk firsttick=$firsttick survival_ms=$survivalMs fatal=$fatal e1k=$e1k skipassert=$skip sentinel=$sentinel pagenum_unaligned=$unaligned guards[1d52fa1=$($g['1d52fa1']) 555e3b1=$($g['555e3b1']) f2cc4b=$($g['f2cc4b']) 6eb888=$($g['6eb888']) 51fbd71=$($g['51fbd71']) 344196=$($g['344196']) 56b69=$($g['56b69']) 5707b8c=$($g['5707b8c']) abfe1b=$($g['abfe1b']) 34c0bd=$($g['34c0bd'])]"
+$e1k = if ($firsttick -eq 0) { "OPEN-no-firsttick" } elseif ($fatal -gt 0 -or $exitFatal -or (@($g["5707b8c"], $g["abfe1b"], $g["34c0bd"], $g["14a6390"]) | Where-Object { $_ -gt 0 })) { "OPEN-fatal" } elseif ($survivalMs -ge 2000) { "PASS-candidate" } else { "OPEN-short" }
+$sum = "BOUNDED pid=$pid_ mode=$modeStr exit=$exitCode timeout=$timedOut wall=$wall dur=$duration free_after=$free1 placed=$placed committed=$committed scatter_ok=$scatterOk firsttick=$firsttick survival_ms=$survivalMs fatal=$fatal e1k=$e1k skipassert=$skip sentinel=$sentinel pagenum_unaligned=$unaligned guards[1d52fa1=$($g['1d52fa1']) 555e3b1=$($g['555e3b1']) f2cc4b=$($g['f2cc4b']) 6eb888=$($g['6eb888']) 51fbd71=$($g['51fbd71']) 344196=$($g['344196']) 56b69=$($g['56b69']) 5707b8c=$($g['5707b8c']) abfe1b=$($g['abfe1b']) 34c0bd=$($g['34c0bd']) 14a6390=$($g['14a6390'])]"
 $sum | Add-Content -Encoding utf8 (Join-Path $evid "summary.txt")
 Write-Host $sum

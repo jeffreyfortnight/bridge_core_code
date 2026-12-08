@@ -1,0 +1,96 @@
+014a61b6  90                           nop      
+014a61b7  48 83 c4 50                  add      rsp, 0x50
+014a61bb  5b                           pop      rbx
+014a61bc  5d                           pop      rbp
+014a61bd  5f                           pop      rdi
+014a61be  5e                           pop      rsi
+014a61bf  41 5c                        pop      r12
+014a61c1  41 5e                        pop      r14
+014a61c3  41 5f                        pop      r15
+014a61c5  c3                           ret      
+014a61c6  4d 8b 07                     mov      r8, qword ptr [r15]
+014a61c9  44 89 f2                     mov      edx, r14d
+014a61cc  41 0f b7 ce                  movzx    ecx, r14w
+014a61d0  49 89 f1                     mov      r9, rsi
+014a61d3  89 6c 24 30                  mov      dword ptr [rsp + 0x30], ebp
+014a61d7  48 89 5c 24 28               mov      qword ptr [rsp + 0x28], rbx
+014a61dc  48 89 7c 24 20               mov      qword ptr [rsp + 0x20], rdi
+014a61e1  c1 ea 10                     shr      edx, 0x10
+014a61e4  e8 a7 0d ff 00               call     0x142496f90
+014a61e9  eb cb                        jmp      0x1414a61b6
+014a61eb  cc                           int3     
+014a61ec  cc                           int3     
+014a61ed  cc                           int3     
+014a61ee  cc                           int3     
+014a61ef  cc                           int3     
+014a61f0  41 57                        push     r15
+014a61f2  41 56                        push     r14
+014a61f4  56                           push     rsi
+014a61f5  57                           push     rdi
+014a61f6  55                           push     rbp
+014a61f7  53                           push     rbx
+014a61f8  48 83 ec 48                  sub      rsp, 0x48
+014a61fc  8b ac 24 a8 00 00 00         mov      ebp, dword ptr [rsp + 0xa8]
+014a6203  4c 8b bc 24 a0 00 00 00      mov      r15, qword ptr [rsp + 0xa0]
+014a620b  4c 89 cb                     mov      rbx, r9
+014a620e  4c 89 c7                     mov      rdi, r8
+014a6211  49 89 ce                     mov      r14, rcx
+014a6214  48 85 d2                     test     rdx, rdx
+014a6217  75 49                        jne      0x1414a6262
+014a6219  b9 40 00 00 00               mov      ecx, 0x40
+014a621e  e8 0d 0f af 03               call     0x144f97130
+014a6223  48 89 c1                     mov      rcx, rax
+014a6226  48 89 c6                     mov      rsi, rax
+014a6229  e8 62 00 00 00               call     0x1414a6290
+014a622e  48 8d 54 24 40               lea      rdx, [rsp + 0x40]
+014a6233  48 89 f1                     mov      rcx, rsi
+014a6236  45 31 c0                     xor      r8d, r8d
+014a6239  89 6c 24 30                  mov      dword ptr [rsp + 0x30], ebp
+014a623d  4c 89 7c 24 28               mov      qword ptr [rsp + 0x28], r15
+014a6242  48 89 5c 24 20               mov      qword ptr [rsp + 0x20], rbx
+014a6247  4c 89 32                     mov      qword ptr [rdx], r14
+014a624a  49 89 f9                     mov      r9, rdi
+014a624d  e8 8e 00 00 00               call     0x1414a62e0
+014a6252  48 89 f0                     mov      rax, rsi
+014a6255  48 83 c4 48                  add      rsp, 0x48
+014a6259  5b                           pop      rbx
+014a625a  5d                           pop      rbp
+014a625b  5f                           pop      rdi
+014a625c  5e                           pop      rsi
+014a625d  41 5e                        pop      r14
+014a625f  41 5f                        pop      r15
+014a6261  c3                           ret      
+014a6262  48 89 d6                     mov      rsi, rdx
+014a6265  48 8d 54 24 40               lea      rdx, [rsp + 0x40]
+014a626a  89 6c 24 30                  mov      dword ptr [rsp + 0x30], ebp
+014a626e  4c 89 7c 24 28               mov      qword ptr [rsp + 0x28], r15
+014a6273  48 89 5c 24 20               mov      qword ptr [rsp + 0x20], rbx
+014a6278  4c 89 32                     mov      qword ptr [rdx], r14
+014a627b  48 89 f1                     mov      rcx, rsi
+014a627e  49 89 f0                     mov      r8, rsi
+014a6281  eb c7                        jmp      0x1414a624a
+014a6283  cc                           int3     
+014a6284  cc                           int3     
+014a6285  cc                           int3     
+014a6286  cc                           int3     
+014a6287  cc                           int3     
+014a6288  cc                           int3     
+014a6289  cc                           int3     
+014a628a  cc                           int3     
+014a628b  cc                           int3     
+014a628c  cc                           int3     
+014a628d  cc                           int3     
+014a628e  cc                           int3     
+014a628f  cc                           int3     
+014a6290  48 89 c8                     mov      rax, rcx
+014a6293  49 b8 ff ff ff ff ff ff 00 00 movabs   r8, 0xffffffffffff
+014a629d  48 8d 15 6c a5 d3 04         lea      rdx, [rip + 0x4d3a56c]   ; rip->IMG+0x61e0810
+014a62a4  c5 f8 57 c0                  vxorps   xmm0, xmm0, xmm0
+014a62a8  48 c7 41 08 00 00 00 00      mov      qword ptr [rcx + 8], 0
+014a62b0  66 c7 41 10 01 00            mov      word ptr [rcx + 0x10], 1
+014a62b6  c7 41 14 00 00 00 00         mov      dword ptr [rcx + 0x14], 0
+014a62bd  4c 89 40 18                  mov      qword ptr [rax + 0x18], r8
+014a62c1  48 89 10                     mov      qword ptr [rax], rdx
+014a62c4  c5 fc 11 40 20               vmovups  ymmword ptr [rax + 0x20], ymm0
+014a62c9  66 c7 40 12 80 00            mov      word ptr [rax + 0x12], 0x80
+014a62cf  c5 f8 77                     vzeroupper 

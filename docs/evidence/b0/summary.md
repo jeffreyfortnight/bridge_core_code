@@ -25,3 +25,12 @@ will produce the dump automatically and the `module=... +<rva>` field will name 
 statically with `tools/disasm.py` / `tools/pe_rva.py`.
 
 Verdict: **UNKNOWN, instrumented.** No fix is written for a cause that is not measured.
+
+## B0 follow-up (MEASURED)
+
+`b3-off-control` (pid 28924) hung after the fatal but produced no dump: the runner's 60 s kill beat
+the launcher's own 60 s wait. The runner now sets `RTC_RUN_TIMEOUT_S = TimeoutSec - 5`, so the
+launcher dumps first. In `b4-on2` (pid 30288) the dump fired: `RUN_TIMEOUT after 55s`, 89 threads,
+`hang-30288.log` committed with the run. The fatal thread tid 11640 starts at `IMG+0x2215ea0`
+(generic title worker thunk, `hang_tid11640_start.txt`); most of the 89 threads share that start.
+Cause of the non-exit remains UNKNOWN; no A/B fix is claimed.

@@ -1,0 +1,51 @@
+function [0x2215ea0, 0x2215ee7) size=0x47 contains 0x2215ea0
+0002215ea0  56 48 83 ec 20 65 48 8b 14 25 58 00 00 00 48 89  |VH.. eH..%X...H.|
+0002215eb0  ce 48 8b 41 10 48 8b 0a 48 89 81 10 04 00 00 e8  |.H.A.H..H.......|
+0002215ec0  1c e4 18 02 48 8b 4e 08 ff 16 e8 51 27 bd 02 48  |....H.N....Q'..H|
+0002215ed0  89 c1 e8 d9 01 00 00 48 89 f1 e8 81 02 00 00 31  |.......H.......1|
+0002215ee0  c0 48 83 c4 20 5e c3                             |.H.. ^.|
+E8 candidates (verify boundaries):
+  call at 0x2215ebf -> 0x43a42e0 (rel +0x218e41c)
+  call at 0x2215eca -> 0x4de8620 (rel +0x2bd2751)
+  call at 0x2215ed2 -> 0x22160b0 (rel +0x1d9)
+  call at 0x2215eda -> 0x2216160 (rel +0x281)
+02215e80  87 fa                        xchg     edx, edi
+02215e82  04 89                        add      al, 0x89
+02215e84  05 e7 86 fa 04               add      eax, 0x4fa86e7
+02215e89  e8 72 56 bd 02               call     0x144deb500
+02215e8e  48 89 f0                     mov      rax, rsi
+02215e91  48 83 c4 20                  add      rsp, 0x20
+02215e95  5e                           pop      rsi
+02215e96  c3                           ret      
+02215e97  cc                           int3     
+02215e98  cc                           int3     
+02215e99  cc                           int3     
+02215e9a  cc                           int3     
+02215e9b  cc                           int3     
+02215e9c  cc                           int3     
+02215e9d  cc                           int3     
+02215e9e  cc                           int3     
+02215e9f  cc                           int3     
+02215ea0  56                           push     rsi
+02215ea1  48 83 ec 20                  sub      rsp, 0x20
+02215ea5  65 48 8b 14 25 58 00 00 00   mov      rdx, qword ptr gs:[0x58]
+02215eae  48 89 ce                     mov      rsi, rcx
+02215eb1  48 8b 41 10                  mov      rax, qword ptr [rcx + 0x10]
+02215eb5  48 8b 0a                     mov      rcx, qword ptr [rdx]
+02215eb8  48 89 81 10 04 00 00         mov      qword ptr [rcx + 0x410], rax
+02215ebf  e8 1c e4 18 02               call     0x1443a42e0
+02215ec4  48 8b 4e 08                  mov      rcx, qword ptr [rsi + 8]
+02215ec8  ff 16                        call     qword ptr [rsi]
+02215eca  e8 51 27 bd 02               call     0x144de8620
+02215ecf  48 89 c1                     mov      rcx, rax
+02215ed2  e8 d9 01 00 00               call     0x1422160b0
+02215ed7  48 89 f1                     mov      rcx, rsi
+02215eda  e8 81 02 00 00               call     0x142216160
+02215edf  31 c0                        xor      eax, eax
+02215ee1  48 83 c4 20                  add      rsp, 0x20
+02215ee5  5e                           pop      rsi
+02215ee6  c3                           ret      
+02215ee7  cc                           int3     
+02215ee8  cc                           int3     
+02215ee9  cc                           int3     
+02215eea  cc                           int3     

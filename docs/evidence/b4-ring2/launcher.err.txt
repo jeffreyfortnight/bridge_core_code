@@ -1,0 +1,1 @@
+WARN: expect_sha256 is ignored in v0; no hash is claimed as verified
