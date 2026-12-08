@@ -1,0 +1,110 @@
+02474740  56                           push     rsi
+02474741  57                           push     rdi
+02474742  55                           push     rbp
+02474743  53                           push     rbx
+02474744  48 83 ec 28                  sub      rsp, 0x28
+02474748  8b 15 de 43 99 04            mov      edx, dword ptr [rip + 0x49943de]   ; rip->IMG+0x6e08b2c
+0247474e  65 4c 8b 04 25 58 00 00 00   mov      r8, qword ptr gs:[0x58]
+02474757  8b 05 13 94 16 05            mov      eax, dword ptr [rip + 0x5169413]   ; rip->IMG+0x75ddb70
+0247475d  49 8b 14 d0                  mov      rdx, qword ptr [r8 + rdx*8]
+02474761  3b 82 04 00 00 00            cmp      eax, dword ptr [rdx + 4]
+02474767  0f 8f c6 00 00 00            jg       0x142474833
+0247476d  8b 35 05 94 16 05            mov      esi, dword ptr [rip + 0x5169405]   ; rip->IMG+0x75ddb78
+02474773  8b 3d fb 93 16 05            mov      edi, dword ptr [rip + 0x51693fb]   ; rip->IMG+0x75ddb74
+02474779  48 8d 1d e0 93 16 05         lea      rbx, [rip + 0x51693e0]   ; rip->IMG+0x75ddb60
+02474780  89 f0                        mov      eax, esi
+02474782  8d 6e 01                     lea      ebp, [rsi + 1]
+02474785  83 e0 01                     and      eax, 1
+02474788  89 2d ea 93 16 05            mov      dword ptr [rip + 0x51693ea], ebp   ; rip->IMG+0x75ddb78
+0247478e  29 fd                        sub      ebp, edi
+02474790  48 89 0c c3                  mov      qword ptr [rbx + rax*8], rcx
+02474794  83 fd 02                     cmp      ebp, 2
+02474797  72 21                        jb       0x1424747ba
+02474799  89 f8                        mov      eax, edi
+0247479b  83 e0 01                     and      eax, 1
+0247479e  48 8b 0c c3                  mov      rcx, qword ptr [rbx + rax*8]
+024747a2  48 83 f9 ff                  cmp      rcx, -1
+024747a6  74 07                        je       0x1424747af
+024747a8  b2 01                        mov      dl, 1
+024747aa  e8 a1 c2 b3 02               call     0x144fb0a50
+024747af  ff c7                        inc      edi
+024747b1  ff cd                        dec      ebp
+024747b3  83 fd 01                     cmp      ebp, 1
+024747b6  77 e1                        ja       0x142474799
+024747b8  89 f7                        mov      edi, esi
+024747ba  89 3d b4 93 16 05            mov      dword ptr [rip + 0x51693b4], edi   ; rip->IMG+0x75ddb74
+024747c0  ff 05 e6 ef 4c 08            inc      dword ptr [rip + 0x84cefe6]   ; rip->IMG+0xa9437ac
+024747c6  8b 05 e4 ef 4c 08            mov      eax, dword ptr [rip + 0x84cefe4]   ; rip->IMG+0xa9437b0
+024747cc  ff c0                        inc      eax
+024747ce  89 05 dc ef 4c 08            mov      dword ptr [rip + 0x84cefdc], eax   ; rip->IMG+0xa9437b0
+024747d4  3b 05 da ef 4c 08            cmp      eax, dword ptr [rip + 0x84cefda]   ; rip->IMG+0xa9437b4
+024747da  75 0a                        jne      0x1424747e6
+024747dc  c7 05 ca ef 4c 08 00 00 00 00 mov      dword ptr [rip + 0x84cefca], 0   ; rip->IMG+0xa9437b0
+024747e6  8b 05 64 13 16 05            mov      eax, dword ptr [rip + 0x5161364]   ; rip->IMG+0x75d5b50
+024747ec  48 8d 35 6d 13 16 05         lea      rsi, [rip + 0x516136d]   ; rip->IMG+0x75d5b60
+024747f3  ff c0                        inc      eax
+024747f5  25 ff 0f 00 00               and      eax, 0xfff
+024747fa  89 05 50 13 16 05            mov      dword ptr [rip + 0x5161350], eax   ; rip->IMG+0x75d5b50
+02474800  48 8b 0c c6                  mov      rcx, qword ptr [rsi + rax*8]
+02474804  48 85 c9                     test     rcx, rcx
+02474807  74 1b                        je       0x142474824
+02474809  48 8b 01                     mov      rax, qword ptr [rcx]
+0247480c  ff 50 08                     call     qword ptr [rax + 8]
+0247480f  8b 05 3b 13 16 05            mov      eax, dword ptr [rip + 0x516133b]   ; rip->IMG+0x75d5b50
+02474815  ff c0                        inc      eax
+02474817  25 ff 0f 00 00               and      eax, 0xfff
+0247481c  89 05 2e 13 16 05            mov      dword ptr [rip + 0x516132e], eax   ; rip->IMG+0x75d5b50
+02474822  eb dc                        jmp      0x142474800
+02474824  31 c9                        xor      ecx, ecx
+02474826  48 83 c4 28                  add      rsp, 0x28
+0247482a  5b                           pop      rbx
+0247482b  5d                           pop      rbp
+0247482c  5f                           pop      rdi
+0247482d  5e                           pop      rsi
+0247482e  e9 dd 67 78 fe               jmp      0x140bfb010
+02474833  48 8d 05 36 93 16 05         lea      rax, [rip + 0x5169336]   ; rip->IMG+0x75ddb70
+0247483a  48 89 ce                     mov      rsi, rcx
+0247483d  48 89 c1                     mov      rcx, rax
+02474840  e8 87 70 16 03               call     0x1455db8cc
+02474845  83 3d 24 93 16 05 ff         cmp      dword ptr [rip + 0x5169324], -1   ; rip->IMG+0x75ddb70
+0247484c  48 89 f1                     mov      rcx, rsi
+0247484f  0f 85 18 ff ff ff            jne      0x14247476d
+02474855  48 8d 0d 14 93 16 05         lea      rcx, [rip + 0x5169314]   ; rip->IMG+0x75ddb70
+0247485c  e8 d3 70 16 03               call     0x1455db934
+02474861  48 89 f1                     mov      rcx, rsi
+02474864  e9 04 ff ff ff               jmp      0x14247476d
+02474869  cc                           int3     
+0247486a  cc                           int3     
+0247486b  cc                           int3     
+0247486c  cc                           int3     
+0247486d  cc                           int3     
+0247486e  cc                           int3     
+0247486f  cc                           int3     
+02474870  e9 8b fc ff ff               jmp      0x142474500
+02474875  cc                           int3     
+02474876  cc                           int3     
+02474877  cc                           int3     
+02474878  cc                           int3     
+02474879  cc                           int3     
+0247487a  cc                           int3     
+0247487b  cc                           int3     
+0247487c  cc                           int3     
+0247487d  cc                           int3     
+0247487e  cc                           int3     
+0247487f  cc                           int3     
+02474880  41 57                        push     r15
+02474882  41 56                        push     r14
+02474884  41 55                        push     r13
+02474886  41 54                        push     r12
+02474888  56                           push     rsi
+02474889  57                           push     rdi
+0247488a  53                           push     rbx
+0247488b  48 83 ec 20                  sub      rsp, 0x20
+0247488f  44 0f b6 41 20               movzx    r8d, byte ptr [rcx + 0x20]
+02474894  48 89 d0                     mov      rax, rdx
+02474897  4c 8b 71 18                  mov      r14, qword ptr [rcx + 0x18]
+0247489b  48 89 d7                     mov      rdi, rdx
+0247489e  40 b6 01                     mov      sil, 1
+024748a1  48 c1 e8 38                  shr      rax, 0x38
+024748a5  44 29 c0                     sub      eax, r8d
+024748a8  48 69 c0 10 02 00 00         imul     rax, rax, 0x210
