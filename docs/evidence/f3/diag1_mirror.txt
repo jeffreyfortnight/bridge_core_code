@@ -1,0 +1,3 @@
+DRAIN tid=12692 ring ridx=427 widx=428
+F2 verified=0x2213dbefbb0 module_base=0x7ffdd63a0000 slot12_rva=0x3ad10 magic=0x52544f424a570002 kind=2 real=0x22139187e60 real_vt=0x7ffdc0e875c0 real_owner=D3D12Core.dll aux=0x2146375f6c0 mirror=0x356
+DRAIN slot12_result rdi=0x99c owner=? [rdi]=0xffffffffffffffff [rdi+8]=0xffffffffffffffff [rdi+0x10]=0xffffffffffffffff

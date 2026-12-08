@@ -1,0 +1,1 @@
+﻿MODE xg-full+mixed+alloc-exact+cmdlist-console+fence-gpuaddr-fix TIMEOUT 60 FREE_BEFORE 36.97 FRAMES 960

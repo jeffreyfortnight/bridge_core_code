@@ -1,0 +1,1 @@
+﻿MODE xg-full+mixed+alloc-exact+cmdlist-console+diag-drain-ctx+diag-fence-trace+fence-gpuaddr-fix TIMEOUT 60 FREE_BEFORE 36.43 FRAMES 960
