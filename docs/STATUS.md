@@ -38,9 +38,11 @@ fence object is stale is still UNKNOWN. G3's gated monotonic clamp removed that 
 stays default OFF and unpromoted because E1k is not closed. H1 reframed both symptoms as
 downstream of an earlier PC device loss: cold `GetDeviceRemovedReason` at the wall measured
 `reason=0x887A0001` (`DXGI_ERROR_INVALID_CALL`), and `IMG+0xba37b1` is PC `ID3D12Resource::Map`
-(slot 8), not the root. See `docs/evidence/e1/`..`e4/`,
-`docs/evidence/f1/`..`f3/`, `docs/evidence/g1/`, `docs/evidence/g2/`, `docs/evidence/g3/`,
-`docs/evidence/h1/`.
+(slot 8), not the root. H2's cold watchdog caught the first transition 24.4 s after firsttick;
+the GPU ring shows a substitute-PSO burst before firsttick and a D4a committed fallback ~10 s
+before the loss, but no `EXEC` event on our queue wrapper, so the root is still UNKNOWN and no
+H3 fix is promoted. See `docs/evidence/e1/`..`e4/`,
+`docs/evidence/f1/`..`f3/`, `docs/evidence/g1/`, `docs/evidence/g2/`, `docs/evidence/g3/`, `docs/evidence/h1/`, `docs/evidence/h2/`.
 
 `IMG+0x5707b8c` (fresh-region heap-open family) is CLOSED by D4a: D1's corrected local probe
 (PC slot 48, sanity S_OK) measured that the API needs the WHOLE region committed; D3 caught the
@@ -91,11 +93,12 @@ Stack (all ON unless noted):
     # RTC_DIAG_SCATTER_RACE, RTC_DIAG_CREATE_LOG, RTC_POOL_COMMIT, RTC_APU_SKIP_ASSERT,
     # RTC_DIAG_HASH_TRACE, RTC_DIAG_XG_TRACE, RTC_SLOT25_TRACE, RTC_DIAG_PSO_CREATE, RTC_VT_AUDIT,
     # RTC_DIAG_APU_ONESHOT, RTC_DIAG_VERIFY_CTX (G2 cold DR; enable only with -DiagVerifyCtx),
-    # RTC_FENCE_MIRROR_MONOTONIC (G3 gate; enable only with -FenceMonotonic until promoted)
+    # RTC_FENCE_MIRROR_MONOTONIC (G3 gate; enable only with -FenceMonotonic until promoted),
+    # RTC_DIAG_DEV_WATCH (H2 cold watchdog; enable only with -DiagDevWatch)
 A/B controls: -LegacyXg -NoMixed -NoAllocExact -NoCmdList -NoBridge -Frames N -Audit -Oneshot
 -Slot25Trace -DiagPsoCreate -DiagPsoThread -NoReservedOk -NoReserveCommit -NoAlloc2NoPoison
 -NoSwizzle -NoDepthUavXlat -NoHeapFallback -DiagDrainCtx -DiagFenceTrace -DiagVerifyCtx
--FenceMonotonic -DebugLayer (DIAG-cold, perturbs the run; no fix based on it).
+-FenceMonotonic -DiagDevWatch -DebugLayer (DIAG-cold, perturbs the run; no fix based on it).
 Logs: %LOCALAPPDATA%/rtc/logs (substitute.log) and %TEMP%/rtc-typed-<pid>.log.
 RULE: this stack and bounded_run.ps1 defaults change only together, in one commit.
 
@@ -110,7 +113,11 @@ PAGENUM unaligned=0, placed>=9, committed 30/30, skipassert logged (console-only
    `DEVICE_REMOVED`. H1 measured the REAL reason at the wall as `DXGI_ERROR_INVALID_CALL
    (0x887A0001)` and named `IMG+0xba37b1` as PC `ID3D12Resource::Map` (slot 8) — a reporter, not the
    root. The next measurement is H2: a cold device-loss watchdog plus GPU-submit ring to name the
-   invalid call that occurred BEFORE the loss. The clamp stays default OFF.
+   invalid call that occurred BEFORE the loss. H2 measured the transition (`DEVLOST
+   reason=0x887a0001`) and the ring (SUBST before firsttick, FALLBACK ~10 s before loss, no EXEC
+   on our wrapper), but did NOT causally name VA-mismatch vs substitute-PSO. The next measurement
+   must name the PC call that first observes the lost device; no H3 gate until then. The clamp
+   stays default OFF.
 2. Repeat the D1/D3 cycle for whichever endpoint the promoted stack reproduces. A run with no fatal
    after firsttick and `survival_ms >= 2000` is a PASS-candidate; confirm 5/5 before tagging.
 3. Then E2: present hook, `F` line, p50/p95/p99.

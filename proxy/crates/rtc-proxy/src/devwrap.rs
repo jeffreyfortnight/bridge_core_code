@@ -291,6 +291,101 @@ pub mod pso_thread {
     }
 }
 
+/// H2: process-wide ring of the last GPU-relevant events, sampled by the device-loss watchdog.
+/// DIAG-cold: nothing is recorded unless `RTC_DIAG_DEV_WATCH=1`. No file I/O on the GPU path.
+pub mod gpu_ring {
+    use std::sync::atomic::{AtomicUsize, Ordering::Relaxed};
+    use std::sync::{Mutex, OnceLock};
+
+    pub const N: usize = 16;
+    #[derive(Clone, Copy)]
+    struct Ent {
+        tag: u8, // 1=EXEC, 2=SIG, 3=WAIT, 4=FALLBACK, 5=SUBST
+        t_ms: u64,
+        tid: u32,
+        a: u64,
+        b: u64,
+    }
+    const ZERO: Ent = Ent { tag: 0, t_ms: 0, tid: 0, a: 0, b: 0 };
+    static RING: Mutex<[Ent; N]> = Mutex::new([ZERO; N]);
+    static IDX: AtomicUsize = AtomicUsize::new(0);
+
+    pub fn on() -> bool {
+        static F: OnceLock<bool> = OnceLock::new();
+        *F.get_or_init(|| {
+            matches!(std::env::var("RTC_DIAG_DEV_WATCH").ok().as_deref(), Some("1"))
+        })
+    }
+
+    fn push(tag: u8, a: u64, b: u64) {
+        if !on() {
+            return;
+        }
+        let tid = crate::typed_common::current_tid();
+        let e = Ent { tag, t_ms: crate::typed_common::tick_ms(), tid, a, b };
+        if let Ok(mut g) = RING.lock() {
+            // Fence signals are frequent; coalesce a burst into one summary entry so EXEC and
+            // fallback/PSO events are not pushed out of the 16-slot window before a loss.
+            let total = IDX.load(Relaxed);
+            if (tag == 2 || tag == 3 || tag == 5) && total != 0 {
+                let last = &mut g[(total - 1) % N];
+                if last.tag == tag && last.tid == tid {
+                    // For SUBST, `a` becomes the newest PSO pointer and `b` is the burst count.
+                    last.a = a;
+                    last.b = last.b.saturating_add(1);
+                    last.t_ms = e.t_ms;
+                    return;
+                }
+            }
+            let k = IDX.fetch_add(1, Relaxed) % N;
+            g[k] = e;
+        }
+    }
+
+    pub fn note_exec(count: u32, first_list: usize) {
+        push(1, count as u64, first_list as u64);
+    }
+    pub fn note_signal(value: u64) {
+        push(2, value, 0);
+    }
+    pub fn note_wait(value: u64) {
+        push(3, value, 0);
+    }
+    pub fn note_fallback(res: usize, gpu_va: u64) {
+        push(4, res as u64, gpu_va);
+    }
+    pub fn note_subst(pso: usize, _size: usize) {
+        push(5, pso as u64, 1);
+    }
+
+    pub fn dump() -> String {
+        let Ok(g) = RING.try_lock() else { return "(busy)".to_string() };
+        let total = IDX.load(Relaxed);
+        let n = total.min(N);
+        if n == 0 {
+            return "(empty)".to_string();
+        }
+        let start = total.saturating_sub(n) % N;
+        let mut s = String::new();
+        for k in 0..n {
+            let e = g[(start + k) % N];
+            let name = match e.tag {
+                1 => "EXEC",
+                2 => "SIG",
+                3 => "WAIT",
+                4 => "FALLBACK",
+                5 => "SUBST",
+                _ => "?",
+            };
+            s.push_str(&format!(
+                " [{name} t_ms={} tid={} a={:#x} b={:#x}]",
+                e.t_ms, e.tid, e.a, e.b
+            ));
+        }
+        s
+    }
+}
+
 /// B2: called from `diag_veh` at the wall int3 (gfx_x only).
 pub fn pso_thread_dump() -> String {
     pso_thread::dump_here()
@@ -1200,6 +1295,7 @@ pub unsafe extern "system" fn d3d12_xbox_create_device(
         freed: AtomicU32::new(0),
     }));
     WRAPPER.store(w as usize, Relaxed);
+    dev_watch_start();
     dlog!("wrapper={:p} real={:p} vtbl={:p} (160 slots)", w, real, vtbl_ptr());
     crate::vt_audit::register(w as usize, real as usize, "DEV");
     crate::vt_audit::audit("DEV", w as usize, vtbl_ptr(), SLOT_COUNT);
@@ -2206,6 +2302,34 @@ pub unsafe fn device_reason_public() -> i32 {
     device_reason(w.real)
 }
 
+/// H2: DIAG-cold watchdog. One thread, 200 ms, logs only the first 0 -> nonzero transition.
+/// The GPU ring gives the work immediately before the loss; no per-call log is ever emitted.
+pub fn dev_watch_start() {
+    use std::sync::atomic::{AtomicU32, Ordering::SeqCst};
+    static STARTED: AtomicU32 = AtomicU32::new(0);
+    if !gpu_ring::on() || STARTED.swap(1, SeqCst) != 0 {
+        return;
+    }
+    let _ = std::thread::Builder::new().name("rtc-devwatch".into()).spawn(|| {
+        let mut last = 0i32;
+        loop {
+            std::thread::sleep(std::time::Duration::from_millis(200));
+            let r = unsafe { device_reason_public() };
+            if r != 0 && last == 0 {
+                crate::typed_common::trace_try(&format!(
+                    "DEVLOST t_ms={} reason={r:#x} recent_gpu:[{}]",
+                    crate::typed_common::tick_ms(),
+                    gpu_ring::dump()
+                ));
+            }
+            last = r;
+            if r != 0 {
+                break;
+            }
+        }
+    });
+}
+
 unsafe extern "system" fn register_page_pool_x(
     _this: *mut c_void,
     address: u64,
@@ -2724,6 +2848,7 @@ unsafe extern "system" fn create_compute_pso_x(
         if let Ok(mut g) = LAST_COMPILED.lock() {
             *g = Some((head.root as usize, bytes));
         }
+        gpu_ring::note_subst(*out as usize, head.size);
     }
     if mem_on {
         dlog!("DEV slot=0x1f0 (#{n}) AFTER compile hr={:#x} {}", hr as u32, memory_line());
@@ -3102,6 +3227,7 @@ unsafe fn committed_from_desc(
     if hr >= 0 && !res.is_null() {
         unsafe { *out = res };
         pso_thread::note(133, S_OK, res as usize as u64);
+        gpu_ring::note_fallback(res as usize, unsafe { resource_gpu_va(res) });
         S_OK
     } else {
         pso_thread::note(133, if hr < 0 { hr } else { E_FAIL }, 0);

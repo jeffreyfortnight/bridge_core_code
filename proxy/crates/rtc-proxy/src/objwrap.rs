@@ -520,6 +520,7 @@ unsafe extern "system" fn queue_signal(this: *mut c_void, fence: *mut c_void, va
         hr as u32
     ));
     crate::devwrap::pso_thread::note(0x10, hr, value);
+    crate::devwrap::gpu_ring::note_signal(value);
     hr
 }
 
@@ -544,6 +545,7 @@ unsafe extern "system" fn queue_wait(this: *mut c_void, fence: *mut c_void, valu
         hr as u32
     ));
     crate::devwrap::pso_thread::note(0x11, hr, value);
+    crate::devwrap::gpu_ring::note_wait(value);
     hr
 }
 
@@ -807,6 +809,11 @@ unsafe extern "system" fn queue_execute_command_lists(
     exec(w.real, count, real_lists.as_ptr(), null_mut());
     // D3: record the submit in the per-thread ring (0x0a ExecuteCommandLists).
     crate::devwrap::pso_thread::note(0x0a, S_OK, count as u64);
+    // H2: process-wide GPU ring for the device-loss watchdog (no-op unless RTC_DIAG_DEV_WATCH).
+    crate::devwrap::gpu_ring::note_exec(
+        count,
+        real_lists.first().copied().unwrap_or(core::ptr::null_mut()) as usize,
+    );
 
     let pending: Vec<(usize, u64, bool)> = {
         let mut queue = PENDING_BOP.lock().unwrap_or_else(|e| e.into_inner());
