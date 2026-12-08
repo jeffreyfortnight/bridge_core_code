@@ -1036,6 +1036,14 @@ mod win {
                             crate::typed_common::tick_ms(),
                             current_tid()
                         ));
+                        // J1: one cold dump of the last PC calls on the unperturbed stack.
+                        if crate::devwrap::pc_ring_enabled() {
+                            trace_try(&format!(
+                                "PCRING WALL rva={rva:#x} reason={reason:#x} last:[{}] create:[{}]",
+                                crate::devwrap::pc_ring_dump(64),
+                                crate::devwrap::pc_create_ring_dump()
+                            ));
+                        }
                     }
                     // E2: cold, read-only dump of the title's deferred-release ring/bucket and
                     // the slot-12 result in rdi. Never calls slot 12 and never writes memory.

@@ -78,6 +78,8 @@ Defaults live in the code; the production values live in `tools/scratch/bounded_
 | RTC_DEV_COMPUTE_PSO | 0 | I2 A/B control (-NoComputePso): no substitute compute-PSO translation; MEASURED to stop before firsttick, so not a valid OFF control for the device-loss phase |
 
 ## DIAG-hot / one-shot (default OFF; NEVER in the production stack)
+RTC_DIAG_PC_RING (J1: atomics-only 1024-entry PC-call ring, dumped once at DEVLOST/wall;
+    default OFF, -DiagPcRing; NEVER in the production stack),
 RTC_DIAG_DESCALLOC, RTC_DIAG_DESCALLOC_ENTRY, RTC_DIAG_DESCALLOC_ENTRY2, RTC_DIAG_DESCALLOC_HEAD,
 RTC_DIAG_DESCALLOC_MAX, RTC_DIAG_HASH_TRACE, RTC_DIAG_HASH_ENTRY, RTC_DIAG_HASH_BASE,
 RTC_DIAG_HASH_COUNT, RTC_DIAG_HASH_MAX,

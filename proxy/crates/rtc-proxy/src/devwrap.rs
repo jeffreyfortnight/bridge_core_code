@@ -8,7 +8,7 @@ use crate::objwrap::{self, Kind};
 use crate::stop_ring::StopRing;
 use crate::typed_common::hex;
 use std::sync::{Mutex, Once, OnceLock};
-use std::sync::atomic::{AtomicU32, AtomicUsize, Ordering::Relaxed};
+use std::sync::atomic::{AtomicU32, AtomicU8, AtomicUsize, Ordering::Relaxed};
 
 const S_OK: i32 = 0;
 const E_NOTIMPL: i32 = 0x8000_4001u32 as i32;
@@ -420,6 +420,8 @@ fn riid_index(slot: usize) -> Option<usize> {
 
 extern "system" fn log_call(slot: u32, a0: usize, a1: usize, a2: usize, a3: usize) {
     let s = slot as usize;
+    // J1: atomics-only ring note (DIAG, default OFF); never changes this call's result.
+    pc_ring_note(slot, a0, a1, a2, a3);
     let n = CALLS.fetch_add(1, Relaxed) + 1;
     let name = NAMES.get(s).copied().unwrap_or("?");
     let w = WRAPPER.load(Relaxed);
@@ -517,6 +519,209 @@ pub fn diag_dump_pso_ring() -> String {
         ));
     }
     s
+}
+
+/// J1: DIAG-hot (default OFF, NEVER in the production stack). Lock-free ring of the last
+/// 1024 PC device calls, written with atomics only inside `log_call`; no I/O, no return or
+/// out-parameter is touched. Dumped ONCE at `DEVLOST` and at the wall, so the hot-path cost
+/// is a few atomic stores. The existing `log_call` dlog! already dominates that cost.
+pub fn pc_ring_enabled() -> bool {
+    static F: OnceLock<bool> = OnceLock::new();
+    *F.get_or_init(|| env_flag(&["RTC_DIAG_PC_RING"]))
+}
+
+const PC_RING_LEN: usize = 1024;
+const PC_CREATE_RING_LEN: usize = 64;
+const PC_DESC_BYTES: usize = 64;
+const PC_WORDS: usize = 6; // encoded slot, a0, a1, a2, a3, t_ms
+const OBJ_SLOT_FLAG: usize = 0x8000_0000;
+
+struct PcRing {
+    words: Box<[AtomicUsize]>,
+    seq: AtomicUsize,
+}
+
+static PC_RING: OnceLock<PcRing> = OnceLock::new();
+static PC_CREATE_RING: OnceLock<PcRing> = OnceLock::new();
+
+fn pc_ring_new(len: usize) -> PcRing {
+    PcRing {
+        words: (0..len * PC_WORDS)
+            .map(|_| AtomicUsize::new(0))
+            .collect::<Vec<_>>()
+            .into_boxed_slice(),
+        seq: AtomicUsize::new(0),
+    }
+}
+
+fn pc_ring() -> &'static PcRing {
+    PC_RING.get_or_init(|| pc_ring_new(PC_RING_LEN))
+}
+
+fn pc_create_ring() -> &'static PcRing {
+    PC_CREATE_RING.get_or_init(|| pc_ring_new(PC_CREATE_RING_LEN))
+}
+
+static PC_CREATE_DESC: OnceLock<Box<[AtomicU8]>> = OnceLock::new();
+
+fn pc_create_desc() -> &'static Box<[AtomicU8]> {
+    PC_CREATE_DESC.get_or_init(|| {
+        (0..PC_CREATE_RING_LEN * PC_DESC_BYTES)
+            .map(|_| AtomicU8::new(0))
+            .collect::<Vec<_>>()
+            .into_boxed_slice()
+    })
+}
+
+/// `objwrap` uses the high bit to distinguish object-kind slots from device slots.
+pub fn pc_ring_obj_slot(kind: u32, slot: u32) -> u32 {
+    (OBJ_SLOT_FLAG | (((kind as usize) & 0xff) << 16) | ((slot as usize) & 0xffff)) as u32
+}
+
+fn pc_ring_label(raw: usize) -> String {
+    if raw & OBJ_SLOT_FLAG != 0 {
+        format!("OBJ{}({:#x})", (raw >> 16) & 0xff, raw & 0xffff)
+    } else {
+        format!("DEV({:#x})", raw)
+    }
+}
+
+fn pc_ring_write(r: &PcRing, len: usize, slot: u32, a0: usize, a1: usize, a2: usize, a3: usize) -> usize {
+    let k = r.seq.fetch_add(1, Relaxed) % len;
+    let b = k * PC_WORDS;
+    let words = [slot as usize, a0, a1, a2, a3, crate::typed_common::tick_ms() as usize];
+    for (i, w) in words.iter().enumerate() {
+        r.words[b + i].store(*w, Relaxed);
+    }
+    k
+}
+
+pub fn pc_ring_note(slot: u32, a0: usize, a1: usize, a2: usize, a3: usize) {
+    if !pc_ring_enabled() {
+        return;
+    }
+    pc_ring_write(pc_ring(), PC_RING_LEN, slot, a0, a1, a2, a3);
+    // A view flood (0x12/0x13) pushes 1000+ entries within one millisecond and can evict
+    // every resource create from the 1024 ring. Keep creates in their own small ring.
+    if let Some((i, len)) = pc_ring_desc_at(slot as usize) {
+        let k = pc_ring_write(pc_create_ring(), PC_CREATE_RING_LEN, slot, a0, a1, a2, a3);
+        // The title's desc pointer is stack memory and is overwritten long before DEVLOST.
+        // Copy the bytes at CALL time; a dump-time read returned all zeros (MEASURED j1-pcring4).
+        let p = [a0, a1, a2, a3][i];
+        let ok = readable(p, len);
+        let snap = pc_create_desc();
+        let base = k * PC_DESC_BYTES;
+        for j in 0..PC_DESC_BYTES {
+            let v = if ok && j < len {
+                unsafe { *((p + j) as *const u8) }
+            } else {
+                0
+            };
+            snap[base + j].store(v, Relaxed);
+        }
+    }
+}
+
+/// Known desc pointer positions in the four forwarded registers (MEASURED slot contracts).
+fn pc_ring_desc_at(slot: usize) -> Option<(usize, usize)> {
+    match slot {
+        0x1b | 0x7f => Some((3, 56)), // CreateCommittedResource / CreateCommittedResource3
+        0x1c => Some((1, 20)),        // CreateHeap
+        0x0e => Some((1, 24)),        // CreateDescriptorHeap
+        0x85 => Some((2, 56)),        // CreatePlacedResourceX1
+        _ => None,
+    }
+}
+
+/// Cold dump: last `n` entries (newest last) plus a read-only desc hex for create-family calls.
+pub fn pc_ring_dump(n: usize) -> String {
+    let Some(r) = PC_RING.get() else {
+        return "no calls recorded".to_string();
+    };
+    let total = r.seq.load(Relaxed);
+    let start = total.saturating_sub(n.min(PC_RING_LEN));
+    let mut s = format!("count={total} last[{start}..{total}]:");
+    for k in start..total {
+        let b = (k % PC_RING_LEN) * PC_WORDS;
+        let raw = r.words[b].load(Relaxed);
+        let w = [
+            r.words[b + 1].load(Relaxed),
+            r.words[b + 2].load(Relaxed),
+            r.words[b + 3].load(Relaxed),
+            r.words[b + 4].load(Relaxed),
+        ];
+        let t = r.words[b + 5].load(Relaxed);
+        s.push_str(&format!(
+            " [{} a0={:#x} a1={:#x} a2={:#x} a3={:#x} t={}]",
+            pc_ring_label(raw), w[0], w[1], w[2], w[3], t
+        ));
+        let slot = raw & 0xffff;
+        if raw & OBJ_SLOT_FLAG == 0 {
+            if let Some((i, len)) = pc_ring_desc_at(slot) {
+                let p = w[i];
+                if readable(p, len) {
+                    s.push_str(&format!(" desc={}", hex(unsafe {
+                        core::slice::from_raw_parts(p as *const u8, len)
+                    })));
+                }
+            }
+        }
+    }
+    s
+}
+
+/// Dedicated create-family ring: a 0x12/0x13 view flood cannot evict these entries.
+pub fn pc_create_ring_dump() -> String {
+    let Some(r) = PC_CREATE_RING.get() else {
+        return "no creates recorded".to_string();
+    };
+    let total = r.seq.load(Relaxed);
+    let start = total.saturating_sub(PC_CREATE_RING_LEN);
+    let mut s = format!("count={total} last[{start}..{total}]:");
+    for k in start..total {
+        let b = (k % PC_CREATE_RING_LEN) * PC_WORDS;
+        let raw = r.words[b].load(Relaxed);
+        let slot = raw & 0xffff;
+        let w = [
+            r.words[b + 1].load(Relaxed),
+            r.words[b + 2].load(Relaxed),
+            r.words[b + 3].load(Relaxed),
+            r.words[b + 4].load(Relaxed),
+        ];
+        let t = r.words[b + 5].load(Relaxed);
+        s.push_str(&format!(
+            " [{} a0={:#x} a1={:#x} a2={:#x} a3={:#x} t={}]",
+            pc_ring_label(raw), w[0], w[1], w[2], w[3], t
+        ));
+        if let Some((_, len)) = pc_ring_desc_at(slot) {
+            let snap = pc_create_desc();
+            let base = (k % PC_CREATE_RING_LEN) * PC_DESC_BYTES;
+            let bytes: Vec<u8> = (0..len).map(|j| snap[base + j].load(Relaxed)).collect();
+            s.push_str(&format!(" desc={}", hex(&bytes)));
+        }
+    }
+    s
+}
+
+#[cfg(test)]
+mod pc_ring_tests {
+    use super::{pc_ring_desc_at, pc_ring_label, pc_ring_obj_slot, OBJ_SLOT_FLAG};
+
+    #[test]
+    fn object_slots_are_distinguished_from_device_slots() {
+        let enc = pc_ring_obj_slot(2, 0x12) as usize;
+        assert_ne!(enc & OBJ_SLOT_FLAG, 0);
+        assert_eq!(pc_ring_label(enc), "OBJ2(0x12)");
+        assert_eq!(pc_ring_label(0x85), "DEV(0x85)");
+    }
+
+    #[test]
+    fn create_desc_argument_positions_match_the_forwarded_registers() {
+        assert_eq!(pc_ring_desc_at(0x1b), Some((3, 56)));
+        assert_eq!(pc_ring_desc_at(0x1c), Some((1, 20)));
+        assert_eq!(pc_ring_desc_at(0x85), Some((2, 56)));
+        assert_eq!(pc_ring_desc_at(0x0a), None);
+    }
 }
 
 /// E2: DIAG-cold, read-only dump of the title's deferred-release state at `IMG+0x2474606`.
@@ -1530,6 +1735,8 @@ unsafe extern "system" fn create_descriptor_heap_x(
     iid: *const Guid,
     out: *mut *mut c_void,
 ) -> i32 {
+    // J1: overridden slots never pass through fwd_common!'s log_call.
+    pc_ring_note(14, this as usize, desc as usize, iid as usize, out as usize);
     if out.is_null() {
         return E_POINTER;
     }
@@ -2084,6 +2291,7 @@ unsafe extern "system" fn create_committed3_x(
     iid: *const Guid,
     out: *mut *mut c_void,
 ) -> i32 {
+    pc_ring_note(0x7f, this as usize, heap as usize, heap_flags as usize, desc as usize);
     subst_log("0x3f8 enter (CreateCommittedResource3)");
     if out.is_null() {
         return E_POINTER;
@@ -2476,6 +2684,13 @@ pub fn dev_watch_start() {
                     crate::typed_common::tick_ms(),
                     gpu_ring::dump()
                 ));
+                if pc_ring_enabled() {
+                    crate::typed_common::trace_try(&format!(
+                        "PCRING DEVLOST reason={r:#x} last:[{}] create:[{}]",
+                        pc_ring_dump(64),
+                        pc_create_ring_dump()
+                    ));
+                }
             }
             last = r;
             if r != 0 {
@@ -2551,6 +2766,7 @@ unsafe extern "system" fn create_committed_resource_x(
     iid: *const Guid,
     out: *mut *mut c_void,
 ) -> i32 {
+    pc_ring_note(27, this as usize, heap as usize, heap_flags as usize, desc as usize);
     let w = &*(this as *const DevWrap);
     let vt = *(w.real as *const *const usize);
     let f: unsafe extern "system" fn(
@@ -2592,6 +2808,7 @@ unsafe extern "system" fn create_heap_x(
     iid: *const Guid,
     out: *mut *mut c_void,
 ) -> i32 {
+    pc_ring_note(28, this as usize, desc as usize, iid as usize, out as usize);
     let w = &*(this as *const DevWrap);
     let vt = *(w.real as *const *const usize);
     let f: unsafe extern "system" fn(*mut c_void, *const u8, *const Guid, *mut *mut c_void) -> i32 =
@@ -2898,6 +3115,7 @@ unsafe extern "system" fn create_compute_pso_x(
     iid: *const Guid,
     out: *mut *mut c_void,
 ) -> i32 {
+    pc_ring_note(0x3e, this as usize, desc as usize, ext_count as usize, ext as usize);
     static CALLS: AtomicU32 = AtomicU32::new(0);
     let n = CALLS.fetch_add(1, Relaxed) + 1;
     if out.is_null() {
@@ -3739,6 +3957,7 @@ unsafe extern "system" fn create_placed_resource_x(
     iid: *const Guid,
     out: *mut *mut c_void,
 ) -> i32 {
+    pc_ring_note(0x85, this as usize, va, desc as usize, state as usize);
     let n = SLOT85_CALLS.fetch_add(1, Relaxed) + 1;
     subst_log(&format!("0x85 enter #{n} va={va:#x}"));
 

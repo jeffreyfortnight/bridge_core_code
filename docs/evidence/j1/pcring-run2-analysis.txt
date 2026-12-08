@@ -1,0 +1,7 @@
+LINE_LEN 5753
+CREATE_HEADER ('0', '0')
+CREATE_ENTRIES 0
+CREATE_SLOTS []
+--- last64 summary ---
+COUNT 0 []
+T_RANGE - -

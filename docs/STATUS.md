@@ -48,8 +48,14 @@ but **no `DEVLOST` occurred** — debug layer moved the endpoint to the known `0
 family. I2 correlated those texts to our slot-0x85 swizzle translation and the compute-PSO
 translation; the production A/B `-NoSwizzle` still produced `DEVLOST reason=0x887a0001`
 (refuting swizzle as a sufficient cause), while `-NoComputePso` never reached firsttick
-(invalid OFF control). No V-verdict, no I3 gate, no flag promoted. See `docs/evidence/i1/`,
-`docs/evidence/i2/`, `docs/evidence/e1/`..`e4/`,
+(invalid OFF control). No V-verdict, no I3 gate, no flag promoted. J1 then added a gated atomics-only PC-call ring
+(`-DiagPcRing`, 1024 calls + 64 creates with call-time desc snapshots) on the production stack:
+the last calls before `DEVLOST` are `CreateShaderResourceView`/`CreateUnorderedAccessView` at
+the removal millisecond, the last slot-`0x85` create is a reporter after the int3
+(`hr=0x887a0005`), and the typed line just before the wall is `OBJ QUEUE slot=0x23 ...
+E_NOTIMPL`. No invalid PC device call through our forwarder precedes the loss; V-DIRECT
+(title-side/direct resource call) is the remaining hypothesis, not a verdict. See
+`docs/evidence/i1/`, `docs/evidence/i2/`, `docs/evidence/j1/`, `docs/evidence/e1/`..`e4/`,
 `docs/evidence/f1/`..`f3/`, `docs/evidence/g1/`, `docs/evidence/g2/`, `docs/evidence/g3/`, `docs/evidence/h1/`, `docs/evidence/h2/`.
 
 `IMG+0x5707b8c` (fresh-region heap-open family) is CLOSED by D4a: D1's corrected local probe
@@ -102,11 +108,12 @@ Stack (all ON unless noted):
     # RTC_DIAG_HASH_TRACE, RTC_DIAG_XG_TRACE, RTC_SLOT25_TRACE, RTC_DIAG_PSO_CREATE, RTC_VT_AUDIT,
     # RTC_DIAG_APU_ONESHOT, RTC_DIAG_VERIFY_CTX (G2 cold DR; enable only with -DiagVerifyCtx),
     # RTC_FENCE_MIRROR_MONOTONIC (G3 gate; enable only with -FenceMonotonic until promoted),
-    # RTC_DIAG_DEV_WATCH (H2 cold watchdog; enable only with -DiagDevWatch)
+    # RTC_DIAG_DEV_WATCH (H2 cold watchdog; enable only with -DiagDevWatch),
+    # RTC_DIAG_PC_RING (J1 atomics-only PC-call ring; enable only with -DiagPcRing)
 A/B controls: -LegacyXg -NoMixed -NoAllocExact -NoCmdList -NoBridge -Frames N -Audit -Oneshot
 -Slot25Trace -DiagPsoCreate -DiagPsoThread -NoReservedOk -NoReserveCommit -NoAlloc2NoPoison
 -NoSwizzle -NoDepthUavXlat -NoHeapFallback -DiagDrainCtx -DiagFenceTrace -DiagVerifyCtx
--FenceMonotonic -DiagDevWatch -DebugLayer -InfoQ -NoComputePso (DIAG/A-B; no fix based on them).
+-FenceMonotonic -DiagDevWatch -DiagPcRing -DebugLayer -InfoQ -NoComputePso (DIAG/A-B; no fix based on them).
     # -InfoQ = debug layer mode 2 (breaks cleared) + continuous info-queue drain in -DiagDevWatch.
     # -NoComputePso = I2 A/B control: RTC_DEV_COMPUTE_PSO=0 (never reaches firsttick).
 Logs: %LOCALAPPDATA%/rtc/logs (substitute.log) and %TEMP%/rtc-typed-<pid>.log.
@@ -130,7 +137,10 @@ PAGENUM unaligned=0, placed>=9, committed 30/30, skipassert logged (console-only
    `-NoSwizzle` still lost the device and `-NoComputePso` skipped the phase. The next measurement
    must observe the offending call WITHOUT moving the endpoint — e.g. a per-call slot/args ring
    dumped at `DEVLOST` on the production stack, or a local PC probe of the named create desc.
-   No H3 gate until then; the clamp stays default OFF.
+   J1 delivered that ring: it shows no invalid forwarded PC call before the loss, so the next
+   measurement is J2 — a SAFE logging wrapper for direct resource/heap calls (full console
+   inline-state region; no simple PC submit for 0x23). No H3 gate until then; the clamp stays
+   default OFF.
 2. Repeat the D1/D3 cycle for whichever endpoint the promoted stack reproduces. A run with no fatal
    after firsttick and `survival_ms >= 2000` is a PASS-candidate; confirm 5/5 before tagging.
 3. Then E2: present hook, `F` line, p50/p95/p99.

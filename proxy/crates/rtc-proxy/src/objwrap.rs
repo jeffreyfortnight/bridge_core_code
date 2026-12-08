@@ -245,6 +245,8 @@ pub fn cmdlist_layout() -> bool {
 }
 
 extern "system" fn log_call(slot: u32, a0: usize, a1: usize, a2: usize, a3: usize, kind: u32) {
+    // J1: same DIAG ring as the device path, with the object kind encoded in the slot word.
+    crate::devwrap::pc_ring_note(crate::devwrap::pc_ring_obj_slot(kind, slot), a0, a1, a2, a3);
     if let Some(k) = decode_kind(kind) {
         olog!(
             "OBJ {} slot={:#x} off={:#x} rcx={:#x} rdx={:#x} r8={:#x} r9={:#x}",
