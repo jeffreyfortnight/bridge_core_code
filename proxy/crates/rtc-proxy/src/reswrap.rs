@@ -176,8 +176,9 @@ fn slot_name(kind: u32, slot: u32) -> &'static str {
 fn fail_note(kind: u32, slot: u32, ret: usize, this: *mut c_void, a1: usize, a2: usize, a3: usize) {
     if is_hresult_slot(kind, slot) && (ret as u32) & 0x8000_0000 != 0 {
         log(&format!(
-            "RESWRAP INVALID kind={kind} slot={slot:#x} ({}) hr={:#x} this={this:p} \
+            "RESWRAP INVALID t_ms={} kind={kind} slot={slot:#x} ({}) hr={:#x} this={this:p} \
              a={a1:#x},{a2:#x},{a3:#x} caller={}",
+            crate::typed_common::tick_ms(),
             slot_name(kind, slot),
             ret as u32,
             unsafe { crate::heapwrap::caller_desc() }
@@ -296,8 +297,9 @@ unsafe extern "system" fn w_write_to_subresource(
     fr_note(KIND_RESOURCE, 12, hr as usize, this as usize, subresource as usize, src_row_pitch as usize, src_depth_pitch as usize);
     if hr < 0 {
         log(&format!(
-            "RESWRAP INVALID kind={KIND_RESOURCE} slot=0xc (WriteToSubresource) hr={:#x} this={this:p} \
+            "RESWRAP INVALID t_ms={} kind={KIND_RESOURCE} slot=0xc (WriteToSubresource) hr={:#x} this={this:p} \
              sub={subresource} box={dst_box:p} src={src_data:p} row={src_row_pitch} depth={src_depth_pitch} caller={}",
+            crate::typed_common::tick_ms(),
             hr as u32,
             unsafe { crate::heapwrap::caller_desc() }
         ));
@@ -330,8 +332,9 @@ unsafe extern "system" fn w_read_from_subresource(
     fr_note(KIND_RESOURCE, 13, hr as usize, this as usize, dst_data as usize, dst_row_pitch as usize, src_subresource as usize);
     if hr < 0 {
         log(&format!(
-            "RESWRAP INVALID kind={KIND_RESOURCE} slot=0xd (ReadFromSubresource) hr={:#x} this={this:p} \
+            "RESWRAP INVALID t_ms={} kind={KIND_RESOURCE} slot=0xd (ReadFromSubresource) hr={:#x} this={this:p} \
              dst={dst_data:p} row={dst_row_pitch} depth={dst_depth_pitch} sub={src_subresource} box={src_box:p} caller={}",
+            crate::typed_common::tick_ms(),
             hr as u32,
             unsafe { crate::heapwrap::caller_desc() }
         ));
