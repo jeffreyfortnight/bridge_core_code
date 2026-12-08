@@ -25,9 +25,12 @@ on a tagged bucket object; E2 measured that object's owner as `d3d12_xs.dll` (ou
 refuted premature free (0/3 ON remove the wall, 3/3 OFF identical, gate deleted). F1 MAP-resolved
 slot 12 to our `fence_get_gpu_address` (Kind=Fence, GDKX `GetGpuAddressX`); F2 traced `u64::MAX`
 into the mirror from `mirror_poller` with PC `GetCompletedValue == u64::MAX` (PC slots verified by a
-local fence probe); F3's gate kept the mirror valid (`0x356`) but the wall stayed 12/12, proving the
-`rdi` value read at the int3 is NOT the mirror. The **compared value is still V-C**; no fix for this
-wall is promoted. See `docs/evidence/e1/`..`e4/`, `docs/evidence/f1/`..`f3/`.
+local fence probe); F3's gate kept the mirror valid (`0x356`) at the int3 but the wall stayed 12/12.
+G1 corrected the interpretation: `0x10a2a0` preserves `rdi`, so branch A compares `[mirror] == -1`
+at `0x4fb0b4c`; the `rdi=0x99c` seen at the int3 is the abort reporter's LIVE register, not the
+compared one. The mirror could have been `-1` at the comparison and valid milliseconds later (race),
+so the compared value is still V-C pending G2's cold DR capture. No fix for this wall is promoted.
+See `docs/evidence/e1/`..`e4/`, `docs/evidence/f1/`..`f3/`, `docs/evidence/g1/`.
 
 `IMG+0x5707b8c` (fresh-region heap-open family) is CLOSED by D4a: D1's corrected local probe
 (PC slot 48, sanity S_OK) measured that the API needs the WHOLE region committed; D3 caught the
@@ -90,12 +93,12 @@ PAGENUM unaligned=0, placed>=9, committed 30/30, skipassert logged (console-only
 `0xabfe1b`, `0x34c0bd`, `0x14a6390` and `0x2474606` are counted separately: wall family, not guards.
 
 ## Next
-1. W-fatal `IMG+0x2474606`: F1 named slot 12 (`fence_get_gpu_address`, Kind=Fence) and F2 traced
-   `-1` from the poller, but F3 proved the mirror is not the compared value and the gate did not
-   move the wall. Reading `rdi` at the int3 is unreliable (abort reporter clobbers it). The next
-   measurement must capture the compared value at `IMG+0x4fb0b4c` **before** the abort thunk,
-   cold and read-only — not another guessed gate. Queue `0x23`, premature free and mirror-sentinel
-   hypotheses are all closed by measurement.
+1. W-fatal `IMG+0x2474606`: F1 named slot 12 (`fence_get_gpu_address`, Kind=Fence), F2 traced `-1`
+   from the poller, F3 showed that suppressing it at the mirror did not close the wall, and G1
+   proved statically that branch A compares `[mirror] == -1` while `rdi` at the int3 is clobbered.
+   The next measurement is a cold, one-shot DR0 exec capture at `IMG+0x4fb0e24` (before the abort
+   thunk) of `rdx`/`rdi`/`[rdi]` — not another guessed gate. Queue `0x23` and premature free remain
+   closed; mirror suppression is closed as a fix, not as the compared-value hypothesis.
 2. Repeat the D1/D3 cycle for whichever endpoint the promoted stack reproduces. A run with no fatal
    after firsttick and `survival_ms >= 2000` is a PASS-candidate; confirm 5/5 before tagging.
 3. Then E2: present hook, `F` line, p50/p95/p99.

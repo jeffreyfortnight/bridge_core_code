@@ -1,0 +1,12 @@
+0010a314  8b 07                        mov      eax, dword ptr [rdi]
+0010a316  48 89 46 30                  mov      qword ptr [rsi + 0x30], rax
+0010a31a  48 c7 06 00 00 20 41         mov      qword ptr [rsi], 0x41200000
+0010a321  48 89 f0                     mov      rax, rsi
+0010a324  48 83 c4 28                  add      rsp, 0x28
+0010a328  5f                           pop      rdi
+0010a329  5e                           pop      rsi
+0010a32a  c3                           ret      
+0010a32b  cc                           int3     
+0010a32c  cc                           int3     
+0010a32d  cc                           int3     
+0010a32e  cc                           int3     
