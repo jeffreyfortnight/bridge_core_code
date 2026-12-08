@@ -84,8 +84,10 @@ RTC_DIAG_PC_RING (J1: atomics-only 1024-entry PC-call ring, dumped once at DEVLO
 RTC_DIAG_RES_WRAP (J2: wraps ID3D12Resource/ID3D12Heap out-params so direct title calls are
     visible; every forward writes the return into a 256-entry atomics ring (RESFR), a text log
     only on an HRESULT failure or a broken canary; default OFF, -DiagResWrap; NEVER in the
-    production stack. Console slots per gdkx d3d12_xs.h: 8 Map, 10 GetDesc, 12 Write, 13 Read,
-    14 GetHeapProperties, 15 GetPlacementDescX, 17 SetValidationFlagsX),
+    production stack. Classified DIAG-hot here because every forward does a per-call atomic store
+    (J1 ring is the precedent), even though its text sink is cold. Console slots per gdkx
+    d3d12_xs.h: 8 Map, 10 GetDesc, 12 Write, 13 Read, 14 GetHeapProperties, 15 GetPlacementDescX,
+    17 SetValidationFlagsX),
 RTC_DIAG_SCATTER_RACE, RTC_DIAG_CREATE_LOG, RTC_DIAG_PSO_CREATE,
 RTC_DIAG_PSO_THREAD,
 RTC_DIAG_CRED_TRACE, RTC_DIAG_APU_ONESHOT, RTC_APU_SKIP_ASSERT, RTC_SLOT25_TRACE,

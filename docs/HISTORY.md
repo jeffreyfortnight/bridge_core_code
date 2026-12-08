@@ -34,3 +34,4 @@ P-0061: `0x5707b8c` is a failed-create assert, not a hash lookup; the presumed P
 B0/B1/B2: failed-create chain named (slots 133/127/108, no PSO slot); the per-thread ring ends with slot 0x6c `u64::MAX`; the post-fatal hang is dumped, cause UNKNOWN — docs/evidence/b0..b2.
 C1: a local controlled PC probe named the 3D-texture invalid fields (sanity S_OK) — docs/evidence/c1.
 C4: post-fatal hang threads classified against the TARGET module snapshot (46 title / 15 system / 28 unresolved), cause UNKNOWN — docs/evidence/c4.
+J2: V-DIRECT hole measured; fake resource objects crash the PC core, a real-object vtable hook names direct `ID3D12Resource::Map` `hr=0x80070057` on the D4a committed-fallback textures before the loss (3/3 OFF, 5/5 ON, guards unchanged), causal link to `0x887a0001` UNKNOWN — docs/evidence/j2/summary.md.

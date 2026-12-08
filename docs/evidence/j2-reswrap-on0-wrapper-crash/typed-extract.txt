@@ -1,0 +1,9 @@
+...
+HEAP GetGPUDescriptorHandleForHeapStart -> 0x5678a01000000
+DESCHEAP sanity placement_addr=0x167bb200000 placement_size=0x2600000 start=0x0 getcpu=0x167d2400000 getgpu=0x5678a01000000 cpu_eq_placement=false gpu_eq_placement=false cpu_eq_gpu=false
+DEV CreateDescriptorHeap desc=[0x0,0x130000,0x1,0x1,0xbb200000,0x167,0x2600000,0x0] asked={8efb471d-616c-4f49-90f7-127bb763fa51} hr=0x0 raw=0x167af9814d0
+HEAP GetCPUDescriptorHandleForHeapStart -> 0x167d2400000
+VEH t_ms=45425390 code=0x80000003 flags=0x0 at=IMG+0x1cf336c last_typed_call=XMemMapPhysicalPages veh_owner=alloc_shim tid=27684 class=BREAKPOINT(int3; ExceptionAddress = адрес int3, PRECEDENT) flag_names=[-] key=0x9cef9c99 n=1
+VEH bt[15]: PROXY+0xfb64 <- NTDLL+0xc6df6 <- NTDLL+0xc6595 <- NTDLL+0x16a47e <- IMG+0x1cf336c <- IMG+0x5cabb41 <- IMG+0x2478eba <- IMG+0x19f4f54 <- IMG+0x580437e <- IMG+0x43a4911 <- IMG+0x224070b <- IMG+0x23cf00a <- IMG+0x2215eca <- KERNEL32+0x2dda7 <- NTDLL+0xc9c5c
+VEH regs rip=IMG+0x1cf336c rsp=0xd413ff780 rax=0x167d2400000 rcx=0x15a04a60000 rdx=0x0 r8=0x15a04b65640 r9=0x0 rbx=0x167bb200000 rbp=0x0 rsi=0x7ff70b8e7378 rdi=0x2600000 eflags=0x206 [rsp]=0x167aecde7a0(no-module) [rsp+8]=0xffffffffff00(no-module) [rsp+0x70]=0xffffffffff00 [rsp+0x78]=0x7ff70b8e7300
+VEH code_bytes start=IMG+0x1cf330c len=128 split_at_exception_address=96: 50831a0385ed79384883c4505b5d5f5e415c415e415fc3488d1506f41b044c8d4424404c89f1e859c6f903eba6488d15f0f31b044c89f1e828c7f903b001ebba488b4c242848894e18488b01ff50484989c6488946204885db74064939de7401 | cc4c01f748897e284c89663041f6c701750c48b80000000000dddabaeb0e488b

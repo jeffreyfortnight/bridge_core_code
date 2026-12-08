@@ -1,7 +1,8 @@
 # STATUS — bridge_core_2
 
-Updated: 2026-12-08 (J1: no invalid forwarded PC call precedes the device loss). This file wins over
-every other document.
+Updated: 2026-12-09 (J2: direct resource/heap calls are visible; `ID3D12Resource::Map` E_INVALIDARG
+named before the loss; causal link to the device removal UNKNOWN). This file wins over every other
+document.
 One line per closed wall: docs/HISTORY.md. Knowledge/contracts: SKILL.md. Flag registry: docs/FLAGS.md.
 Code history: git log. Session narrative is NOT kept here (AGENTS.md §3).
 
@@ -19,13 +20,18 @@ probe: GPR sampling order and XMM preservation). Production is still the Rust st
 starts only after J2 names the invalid call that precedes the device loss, so the rewrite cannot
 confound the wall evidence.
 
-## Current wall (MEASURED, J1)
+## Current wall (MEASURED, J2 verdict)
 `IMG+0x2474606` — abort trap (`call qword [IMG+0x67939c8]; int3`), the dominant endpoint of the
-production stack (`survival_ms` ~22-25 s, `e1k=OPEN-fatal`). Root: an earlier PC device loss, cold
-`GetDeviceRemovedReason` = `0x887A0001` (`DXGI_ERROR_INVALID_CALL`); J1's PC-call ring found no
-invalid forwarded call before it. Open hypothesis, not a verdict: V-DIRECT (a title-side/direct
-resource call) — J2. Contracts and the refuted paths leading here: SKILL.md §5.
-Evidence: `docs/evidence/e1..e4/`, `f1..f3/`, `g1..g3/`, `h1/`, `h2/`, `i1/`, `i2/`, `j1/`.
+production stack (`survival_ms` ~21-24 s, `e1k=OPEN-fatal`). Root symptom: an earlier PC device
+loss, cold `GetDeviceRemovedReason` = `0x887A0001` (`DXGI_ERROR_INVALID_CALL`). J1 found no invalid
+forwarded PC device call before it; J2 (5/5 ON vs 3/3 OFF, guards unchanged) named the first
+**direct** resource/heap HRESULT failure: `ID3D12Resource::Map` slot `0x8`, `hr=0x80070057`,
+`Subresource=0`, caller `game_scarlett_master.exe+0x5121894`, on the two committed-fallback
+textures #26/#27, ~0.84-0.91 s after `firsttick` and ~20-22 s before the removal. V-DIRECT is
+therefore measured (714 direct calls per ON run), but whether this `Map` produced the device
+removal is UNKNOWN: no further HRESULT failure was logged in the gap and the HRESULT differs.
+Contracts and refuted paths: SKILL.md §5. Evidence: `docs/evidence/e1..e4/`, `f1..f3/`, `g1..g3/`,
+`h1/`, `h2/`, `i1/`, `i2/`, `j1/`, `j2/summary.md`, `j2-reswrap-off1..3/`, `j2-reswrap-on1..5/`.
 
 ## Closed walls (see HISTORY.md)
 rip=0 (P-0027) / 0x555e3b1 (P-0028), 0x1d52fa1 (P-0032), 0xf2cc4b (P-0034), 0x6eb888 (P-0042),
@@ -68,10 +74,12 @@ Stack (all ON unless noted):
     # RTC_FENCE_MIRROR_MONOTONIC (G3 gate; enable only with -FenceMonotonic until promoted),
     # RTC_DIAG_DEV_WATCH (H2 cold watchdog; enable only with -DiagDevWatch),
     # RTC_DIAG_PC_RING (J1 atomics-only PC-call ring; enable only with -DiagPcRing)
+    # RTC_DIAG_RES_WRAP (J2 vtable-hook on resource/heap out-params; enable only with -DiagResWrap)
 A/B controls: -LegacyXg -NoMixed -NoAllocExact -NoCmdList -NoBridge -Frames N -Audit -Oneshot
 -Slot25Trace -DiagPsoCreate -DiagPsoThread -NoReservedOk -NoReserveCommit -NoAlloc2NoPoison
 -NoSwizzle -NoDepthUavXlat -NoHeapFallback -DiagDrainCtx -DiagFenceTrace -DiagVerifyCtx
--FenceMonotonic -DiagDevWatch -DiagPcRing -DebugLayer -InfoQ -NoComputePso (DIAG/A-B; no fix based on them).
+-FenceMonotonic -DiagDevWatch -DiagPcRing -DiagResWrap -DebugLayer -InfoQ -NoComputePso
+(DIAG/A-B; no fix based on them).
     # -InfoQ = debug layer mode 2 (breaks cleared) + continuous info-queue drain in -DiagDevWatch.
     # -NoComputePso = I2 A/B control: RTC_DEV_COMPUTE_PSO=0 (never reaches firsttick).
 Logs: %LOCALAPPDATA%/rtc/logs (substitute.log) and %TEMP%/rtc-typed-<pid>.log.
@@ -83,11 +91,14 @@ PAGENUM unaligned=0, placed>=9, committed 30/30, skipassert logged (console-only
 `0xabfe1b`, `0x34c0bd`, `0x14a6390` and `0x2474606` are counted separately: wall family, not guards.
 
 ## Next
-J2 (W-fatal `IMG+0x2474606`): a SAFE logging wrapper for direct resource/heap calls that carries the
-full console inline-state region — no simple PC submit for queue slot `0x23` (D4b refuted). Until it
-names the invalid call that precedes the loss, no H3 gate is promoted and the G3 clamp stays default
-OFF. A run with no fatal after firsttick and `survival_ms >= 2000` is a PASS-candidate; confirm 5/5
-before tagging; the phase after E1k is E2 (present hook, `F` line, p50/p95/p99).
+J2 verdict is in (`docs/evidence/j2/summary.md`): the named call is direct `ID3D12Resource::Map`,
+`hr=0x80070057`, on the two D4a committed-fallback textures; the causal link to `0x887A0001` is
+UNKNOWN, so E1k stays open and no H3/G3 gate is promoted. A separate gated fix (mappable backing
+or an honest console→PC Map translation for those textures) needs its own 5/5 A/B before E1k can
+pass. Per the R1 gate in `QWEN_OUTPUT32.md`, the C++ loader may now start, but not interleaved with
+an E1k measurement. A run with no fatal after firsttick and `survival_ms >= 2000` is a
+PASS-candidate; confirm 5/5 before tagging; the phase after E1k is E2 (present hook, `F` line,
+p50/p95/p99).
 
 ## Risks (top)
 - F2/F3/G2 debt: PC `GetCompletedValue` on the title's shared fences returns `u64::MAX` in-game while

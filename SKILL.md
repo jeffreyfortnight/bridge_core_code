@@ -164,8 +164,20 @@
   невалидного forwarded PC-вызова: последние — view-создания в мс `DEVREMOVED`, а последний
   `0x85` приходит ПОСЛЕ int3 с `hr=0x887a0005` (репортёр). За строку до стены — `OBJ QUEUE
   slot=0x23 ... E_NOTIMPL` (D4b простой PC-submit опровергнут). Ранние INFOQ-ошибки ≠ причина
-  поздней потери; для causation нужен PC-ring + дамп на DEVLOST и, похоже, обёртка прямых
-  resource/heap-вызовов с полной консольной inline-областью (иначе heap corruption).
+  поздней потери; PC-ring сам по себе прямых вызовов resource/heap не видит.
+- J2 (MEASURED, `docs/evidence/j2/summary.md`): `RTC_DIAG_RES_WRAP` (`-DiagResWrap`) хукает
+  **реальный** vtable-указатель resource/heap в out-параметрах (не подменяет объект): 714 прямых
+  вызовов за ON-прогон, V-DIRECT-дыра реальна. Первая (и единственная до потери) HRESULT-ошибка
+  в 5/5 ON: `ID3D12Resource` slot `0x8 Map`, `hr=0x80070057`, `Subresource=0`, caller
+  `game_scarlett_master.exe+0x5121894`, на двух D4a committed-fallback текстурах #26/#27; через
+  ~0.84-0.91 с после `firsttick` и за ~20-22 с до `DEVREMOVED reason=0x887a0001`. canary/high/no-orig
+  = 0, стена и guards не изменились (3/3 OFF vs 5/5 ON). Причинность `Map -> 0x887a0001` НЕ
+  доказана (другой HRESULT и ~20 с тишины): нужен отдельный gated A/B фик мэппимого backing.
+- J2-ловушка (MEASURED `j2-reswrap-on0-wrapper-crash`): отдельный фейковый `ResWrap` объект,
+  отданный тайтлу, уходит в PC `CreateUnorderedAccessView` и AV'ит на `IMG+0x1cf336c` до firsttick.
+  Resource/heap — объекты памяти, у них нет `D3D12XboxPutBuffer` inline-области; безопасен только
+  in-place hook реального vtbl. Для command-list объектов требование полной inline-области (P-0059)
+  остаётся в силе.
 - Объект командного списка (`d3d12_xs.h`, MEASURED P-0059): `m_pFunction` +0x00, bits +0x08, `m_RefCount` +0x0C, `m_Type` +0x10, `m_Putter` +0x18 (5×u64), `m_Reserved2[64]` +0x40, `m_cpuState` +0x140, `m_GraphicsRootPacketHeader[128]` +0x144, `m_ComputeRootPacketHeader[128]` +0x344, `m_GraphicsPSOShadow[8]` +0x544. Наша книга — ЗА консольной областью (+0x968); `RTC_DEV_CMDLIST_LAYOUT=1` (default OFF).
 
 Дескрипторные кучи и память:
@@ -205,7 +217,7 @@ XG-компьютер (`xg_xs.h`, доверенный):
 - Старые подписи слотов из STATUS не принимать без сверки с заголовком.
 - «Возврат 0» не считать фейлом без проверки потребления возврата.
 - Не чинить горячий путь без измеренной причинности.
-- Обёртка меньше публичной inline-области консольного объекта — порча кучи (P-0059: 0x38-байтный `ObjWrap` под `List` дал `IMG+0x56b69`).
+- Обёртка меньше публичной inline-области консольного объекта — порча кучи (P-0059: 0x38-байтный `ObjWrap` под `List` дал `IMG+0x56b69`). Для resource/heap inline-области нет, но фейковый указатель всё равно unsafe (J2 AV на `IMG+0x1cf336c`): хукай реальный vtbl in-place.
 
 ## 7. Флаги и repro
 
@@ -222,7 +234,7 @@ XG-компьютер (`xg_xs.h`, доверенный):
 
 ## 9. C++ контракты (R-трек)
 
-- Сборка: MSVC 14.44+ / CMake 3.28+ / Ninja; дерево `build/` ВНУТРИ репозитория (AGENTS §1: запись вне корня — только с разрешения). `tools/vcvars.ps1` импортирует окружение в текущий процесс. Ловушка (MEASURED R0): VS-генератор с MASM в подкаталоге кладёт obj в `loader.dir\Release\loader\...` и падает A1000 — поэтому гейт использует Ninja.
+- Сборка: MSVC 14.44+ / CMake 3.28+ / Ninja; дерево `build/` ВНУТРИ репозитория (AGENTS §1: запись вне корня — только с разрешения). `tools/vcvars.ps1` импортирует окружение в текущий процесс. Ловушка (MEASURED R0): VS-генератор с MASM в подкаталоге кладёт obj в `loader.dir\Release\loader\...` и падает A1000 — поэтому гейт использует Ninja. `/arch:AVX2` — опция `BRIDGE_ENABLE_AVX2` (ON локально у владельца, OFF в CI: ранер не гарантирует AVX2); глобальным флагом её не делать.
 - Трамплин (MEASURED `tests/test_tramp.cpp`): `push rax,rcx,rdx,r8,r9` -> `sub rsp,96` -> `xmm0..3` в `[rsp+32..95]` -> `call on_call(slot,&saved[0])` -> восстановление -> `jmp [RTC_ORIG+8*slot]`. `saved[]` по возрастанию адресов: `r9,r8,rdx,rcx,rax`; args 0..3 = `saved[3,2,1,0]`. Выравнивание: вход `rsp%16=8`, 5 push (40) -> 0, `sub 96` -> 0, `call` -> callee 8. Порядок не менять: это байтовый порт `tramp.rs`.
 - `on_call` не тянет слой: инициализация — через `on_call_extra` (R1 заменит на `ensure_initialized`); тест подменяет его XMM-клоббером — так проверяется сохранение xmm0..3.
 - Zero-alloc гейт: guarded global `operator new` (`core/alloc_guard.cpp`) + `core::NoAllocScope`; счётчик per-thread, `allocs_under_guard()`; тест обязан падать на любой аллокации под guard. `std::vector`/`std::string` ловятся без правки call-site.
