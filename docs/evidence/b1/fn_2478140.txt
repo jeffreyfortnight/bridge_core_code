@@ -1,0 +1,60 @@
+02478140  31 c0                        xor      eax, eax
+02478142  66 83 39 00                  cmp      word ptr [rcx], 0
+02478146  74 53                        je       0x14247819b
+02478148  66 83 79 02 00               cmp      word ptr [rcx + 2], 0
+0247814d  74 4c                        je       0x14247819b
+0247814f  8a 41 0d                     mov      al, byte ptr [rcx + 0xd]
+02478152  a8 02                        test     al, 2
+02478154  74 43                        je       0x142478199
+02478156  a8 01                        test     al, 1
+02478158  75 3f                        jne      0x142478199
+0247815a  0f b6 41 07                  movzx    eax, byte ptr [rcx + 7]
+0247815e  48 83 f8 37                  cmp      rax, 0x37
+02478162  77 10                        ja       0x142478174
+02478164  48 ba 00 00 10 00 00 01 80 00 movabs   rdx, 0x80010000100000
+0247816e  48 0f a3 c2                  bt       rdx, rax
+02478172  72 05                        jb       0x142478179
+02478174  83 f8 76                     cmp      eax, 0x76
+02478177  75 06                        jne      0x14247817f
+02478179  f6 41 0b 01                  test     byte ptr [rcx + 0xb], 1
+0247817d  75 1a                        jne      0x142478199
+0247817f  3c 14                        cmp      al, 0x14
+02478181  0f 95 c2                     setne    dl
+02478184  3c 76                        cmp      al, 0x76
+02478186  41 0f 95 c0                  setne    r8b
+0247818a  31 c0                        xor      eax, eax
+0247818c  44 84 c2                     test     dl, r8b
+0247818f  75 0a                        jne      0x14247819b
+02478191  8a 49 0c                     mov      cl, byte ptr [rcx + 0xc]
+02478194  80 e1 01                     and      cl, 1
+02478197  74 02                        je       0x14247819b
+02478199  b0 01                        mov      al, 1
+0247819b  c3                           ret      
+0247819c  cc                           int3     
+0247819d  cc                           int3     
+0247819e  cc                           int3     
+0247819f  cc                           int3     
+024781a0  56                           push     rsi
+024781a1  48 83 ec 20                  sub      rsp, 0x20
+024781a5  48 89 ce                     mov      rsi, rcx
+024781a8  e8 13 48 00 fe               call     0x14047c9c0
+024781ad  48 8b 4e 08                  mov      rcx, qword ptr [rsi + 8]
+024781b1  e8 ca 81 b3 02               call     0x144fb0380
+024781b6  48 8b 06                     mov      rax, qword ptr [rsi]
+024781b9  48 89 f1                     mov      rcx, rsi
+024781bc  ba 01 00 00 00               mov      edx, 1
+024781c1  48 8b 00                     mov      rax, qword ptr [rax]
+024781c4  48 83 c4 20                  add      rsp, 0x20
+024781c8  5e                           pop      rsi
+024781c9  48 ff e0                     jmp      rax
+024781cc  cc                           int3     
+024781cd  cc                           int3     
+024781ce  cc                           int3     
+024781cf  cc                           int3     
+024781d0  56                           push     rsi
+024781d1  48 83 ec 30                  sub      rsp, 0x30
+024781d5  80 3d e4 0c 17 05 00         cmp      byte ptr [rip + 0x5170ce4], 0   ; rip->IMG+0x75e8ec0
+024781dc  0f 85 4c 02 00 00            jne      0x14247842e
+024781e2  48 8d 74 24 28               lea      rsi, [rsp + 0x28]
+024781e7  48 8d 05 92 fd 16 05         lea      rax, [rip + 0x516fd92]   ; rip->IMG+0x75e7f80
+024781ee  48 89 f1                     mov      rcx, rsi

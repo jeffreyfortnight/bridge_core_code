@@ -1,0 +1,120 @@
+05707ad0  56                           push     rsi
+05707ad1  57                           push     rdi
+05707ad2  53                           push     rbx
+05707ad3  48 83 ec 70                  sub      rsp, 0x70
+05707ad7  44 8b 9c 24 c0 00 00 00      mov      r11d, dword ptr [rsp + 0xc0]
+05707adf  4c 89 c0                     mov      rax, r8
+05707ae2  48 89 d6                     mov      rsi, rdx
+05707ae5  44 8a 94 24 c8 00 00 00      mov      r10b, byte ptr [rsp + 0xc8]
+05707aed  48 8b 94 24 b8 00 00 00      mov      rdx, qword ptr [rsp + 0xb8]
+05707af5  44 8a 84 24 b0 00 00 00      mov      r8b, byte ptr [rsp + 0xb0]
+05707afd  41 83 cb 40                  or       r11d, 0x40
+05707b01  48 85 f6                     test     rsi, rsi
+05707b04  75 7d                        jne      0x145707b83
+05707b06  31 db                        xor      ebx, ebx
+05707b08  4c 89 4c 24 38               mov      qword ptr [rsp + 0x38], r9
+05707b0d  48 89 54 24 20               mov      qword ptr [rsp + 0x20], rdx
+05707b12  48 89 c2                     mov      rdx, rax
+05707b15  41 b9 02 00 00 00            mov      r9d, 2
+05707b1b  48 89 5c 24 48               mov      qword ptr [rsp + 0x48], rbx
+05707b20  44 88 54 24 30               mov      byte ptr [rsp + 0x30], r10b
+05707b25  44 89 5c 24 28               mov      dword ptr [rsp + 0x28], r11d
+05707b2a  48 c7 44 24 40 00 00 00 00   mov      qword ptr [rsp + 0x40], 0
+05707b33  e8 28 d3 af ff               call     0x145204e60
+05707b38  48 85 c0                     test     rax, rax
+05707b3b  74 4f                        je       0x145707b8c
+05707b3d  48 8d 54 24 5c               lea      rdx, [rsp + 0x5c]
+05707b42  48 89 c1                     mov      rcx, rax
+05707b45  49 89 f0                     mov      r8, rsi
+05707b48  48 89 c7                     mov      rdi, rax
+05707b4b  48 c7 02 00 00 00 00         mov      qword ptr [rdx], 0
+05707b52  c7 42 08 ff 0f 00 00         mov      dword ptr [rdx + 8], 0xfff
+05707b59  c6 42 0c 00                  mov      byte ptr [rdx + 0xc], 0
+05707b5d  66 c7 42 10 00 00            mov      word ptr [rdx + 0x10], 0
+05707b63  e8 c8 ea d9 fb               call     0x1414a6630
+05707b68  48 89 c6                     mov      rsi, rax
+05707b6b  48 39 df                     cmp      rdi, rbx
+05707b6e  74 08                        je       0x145707b78
+05707b70  48 89 f9                     mov      rcx, rdi
+05707b73  e8 08 88 8a ff               call     0x144fb0380
+05707b78  48 89 f0                     mov      rax, rsi
+05707b7b  48 83 c4 70                  add      rsp, 0x70
+05707b7f  5b                           pop      rbx
+05707b80  5f                           pop      rdi
+05707b81  5e                           pop      rsi
+05707b82  c3                           ret      
+05707b83  48 8b 5e 08                  mov      rbx, qword ptr [rsi + 8]
+05707b87  e9 7c ff ff ff               jmp      0x145707b08
+05707b8c  cc                           int3     
+05707b8d  31 f6                        xor      esi, esi
+05707b8f  eb e7                        jmp      0x145707b78
+05707b91  cc                           int3     
+05707b92  cc                           int3     
+05707b93  cc                           int3     
+05707b94  cc                           int3     
+05707b95  cc                           int3     
+05707b96  cc                           int3     
+05707b97  cc                           int3     
+05707b98  cc                           int3     
+05707b99  cc                           int3     
+05707b9a  cc                           int3     
+05707b9b  cc                           int3     
+05707b9c  cc                           int3     
+05707b9d  cc                           int3     
+05707b9e  cc                           int3     
+05707b9f  cc                           int3     
+05707ba0  41 57                        push     r15
+05707ba2  41 56                        push     r14
+05707ba4  41 55                        push     r13
+05707ba6  41 54                        push     r12
+05707ba8  56                           push     rsi
+05707ba9  57                           push     rdi
+05707baa  55                           push     rbp
+05707bab  53                           push     rbx
+05707bac  48 81 ec d8 00 00 00         sub      rsp, 0xd8
+05707bb3  c5 f8 29 b4 24 c0 00 00 00   vmovaps  xmmword ptr [rsp + 0xc0], xmm6
+05707bbc  8a 1d b2 ce e4 02            mov      bl, byte ptr [rip + 0x2e4ceb2]   ; rip->IMG+0x8554a74
+05707bc2  89 d6                        mov      esi, edx
+05707bc4  48 8d 7c 24 7c               lea      rdi, [rsp + 0x7c]
+05707bc9  0f b6 c1                     movzx    eax, cl
+05707bcc  b2 1a                        mov      dl, 0x1a
+05707bce  c6 44 24 40 01               mov      byte ptr [rsp + 0x40], 1
+05707bd3  c7 44 24 38 01 00 00 00      mov      dword ptr [rsp + 0x38], 1
+05707bdb  c6 44 24 30 ff               mov      byte ptr [rsp + 0x30], 0xff
+05707be0  c6 44 24 28 00               mov      byte ptr [rsp + 0x28], 0
+05707be5  48 89 f9                     mov      rcx, rdi
+05707be8  41 89 f0                     mov      r8d, esi
+05707beb  41 89 f1                     mov      r9d, esi
+05707bee  89 44 24 20                  mov      dword ptr [rsp + 0x20], eax
+05707bf2  e8 a9 78 91 ff               call     0x14501f4a0
+05707bf7  44 8a 6f 0d                  mov      r13b, byte ptr [rdi + 0xd]
+05707bfb  31 c0                        xor      eax, eax
+05707bfd  b9 60 00 00 00               mov      ecx, 0x60
+05707c02  41 80 cd 10                  or       r13b, 0x10
+05707c06  84 db                        test     bl, bl
+05707c08  0f 45 c8                     cmovne   ecx, eax
+05707c0b  66 89 4f 04                  mov      word ptr [rdi + 4], cx
+05707c0f  c6 47 06 02                  mov      byte ptr [rdi + 6], 2
+05707c13  44 88 6f 0d                  mov      byte ptr [rdi + 0xd], r13b
+05707c17  0f 84 ea 00 00 00            je       0x145707d07
+05707c1d  48 8d bc 24 b2 00 00 00      lea      rdi, [rsp + 0xb2]
+05707c25  bd 01 00 00 00               mov      ebp, 1
+05707c2a  41 b7 01                     mov      r15b, 1
+05707c2d  41 b4 ff                     mov      r12b, 0xff
+05707c30  45 31 f6                     xor      r14d, r14d
+05707c33  b2 0a                        mov      dl, 0xa
+05707c35  41 b8 80 00 00 00            mov      r8d, 0x80
+05707c3b  41 b9 80 00 00 00            mov      r9d, 0x80
+05707c41  48 89 f9                     mov      rcx, rdi
+05707c44  44 88 7c 24 40               mov      byte ptr [rsp + 0x40], r15b
+05707c49  89 6c 24 38                  mov      dword ptr [rsp + 0x38], ebp
+05707c4d  44 88 64 24 30               mov      byte ptr [rsp + 0x30], r12b
+05707c52  44 88 74 24 28               mov      byte ptr [rsp + 0x28], r14b
+05707c57  89 6c 24 20                  mov      dword ptr [rsp + 0x20], ebp
+05707c5b  e8 40 78 91 ff               call     0x14501f4a0
+05707c60  c5 f8 28 35 78 f2 8b 00      vmovaps  xmm6, xmmword ptr [rip + 0x8bf278]   ; rip->IMG+0x5fc6ee0
+05707c68  4c 8b 05 91 1f 65 03         mov      r8, qword ptr [rip + 0x3651f91]   ; rip->IMG+0x8d59c00
+05707c6f  48 8d 5c 24 60               lea      rbx, [rsp + 0x60]
+05707c74  b9 25 00 6e 00               mov      ecx, 0x6e0025
+05707c79  31 d2                        xor      edx, edx
+05707c7b  49 89 f9                     mov      r9, rdi

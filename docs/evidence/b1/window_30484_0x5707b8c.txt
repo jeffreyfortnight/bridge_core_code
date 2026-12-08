@@ -1,0 +1,2 @@
+DEV slot=0x85 (#380) VirtualQuery got=48 state=0x2000 type=0x20000 alloc_base=0x1fdbe8f0000 -> E_INVALIDARG
+VEH t_ms=104103531 code=0x80000003 flags=0x0 at=IMG+0x5707b8c last_typed_call=none veh_owner=chad_x tid=2144 class=BREAKPOINT(int3; ExceptionAddress = адрес int3, PRECEDENT) flag_names=[-] key=0xab97f6de n=1

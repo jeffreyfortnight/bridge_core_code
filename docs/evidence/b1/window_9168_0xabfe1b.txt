@@ -1,0 +1,2 @@
+DEV slot=0x6c alloc2 pc visible=0x1 count=1 raw=03000000000000000000000000000000000300000000000000030000060001003500000001000000000000000000000006003080000000000000000000000000 -> size=0xffffffffffffffff align=0x10000 info1=0xc2f15fe530
+VEH t_ms=104714156 code=0x80000003 flags=0x0 at=IMG+0xabfe1b last_typed_call=none veh_owner=chad_x tid=7528 class=BREAKPOINT(int3; ExceptionAddress = адрес int3, PRECEDENT) flag_names=[-] key=0xc01684ad n=1

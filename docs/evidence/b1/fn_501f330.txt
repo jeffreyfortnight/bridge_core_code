@@ -1,0 +1,60 @@
+0501f330  56                           push     rsi
+0501f331  57                           push     rdi
+0501f332  48 83 ec 28                  sub      rsp, 0x28
+0501f336  48 85 d2                     test     rdx, rdx
+0501f339  74 27                        je       0x14501f362
+0501f33b  48 8b 41 30                  mov      rax, qword ptr [rcx + 0x30]
+0501f33f  48 89 d7                     mov      rdi, rdx
+0501f342  48 89 ce                     mov      rsi, rcx
+0501f345  48 85 c0                     test     rax, rax
+0501f348  75 1f                        jne      0x14501f369
+0501f34a  e8 31 00 00 00               call     0x14501f380
+0501f34f  48 8b 4e 30                  mov      rcx, qword ptr [rsi + 0x30]
+0501f353  48 83 c9 05                  or       rcx, 5
+0501f357  48 89 08                     mov      qword ptr [rax], rcx
+0501f35a  48 89 78 08                  mov      qword ptr [rax + 8], rdi
+0501f35e  48 89 46 30                  mov      qword ptr [rsi + 0x30], rax
+0501f362  48 83 c4 28                  add      rsp, 0x28
+0501f366  5f                           pop      rdi
+0501f367  5e                           pop      rsi
+0501f368  c3                           ret      
+0501f369  48 8b 00                     mov      rax, qword ptr [rax]
+0501f36c  89 c1                        mov      ecx, eax
+0501f36e  83 e1 07                     and      ecx, 7
+0501f371  83 f9 05                     cmp      ecx, 5
+0501f374  74 ec                        je       0x14501f362
+0501f376  48 83 e0 f8                  and      rax, 0xfffffffffffffff8
+0501f37a  74 ce                        je       0x14501f34a
+0501f37c  eb eb                        jmp      0x14501f369
+0501f37e  cc                           int3     
+0501f37f  cc                           int3     
+0501f380  b9 10 00 00 00               mov      ecx, 0x10
+0501f385  e9 a6 7d f7 ff               jmp      0x144f97130
+0501f38a  cc                           int3     
+0501f38b  cc                           int3     
+0501f38c  cc                           int3     
+0501f38d  cc                           int3     
+0501f38e  cc                           int3     
+0501f38f  cc                           int3     
+0501f390  41 56                        push     r14
+0501f392  56                           push     rsi
+0501f393  57                           push     rdi
+0501f394  53                           push     rbx
+0501f395  48 83 ec 48                  sub      rsp, 0x48
+0501f399  48 89 ce                     mov      rsi, rcx
+0501f39c  89 d1                        mov      ecx, edx
+0501f39e  4c 89 c3                     mov      rbx, r8
+0501f3a1  89 d7                        mov      edi, edx
+0501f3a3  e8 c8 00 00 00               call     0x14501f470
+0501f3a8  b9 08 00 00 00               mov      ecx, 8
+0501f3ad  48 89 c2                     mov      rdx, rax
+0501f3b0  e8 8b cd d7 ff               call     0x144d9c140
+0501f3b5  49 89 c6                     mov      r14, rax
+0501f3b8  48 85 c0                     test     rax, rax
+0501f3bb  74 3f                        je       0x14501f3fc
+0501f3bd  4c 89 f1                     mov      rcx, r14
+0501f3c0  e8 bb 00 00 00               call     0x14501f480
+0501f3c5  b8 01 00 00 00               mov      eax, 1
+0501f3ca  49 8d 4e 38                  lea      rcx, [r14 + 0x38]
+0501f3ce  31 d2                        xor      edx, edx
+0501f3d0  45 31 c0                     xor      r8d, r8d

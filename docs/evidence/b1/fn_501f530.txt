@@ -1,0 +1,60 @@
+0501f530  41 56                        push     r14
+0501f532  56                           push     rsi
+0501f533  57                           push     rdi
+0501f534  55                           push     rbp
+0501f535  53                           push     rbx
+0501f536  48 81 ec c0 00 00 00         sub      rsp, 0xc0
+0501f53d  4c 8d b4 24 80 00 00 00      lea      r14, [rsp + 0x80]
+0501f545  48 89 ce                     mov      rsi, rcx
+0501f548  4c 89 c3                     mov      rbx, r8
+0501f54b  48 89 d7                     mov      rdi, rdx
+0501f54e  4c 89 f1                     mov      rcx, r14
+0501f551  e8 0a e9 04 fb               call     0x14006de60
+0501f556  4d 8b 06                     mov      r8, qword ptr [r14]
+0501f559  c5 f8 57 c0                  vxorps   xmm0, xmm0, xmm0
+0501f55d  41 ba 88 16 00 00            mov      r10d, 0x1688
+0501f563  4c 89 46 18                  mov      qword ptr [rsi + 0x18], r8
+0501f567  c5 fc 11 44 24 20            vmovups  ymmword ptr [rsp + 0x20], ymm0
+0501f56d  48 c7 44 24 40 00 00 00 00   mov      qword ptr [rsp + 0x40], 0
+0501f576  0f b6 43 1a                  movzx    eax, byte ptr [rbx + 0x1a]
+0501f57a  0f b6 57 3f                  movzx    edx, byte ptr [rdi + 0x3f]
+0501f57e  84 c0                        test     al, al
+0501f580  0f 44 c2                     cmove    eax, edx
+0501f583  0f b6 c0                     movzx    eax, al
+0501f586  89 44 24 20                  mov      dword ptr [rsp + 0x20], eax
+0501f58a  8b 0b                        mov      ecx, dword ptr [rbx]
+0501f58c  41 89 c9                     mov      r9d, ecx
+0501f58f  41 81 e1 ff ef ff ff         and      r9d, 0xffffefff
+0501f596  41 81 f1 24 19 00 00         xor      r9d, 0x1924
+0501f59d  83 f9 02                     cmp      ecx, 2
+0501f5a0  45 0f 45 d1                  cmovne   r10d, r9d
+0501f5a4  44 89 54 24 28               mov      dword ptr [rsp + 0x28], r10d
+0501f5a9  0f b6 4b 18                  movzx    ecx, byte ptr [rbx + 0x18]
+0501f5ad  83 fa 36                     cmp      edx, 0x36
+0501f5b0  7e 29                        jle      0x14501f5db
+0501f5b2  83 fa 37                     cmp      edx, 0x37
+0501f5b5  0f 84 cf 01 00 00            je       0x14501f78a
+0501f5bb  83 fa 76                     cmp      edx, 0x76
+0501f5be  75 2d                        jne      0x14501f5ed
+0501f5c0  8d 41 ff                     lea      eax, [rcx - 1]
+0501f5c3  3c 01                        cmp      al, 1
+0501f5c5  0f 87 03 03 00 00            ja       0x14501f8ce
+0501f5cb  31 c0                        xor      eax, eax
+0501f5cd  83 f9 02                     cmp      ecx, 2
+0501f5d0  0f 94 c0                     sete     al
+0501f5d3  83 c0 77                     add      eax, 0x77
+0501f5d6  e9 6d 02 00 00               jmp      0x14501f848
+0501f5db  83 fa 14                     cmp      edx, 0x14
+0501f5de  0f 84 4e 02 00 00            je       0x14501f832
+0501f5e4  83 fa 28                     cmp      edx, 0x28
+0501f5e7  0f 84 9b 02 00 00            je       0x14501f888
+0501f5ed  85 c9                        test     ecx, ecx
+0501f5ef  0f 85 cb 02 00 00            jne      0x14501f8c0
+0501f5f5  0f b6 4b 19                  movzx    ecx, byte ptr [rbx + 0x19]
+0501f5f9  85 c9                        test     ecx, ecx
+0501f5fb  0f 85 a4 01 00 00            jne      0x14501f7a5
+0501f601  0f b6 4f 3e                  movzx    ecx, byte ptr [rdi + 0x3e]
+0501f605  83 f9 01                     cmp      ecx, 1
+0501f608  0f 85 08 01 00 00            jne      0x14501f716
+0501f60e  80 7f 41 00                  cmp      byte ptr [rdi + 0x41], 0
+0501f612  0f b7 4f 3c                  movzx    ecx, word ptr [rdi + 0x3c]
