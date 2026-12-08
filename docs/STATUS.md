@@ -24,11 +24,11 @@ Both are `int3` after a FAILED create, with no proxy frame on the stack; the cau
    IMG+0x570009b`, i.e. a SIBLING create wrapper of `IMG+0x34beb0`. Seen in the last three runs
    (a4-sanity pid 9168, a4-sanity3 pid 14128): 226 placed. Not yet disassembled.
 
-The endpoint is NOT stable run-to-run: three consecutive runs with no executable delta from
-a2-sanity landed on `0xabfe1b` instead of `0x5707b8c` (docs/evidence/a4/ab_log_text.md). Every
-closed-wall guard stayed 0, so this is a fork in the title's init path, not a regression.
-2 of 6 recent runs HUNG after the fatal (no process exit within the 60 s cap; the runner kills the
-tree and reports `exit=killed`).
+The endpoint is NOT stable run-to-run: it splits 4:3 over the last seven runs (0x5707b8c with 224
+placed, 0xabfe1b with 226 placed) with no executable delta between them
+(docs/evidence/a4/ab_log_text.md). Every closed-wall guard stayed 0, so this is a fork in the
+title's init path, not a regression. 3 of 7 runs HUNG after the fatal (no process exit within the
+60 s cap; the runner kills the tree and reports `exit=killed`).
 
 ## Closed walls (see HISTORY.md)
 rip=0 / 0x555e3b1 (P-0028), 0x1d52fa1 (P-0032), 0xf2cc4b (P-0034), 0x6eb888 (P-0042),
@@ -83,7 +83,7 @@ counted separately: it is the open wall, not a guard.
 - `RTC_SLOT85_HEAP_CACHE` keeps one PC heap per allocation base for the process lifetime; never
   freed while the cache lives. Fine for short runs; revisit for long sessions (heap debt).
   Free commit drifts ~0.2-0.3 GiB per run (30.8 -> 30.0 GiB over four runs).
-- 2 of 6 recent runs hung after the fatal instead of exiting (runner kills the tree at 60 s). Cause
+- 3 of 7 recent runs hung after the fatal instead of exiting (runner kills the tree at 60 s). Cause
   UNKNOWN; the runner records `exit=killed`, so a hang is never mistaken for a pass.
 - `RTC_DEV_COMPUTE_PSO_SUBSTITUTE` computes garbage if dispatched; RT-only DIAG-grade; gone before E5.
 - P1b core: console PSO cache is RDNA2 microcode (unusable on NVIDIA); shaders.rpf is RPF9-encrypted;

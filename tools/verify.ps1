@@ -1,6 +1,7 @@
 
 param(
-    [string]$Exe = "C:/unreal_project/jeff_alpha_project/game_scarlett_master.exe"
+    [string]$Exe = "C:/unreal_project/jeff_alpha_project/game_scarlett_master.exe",
+    [switch]$SkipCheck
 )
 
 $ErrorActionPreference = 'Continue'
@@ -38,7 +39,15 @@ $env:RTC_PROXY_MODULE = 'cred_x'
 Step 'proxy test (cred_x)' { cargo test -p rtc-proxy --release --locked }
 Remove-Item Env:RTC_PROXY_MODULE
 Step 'proxy build' { cargo run --release -p rtc-proxy-build -- build --out ../proxy-out }
-Step 'proxy check' { cargo run --release -p rtc-proxy-build -- check --exe $Exe }
+# rtc-pso-probe is not in default-members, so without this step it rots silently.
+Step 'proxy pso-probe build' { cargo build --release --locked -p rtc-pso-probe }
+if (-not $SkipCheck) {
+    Step 'proxy check' { cargo run --release -p rtc-proxy-build -- check --exe $Exe }
+} else {
+    Write-Host "SKIP: proxy check (-SkipCheck)" -ForegroundColor Yellow
+}
 Pop-Location
+
+Step 'flag lint' { python "$root/tools/flag_lint.py" }
 
 Write-Host "ALL PASS" -ForegroundColor Green

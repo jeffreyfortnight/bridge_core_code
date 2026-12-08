@@ -17,6 +17,10 @@ executable difference from a2-sanity, all end at `IMG+0xabfe1b`; the endpoint is
 run-to-run and depends on machine/run state, not on the last commit. Closed-wall guards are 0 in every run
 (`1d52fa1 555e3b1 f2cc4b 6eb888 51fbd71 344196 56b69`), so nothing regressed.
 
+Follow-up (audit-final, pid 11348, same binary): the endpoint came BACK to `IMG+0x5707b8c` with 224
+placed. Over seven runs the split is 4x `IMG+0x5707b8c` (224 placed) / 3x `IMG+0xabfe1b` (226 placed),
+which settles it: the fork is run state, not code.
+
 `IMG+0xabfe1b` backtrace (pid 29824, typed log): `IMG+0xabfe1b <- IMG+0x193e142 <- IMG+0x34c001 <-
 IMG+0x14a6351 <- IMG+0x14a6252 <- IMG+0x14a61b6 <- IMG+0xf7db62 <- IMG+0xf7c8c1 <- IMG+0xcc1f00 <-
 IMG+0x570009b <- IMG+0xcba84a <- IMG+0x56fdc26` — a sibling of the `IMG+0x34beb0` create wrapper named in
