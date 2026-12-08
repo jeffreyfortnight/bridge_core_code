@@ -1,0 +1,2 @@
+116951: VERIFYCTX armed target=IMG+0x4fb0e24 mirror=0x264e43c5b80 tid=4352
+203975: VERIFYCTX branchA t_ms=12524625 tid=4352 dr6=0xffff0ff1 rip=IMG+0x4fb0e24 rdx=0xffffffffffffffff rdi=0x264e43c5b80 [rdi]=0xffffffffffffffff mirror=0x264e43c5b80 mirror_match=true rsi=0x2c6 r12=0x7ff70440a330 r14=0x0

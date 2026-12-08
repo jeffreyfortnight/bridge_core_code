@@ -12,6 +12,7 @@ param(
   [switch]$DiagPsoThread,
   [switch]$DiagDrainCtx,   # E2/E3/F2: cold read-only deferred-release context (DIAG-cold)
   [switch]$DiagFenceTrace, # F2: log only -1 writes into our fence mirror (DIAG-cold)
+  [switch]$DiagVerifyCtx,  # G2: one-shot cold DR0 capture at IMG+0x4fb0e24 (DIAG-cold)
   [switch]$NoReservedOk,    # A/B: old refusal of MEM_RESERVE VAs
   [switch]$NoReserveCommit, # A/B: no 64 KiB window before the PC heap open
   [switch]$NoAlloc2NoPoison,# A/B: forward the poisoned allocation info verbatim
@@ -81,6 +82,7 @@ $env:RTC_DIAG_PSO_CREATE = if ($DiagPsoCreate) { "1" } else { "0" }
 $env:RTC_DIAG_PSO_THREAD = if ($DiagPsoThread) { "1" } else { "0" }
 $env:RTC_DIAG_DRAIN_CTX = if ($DiagDrainCtx) { "1" } else { "0" }
 $env:RTC_DIAG_FENCE_TRACE = if ($DiagFenceTrace) { "1" } else { "0" }
+$env:RTC_DIAG_VERIFY_CTX = if ($DiagVerifyCtx) { "1" } else { "0" }
 # C3: proven B3 contract fixes are PRODUCTION defaults; the -No* switches keep the old path.
 $env:RTC_SLOT85_RESERVED_OK = if ($NoReservedOk) { "0" } else { "1" }
 $env:RTC_SLOT85_RESERVE_COMMIT = if ($NoReserveCommit) { "0" } else { "1" }
@@ -110,6 +112,7 @@ if ($DiagPsoCreate) { $mode += "diag-pso" }
 if ($DiagPsoThread) { $mode += "diag-pso-thread" }
 if ($DiagDrainCtx) { $mode += "diag-drain-ctx" }
 if ($DiagFenceTrace) { $mode += "diag-fence-trace" }
+if ($DiagVerifyCtx) { $mode += "diag-verify-ctx" }
 if ($NoReservedOk) { $mode += "no-reserved-ok" }
 if ($NoReserveCommit) { $mode += "no-reserve-commit" }
 if ($NoAlloc2NoPoison) { $mode += "no-alloc2-no-poison" }

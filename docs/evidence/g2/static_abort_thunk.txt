@@ -1,0 +1,12 @@
+02474870  e9 8b fc ff ff               jmp      0x142474500
+02474875  cc                           int3     
+02474876  cc                           int3     
+02474877  cc                           int3     
+02474878  cc                           int3     
+02474879  cc                           int3     
+0247487a  cc                           int3     
+0247487b  cc                           int3     
+0247487c  cc                           int3     
+0247487d  cc                           int3     
+0247487e  cc                           int3     
+0247487f  cc                           int3     

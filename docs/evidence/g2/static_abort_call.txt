@@ -1,0 +1,12 @@
+04fb0e24  e8 47 3a 4c fd               call     0x142474870
+04fb0e29  4d 85 f6                     test     r14, r14
+04fb0e2c  74 1a                        je       0x144fb0e48
+04fb0e2e  4c 89 f1                     mov      rcx, r14
+04fb0e31  48 c7 c2 ff ff ff ff         mov      rdx, 0xffffffffffffffff
+04fb0e38  eb 03                        jmp      0x144fb0e3d
+04fb0e3a  4c 89 f1                     mov      rcx, r14
+04fb0e3d  49 89 f0                     mov      r8, rsi
+04fb0e40  41 ff d4                     call     r12
+04fb0e43  e9 20 fd ff ff               jmp      0x144fb0b68
+04fb0e48  48 c7 c1 ff ff ff ff         mov      rcx, 0xffffffffffffffff
+04fb0e4f  e9 0e fd ff ff               jmp      0x144fb0b62

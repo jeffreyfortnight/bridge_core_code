@@ -1,0 +1,10 @@
+04fb0aef  4d 8b 37                     mov      r14, qword ptr [r15]
+04fb0af2  4d 8b 67 08                  mov      r12, qword ptr [r15 + 8]
+04fb0af6  48 8d 4c 24 20               lea      rcx, [rsp + 0x20]
+04fb0afb  48 89 c7                     mov      rdi, rax
+04fb0afe  e8 9d 97 15 fb               call     0x14010a2a0
+04fb0b03  48 8b 17                     mov      rdx, qword ptr [rdi]
+04fb0b06  84 db                        test     bl, bl
+04fb0b08  75 42                        jne      0x144fb0b4c
+04fb0b0a  48 83 fa ff                  cmp      rdx, -1
+04fb0b0e  0f 84 95 01 00 00            je       0x144fb0ca9

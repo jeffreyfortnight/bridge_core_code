@@ -692,6 +692,9 @@ unsafe extern "system" fn fence_get_gpu_address(this: *mut c_void) -> u64 {
             });
         }
     }
+    // G2: arm the one-shot cold DR0 only when this call comes from the title's verifier
+    // (IMG+0x4fb0aef). The gate is checked inside; no flag => no DR and no per-call trace.
+    crate::verify_ctx::on_fence_verify(w.aux as usize);
     w.aux
 }
 

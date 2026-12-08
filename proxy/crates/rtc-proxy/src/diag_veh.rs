@@ -991,6 +991,10 @@ mod win {
         #[cfg(rtc_module = "gfx_x")]
         if code == 0x8000_0004 {
             let ctx = unsafe { (*info).context } as *mut u8;
+            // G2: exact DR0 hit at IMG+0x4fb0e24, before the abort reporter clobbers registers.
+            if unsafe { crate::verify_ctx::on_single_step(ctx) } {
+                return -1;
+            }
             if unsafe { crate::descalloc::on_single_step(ctx) } {
                 return -1;
             }

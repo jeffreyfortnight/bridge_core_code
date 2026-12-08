@@ -1,0 +1,16 @@
+02474500  56                           push     rsi
+02474501  57                           push     rdi
+02474502  48 81 ec 98 00 00 00         sub      rsp, 0x98
+02474509  48 8d 0d c8 32 17 05         lea      rcx, [rip + 0x51732c8]   ; rip->IMG+0x75e77d8
+02474510  c6 05 09 31 17 05 01         mov      byte ptr [rip + 0x5173109], 1   ; rip->IMG+0x75e7620
+02474517  e8 24 06 b9 fd               call     0x140004b40
+0247451c  e8 8f 71 6e fe               call     0x140b5b6b0
+02474521  80 3d 71 f4 4c 08 01         cmp      byte ptr [rip + 0x84cf471], 1   ; rip->IMG+0xa943999
+02474528  0f 85 d8 00 00 00            jne      0x142474606
+0247452e  48 8b 3d 93 f4 31 04         mov      rdi, qword ptr [rip + 0x431f493]   ; rip->IMG+0x67939c8
+02474535  31 c9                        xor      ecx, ecx
+02474537  ff d7                        call     rdi
+02474539  48 89 c1                     mov      rcx, rax
+0247453c  48 89 c6                     mov      rsi, rax
+0247453f  ff d7                        call     rdi
+02474541  48 8d 7c 24 20               lea      rdi, [rsp + 0x20]

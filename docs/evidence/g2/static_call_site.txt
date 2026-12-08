@@ -1,0 +1,16 @@
+04fb0ad0  41 57                        push     r15
+04fb0ad2  41 56                        push     r14
+04fb0ad4  41 55                        push     r13
+04fb0ad6  41 54                        push     r12
+04fb0ad8  56                           push     rsi
+04fb0ad9  57                           push     rdi
+04fb0ada  55                           push     rbp
+04fb0adb  53                           push     rbx
+04fb0adc  48 83 ec 58                  sub      rsp, 0x58
+04fb0ae0  48 8b 01                     mov      rax, qword ptr [rcx]
+04fb0ae3  44 89 cb                     mov      ebx, r9d
+04fb0ae6  4d 89 c7                     mov      r15, r8
+04fb0ae9  48 89 d6                     mov      rsi, rdx
+04fb0aec  ff 50 60                     call     qword ptr [rax + 0x60]
+04fb0aef  4d 8b 37                     mov      r14, qword ptr [r15]
+04fb0af2  4d 8b 67 08                  mov      r12, qword ptr [r15 + 8]

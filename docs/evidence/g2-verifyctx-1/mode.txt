@@ -1,0 +1,1 @@
+﻿MODE xg-full+mixed+alloc-exact+cmdlist-console+diag-verify-ctx TIMEOUT 60 FREE_BEFORE 35.89 FRAMES 960

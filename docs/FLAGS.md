@@ -58,6 +58,7 @@ Defaults live in the code; the production values live in `tools/scratch/bounded_
 | RTC_DIAG_BREAKCTX | 1 | context at int3 |
 | RTC_DIAG_DRAIN_CTX | 0 | E2/E3/F2: cold read-only dump of the title's deferred-release ring/bucket + our release ring at `IMG+0x2474606`; DIAG-cold but default OFF, armed only by -DiagDrainCtx |
 | RTC_DIAG_FENCE_TRACE | 0 | F2: log only a `u64::MAX` write into a fence mirror (poller or signal); DIAG-cold, default OFF (-DiagFenceTrace) |
+| RTC_DIAG_VERIFY_CTX | 0 | G2: ONE cold exec DR0 at `IMG+0x4fb0e24`, armed only from the verifier call to our fence wrapper; captures `rdx`/`rdi`/`[rdi]` before the abort reporter. Default OFF (-DiagVerifyCtx) |
 
 ## A/B gates (default OFF; the old path stays reproducible)
 | Flag | Values | Role |
