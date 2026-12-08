@@ -1,94 +1,99 @@
-// J2: ID3D12Resource / ID3D12Heap (memory) wrapper. Gated RTC_DIAG_RES_WRAP, default OFF.
+// J2: ID3D12Resource / ID3D12Heap (memory) instrumentation. Gated RTC_DIAG_RES_WRAP, default OFF.
 // Goal: see the title's direct resource/heap calls and name the first HRESULT failure before
-// DEVLOST. Console slots from gdkx d3d12_xs.h; PC ID3D12Resource 0..=14 is slot-identical to the
-// console table (Map, Unmap, GetDesc, GetGPUVirtualAddress, Write, Read, GetHeapProperties), so
-// every forward keeps the same slot. Console-only 15..=17 have no PC equivalent and are answered
+// DEVLOST.
+//
+// The first design was a separate wrapper object handed to the title. MEASURED j2-reswrap-on1:
+// the title hands the pointer straight back to the PC device (CreateUnorderedAccessView), the PC
+// core read inline state / QI on the fake object and AV'd at IMG+0x1cf336c before the first tick.
+// A fake pointer cannot cross the PC boundary. So the hook is installed on the real object's vtable
+// pointer: identity and inline layout stay the PC core's, the title's console calls and the core's
+// own virtual calls both land here, and the original vtable comes from a lock-free this->vtbl map.
+//
+// Console slots from gdkx d3d12_xs.h. PC ID3D12Resource 0..=14 is slot-identical to the console
+// table (Map, Unmap, GetDesc, GetGPUVirtualAddress, Write, Read, GetHeapProperties); PC
+// ID3D12Heap is slot-identical 0..=8. Console-only 15..=17 have no PC equivalent and are answered
 // honestly here. Only HRESULT slots are classified as failures; GetDesc/Unmap/GetGPUVA are not.
 #![allow(non_snake_case, unsafe_op_in_unsafe_fn)]
 
 use core::ffi::c_void;
-use core::ptr::null_mut;
 use std::sync::OnceLock;
-use std::sync::atomic::{AtomicU32, AtomicU64, Ordering::Relaxed};
+use std::sync::atomic::{AtomicU32, AtomicU64, AtomicUsize, Ordering::{Acquire, Relaxed, Release}};
 
-use crate::devwrap::{Guid, log, pc_ring_note, pc_ring_obj_slot, readable};
+use crate::devwrap::{Guid, log, pc_ring_note, pc_ring_obj_slot};
 
-const S_OK: i32 = 0;
 const E_NOTIMPL: i32 = 0x8000_4001u32 as i32;
-const E_NOINTERFACE: i32 = 0x8000_4002u32 as i32;
 const E_POINTER: i32 = 0x8000_4003u32 as i32;
+const E_FAIL: i32 = 0x8000_4005u32 as i32;
 
 pub const KIND_RESOURCE: u32 = 4; // continues objwrap Kind 0..3 (List/Queue/Fence/Allocator)
 pub const KIND_HEAP: u32 = 5;
 
-const RES_MAGIC: u64 = 0x5254_5245_5357_0001;
-const HEAP_MAGIC: u64 = 0x5254_4850_5752_0001;
-const CANARY: u64 = 0xC0FF_EE00_1234_5678;
-
-const IID_GRAPHICS_UNKNOWN: Guid =
-    Guid { d1: 0xacee_ea63, d2: 0xe0a9, d3: 0x4a1c, d4: [0xbb, 0xec, 0x71, 0xb2, 0xf4, 0x85, 0xf7, 0x58] };
-const IID_UNKNOWN: Guid = Guid { d1: 0, d2: 0, d3: 0, d4: [0xC0, 0, 0, 0, 0, 0, 0, 0x46] };
-const IID_PC_RESOURCE: Guid =
-    Guid { d1: 0x6964_42be, d2: 0xa72e, d3: 0x4059, d4: [0xbc, 0x79, 0x5b, 0x5c, 0x98, 0x04, 0x0f, 0xad] };
-const IID_PC_HEAP: Guid =
-    Guid { d1: 0x6b3b_2502, d2: 0x6e51, d3: 0x45b3, d4: [0x90, 0xee, 0x98, 0x84, 0x26, 0x5e, 0x8d, 0xf3] };
-const IID_D3D12_OBJECT: Guid =
-    Guid { d1: 0xc4fe_c28f, d2: 0x7966, d3: 0x4e95, d4: [0x9f, 0x94, 0xf4, 0x31, 0xcb, 0x56, 0xc3, 0xb8] };
-const IID_D3D12_DEVICE_CHILD: Guid =
-    Guid { d1: 0x905d_b94b, d2: 0xa00c, d3: 0x4140, d4: [0x9d, 0xf5, 0x2b, 0x64, 0xca, 0x9e, 0xa3, 0x57] };
-const IID_D3D12_PAGEABLE: Guid =
-    Guid { d1: 0x63ee_58fb, d2: 0x1268, d3: 0x4835, d4: [0x86, 0xda, 0xf0, 0x08, 0xce, 0x62, 0xf0, 0xd6] };
-
 const MAX_SLOTS: usize = 32;
-
-#[repr(C)]
-struct ResWrap {
-    vtbl: *const usize,
-    real: *mut c_void,
-    refs: AtomicU32,
-    freed: AtomicU32,
-    magic: u64,
-    kind: u32,
-    _pad: u32,
-    canary: u64, // detects a write into the wrapper (inline-state overflow)
-}
 
 pub fn enabled() -> bool {
     static F: OnceLock<bool> = OnceLock::new();
     *F.get_or_init(|| std::env::var("RTC_DIAG_RES_WRAP").map(|v| v.trim() == "1").unwrap_or(false))
 }
 
-/// True only for a pointer that is one of our wrappers: magic AND the per-kind table pointer,
-/// so a random real object cannot be mistaken for a wrapper (heapwrap relies on magic alone).
-unsafe fn as_wrap<'a>(p: *mut c_void) -> Option<&'a ResWrap> {
-    if p.is_null() || !readable(p as usize, core::mem::size_of::<ResWrap>()) {
-        return None;
-    }
-    let w = &*(p as *const ResWrap);
-    if (w.magic == RES_MAGIC && w.vtbl == table(KIND_RESOURCE))
-        || (w.magic == HEAP_MAGIC && w.vtbl == table(KIND_HEAP))
-    {
-        Some(w)
-    } else {
-        None
+// ---- this -> original vtable map: fixed table, linear probing, no deletes (process lifetime) ----
+const MAP_N: usize = 1 << 14;
+
+struct MapSlot {
+    this: AtomicUsize,
+    orig: AtomicUsize,
+}
+
+static MAP: [MapSlot; MAP_N] =
+    [const { MapSlot { this: AtomicUsize::new(0), orig: AtomicUsize::new(0) } }; MAP_N];
+
+fn map_start(this: usize) -> usize {
+    ((this >> 4).wrapping_mul(0x9E37_79B9_7F4A_7C15) >> 50) as usize & (MAP_N - 1)
+}
+
+fn map_put(this: usize, orig: usize) {
+    let mut i = map_start(this);
+    for _ in 0..MAP_N {
+        let s = &MAP[i];
+        let cur = s.this.load(Relaxed);
+        if cur == this {
+            s.orig.store(orig, Release);
+            return;
+        }
+        if cur == 0 && s.this.compare_exchange(0, this, Release, Relaxed).is_ok() {
+            s.orig.store(orig, Release);
+            return;
+        }
+        i = (i + 1) & (MAP_N - 1);
     }
 }
 
-pub unsafe fn unwrap(p: *mut c_void) -> *mut c_void {
-    as_wrap(p).map(|w| w.real).unwrap_or(p)
+fn map_get(this: usize) -> usize {
+    let mut i = map_start(this);
+    for _ in 0..MAP_N {
+        let s = &MAP[i];
+        let cur = s.this.load(Acquire);
+        if cur == this {
+            return s.orig.load(Acquire);
+        }
+        if cur == 0 {
+            return 0;
+        }
+        i = (i + 1) & (MAP_N - 1);
+    }
+    0
 }
 
-fn check_canary(w: &ResWrap, this: *mut c_void) {
-    if w.canary != CANARY {
+/// Original vtable for a hooked object. A miss is a bug (the object was never wrapped or the map
+/// entry is torn); the caller fails honestly instead of calling through a null table.
+unsafe fn orig_of(this: *mut c_void) -> *const usize {
+    let o = map_get(this as usize);
+    if o == 0 {
         static ONCE: AtomicU32 = AtomicU32::new(0);
         if ONCE.swap(1, Relaxed) == 0 {
-            log(&format!(
-                "RESWRAP CANARY BROKEN kind={} this={this:p} -> title wrote into the wrapper \
-                 (inline-state overflow: the object needs the console layout)",
-                w.kind
-            ));
+            log(&format!("RESWRAP no-orig this={this:p} -> map miss, calls fail honestly"));
         }
     }
+    o as *const usize
 }
 
 // ---- J2 failure ring: (kind,slot,ret,a0..a3,t_ms), atomics only, dumped once at DEVLOST/wall ----
@@ -148,7 +153,7 @@ pub fn fr_dump() -> String {
 }
 
 /// HRESULT-returning slots (console header): resource 8 Map, 12 Write, 13 Read, 14 GetHeapProps;
-/// heap 10 GetProtectedResourceSession. QI is answered by `w_qi` itself.
+/// heap 10 GetProtectedResourceSession (PC ID3D12Heap1 only; console heap ends at 8).
 fn is_hresult_slot(kind: u32, slot: u32) -> bool {
     match kind {
         KIND_RESOURCE => matches!(slot, 8 | 12 | 13 | 14),
@@ -184,51 +189,38 @@ unsafe extern "system" fn w_qi(this: *mut c_void, riid: *const Guid, out: *mut *
     if out.is_null() || riid.is_null() {
         return E_POINTER;
     }
-    *out = null_mut();
-    let w = &*(this as *const ResWrap);
-    let g = *riid;
-    let base = g == IID_UNKNOWN
-        || g == IID_GRAPHICS_UNKNOWN
-        || g == IID_D3D12_OBJECT
-        || g == IID_D3D12_DEVICE_CHILD
-        || g == IID_D3D12_PAGEABLE;
-    let own = (w.kind == KIND_RESOURCE && g == IID_PC_RESOURCE)
-        || (w.kind == KIND_HEAP && g == IID_PC_HEAP);
-    fr_note(w.kind, 0, S_OK as usize, this as usize, g.d1 as usize, g.d2 as usize, 0);
-    if base || own {
-        w.refs.fetch_add(1, Relaxed);
-        *out = this;
-        return S_OK;
+    *out = core::ptr::null_mut();
+    let orig = orig_of(this);
+    if orig.is_null() {
+        return E_FAIL;
     }
-    // J2: never hand the real PC pointer out here, or V-DIRECT would remain unmeasured.
-    log(&format!(
-        "RESWRAP QI kind={} iid={:08x}-{:04x} -> E_NOINTERFACE (no real leak)",
-        w.kind, g.d1, g.d2
-    ));
-    E_NOINTERFACE
+    let f: unsafe extern "system" fn(*mut c_void, *const Guid, *mut *mut c_void) -> i32 =
+        core::mem::transmute(*orig.add(0));
+    let hr = f(this, riid, out);
+    let g = *riid;
+    fr_note(kind_of(this), 0, hr as usize, this as usize, g.d1 as usize, g.d2 as usize, 0);
+    hr
 }
 
 unsafe extern "system" fn w_addref(this: *mut c_void) -> u32 {
-    (&*(this as *const ResWrap)).refs.fetch_add(1, Relaxed) + 1
+    let orig = orig_of(this);
+    if orig.is_null() {
+        return 0;
+    }
+    let f: unsafe extern "system" fn(*mut c_void) -> u32 = core::mem::transmute(*orig.add(1));
+    f(this)
 }
 
 unsafe extern "system" fn w_release(this: *mut c_void) -> u32 {
     if this.is_null() {
         return 0;
     }
-    let w = &*(this as *const ResWrap);
-    let prev = w.refs.fetch_sub(1, Relaxed);
-    if prev == 0 {
-        w.refs.store(0, Relaxed);
+    let orig = orig_of(this);
+    if orig.is_null() {
         return 0;
     }
-    let left = prev - 1;
-    if left == 0 && w.freed.swap(1, Relaxed) == 0 {
-        let vt = *(w.real as *const *const usize);
-        let rel: unsafe extern "system" fn(*mut c_void) -> u32 = core::mem::transmute(*vt.add(2));
-        rel(w.real);
-    }
-    left
+    let f: unsafe extern "system" fn(*mut c_void) -> u32 = core::mem::transmute(*orig.add(2));
+    f(this)
 }
 
 // Forward with the return captured; <=3 register args covers Map/Unmap/GetDesc/GetGPUVA/
@@ -241,15 +233,16 @@ macro_rules! fwd3 {
             a2: usize,
             a3: usize,
         ) -> usize {
-            let w = &*(this as *const ResWrap);
-            check_canary(w, this);
-            pc_ring_note(pc_ring_obj_slot(w.kind, $slot), this as usize, a1, a2, a3);
-            let vt = *(w.real as *const *const usize);
+            let orig = orig_of(this);
+            if orig.is_null() {
+                return E_FAIL as usize;
+            }
+            pc_ring_note(pc_ring_obj_slot(kind_of(this), $slot), this as usize, a1, a2, a3);
             let f: unsafe extern "system" fn(*mut c_void, usize, usize, usize) -> usize =
-                core::mem::transmute(*vt.add($slot));
-            let ret = f(w.real, a1, a2, a3);
-            fr_note(w.kind, $slot, ret, this as usize, a1, a2, a3);
-            fail_note(w.kind, $slot, ret, this, a1, a2, a3);
+                core::mem::transmute(*orig.add($slot));
+            let ret = f(this, a1, a2, a3);
+            fr_note(kind_of(this), $slot, ret, this as usize, a1, a2, a3);
+            fail_note(kind_of(this), $slot, ret, this, a1, a2, a3);
             ret
         }
     };
@@ -266,6 +259,17 @@ fwd3!(f10, 10);
 fwd3!(f11, 11);
 fwd3!(f14, 14);
 
+/// Kind of a hooked object, for ring labelling. The vtable pointer tells resource from heap.
+fn kind_of(this: *mut c_void) -> u32 {
+    unsafe {
+        if this.is_null() {
+            return 0;
+        }
+        let vt = *(this as *const usize);
+        if vt == table(KIND_HEAP) as usize { KIND_HEAP } else { KIND_RESOURCE }
+    }
+}
+
 // Slots 12/13 take two stack args; a 3-arg forward would corrupt the call, so they are explicit.
 unsafe extern "system" fn w_write_to_subresource(
     this: *mut c_void,
@@ -275,25 +279,25 @@ unsafe extern "system" fn w_write_to_subresource(
     src_row_pitch: u32,
     src_depth_pitch: u32,
 ) -> i32 {
-    let w = &*(this as *const ResWrap);
-    check_canary(w, this);
+    let orig = orig_of(this);
+    if orig.is_null() {
+        return E_FAIL;
+    }
     pc_ring_note(
-        pc_ring_obj_slot(w.kind, 12),
+        pc_ring_obj_slot(KIND_RESOURCE, 12),
         this as usize,
         subresource as usize,
         dst_box as usize,
         src_data as usize,
     );
-    let vt = *(w.real as *const *const usize);
     let f: unsafe extern "system" fn(*mut c_void, u32, *const c_void, *const c_void, u32, u32) -> i32 =
-        core::mem::transmute(*vt.add(12));
-    let hr = f(w.real, subresource, dst_box, src_data, src_row_pitch, src_depth_pitch);
-    fr_note(w.kind, 12, hr as usize, this as usize, subresource as usize, src_row_pitch as usize, src_depth_pitch as usize);
+        core::mem::transmute(*orig.add(12));
+    let hr = f(this, subresource, dst_box, src_data, src_row_pitch, src_depth_pitch);
+    fr_note(KIND_RESOURCE, 12, hr as usize, this as usize, subresource as usize, src_row_pitch as usize, src_depth_pitch as usize);
     if hr < 0 {
         log(&format!(
-            "RESWRAP INVALID kind={} slot=0xc (WriteToSubresource) hr={:#x} this={this:p} \
+            "RESWRAP INVALID kind={KIND_RESOURCE} slot=0xc (WriteToSubresource) hr={:#x} this={this:p} \
              sub={subresource} box={dst_box:p} src={src_data:p} row={src_row_pitch} depth={src_depth_pitch} caller={}",
-            w.kind,
             hr as u32,
             unsafe { crate::heapwrap::caller_desc() }
         ));
@@ -309,25 +313,25 @@ unsafe extern "system" fn w_read_from_subresource(
     src_subresource: u32,
     src_box: *const c_void,
 ) -> i32 {
-    let w = &*(this as *const ResWrap);
-    check_canary(w, this);
+    let orig = orig_of(this);
+    if orig.is_null() {
+        return E_FAIL;
+    }
     pc_ring_note(
-        pc_ring_obj_slot(w.kind, 13),
+        pc_ring_obj_slot(KIND_RESOURCE, 13),
         this as usize,
         dst_data as usize,
         dst_row_pitch as usize,
         dst_depth_pitch as usize,
     );
-    let vt = *(w.real as *const *const usize);
     let f: unsafe extern "system" fn(*mut c_void, *mut c_void, u32, u32, u32, *const c_void) -> i32 =
-        core::mem::transmute(*vt.add(13));
-    let hr = f(w.real, dst_data, dst_row_pitch, dst_depth_pitch, src_subresource, src_box);
-    fr_note(w.kind, 13, hr as usize, this as usize, dst_data as usize, dst_row_pitch as usize, src_subresource as usize);
+        core::mem::transmute(*orig.add(13));
+    let hr = f(this, dst_data, dst_row_pitch, dst_depth_pitch, src_subresource, src_box);
+    fr_note(KIND_RESOURCE, 13, hr as usize, this as usize, dst_data as usize, dst_row_pitch as usize, src_subresource as usize);
     if hr < 0 {
         log(&format!(
-            "RESWRAP INVALID kind={} slot=0xd (ReadFromSubresource) hr={:#x} this={this:p} \
+            "RESWRAP INVALID kind={KIND_RESOURCE} slot=0xd (ReadFromSubresource) hr={:#x} this={this:p} \
              dst={dst_data:p} row={dst_row_pitch} depth={dst_depth_pitch} sub={src_subresource} box={src_box:p} caller={}",
-            w.kind,
             hr as u32,
             unsafe { crate::heapwrap::caller_desc() }
         ));
@@ -339,37 +343,33 @@ unsafe extern "system" fn w_read_from_subresource(
 /// hidden return pointer (rcx), with `this` in rdx. The PC GetDesc writes the same struct layout,
 /// so forward to PC slot 10 with the caller's buffer.
 unsafe extern "system" fn w_placement_desc(sret: *mut u8, this: *mut c_void) {
-    let w = &*(this as *const ResWrap);
-    check_canary(w, this);
-    pc_ring_note(pc_ring_obj_slot(w.kind, 15), this as usize, sret as usize, 0, 0);
-    let vt = *(w.real as *const *const usize);
-    let f: unsafe extern "system" fn(*mut c_void, *mut u8) = core::mem::transmute(*vt.add(10));
-    f(w.real, sret);
-    fr_note(w.kind, 15, 0, this as usize, sret as usize, 0, 0);
+    let orig = orig_of(this);
+    if orig.is_null() {
+        return;
+    }
+    pc_ring_note(pc_ring_obj_slot(KIND_RESOURCE, 15), this as usize, sret as usize, 0, 0);
+    let f: unsafe extern "system" fn(*mut c_void, *mut u8) = core::mem::transmute(*orig.add(10));
+    f(this, sret);
+    fr_note(KIND_RESOURCE, 15, 0, this as usize, sret as usize, 0, 0);
 }
 
 /// Console-only 0x10 `GetValidationFlagsX`: a verifier hint, no PC equivalent -> NONE.
 unsafe extern "system" fn w_validation_flags(this: *mut c_void) -> u32 {
-    let w = &*(this as *const ResWrap);
-    check_canary(w, this);
-    pc_ring_note(pc_ring_obj_slot(w.kind, 16), this as usize, 0, 0, 0);
+    pc_ring_note(pc_ring_obj_slot(KIND_RESOURCE, 16), this as usize, 0, 0, 0);
     0
 }
 
 /// Console-only 0x11 `SetValidationFlagsX`: the flags only steer console validation -> no-op.
 unsafe extern "system" fn w_set_validation_flags(this: *mut c_void, flags: u32) {
-    let w = &*(this as *const ResWrap);
-    check_canary(w, this);
-    pc_ring_note(pc_ring_obj_slot(w.kind, 17), this as usize, flags as usize, 0, 0);
-    fr_note(w.kind, 17, 0, this as usize, flags as usize, 0, 0);
+    pc_ring_note(pc_ring_obj_slot(KIND_RESOURCE, 17), this as usize, flags as usize, 0, 0);
+    fr_note(KIND_RESOURCE, 17, 0, this as usize, flags as usize, 0, 0);
 }
 
 unsafe extern "system" fn w_high(this: *mut c_void, a1: usize, a2: usize, a3: usize) -> usize {
-    let w = &*(this as *const ResWrap);
-    pc_ring_note(pc_ring_obj_slot(w.kind, 0xff), this as usize, a1, a2, a3);
+    pc_ring_note(pc_ring_obj_slot(kind_of(this), 0xff), this as usize, a1, a2, a3);
     log(&format!(
         "RESWRAP high kind={} this={this:p} -> E_NOTIMPL (no console slot here)",
-        w.kind
+        kind_of(this)
     ));
     E_NOTIMPL as usize
 }
@@ -408,71 +408,103 @@ fn table(kind: u32) -> *const usize {
     }
 }
 
-pub unsafe fn wrap(real: *mut c_void, kind: u32) -> *mut c_void {
+/// Patch the real object's vtable in place. Idempotent; the object keeps its identity and inline
+/// state, so the PC core never sees a fake pointer.
+pub unsafe fn wrap(real: *mut c_void, kind: u32) {
     if real.is_null() {
-        return real;
+        return;
     }
-    let magic = if kind == KIND_RESOURCE { RES_MAGIC } else { HEAP_MAGIC };
-    let w = Box::into_raw(Box::new(ResWrap {
-        vtbl: table(kind),
-        real,
-        refs: AtomicU32::new(1),
-        freed: AtomicU32::new(0),
-        magic,
-        kind,
-        _pad: 0,
-        canary: CANARY,
-    }));
-    log(&format!("RESWRAP wrap kind={kind} wrap={w:p} real={real:p}"));
-    crate::vt_audit::register(
-        w as usize,
-        real as usize,
-        if kind == KIND_RESOURCE { "RESOURCE" } else { "HEAP" },
-    );
-    w as *mut c_void
+    let vt = table(kind);
+    let cur = *(real as *const usize);
+    if cur == vt as usize {
+        return;
+    }
+    map_put(real as usize, cur);
+    log(&format!(
+        "RESWRAP hook kind={kind} this={real:p} vtbl={cur:#x} orig={:#x}",
+        map_get(real as usize)
+    ));
+    *(real as *mut usize) = vt as usize;
 }
 
-/// Wrap an out-parameter at the moment it is handed to the title. No-op when the gate is OFF.
+/// Hook an out-parameter at the moment it is handed to the title. No-op when the gate is OFF.
 pub unsafe fn wrap_out(out: *mut *mut c_void, kind: u32) {
     if !enabled() || out.is_null() {
         return;
     }
     let p = *out;
-    if p.is_null() || as_wrap(p).is_some() {
+    if p.is_null() {
         return;
     }
-    *out = wrap(p, kind);
+    wrap(p, kind);
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
 
-    fn fake(kind: u32) -> ResWrap {
-        ResWrap {
-            vtbl: null_mut(),
-            real: 0x1234 as *mut c_void,
-            refs: AtomicU32::new(1),
-            freed: AtomicU32::new(0),
-            magic: if kind == KIND_RESOURCE { RES_MAGIC } else { HEAP_MAGIC },
-            kind,
-            _pad: 0,
-            canary: CANARY,
-        }
+    static FAKE_QI_CALLS: AtomicUsize = AtomicUsize::new(0);
+
+    unsafe extern "system" fn fake_qi(
+        this: *mut c_void,
+        _riid: *const Guid,
+        out: *mut *mut c_void,
+    ) -> i32 {
+        FAKE_QI_CALLS.fetch_add(1, Relaxed);
+        *out = this;
+        0
+    }
+
+    unsafe extern "system" fn fake_desc(
+        _this: *mut c_void,
+        out: *mut u32,
+        _a2: usize,
+        _a3: usize,
+    ) -> usize {
+        *out = 0x5A5A;
+        0
+    }
+
+    fn fake_vt() -> &'static [usize; MAX_SLOTS] {
+        static VT: OnceLock<[usize; MAX_SLOTS]> = OnceLock::new();
+        VT.get_or_init(|| {
+            let mut a = [0usize; MAX_SLOTS];
+            a[0] = fake_qi as usize;
+            a[10] = fake_desc as usize;
+            a
+        })
+    }
+
+    #[repr(C)]
+    struct FakeObj {
+        vtbl: *const usize,
     }
 
     #[test]
-    fn qi_never_leaks_real() {
-        let mut w = fake(KIND_RESOURCE);
-        let this = &mut w as *mut ResWrap as *mut c_void;
-        let mut out: *mut c_void = null_mut();
-        let unknown = Guid { d1: 1, d2: 2, d3: 3, d4: [4; 8] };
-        assert_eq!(unsafe { w_qi(this, &unknown, &mut out) }, E_NOINTERFACE);
-        assert!(out.is_null(), "an unknown IID must not expose the real resource");
-        assert_eq!(unsafe { w_qi(this, &IID_PC_RESOURCE, &mut out) }, S_OK);
-        assert_eq!(out, this);
-        assert_eq!(unsafe { w_qi(this, &IID_GRAPHICS_UNKNOWN, &mut out) }, S_OK);
-        assert_eq!(unsafe { w_qi(this, &IID_PC_HEAP, &mut out) }, E_NOINTERFACE);
+    fn hook_forwards_and_keeps_object_identity() {
+        let mut obj = FakeObj { vtbl: fake_vt().as_ptr() };
+        let this = &mut obj as *mut FakeObj as *mut c_void;
+        unsafe { wrap(this, KIND_RESOURCE) };
+        assert_eq!(obj.vtbl, table(KIND_RESOURCE), "vtable must be patched in place");
+        let before = FAKE_QI_CALLS.load(Relaxed);
+
+        let qi: unsafe extern "system" fn(*mut c_void, *const Guid, *mut *mut c_void) -> i32 =
+            unsafe { core::mem::transmute(*table(KIND_RESOURCE).add(0)) };
+        let iid = Guid { d1: 1, d2: 2, d3: 3, d4: [4; 8] };
+        let mut out: *mut c_void = core::ptr::null_mut();
+        assert_eq!(unsafe { qi(this, &iid, &mut out) }, 0);
+        assert_eq!(out, this, "QI must return the real object, not a proxy");
+        assert_eq!(FAKE_QI_CALLS.load(Relaxed), before + 1);
+
+        let desc: unsafe extern "system" fn(*mut c_void, *mut u32) -> usize =
+            unsafe { core::mem::transmute(*table(KIND_RESOURCE).add(10)) };
+        let mut v = 0u32;
+        unsafe { desc(this, &mut v) };
+        assert_eq!(v, 0x5A5A, "slot 10 must reach the original vtable");
+
+        let vt = obj.vtbl;
+        unsafe { wrap(this, KIND_RESOURCE) };
+        assert_eq!(obj.vtbl, vt, "wrapping twice must be a no-op");
     }
 
     #[test]
