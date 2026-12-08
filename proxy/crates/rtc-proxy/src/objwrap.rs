@@ -325,6 +325,11 @@ extern "system" fn log_high(slot: u32, kind: u32, regs: *const usize, ret: usize
         S_OK
     } else {
         olog!("OBJ {} slot={:#x} off={:#x} past measured PC vtable -> E_NOTIMPL", k.name(), s, s * 8);
+        // D3: a console-only queue method (e.g. 0x23 ExecuteCommandLists2X) must be visible in
+        // the wall thread's ring, not only in the text log.
+        if k == Kind::Queue {
+            crate::devwrap::pso_thread::note(s, E_NOTIMPL, 0);
+        }
         crate::devwrap::diag_line(&format!(
             "high_slot {} slot={:#x} off={:#x} -> E_NOTIMPL",
             k.name(),
@@ -488,6 +493,7 @@ unsafe extern "system" fn queue_timestamp_frequency(this: *mut c_void, out: *mut
         "queue slot=0x12 GetTimestampFrequency hr={:#x} value={value:#x} (PC slot 16)",
         hr as u32
     ));
+    crate::devwrap::pso_thread::note(0x12, hr, value);
     hr
 }
 
@@ -512,6 +518,7 @@ unsafe extern "system" fn queue_signal(this: *mut c_void, fence: *mut c_void, va
         "queue slot=0x10 Signal fence={fence:p} value={value:#x} -> hr={:#x} (PC slot 14)",
         hr as u32
     ));
+    crate::devwrap::pso_thread::note(0x10, hr, value);
     hr
 }
 
@@ -535,10 +542,19 @@ unsafe extern "system" fn queue_wait(this: *mut c_void, fence: *mut c_void, valu
         "queue slot=0x11 Wait fence={fence:p} value={value:#x} -> hr={:#x} (PC slot 15)",
         hr as u32
     ));
+    crate::devwrap::pso_thread::note(0x11, hr, value);
     hr
 }
 
-unsafe extern "system" fn queue_console_marker(_this: *mut c_void) -> i32 {
+unsafe extern "system" fn queue_marker_gpu(_this: *mut c_void) -> i32 {
+    // Console 0x0e InsertGpuMarker: no PC equivalent, nothing to submit.
+    crate::devwrap::pso_thread::note(0x0e, S_OK, 0);
+    S_OK
+}
+
+unsafe extern "system" fn queue_marker_timing(_this: *mut c_void) -> i32 {
+    // Console 0x0f InsertTimingMarker: no PC equivalent, nothing to submit.
+    crate::devwrap::pso_thread::note(0x0f, S_OK, 0);
     S_OK
 }
 
@@ -561,7 +577,9 @@ unsafe extern "system" fn queue_clock_calibration(
     let vt = *(w.real as *const *const usize);
     let f: unsafe extern "system" fn(*mut c_void, *mut u64, *mut u64) -> i32 =
         core::mem::transmute(*vt.add(17));
-    f(w.real, gpu, cpu)
+    let hr = f(w.real, gpu, cpu);
+    crate::devwrap::pso_thread::note(0x13, hr, if gpu.is_null() { 0 } else { unsafe { *gpu } });
+    hr
 }
 
 unsafe extern "system" fn queue_get_desc(this: *mut c_void, out: *mut u8) {
@@ -580,6 +598,7 @@ unsafe extern "system" fn queue_get_desc(this: *mut c_void, out: *mut u8) {
     let f: unsafe extern "system" fn(*mut c_void, *mut u8) =
         core::mem::transmute(*vt.add(18));
     f(w.real, out);
+    crate::devwrap::pso_thread::note(0x1c, S_OK, 0);
 }
 
 unsafe extern "system" fn fence_get_creation_flags(this: *mut c_void) -> u32 {
@@ -729,6 +748,8 @@ unsafe extern "system" fn queue_execute_command_lists(
     let exec: unsafe extern "system" fn(*mut c_void, u32, *const *mut c_void, *const *mut c_void) =
         core::mem::transmute(*vt.add(10));
     exec(w.real, count, real_lists.as_ptr(), null_mut());
+    // D3: record the submit in the per-thread ring (0x0a ExecuteCommandLists).
+    crate::devwrap::pso_thread::note(0x0a, S_OK, count as u64);
 
     let pending: Vec<(usize, u64, bool)> = {
         let mut queue = PENDING_BOP.lock().unwrap_or_else(|e| e.into_inner());
@@ -1137,8 +1158,8 @@ fn rebuild(kind: Kind) {
             0x48 if kind == Kind::List => bop64_entry as usize,
             0x0a if kind == Kind::Queue => queue_execute_command_lists as usize,
 
-            0x0e if kind == Kind::Queue => queue_console_marker as usize,
-            0x0f if kind == Kind::Queue => queue_console_marker as usize,
+            0x0e if kind == Kind::Queue => queue_marker_gpu as usize,
+            0x0f if kind == Kind::Queue => queue_marker_timing as usize,
             0x10 if kind == Kind::Queue => queue_signal as usize,
             0x11 if kind == Kind::Queue => queue_wait as usize,
 

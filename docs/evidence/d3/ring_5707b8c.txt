@@ -1,0 +1,14 @@
+# D3 — wall-thread ring at IMG+0x5707b8c (pid 2976, tid 7836)
+
+171524:DEV slot=0x85 (#379) no section for va=0x28f99587c80 (found=0); falling back to the address heap
+171526:DEV slot=0x85 (#379) state 0xffffffff -> COMMON (PC rejects non-COMMON at create; P-0032)
+171527:DEV slot=0x85 (#379) desc flags 0x4 -> 0x14 (heap flags 0x421, dropped 0x0)
+171529:DEV slot=0x85 (#379) REAL CreatePlacedResource hr=0x0 res=0x2940781c8f0 off=0x19590000
+171532:DEV slot=0x6c alloc2 pc visible=0x1 count=1 raw=03000000000000000000000000000000000800000000000000200000010001003500000001000000000000000000000002008000000000000000000000000000 -> size=0x2000000 align=0x10000 info1=0xa1ca4fdcb0
+171535:DEV slot=0x85 (#380) desc words=[3, 0, 0, 0, 800, 0, 2000, 10001, 35, 1, 0, 0, 800002, 0]
+171536:DEV slot=0x85 (#380) accepted RESERVED region base=0x295dd810000 region_size=0x1d32f0000 va=0x29a0a520000 protect=0x0 (RTC_SLOT85_RESERVED_OK=1)
+171537:DEV slot=0x85 (#380) reserve commit base=0x29a0a520000 size=0x10000 -> 0x29a0a520000 RESERVE_WINDOWS n=1 (RTC_SLOT85_RESERVE_COMMIT=1)
+171538:DEV slot=0x85 (#380) region alloc_base=0x295dd810000 region_size=0x1d32f0000 type=0x20000 protect=0x0 -> heap offset=0x42cd10000
+171539:DEV slot=0x85 (#380) no section for va=0x29a0a520000 (found=0); falling back to the address heap
+171588:DEV slot=0x85 (#380) OpenExistingHeapFromAddress hr=0x80070057 heap=0x0
+171623:PSO THREAD WALL at=IMG+0x5707b8c rva=0x5707b8c tid=7836 ring:[ [1/8] slot=0x85 hr=0x0 out=0x293def13410 t_ms=4852937 [2/8] slot=0x12 hr=0x0 out=0x29d5ffda340 t_ms=4852937 [3/8] slot=0x85 hr=0x0 out=0x2940781c8f0 t_ms=4852953 [4/8] slot=0x12 hr=0x0 out=0x29d5ffda360 t_ms=4852953 [5/8] slot=0x13 hr=0x0 out=0x29d5ffda380 t_ms=4852953 [6/8] slot=0x13 hr=0x0 out=0x29d5ffda3a0 t_ms=4852953 [7/8] slot=0x13 hr=0x0 out=0x29d5ffda3c0 t_ms=4852953 [8/8] slot=0x6c hr=0x7fffffff out=0x2000000 t_ms=4852953]

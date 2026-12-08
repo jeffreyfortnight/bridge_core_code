@@ -214,6 +214,12 @@ pub mod pso_thread {
         })
     }
 
+    /// D3: the ring is a DIAG-hot facility; wrappers that would otherwise not exist ask this
+    /// before installing themselves, so the production vtable keeps the plain forward stub.
+    pub fn enabled() -> bool {
+        on()
+    }
+
     #[derive(Clone, Copy)]
     pub struct Ent {
         pub slot: u16,
@@ -771,6 +777,57 @@ fn vtbl_ptr() -> *const usize {
     VTBL.as_ptr() as *const usize
 }
 
+// D3: view creates are plain PC forwards today, so nothing records them. When the per-thread
+// ring is armed these thin wrappers forward with the SAME arguments (the forward stub does not
+// translate them either) and note the slot; the production vtable keeps the naked stub, so an
+// ordinary run pays nothing. Console slot numbers == PC slot numbers for 17/18/19 (d3d12.h).
+unsafe extern "system" fn dev_create_cbv(this: *mut c_void, desc: *const c_void, dest: usize) {
+    let w = unsafe { &*(this as *const DevWrap) };
+    if w.real.is_null() {
+        return;
+    }
+    let vt = unsafe { *(w.real as *const *const usize) };
+    let f: unsafe extern "system" fn(*mut c_void, *const c_void, usize) =
+        unsafe { core::mem::transmute(*vt.add(17)) };
+    unsafe { f(w.real, desc, dest) };
+    pso_thread::note(17, S_OK, dest as u64);
+}
+
+unsafe extern "system" fn dev_create_srv(
+    this: *mut c_void,
+    res: *mut c_void,
+    desc: *const c_void,
+    dest: usize,
+) {
+    let w = unsafe { &*(this as *const DevWrap) };
+    if w.real.is_null() {
+        return;
+    }
+    let vt = unsafe { *(w.real as *const *const usize) };
+    let f: unsafe extern "system" fn(*mut c_void, *mut c_void, *const c_void, usize) =
+        unsafe { core::mem::transmute(*vt.add(18)) };
+    unsafe { f(w.real, res, desc, dest) };
+    pso_thread::note(18, S_OK, dest as u64);
+}
+
+unsafe extern "system" fn dev_create_uav(
+    this: *mut c_void,
+    res: *mut c_void,
+    counter: *mut c_void,
+    desc: *const c_void,
+    dest: usize,
+) {
+    let w = unsafe { &*(this as *const DevWrap) };
+    if w.real.is_null() {
+        return;
+    }
+    let vt = unsafe { *(w.real as *const *const usize) };
+    let f: unsafe extern "system" fn(*mut c_void, *mut c_void, *mut c_void, *const c_void, usize) =
+        unsafe { core::mem::transmute(*vt.add(19)) };
+    unsafe { f(w.real, res, counter, desc, dest) };
+    pso_thread::note(19, S_OK, dest as u64);
+}
+
 fn ensure_vtbl() {
     VTBL_ONCE.call_once(|| {
         for i in 0..SLOT_COUNT {
@@ -780,6 +837,9 @@ fn ensure_vtbl() {
                 2 => w_release as usize,
                 25 => STUB_SRET[0] as usize,
                 26 => STUB_SRET[1] as usize,
+                17 if pso_thread::enabled() => dev_create_cbv as usize,
+                18 if pso_thread::enabled() => dev_create_srv as usize,
+                19 if pso_thread::enabled() => dev_create_uav as usize,
                 i if i < PC_SLOTS => STUB_LO[i] as usize,
                 i => STUB_HI[i - PC_SLOTS] as usize,
             };
@@ -3381,6 +3441,9 @@ unsafe extern "system" fn create_placed_resource_x(
             hr_addr as u32
         ));
         if hr_addr < 0 || heap.is_null() {
+            // D3: without this note the ring hides the failing create and shows only the last
+            // successful 0x85, which reads as "the create worked".
+            pso_thread::note(133, if hr_addr < 0 { hr_addr } else { E_FAIL }, 0);
             release_com(dev3);
             return if hr_addr < 0 { hr_addr } else { E_FAIL };
         }
