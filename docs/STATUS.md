@@ -18,11 +18,13 @@ Both are `int3` after a FAILED create, with no proxy frame on the stack; the cau
    IMG+0x34beb0`. `rsi` is the title's own global `IMG+0x84dcbf0` (empty); the result is stored
    there on success. Only title code/init writes that global, never a device out-param. The
    slot-86 NULL causality is REFUTED (the last slot-86 calls in the preserved wall log are on
-   another thread stack). Seen in a1-sanity2 (pid 30484) and a2-sanity (pid 4328): 224 placed.
+   another thread stack). Seen in four runs: a1-sanity (pid 23324), a1-sanity2 (pid 30484),
+   a2-sanity (pid 4328), audit-final (pid 11348) — 224 placed each.
 2. `IMG+0xabfe1b` (A4) — reached from `IMG+0x193e142 <- IMG+0x34c001 <- IMG+0x14a6351 <-
    IMG+0x14a6252 <- IMG+0x14a61b6 <- IMG+0xf7db62 <- IMG+0xf7c8c1 <- IMG+0xcc1f00 <-
-   IMG+0x570009b`, i.e. a SIBLING create wrapper of `IMG+0x34beb0`. Seen in the last three runs
-   (a4-sanity pid 9168, a4-sanity3 pid 14128): 226 placed. Not yet disassembled.
+   IMG+0x570009b`, i.e. a SIBLING create wrapper of `IMG+0x34beb0`. Seen in three runs with
+   committed evidence: a4-sanity (pid 9168) and a4-sanity3 (pid 14128) — 226 placed each. Not yet
+   disassembled.
 
 The endpoint is NOT stable run-to-run: it splits 4:3 over the last seven runs (0x5707b8c with 224
 placed, 0xabfe1b with 226 placed) with no executable delta between them
@@ -31,7 +33,7 @@ title's init path, not a regression. 3 of 7 runs HUNG after the fatal (no proces
 60 s cap; the runner kills the tree and reports `exit=killed`).
 
 ## Closed walls (see HISTORY.md)
-rip=0 / 0x555e3b1 (P-0028), 0x1d52fa1 (P-0032), 0xf2cc4b (P-0034), 0x6eb888 (P-0042),
+rip=0 (P-0027) / 0x555e3b1 (P-0028), 0x1d52fa1 (P-0032), 0xf2cc4b (P-0034), 0x6eb888 (P-0042),
 sentinel 0xffffffff00000001 (P-0045), 0x51fbd71 (P-0051), 0x344196 (P-0054), 0x56b69 (P-0059).
 
 ## Reproduction (MEASURED best stack == bounded_run.ps1 defaults)
