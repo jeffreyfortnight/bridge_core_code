@@ -704,12 +704,6 @@ mod win {
                 trace_try(&format!("BREAKCTX MEM reg={name} base={p:#x} bytes={}", dump_hex(p, 64)));
             }
         }
-        // P-0038: the DR counters and the state snapshot at the assert (verdict tree inputs).
-        #[cfg(rtc_module = "gfx_x")]
-        if crate::descalloc::enabled() {
-            trace_try(&crate::descalloc::stats_line());
-            crate::descalloc::snapshot("assert");
-        }
     }
 
     /// P-0033 (RTC_DIAG_FAULT_CTX, default OFF): at an access violation, find out WHO
@@ -997,22 +991,6 @@ mod win {
             if unsafe { crate::verify_ctx::on_single_step(ctx) } {
                 return -1;
             }
-            if unsafe { crate::descalloc::on_single_step(ctx) } {
-                return -1;
-            }
-        }
-        // P-0047: the hash-scan DR trace lives in the xg_xs proxy, not the D3D12 proxy.
-        #[cfg(rtc_module = "gfx_extra")]
-        if code == 0x8000_0004 {
-            let ctx = unsafe { (*info).context } as *mut u8;
-            if unsafe { crate::hash_trace::on_single_step(ctx) } {
-                return -1;
-            }
-        }
-        #[cfg(rtc_module = "gfx_extra")]
-        if code == 0x8000_0003 {
-            trace_try(&crate::hash_trace::stats_line());
-            crate::hash_trace::snapshot_now("int3");
         }
         #[cfg(rtc_module = "gfx_x")]
         if code == 0x8000_0003 {

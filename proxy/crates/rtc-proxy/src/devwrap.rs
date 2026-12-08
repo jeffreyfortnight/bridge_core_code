@@ -1824,8 +1824,6 @@ unsafe extern "system" fn create_descriptor_heap_x(
                     gpu as u64 == addr,
                     cpu == gpu
                 );
-                crate::descalloc::note_placement(addr as usize, size as usize);
-                crate::descalloc::start();
             }
         }
     }

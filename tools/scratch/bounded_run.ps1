@@ -105,7 +105,7 @@ $env:RTC_DIAG_APU_ONESHOT = if ($Oneshot) { "1" } else { "0" }
 # explicit OFF (no stale inheritance)
 $env:RTC_XG_TILING_EXACT="0"; $env:RTC_XMEM_SCATTER_LOCK="0"; $env:RTC_DIAG_SCATTER_RACE="0"
 $env:RTC_DIAG_CREATE_LOG="0"; $env:RTC_POOL_COMMIT="0"
-$env:RTC_APU_SKIP_ASSERT="0"; $env:RTC_DIAG_HASH_TRACE="0"; $env:RTC_DIAG_XG_TRACE="0"
+$env:RTC_APU_SKIP_ASSERT="0"
 # B0: let the launcher dump hang threads 5 s BEFORE the runner's hard kill; otherwise the
 # runner wins the race and no hang-<pid>.log is written (MEASURED b3-off-control).
 $env:RTC_PREFLIGHT_COMMIT_MB="8192"; $env:RTC_RUN_TIMEOUT_S="$([Math]::Max(1, $TimeoutSec - 5))"

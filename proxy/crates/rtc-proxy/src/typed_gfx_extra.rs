@@ -678,20 +678,6 @@ extern "system" fn get_resource_tiling(
         plan.packed.packed,
         plan.grade
     ));
-    if crate::hash_trace::enabled() {
-        let rows: Vec<(u32, u16, u16, u32)> = plan.entries[..n]
-            .iter()
-            .map(|e| (e.width, e.height, e.depth, e.start))
-            .collect();
-        crate::hash_trace::note_tiling(
-            "out",
-            plan.tiles,
-            [plan.shape.width, plan.shape.height, plan.shape.depth],
-            n as u32,
-            first,
-            &rows,
-        );
-    }
     S_OK as u32 as u64
 }
 
@@ -704,32 +690,22 @@ extern "system" fn is_tiled(this: *mut Computer) -> u8 {
     tiled as u8
 }
 
-// P-0050: table trampolines. They only forward calls unless RTC_DIAG_XG_TRACE=1;
-// the image is never patched and the 14-slot vtable shape is unchanged.
+// P-0050: table trampolines. They only forward calls; the image is never patched
+// and the 14-slot vtable shape is unchanged.
 extern "system" fn d_add_ref(this: *mut c_void) -> u64 {
-    let r = add_ref(this.cast::<Computer>()) as u64;
-    crate::xg_trace::log_call::<0>(this, 0, 0, r);
-    r
+    add_ref(this.cast::<Computer>()) as u64
 }
 extern "system" fn d_release(this: *mut c_void) -> u64 {
-    let r = release(this.cast::<Computer>()) as u64;
-    crate::xg_trace::log_call::<1>(this, 0, 0, r);
-    r
+    release(this.cast::<Computer>()) as u64
 }
 extern "system" fn d_notimpl<const N: usize>(this: *mut c_void) -> u64 {
-    let r = notimpl::<N>(this);
-    crate::xg_trace::log_call::<N>(this, 0, 0, r);
-    r
+    notimpl::<N>(this)
 }
 extern "system" fn d_notimpl_u64<const N: usize>(this: *mut c_void) -> u64 {
-    let r = notimpl_u64::<N>(this);
-    crate::xg_trace::log_call::<N>(this, 0, 0, r);
-    r
+    notimpl_u64::<N>(this)
 }
 extern "system" fn d_layout(this: *mut c_void, out: *mut ResourceLayout) -> u64 {
-    let r = get_resource_layout(this, out);
-    crate::xg_trace::log_call::<2>(this, out as usize as u64, 0, r);
-    r
+    get_resource_layout(this, out)
 }
 extern "system" fn d_copy<const N: usize>(
     this: *mut c_void,
@@ -740,9 +716,7 @@ extern "system" fn d_copy<const N: usize>(
     row: u32,
     total: u32,
 ) -> u64 {
-    let r = copy_linear(this, dst, x, y, src, row, total);
-    crate::xg_trace::log_call::<N>(this, dst as usize as u64, src as usize as u64, r);
-    r
+    copy_linear(this, dst, x, y, src, row, total)
 }
 extern "system" fn d_tiling(
     this: *mut c_void,
@@ -753,7 +727,7 @@ extern "system" fn d_tiling(
     first: u32,
     out: *mut SubTiling,
 ) -> u64 {
-    let r = get_resource_tiling(
+    get_resource_tiling(
         this.cast::<Computer>(),
         tiles,
         packed,
@@ -761,14 +735,10 @@ extern "system" fn d_tiling(
         count,
         first,
         out,
-    );
-    crate::xg_trace::log_call::<10>(this, tiles as usize as u64, count as usize as u64, r);
-    r
+    )
 }
 extern "system" fn d_is_tiled(this: *mut c_void) -> u64 {
-    let r = is_tiled(this.cast::<Computer>()) as u64;
-    crate::xg_trace::log_call::<12>(this, 0, 0, r);
-    r
+    is_tiled(this.cast::<Computer>()) as u64
 }
 
 type SlotPtr = *const ();
@@ -846,7 +816,6 @@ pub extern "system" fn rtc_typed_xg_create_texture_computer(
 ) -> i32 {
     let _ = ensure_init();
     set_last_call(CALL_XG_TEX_COMPUTER);
-    crate::hash_trace::start();
     let m = mode();
     let bytes = if matches!(m, Mode::Tiling | Mode::Full) {
         read_bytes_guarded(p_desc as usize, core::mem::size_of::<ResourceDesc>())

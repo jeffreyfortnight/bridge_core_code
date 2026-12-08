@@ -105,7 +105,7 @@ Stack (all ON unless noted):
     RTC_DIAG_BREAKCTX=1
     # explicitly OFF by the runner (no stale inheritance): RTC_XG_TILING_EXACT, RTC_XMEM_SCATTER_LOCK,
     # RTC_DIAG_SCATTER_RACE, RTC_DIAG_CREATE_LOG, RTC_POOL_COMMIT, RTC_APU_SKIP_ASSERT,
-    # RTC_DIAG_HASH_TRACE, RTC_DIAG_XG_TRACE, RTC_SLOT25_TRACE, RTC_DIAG_PSO_CREATE, RTC_VT_AUDIT,
+    # RTC_SLOT25_TRACE, RTC_DIAG_PSO_CREATE, RTC_VT_AUDIT,
     # RTC_DIAG_APU_ONESHOT, RTC_DIAG_VERIFY_CTX (G2 cold DR; enable only with -DiagVerifyCtx),
     # RTC_FENCE_MIRROR_MONOTONIC (G3 gate; enable only with -FenceMonotonic until promoted),
     # RTC_DIAG_DEV_WATCH (H2 cold watchdog; enable only with -DiagDevWatch),
