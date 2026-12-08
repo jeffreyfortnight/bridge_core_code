@@ -42,6 +42,9 @@ Defaults live in the code; the production values live in `tools/scratch/bounded_
 | RTC_XMEM_SCATTER_MIXED | 1 | mixed page arrays per-element (P-0051 fix) |
 | RTC_ALLOC_INFO_FORMAT_EXACT | 1 | factual format bytes 113/114/116..120/189..191 (P-0054 fix) |
 | RTC_DEV_CMDLIST_LAYOUT | 1 | console-shaped List object (P-0059 fix) |
+| RTC_SLOT85_RESERVED_OK | 1 | C3: slot 133 accepts a VA in a MEM_RESERVE region (B3/B4 closed 5/5; -NoReservedOk is the A/B control) |
+| RTC_SLOT85_RESERVE_COMMIT | 1 | C3: commit one 64 KiB window at a reserved placement VA (-NoReserveCommit is the A/B control) |
+| RTC_ALLOC2_NO_POISON | 1 | C3: slot 108 never forwards a poisoned allocation info (-NoAlloc2NoPoison is the A/B control) |
 
 ## DIAG-cold (ON in the stack; fire only on fault/init; no per-call hot trace)
 | Flag | Value | Role |
@@ -61,10 +64,10 @@ Defaults live in the code; the production values live in `tools/scratch/bounded_
 | RTC_POOL_COMMIT | demand | demand commit (not viable yet, IMG+0x19f4f58) |
 | RTC_APU_ACP_XAPU_BRIDGE | 0 | baseline without the ACP->XApu linkage (-NoBridge) |
 | RTC_DEV_CMDLIST_LAYOUT | 0 | old 0x38-byte wrapper (-NoCmdList) |
-| RTC_SLOT85_RESERVED_OK | 1 | B3: slot 133 accepts a VA in a MEM_RESERVE region (the console reserve-now/map-later model). OFF keeps the old refusal |
-| RTC_SLOT85_RESERVE_COMMIT | 1 | B4: commit one 64 KiB window at a reserved placement VA before the PC heap open (gated, default OFF). MEASURED: protect=0x0 -> OpenExistingHeapFromAddress E_INVALIDARG |
-| RTC_ALLOC2_NO_POISON | 1 | B3: slot 108 never forwards a poisoned allocation info (`u64::MAX` / high dword != 0); falls back to the layer model. OFF forwards the PC answer verbatim |
-| RTC_SLOT85_DEPTH_UAV_XLAT | 1 | C2: drop UAV on DS resources and legalize DS committed state 0x8 -> 0x10 (gated, default OFF until 5/5). MEASURED C1 local PC probe |
+| RTC_SLOT85_RESERVED_OK | 0 | A/B control -NoReservedOk: old refusal of a MEM_RESERVE VA |
+| RTC_SLOT85_RESERVE_COMMIT | 0 | A/B control -NoReserveCommit: no 64 KiB window before the PC heap open |
+| RTC_ALLOC2_NO_POISON | 0 | A/B control -NoAlloc2NoPoison: forward the poisoned allocation info verbatim |
+| RTC_SLOT85_DEPTH_UAV_XLAT | 1 | C2: drop UAV on DS resources and legalize DS committed state 0x8 -> 0x10 (gated, default OFF). MEASURED C1 local PC probe |
 
 ## DIAG-hot / one-shot (default OFF; NEVER in the production stack)
 RTC_DIAG_DESCALLOC, RTC_DIAG_DESCALLOC_ENTRY, RTC_DIAG_DESCALLOC_ENTRY2, RTC_DIAG_DESCALLOC_HEAD,

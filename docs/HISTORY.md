@@ -223,3 +223,21 @@ B4: `IMG+0x5707b8c` (slot 133 refused a `MEM_RESERVE` VA; then PC heap open refu
   — MEASURED: `window_29660_5707b8c.txt` names the heap-open refusal, all ON runs have `5707b8c=0`;
   new wall `IMG+0x14a6390` (PC refuses a 3D texture desc, exact field UNKNOWN). Swizzle/flag-drop
   hypotheses refuted and deleted; E1k still OPEN (docs/evidence/b4/summary.md).
+
+C1: local controlled PC probe named the 3D-texture invalid fields — MEASURED: `tex3d_probe.exe`
+  sanity S_OK; 3D 768x768x6 R16_TYPELESS flags 0x6 fails at every state, DS-only 0x2 rejects state
+  0x8 and accepts 0/0x10/0x400. Verdict DS|UAV conflict + illegal committed state (docs/evidence/c1/).
+
+C2: `IMG+0x14a6390` -> targeted drop-UAV-on-DS plus DS state 0x8 -> 0x10, gated
+  `RTC_SLOT85_DEPTH_UAV_XLAT` (default OFF) — MEASURED: ON 5/5 wall=0, OFF 4/5 reproduces it;
+  4/5 early ON runs exposed a different fresh-region heap-open `0x5707b8c`, one promoted-default ON
+  run reached `IMG+0x2474606` with all old guards 0. E1k still OPEN (docs/evidence/c2/summary.md).
+
+C3: promote the proven B3 gates (`RESERVED_OK`, `RESERVE_COMMIT`, `ALLOC2_NO_POISON`) to production
+  defaults and account for the 64 KiB windows in `summary.txt` — MEASURED: `c2-on5b` default stack
+  passes all old guards, verify ALL PASS (docs/evidence/c3/summary.md).
+
+C4: post-fatal hang threads now resolved against the TARGET module snapshot (the launcher's own
+  module list was the reason 74/89 lines said `module=?`) — MEASURED build: verify ALL PASS;
+  old dump classified statically 46 title / 15 system / 28 unresolved. Cause UNKNOWN, no fix
+  (docs/evidence/c4/summary.md).

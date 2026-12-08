@@ -2879,6 +2879,11 @@ fn commit_window(va: usize) -> (usize, usize) {
     (va & !(HEAP_WINDOW - 1), HEAP_WINDOW)
 }
 
+/// C3: the heap cache owns its entries for the process lifetime, so a committed reserve window
+/// cannot be decommitted on eviction. Count them honestly instead; the runner reports the total
+/// per run and the process releases them all at exit. No hidden release is claimed.
+static RESERVE_WINDOWS: std::sync::atomic::AtomicUsize = std::sync::atomic::AtomicUsize::new(0);
+
 /// B3: `RTC_ALLOC2_NO_POISON=1` never hands the title a poisoned allocation info.
 fn alloc2_no_poison() -> bool {
     static FLAG: OnceLock<bool> = OnceLock::new();
@@ -3267,9 +3272,10 @@ unsafe extern "system" fn create_placed_resource_x(
                 pso_thread::note(133, E_INVALIDARG, 0);
                 return E_INVALIDARG;
             }
+            let windows = RESERVE_WINDOWS.fetch_add(1, std::sync::atomic::Ordering::Relaxed) + 1;
             dlog!(
-                "DEV slot=0x85 (#{}) reserve commit base={:#x} size={:#x} -> {:#x} (RTC_SLOT85_RESERVE_COMMIT=1)",
-                n, base, size, got as usize
+                "DEV slot=0x85 (#{}) reserve commit base={:#x} size={:#x} -> {:#x} RESERVE_WINDOWS n={} (RTC_SLOT85_RESERVE_COMMIT=1)",
+                n, base, size, got as usize, windows
             );
         }
     }

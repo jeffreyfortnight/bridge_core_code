@@ -10,9 +10,9 @@ param(
   [switch]$Slot25Trace,
   [switch]$DiagPsoCreate,
   [switch]$DiagPsoThread,
-  [switch]$ReservedOk,
-  [switch]$ReserveCommit,   # RTC_SLOT85_RESERVE_COMMIT=1
-  [switch]$Alloc2NoPoison,
+  [switch]$NoReservedOk,    # A/B: old refusal of MEM_RESERVE VAs
+  [switch]$NoReserveCommit, # A/B: no 64 KiB window before the PC heap open
+  [switch]$NoAlloc2NoPoison,# A/B: forward the poisoned allocation info verbatim
   [switch]$DepthUavXlat,    # RTC_SLOT85_DEPTH_UAV_XLAT=1
   [switch]$NoDepthUavXlat,  # explicit OFF control
   [switch]$NoSwizzle,       # RTC_SLOT85_LAYOUT=standard instead of swizzle
@@ -62,11 +62,10 @@ $env:RTC_DEV_CMDLIST_LAYOUT = if ($NoCmdList) { "0" } else { "1" }
 $env:RTC_SLOT25_TRACE = if ($Slot25Trace) { "1" } else { "0" }
 $env:RTC_DIAG_PSO_CREATE = if ($DiagPsoCreate) { "1" } else { "0" }
 $env:RTC_DIAG_PSO_THREAD = if ($DiagPsoThread) { "1" } else { "0" }
-# B3 contract fixes, default OFF (A/B keeps the old path reproducible)
-$env:RTC_SLOT85_RESERVED_OK = if ($ReservedOk) { "1" } else { "0" }
-$env:RTC_SLOT85_RESERVE_COMMIT = if ($ReserveCommit) { "1" } else { "0" }
-$env:RTC_ALLOC2_NO_POISON = if ($Alloc2NoPoison) { "1" } else { "0" }
-# C2: targeted DS/UAV translation, default OFF until the 5/5 A/B closes the wall
+# C3: proven B3 contract fixes are PRODUCTION defaults; the -No* switches keep the old path.
+$env:RTC_SLOT85_RESERVED_OK = if ($NoReservedOk) { "0" } else { "1" }
+$env:RTC_SLOT85_RESERVE_COMMIT = if ($NoReserveCommit) { "0" } else { "1" }
+$env:RTC_ALLOC2_NO_POISON = if ($NoAlloc2NoPoison) { "0" } else { "1" }
 $env:RTC_SLOT85_DEPTH_UAV_XLAT = if ($DepthUavXlat -and -not $NoDepthUavXlat) { "1" } else { "0" }
 $env:RTC_D3D12_DEBUG = if ($DebugLayer) { "1" } else { "0" }
 $env:RTC_VT_AUDIT = if ($Audit) { "1" } else { "0" }
@@ -87,9 +86,9 @@ $mode += if ($NoCmdList) { "cmdlist-old" } else { "cmdlist-console" }
 if ($Slot25Trace) { $mode += "slot25-trace" }
 if ($DiagPsoCreate) { $mode += "diag-pso" }
 if ($DiagPsoThread) { $mode += "diag-pso-thread" }
-if ($ReservedOk) { $mode += "reserved-ok" }
-if ($ReserveCommit) { $mode += "reserve-commit" }
-if ($Alloc2NoPoison) { $mode += "alloc2-no-poison" }
+if ($NoReservedOk) { $mode += "no-reserved-ok" }
+if ($NoReserveCommit) { $mode += "no-reserve-commit" }
+if ($NoAlloc2NoPoison) { $mode += "no-alloc2-no-poison" }
 if ($DepthUavXlat -and -not $NoDepthUavXlat) { $mode += "depth-uav-xlat" }
 if ($NoDepthUavXlat) { $mode += "no-depth-uav-xlat" }
 if ($NoSwizzle) { $mode += "no-swizzle" }
