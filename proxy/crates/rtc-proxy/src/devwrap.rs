@@ -418,6 +418,79 @@ pub fn diag_dump_pso_ring() -> String {
     s
 }
 
+/// E2: DIAG-cold, read-only dump of the title's deferred-release state at `IMG+0x2474606`.
+/// `RTC_DIAG_DRAIN_CTX` gates it; it fires once from the VEH and never calls a title method.
+pub fn drain_ctx_enabled() -> bool {
+    static F: OnceLock<bool> = OnceLock::new();
+    *F.get_or_init(|| env_flag(&["RTC_DIAG_DRAIN_CTX"]))
+}
+
+unsafe fn drain_rd64(a: usize) -> u64 {
+    if readable(a, 8) {
+        unsafe { *(a as *const u64) }
+    } else {
+        u64::MAX
+    }
+}
+
+/// E2/E3: name the ring object, the E1 tagged bucket/verified object, the slot-12 result in `rdi`
+/// and our own recent releases on this thread. READ ONLY — no slot call, no image write.
+pub unsafe fn dump_drain_ctx(img: usize, tid: u32, slot12_result: usize) {
+    use crate::typed_common::trace_try;
+    let rd = |a: usize| unsafe { drain_rd64(a) };
+    let owner = |p: u64| -> String {
+        if p == 0 || p == u64::MAX { "-".to_string() }
+        else { crate::diag_veh::module_basename(p as usize) }
+    };
+    let ridx = rd(img + 0x75ddb74) as u32;
+    let widx = rd(img + 0x75ddb78) as u32;
+    trace_try(&format!("DRAIN tid={tid} ring ridx={ridx} widx={widx}"));
+    for k in 0..2 {
+        let obj = rd(img + 0x75ddb60 + k * 8);
+        if obj == 0 || obj == u64::MAX {
+            continue;
+        }
+        let vt = rd(obj as usize);
+        let s12 = if vt == u64::MAX { u64::MAX } else { rd(vt as usize + 0x60) };
+        trace_try(&format!(
+            "DRAIN ring[{k}] obj={obj:#x} vt={vt:#x} owner={} slot12fn={s12:#x} slot12_owner={}",
+            owner(vt), owner(s12)
+        ));
+        // E1: the helper verifies [bucket[tag]+0x10], not the ring pointer itself.
+        let tag = ((obj >> 0x38) & 7) as usize;
+        let bucket = rd(img + 0x68929d0 + tag * 8);
+        let verified = if bucket == 0 || bucket == u64::MAX { 0 } else { rd(bucket as usize + 0x10) };
+        let vvt = if verified == 0 { 0 } else { rd(verified as usize) };
+        let vs12 = if vvt == 0 || vvt == u64::MAX { u64::MAX } else { rd(vvt as usize + 0x60) };
+        trace_try(&format!(
+            "DRAIN ring[{k}] tag={tag:#x} bucket={bucket:#x} verified={verified:#x} \
+             verified_vt={vvt:#x} owner={} verified_slot12={vs12:#x} slot12_owner={}",
+            owner(vvt), owner(vs12)
+        ));
+        let words: Vec<String> = [0usize, 0x08, 0x10, 0x18, 0x20]
+            .iter()
+            .map(|off| format!("+{off:#x}={:#x}", rd(obj as usize + off)))
+            .collect();
+        trace_try(&format!("DRAIN ring[{k}] obj_words:{}", words.join(" ")));
+    }
+    if slot12_result != 0 && slot12_result != usize::MAX {
+        trace_try(&format!(
+            "DRAIN slot12_result rdi={slot12_result:#x} owner={} [rdi]={:#x} [rdi+8]={:#x} [rdi+0x10]={:#x}",
+            owner(slot12_result as u64),
+            rd(slot12_result),
+            rd(slot12_result + 8),
+            rd(slot12_result + 0x10)
+        ));
+    }
+    let tidx = (rd(img + 0x75d5b50) as u32) & 0xfff;
+    let tobj = rd(img + 0x75d5b60 + tidx as usize * 8);
+    trace_try(&format!(
+        "DRAIN table idx={tidx:#x} obj={tobj:#x} owner={}",
+        owner(if tobj == 0 { 0 } else { rd(tobj as usize) })
+    ));
+    trace_try(&format!("DRAIN releases:[{}]", crate::objwrap::release_ring_dump()));
+}
+
 /// P-0028: log the EFFECTIVE RTC_/BRIDGE_ environment at device creation, so the
 /// actual flag stack (not the REPORTED one) is on record before the first crash.
 fn dump_effective_flags() {

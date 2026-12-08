@@ -56,6 +56,7 @@ Defaults live in the code; the production values live in `tools/scratch/bounded_
 | RTC_DIAG_FAULT_CTX | 1 | one-shot fault context dump |
 | RTC_DIAG_PAGE_LEDGER | 1 | static page-array ring; dump only on fault |
 | RTC_DIAG_BREAKCTX | 1 | context at int3 |
+| RTC_DIAG_DRAIN_CTX | 0 | E2/E3: cold read-only dump of the title's deferred-release ring/bucket + our release ring at `IMG+0x2474606` (-DiagDrainCtx) |
 
 ## A/B gates (default OFF; the old path stays reproducible)
 | Flag | Values | Role |

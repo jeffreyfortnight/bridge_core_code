@@ -4,6 +4,7 @@
 use core::ffi::c_void;
 use core::mem::{offset_of, size_of};
 use core::ptr::null_mut;
+use std::cell::Cell;
 use std::sync::{Mutex, Once};
 use std::sync::atomic::{AtomicU32, AtomicU64, AtomicUsize, Ordering::Relaxed};
 
@@ -1400,6 +1401,48 @@ unsafe extern "system" fn w_add_ref(this: *mut c_void) -> u32 {
     unsafe { (*w).refs.fetch_add(1, Relaxed) + 1 }
 }
 
+/// E3: per-thread ring of recent `w_release` calls, armed only with `RTC_DIAG_DRAIN_CTX`
+/// (DIAG-cold). Dumped from the VEH at the abort to correlate our frees with the title's ring.
+#[derive(Clone, Copy)]
+struct RelEnt {
+    obj: usize,
+    vt: usize,
+    prev: u32,
+    real: usize,
+}
+const REL_EMPTY: RelEnt = RelEnt { obj: 0, vt: 0, prev: 0, real: 0 };
+thread_local! {
+    static REL_RING: Cell<[RelEnt; 16]> = const { Cell::new([REL_EMPTY; 16]) };
+    static REL_IDX: Cell<usize> = const { Cell::new(0) };
+}
+
+fn note_release(obj: usize, vt: usize, prev: u32, real: usize) {
+    REL_IDX.with(|c| {
+        let k = c.get();
+        REL_RING.with(|r| {
+            let mut a = r.get();
+            a[k % 16] = RelEnt { obj, vt, prev, real };
+            r.set(a);
+        });
+        c.set(k + 1);
+    });
+}
+
+pub fn release_ring_dump() -> String {
+    let a = REL_RING.with(|r| r.get());
+    let mut v = Vec::new();
+    for k in 0..16 {
+        let e = a[k];
+        if e.obj != 0 {
+            v.push(format!(
+                "[{k}] obj={:#x} vt={:#x} prev={} real={:#x}",
+                e.obj, e.vt, e.prev, e.real
+            ));
+        }
+    }
+    if v.is_empty() { "-".to_string() } else { v.join(" ") }
+}
+
 unsafe extern "system" fn w_release(this: *mut c_void) -> u32 {
     let wp = unsafe { book(this) };
     if wp.is_null() {
@@ -1407,6 +1450,9 @@ unsafe extern "system" fn w_release(this: *mut c_void) -> u32 {
     }
     let w = unsafe { &*wp };
     let prev = w.refs.fetch_sub(1, Relaxed);
+    if crate::devwrap::drain_ctx_enabled() {
+        note_release(this as usize, w.vtbl as usize, prev, w.real as usize);
+    }
     if prev == 0 {
         w.refs.store(0, Relaxed);
         return 0;
@@ -1514,6 +1560,20 @@ mod gcl_map_tests {
         w.aux = 0;
         unsafe { set_fence_mirror(p, 0x9999) };
         assert_eq!(unsafe { *(a as *const u64) }, 0x1234);
+    }
+}
+
+#[cfg(test)]
+mod release_ring_tests {
+    use super::*;
+
+    #[test]
+    fn release_ring_records_object_and_previous_refcount() {
+        note_release(0x1111, 0x2222, 3, 0x3333);
+        let s = release_ring_dump();
+        assert!(s.contains("obj=0x1111"), "release ring must name the wrapper");
+        assert!(s.contains("prev=3"), "release ring must keep the refcount before decrement");
+        assert!(s.contains("real=0x3333"), "release ring must keep the real object");
     }
 }
 

@@ -1,0 +1,12 @@
+CFG RTC_DIAG_DRAIN_CTX=1
+DRAIN tid=3516 ring ridx=321 widx=323
+DRAIN ring[0] obj=0x286 vt=0xffffffffffffffff owner=- slot12fn=0xffffffffffffffff slot12_owner=-
+DRAIN ring[0] tag=0x0 bucket=0x7ff70b8e0e98 verified=0x187b54f7b30 verified_vt=0x7ffdd69c2070 owner=d3d12_xs.dll verified_slot12=0x7ffdd695a580 slot12_owner=d3d12_xs.dll
+DRAIN ring[0] obj_words:+0x0=0xffffffffffffffff +0x8=0xffffffffffffffff +0x10=0xffffffffffffffff +0x18=0xffffffffffffffff +0x20=0xffffffffffffffff
+DRAIN ring[1] obj=0x284 vt=0xffffffffffffffff owner=- slot12fn=0xffffffffffffffff slot12_owner=-
+DRAIN ring[1] tag=0x0 bucket=0x7ff70b8e0e98 verified=0x187b54f7b30 verified_vt=0x7ffdd69c2070 owner=d3d12_xs.dll verified_slot12=0x7ffdd695a580 slot12_owner=d3d12_xs.dll
+DRAIN ring[1] obj_words:+0x0=0xffffffffffffffff +0x8=0xffffffffffffffff +0x10=0xffffffffffffffff +0x18=0xffffffffffffffff +0x20=0xffffffffffffffff
+DRAIN slot12_result rdi=0x1884436faa0 owner=? [rdi]=0xffffffffffffffff [rdi+8]=0x8000030c5651fe40 [rdi+0x10]=0x5006700050030
+DRAIN table idx=0x142 obj=0x0 owner=-
+DRAIN releases:[[0] obj=0x1883c4c1380 vt=0x7ffdd69c2580 prev=1 real=0x1883c57bf30 [1] obj=0x1883c4c0d80 vt=0x7ffdd69c2580 prev=1 real=0x1883c57eb30 [2] obj=0x188654d0bc0 vt=0x7ffdd69c2580 prev=1 real=0x18843cd9b70 [3] obj=0x18865554a60 vt=0x7ffdd69c2580 prev=1 real=0x18843cda670 [4] obj=0x18865554b20 vt=0x7ffdd69c2580 prev=1 real=0x18843cdb9b0 [5] obj=0x18865b47820 vt=0x7ffdd69c2580 prev=1 real=0x18843cda3b0 [6] obj=0x18865b47720 vt=0x7ffdd69c2580 prev=1 real=0x18843cdaeb0 [7] obj=0x18865b477a0 vt=0x7ffdd69c2580 prev=1 real=0x18865d32fe0 [8] obj=0x18865554b60 vt=0x7ffdd69c2580 prev=1 real=0x18865d33820 [9] obj=0x18865ea9850 vt=0x7ffdd69c2580 prev=1 real=0x18865d33560 [10] obj=0x18865ea9710 vt=0x7ffdd69c2580 prev=1 real=0x18865d32a60 [11] obj=0x18865ea9490 vt=0x7ffdd69c2580 prev=1 real=0x18865d32380 [12] obj=0x18865ea9a10 vt=0x7ffdd69c2580 prev=1 real=0x18865d348a0]
+PSO THREAD WALL at=IMG+0x2474606 rva=0x2474606 tid=3516 ring:[(empty)]

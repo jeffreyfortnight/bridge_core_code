@@ -10,6 +10,7 @@ param(
   [switch]$Slot25Trace,
   [switch]$DiagPsoCreate,
   [switch]$DiagPsoThread,
+  [switch]$DiagDrainCtx,   # E2/E3: cold read-only deferred-release context (DIAG-cold)
   [switch]$NoReservedOk,    # A/B: old refusal of MEM_RESERVE VAs
   [switch]$NoReserveCommit, # A/B: no 64 KiB window before the PC heap open
   [switch]$NoAlloc2NoPoison,# A/B: forward the poisoned allocation info verbatim
@@ -77,6 +78,7 @@ $env:RTC_DEV_CMDLIST_LAYOUT = if ($NoCmdList) { "0" } else { "1" }
 $env:RTC_SLOT25_TRACE = if ($Slot25Trace) { "1" } else { "0" }
 $env:RTC_DIAG_PSO_CREATE = if ($DiagPsoCreate) { "1" } else { "0" }
 $env:RTC_DIAG_PSO_THREAD = if ($DiagPsoThread) { "1" } else { "0" }
+$env:RTC_DIAG_DRAIN_CTX = if ($DiagDrainCtx) { "1" } else { "0" }
 # C3: proven B3 contract fixes are PRODUCTION defaults; the -No* switches keep the old path.
 $env:RTC_SLOT85_RESERVED_OK = if ($NoReservedOk) { "0" } else { "1" }
 $env:RTC_SLOT85_RESERVE_COMMIT = if ($NoReserveCommit) { "0" } else { "1" }
@@ -104,6 +106,7 @@ $mode += if ($NoCmdList) { "cmdlist-old" } else { "cmdlist-console" }
 if ($Slot25Trace) { $mode += "slot25-trace" }
 if ($DiagPsoCreate) { $mode += "diag-pso" }
 if ($DiagPsoThread) { $mode += "diag-pso-thread" }
+if ($DiagDrainCtx) { $mode += "diag-drain-ctx" }
 if ($NoReservedOk) { $mode += "no-reserved-ok" }
 if ($NoReserveCommit) { $mode += "no-reserve-commit" }
 if ($NoAlloc2NoPoison) { $mode += "no-alloc2-no-poison" }

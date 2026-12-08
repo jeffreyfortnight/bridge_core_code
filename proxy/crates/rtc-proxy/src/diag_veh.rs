@@ -142,7 +142,7 @@ pub fn backtrace_string(_skip: u32, _n: u32) -> String {
 
 #[cfg(windows)]
 #[allow(unused_imports)]
-pub use win::{backtrace_string, install};
+pub use win::{backtrace_string, install, module_basename};
 
 /// P-0032: the per-thread one-shot latch of the audio init (see `win::guard_state`).
 /// Read it on the current thread only — a watcher thread sees its own slot.
@@ -1021,6 +1021,19 @@ mod win {
                         current_tid(),
                         crate::devwrap::pso_thread_dump()
                     ));
+                    // E2: cold, read-only dump of the title's deferred-release ring/bucket and
+                    // the slot-12 result in rdi. Never calls slot 12 and never writes memory.
+                    if rva == 0x2474606 && crate::devwrap::drain_ctx_enabled() {
+                        let ctx = unsafe { (*info).context } as *const u8;
+                        let rdi = if ctx.is_null() {
+                            0
+                        } else {
+                            (unsafe { core::ptr::read_unaligned(ctx.add(0xB0) as *const u64) }) as usize
+                        };
+                        unsafe {
+                            crate::devwrap::dump_drain_ctx(address.wrapping_sub(rva), current_tid(), rdi);
+                        }
+                    }
                 }
             }
             if rq5_policy().break_ctx {
