@@ -187,6 +187,104 @@ macro_rules! dlog {
     ($($a:tt)*) => { emit(&format!($($a)*)) };
 }
 
+// B2: per-thread last-8 ring of create-family device calls, dumped ONCE from the VEH at the wall
+// int3. P-0061 measured only the GLOBAL last call and refuted the slot-86 chain on that basis;
+// same-thread causality needs a per-thread record. Cost per call: one TLS store (no file I/O), and
+// only when RTC_DIAG_PSO_THREAD=1. DIAG, default OFF.
+//
+// The tracked set is {10, 11, 57, 62, 67, 86} (pipeline family, per the brief) PLUS {25, 108, 127,
+// 133} (resource family) because B1 MEASURED that this chain calls the resource slots, not the PSO
+// ones: IMG+0x193de10 -> 133/127, IMG+0xabfad0 -> 108.
+pub mod pso_thread {
+    use core::cell::Cell;
+    use std::sync::OnceLock;
+
+    pub const N: usize = 8;
+    /// Marker for "this call has not produced an answer yet" (the ring only records outcomes).
+    pub const PENDING: i32 = 0x7fff_ffff;
+
+    fn on() -> bool {
+        static ON: OnceLock<bool> = OnceLock::new();
+        *ON.get_or_init(|| {
+            std::env::var("RTC_DIAG_PSO_THREAD").map(|v| v.trim() == "1").unwrap_or(false)
+        })
+    }
+
+    #[derive(Clone, Copy)]
+    pub struct Ent {
+        pub slot: u16,
+        pub hr: u32,
+        pub t_ms: u64,
+        pub out_val: u64,
+    }
+    const ZERO: Ent = Ent { slot: 0, hr: 0, t_ms: 0, out_val: 0 };
+
+    thread_local! {
+        static RING: Cell<[Ent; N]> = const { Cell::new([ZERO; N]) };
+        static IDX: Cell<u64> = const { Cell::new(0) };
+    }
+
+    pub fn note(slot: usize, hr: i32, out_val: u64) {
+        if !on() {
+            return;
+        }
+        let e = Ent {
+            slot: slot as u16,
+            hr: hr as u32,
+            t_ms: crate::typed_common::tick_ms(),
+            out_val,
+        };
+        RING.with(|r| {
+            IDX.with(|i| {
+                let k = i.get();
+                let mut a = r.get();
+                a[(k as usize) % N] = e;
+                i.set(k.wrapping_add(1));
+                r.set(a);
+            })
+        });
+    }
+
+    /// Oldest-first dump of the CURRENT thread's ring (call it from the wall thread only).
+    pub fn dump_here() -> String {
+        RING.with(|r| {
+            IDX.with(|i| {
+                let a = r.get();
+                let total = i.get();
+                let n = (total as usize).min(N);
+                if n == 0 {
+                    return "(empty)".to_string();
+                }
+                let start = (total as usize).wrapping_sub(n) % N;
+                let mut s = String::new();
+                for k in 0..n {
+                    let e = a[(start + k) % N];
+                    s.push_str(&format!(
+                        " [{}/{}] slot={:#x} hr={:#x} out={:#x} t_ms={}",
+                        k + 1,
+                        n,
+                        e.slot,
+                        e.hr,
+                        e.out_val,
+                        e.t_ms
+                    ));
+                }
+                s
+            })
+        })
+    }
+}
+
+/// B2: called from `diag_veh` at the wall int3 (gfx_x only).
+pub fn pso_thread_dump() -> String {
+    pso_thread::dump_here()
+}
+
+/// B2: the create-family slots whose outcome is worth recording per thread.
+pub fn pso_thread_tracked(slot: usize) -> bool {
+    matches!(slot, 10 | 11 | 25 | 57 | 62 | 67 | 86 | 108 | 127 | 133)
+}
+
 fn fmt_guid(g: &Guid) -> String {
     format!(
         "{{{:08x}-{:04x}-{:04x}-{:02x}{:02x}-{:02x}{:02x}{:02x}{:02x}{:02x}{:02x}}}",
@@ -389,6 +487,10 @@ extern "system" fn high_slot_hit(slot: u32, regs: *const u64, frame: *const u64)
     // title never calls the increment getter, and P-0036 REFUTED the "heap base mismatch" fix that
     // forwarding was built for. The console increments themselves (32/16/128, GDKX d3d12_xs.h +
     // REPORTED reference) stay in `console_increment` because the placement check uses them.
+    if pso_thread_tracked(i) {
+        // B2: this branch hands out no object at all; record the honest outcome per thread.
+        pso_thread::note(i, E_NOTIMPL, 0);
+    }
     crate::null_ring::note(i as u32, E_NOTIMPL, 0);
     E_NOTIMPL
 }
@@ -1426,6 +1528,7 @@ unsafe extern "system" fn get_resource_allocation_info2_x(
         unsafe { out.write([u64::MAX, 0]) };
         dlog!("DEV slot=0x6c alloc2 count={count} descs={descs:p} -> documented failure (array)");
         trace_alloc2("answer u64::MAX (description array refused)");
+        pso_thread::note(108, E_INVALIDARG, u64::MAX);
         return out;
     }
 
@@ -1454,6 +1557,9 @@ unsafe extern "system" fn get_resource_allocation_info2_x(
                 "answer pc size={:#x} align={:#x} raw={raw}",
                 answer[0], answer[1]
             ));
+            // The real device returns this 16-byte struct through the SRET convention, so the
+            // HRESULT is in EAX and is not reachable from Rust: record the VALUE, mark hr PENDING.
+            pso_thread::note(108, pso_thread::PENDING, answer[0]);
             return r;
         }
     }
@@ -1506,6 +1612,7 @@ unsafe extern "system" fn get_resource_allocation_info2_x(
                 "answer model size={:#x} align={:#x} raw={raw}",
                 total.size, total.alignment
             ));
+            pso_thread::note(108, S_OK, total.size);
         }
         None => {
 
@@ -1515,6 +1622,7 @@ unsafe extern "system" fn get_resource_allocation_info2_x(
                  -> documented failure {{u64::MAX, 0}}"
             );
             trace_alloc2("answer u64::MAX (documented failure)");
+            pso_thread::note(108, E_FAIL, u64::MAX);
         }
     }
     out
@@ -3041,6 +3149,7 @@ unsafe extern "system" fn create_placed_resource_x(
             "DEV slot=0x85 (#{}) VirtualQuery got={} state={:#x} type={:#x} alloc_base={:#x} -> E_INVALIDARG",
             n, got, mbi.state, mbi.ty, mbi.allocation_base
         );
+        pso_thread::note(133, E_INVALIDARG, 0);
         return E_INVALIDARG;
     }
     let Some(offset) = heap_offset(va, mbi.allocation_base) else { return E_INVALIDARG };
@@ -3316,6 +3425,7 @@ unsafe extern "system" fn create_placed_resource_x(
                 if !from_cache {
                     release_com(heap);
                 }
+                pso_thread::note(133, S_OK, res2 as usize as u64);
                 *out = res2;
                 return S_OK;
             }
@@ -3333,9 +3443,11 @@ unsafe extern "system" fn create_placed_resource_x(
         if !from_cache {
             release_com(heap);
         }
+        pso_thread::note(133, if hr < 0 { hr } else { E_FAIL }, 0);
         return if hr < 0 { hr } else { E_FAIL };
     }
 
+    pso_thread::note(133, S_OK, res as usize as u64);
     *out = res;
     S_OK
 }

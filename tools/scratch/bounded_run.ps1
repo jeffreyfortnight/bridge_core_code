@@ -9,6 +9,7 @@ param(
   [switch]$NoCmdList,       # RTC_DEV_CMDLIST_LAYOUT=0 (old 0x38 wrapper)
   [switch]$Slot25Trace,
   [switch]$DiagPsoCreate,
+  [switch]$DiagPsoThread,
   [switch]$Audit,           # RTC_VT_AUDIT=1
   [switch]$Oneshot,         # RTC_DIAG_APU_ONESHOT=1
   [switch]$NoBridge,        # RTC_APU_ACP_XAPU_BRIDGE=0
@@ -52,6 +53,7 @@ $env:RTC_ALLOC_INFO_FORMAT_EXACT = if ($NoAllocExact) { "0" } else { "1" }
 $env:RTC_DEV_CMDLIST_LAYOUT = if ($NoCmdList) { "0" } else { "1" }
 $env:RTC_SLOT25_TRACE = if ($Slot25Trace) { "1" } else { "0" }
 $env:RTC_DIAG_PSO_CREATE = if ($DiagPsoCreate) { "1" } else { "0" }
+$env:RTC_DIAG_PSO_THREAD = if ($DiagPsoThread) { "1" } else { "0" }
 $env:RTC_VT_AUDIT = if ($Audit) { "1" } else { "0" }
 $env:RTC_DIAG_APU_ONESHOT = if ($Oneshot) { "1" } else { "0" }
 # explicit OFF (no stale inheritance)
@@ -67,6 +69,7 @@ $mode += if ($NoAllocExact) { "no-alloc-exact" } else { "alloc-exact" }
 $mode += if ($NoCmdList) { "cmdlist-old" } else { "cmdlist-console" }
 if ($Slot25Trace) { $mode += "slot25-trace" }
 if ($DiagPsoCreate) { $mode += "diag-pso" }
+if ($DiagPsoThread) { $mode += "diag-pso-thread" }
 if ($Audit) { $mode += "vt-audit" }
 if ($Oneshot) { $mode += "oneshot" }
 if ($NoBridge) { $mode += "no-bridge" }
@@ -100,8 +103,11 @@ elseif ($timedOut) { $exitCode="killed" }   # launcher killed before it could re
 $m=[regex]::Match($text,"target pid (\d+)"); $pid_= if($m.Success){$m.Groups[1].Value}else{""}
 $t0=[regex]::Match($text,"T0 tick_ms=(\d+)"); $t0ms= if($t0.Success){[long]$t0.Groups[1].Value}else{0}
 $typed = if($pid_){Join-Path $env:TEMP "rtc-typed-$pid_.log"}else{""}
+# B0: a post-fatal hang leaves the thread dump next to the launcher's own logs; keep it with the run.
+$hang = if ($pid_) { Join-Path $env:LOCALAPPDATA "rtc/logs/hang-$pid_.log" } else { "" }
+if ($hang -and (Test-Path $hang)) { Copy-Item -Force $hang (Join-Path $evid "hang-$pid_.log") }
 # --- per-run regression guards + E1k ---
-$g=@{ "1d52fa1"=0; "555e3b1"=0; "f2cc4b"=0; "6eb888"=0; "51fbd71"=0; "344196"=0; "56b69"=0; "5707b8c"=0 }
+$g=@{ "1d52fa1"=0; "555e3b1"=0; "f2cc4b"=0; "6eb888"=0; "51fbd71"=0; "344196"=0; "56b69"=0; "5707b8c"=0; "abfe1b"=0; "34c0bd"=0 }
 $placed=0; $committed=0; $scatterOk=0; $firsttick=0; $firstMs=0; $lastMs=0; $unaligned=0; $sentinel=0; $skip=0
 $fatal=0
 $wall="unknown"
@@ -132,6 +138,6 @@ if ($firsttick -gt 0 -and $firstMs -gt 0) {
 # An unhandled exception code in the target's exit status is fatal even if no VEH line was flushed.
 $exitFatal = ($exitCode -eq 2147483651) -or ($exitCode -eq 3221225477) -or ($exitCode -eq 3221226505)
 $e1k = if ($firsttick -eq 0) { "OPEN-no-firsttick" } elseif ($fatal -gt 0 -or $exitFatal -or $g["5707b8c"] -gt 0) { "OPEN-fatal" } elseif ($survivalMs -ge 2000) { "PASS-candidate" } else { "OPEN-short" }
-$sum = "BOUNDED pid=$pid_ mode=$modeStr exit=$exitCode timeout=$timedOut wall=$wall dur=$duration free_after=$free1 placed=$placed committed=$committed scatter_ok=$scatterOk firsttick=$firsttick survival_ms=$survivalMs fatal=$fatal e1k=$e1k skipassert=$skip sentinel=$sentinel pagenum_unaligned=$unaligned guards[1d52fa1=$($g['1d52fa1']) 555e3b1=$($g['555e3b1']) f2cc4b=$($g['f2cc4b']) 6eb888=$($g['6eb888']) 51fbd71=$($g['51fbd71']) 344196=$($g['344196']) 56b69=$($g['56b69']) 5707b8c=$($g['5707b8c'])]"
+$sum = "BOUNDED pid=$pid_ mode=$modeStr exit=$exitCode timeout=$timedOut wall=$wall dur=$duration free_after=$free1 placed=$placed committed=$committed scatter_ok=$scatterOk firsttick=$firsttick survival_ms=$survivalMs fatal=$fatal e1k=$e1k skipassert=$skip sentinel=$sentinel pagenum_unaligned=$unaligned guards[1d52fa1=$($g['1d52fa1']) 555e3b1=$($g['555e3b1']) f2cc4b=$($g['f2cc4b']) 6eb888=$($g['6eb888']) 51fbd71=$($g['51fbd71']) 344196=$($g['344196']) 56b69=$($g['56b69']) 5707b8c=$($g['5707b8c']) abfe1b=$($g['abfe1b']) 34c0bd=$($g['34c0bd'])]"
 $sum | Add-Content -Encoding utf8 (Join-Path $evid "summary.txt")
 Write-Host $sum

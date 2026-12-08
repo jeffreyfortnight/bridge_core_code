@@ -254,6 +254,22 @@ mod win {
         None
     }
 
+    /// B2: the RVA inside the MAIN image, or None when the address is in another module.
+    fn image_rva(addr: usize) -> Option<usize> {
+        let mut m: *mut c_void = core::ptr::null_mut();
+        let ok = unsafe { GetModuleHandleExW(FROM_ADDR_NOREF, addr as *const c_void, &mut m) };
+        if ok == 0 || m.is_null() {
+            return None;
+        }
+        let base = m as usize;
+        let img = unsafe { GetModuleHandleW(core::ptr::null()) } as usize;
+        if base == img && addr >= base {
+            Some(addr - base)
+        } else {
+            None
+        }
+    }
+
     pub fn describe_addr(addr: usize) -> String {
         let mut m: *mut c_void = core::ptr::null_mut();
         let ok = unsafe { GetModuleHandleExW(FROM_ADDR_NOREF, addr as *const c_void, &mut m) };
@@ -994,6 +1010,18 @@ mod win {
         }
         #[cfg(rtc_module = "gfx_x")]
         if code == 0x8000_0003 {
+            // B2: name the create-family calls THIS thread made before the wall. P-0061's global
+            // ring could not settle same-thread causality; this one is per-thread by construction.
+            if let Some(rva) = image_rva(address) {
+                if matches!(rva, 0x5707b8c | 0xabfe1b | 0x34c0bd | 0x193e00f) {
+                    trace_try(&format!(
+                        "PSO THREAD WALL at={} rva={rva:#x} tid={} ring:[{}]",
+                        describe_addr(address),
+                        current_tid(),
+                        crate::devwrap::pso_thread_dump()
+                    ));
+                }
+            }
             if rq5_policy().break_ctx {
                 unsafe { break_ctx(info, address) };
             }

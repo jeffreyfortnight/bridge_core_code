@@ -1,0 +1,1 @@
+﻿BOUNDED pid=13208 mode=xg-full+mixed+alloc-exact+cmdlist-console exit=2147483651 timeout=False wall=IMG+0xabfe1b dur=30.5 free_after=29.34 placed=226 committed=162 scatter_ok=31 firsttick=1 survival_ms=13844 fatal=22 e1k=OPEN-fatal skipassert=2 sentinel=0 pagenum_unaligned=0 guards[1d52fa1=0 555e3b1=0 f2cc4b=0 6eb888=0 51fbd71=0 344196=0 56b69=0 5707b8c=0 abfe1b=12 34c0bd=0]

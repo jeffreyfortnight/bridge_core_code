@@ -192,6 +192,12 @@ unsafe extern "system" {
     fn FreeLibrary(module: HANDLE) -> i32;
     fn GetProcAddress(m: HANDLE, name: *const u8) -> *const c_void;
     fn GetTickCount64() -> u64;
+    fn GetModuleFileNameW(m: HANDLE, buf: *mut u16, len: u32) -> u32;
+    fn GetModuleHandleExW(flags: u32, name: *const c_void, out: *mut HANDLE) -> i32;
+    fn CreateToolhelp32Snapshot(flags: u32, pid: u32) -> HANDLE;
+    fn Thread32First(snap: HANDLE, te: *mut ThreadEntry32) -> i32;
+    fn Thread32Next(snap: HANDLE, te: *mut ThreadEntry32) -> i32;
+    fn OpenThread(access: u32, inherit: i32, tid: u32) -> HANDLE;
     fn GetLastError() -> u32;
     fn Sleep(ms: u32);
 }
@@ -205,6 +211,104 @@ unsafe extern "system" {
         len: u32,
         ret: *mut u32,
     ) -> i32;
+    fn NtQueryInformationThread(h: HANDLE, class: u32, info: *mut c_void, len: u32, ret: *mut u32) -> i32;
+}
+
+/// B0: one entry of `TH32CS_SNAPTHREAD` (winnt.h). The launcher only needs the two ids.
+#[repr(C)]
+struct ThreadEntry32 {
+    dw_size: u32,
+    cnt_usage: u32,
+    th32_thread_id: u32,
+    th32_owner_process_id: u32,
+    tp_base_pri: i32,
+    tp_delta_pri: i32,
+    dw_flags: u32,
+}
+
+const TH32CS_SNAPTHREAD: u32 = 0x0000_0004;
+const THREAD_QUERY_INFORMATION: u32 = 0x0040;
+const THREAD_QUERY_LIMITED_INFORMATION: u32 = 0x0800;
+const INVALID_HANDLE_VALUE: isize = -1;
+/// `ThreadQuerySetWin32StartAddress` (winternl.h).
+const THREAD_QUERY_SET_WIN32_START_ADDRESS: u32 = 9;
+
+/// B0: if the title logged a fatal but did not exit, name the hanging threads before the kill.
+/// Cold path: fires only when the wait timed out while the process is still alive. One line per
+/// thread: tid, its Win32 start address and the module it belongs to (so a static map names it).
+unsafe fn dump_hang_threads(pid: u32) -> usize {
+    let snap = unsafe { CreateToolhelp32Snapshot(TH32CS_SNAPTHREAD, 0) };
+    if snap as isize == INVALID_HANDLE_VALUE || snap.is_null() {
+        return 0;
+    }
+    let mut te: ThreadEntry32 = unsafe { core::mem::zeroed() };
+    te.dw_size = core::mem::size_of::<ThreadEntry32>() as u32;
+    let mut lines = String::new();
+    let mut count = 0usize;
+    if unsafe { Thread32First(snap, &mut te) } != 0 {
+        loop {
+            if te.th32_owner_process_id == pid {
+                let mut start: usize = 0;
+                let mut modname = String::from("?");
+                let ht = unsafe {
+                    OpenThread(
+                        THREAD_QUERY_INFORMATION | THREAD_QUERY_LIMITED_INFORMATION,
+                        0,
+                        te.th32_thread_id,
+                    )
+                };
+                if !ht.is_null() {
+                    let _ = unsafe {
+                        NtQueryInformationThread(
+                            ht,
+                            THREAD_QUERY_SET_WIN32_START_ADDRESS,
+                            &mut start as *mut usize as *mut c_void,
+                            core::mem::size_of::<usize>() as u32,
+                            core::ptr::null_mut(),
+                        )
+                    };
+                    let _ = unsafe { CloseHandle(ht) };
+                }
+                if start != 0 {
+                    let mut m: HANDLE = core::ptr::null_mut();
+                    if unsafe { GetModuleHandleExW(0x4 /*FROM_ADDRESS*/ | 0x2 /*UNCHANGED_REFCOUNT*/, start as *const c_void, &mut m) } != 0
+                        && !m.is_null()
+                    {
+                        let mut buf = [0u16; 260];
+                        let n = unsafe { GetModuleFileNameW(m, buf.as_mut_ptr(), buf.len() as u32) } as usize;
+                        if n > 0 {
+                            let full = String::from_utf16_lossy(&buf[..n.min(buf.len())]);
+                            let base = m as usize;
+                            modname = format!(
+                                "{} +{:#x}",
+                                full.rsplit(['\\', '/']).next().unwrap_or("?"),
+                                start.wrapping_sub(base)
+                            );
+                        }
+                    }
+                }
+                lines.push_str(&format!(
+                    "HANG tid={} start={start:#x} module={modname}\n",
+                    te.th32_thread_id
+                ));
+                count += 1;
+            }
+            if unsafe { Thread32Next(snap, &mut te) } == 0 {
+                break;
+            }
+        }
+    }
+    let _ = unsafe { CloseHandle(snap) };
+    if let Ok(dir) = std::env::var("LOCALAPPDATA") {
+        let path = format!("{dir}/rtc/logs/hang-{pid}.log");
+        let _ = std::fs::create_dir_all(format!("{dir}/rtc/logs"));
+        if let Ok(mut f) = std::fs::OpenOptions::new().create(true).append(true).open(&path) {
+            use std::io::Write as _;
+            let _ = f.write_all(lines.as_bytes());
+        }
+        println!("HANG dump pid={pid} threads={count} -> {path}");
+    }
+    count
 }
 
 fn wide(s: &str) -> Vec<u16> {
@@ -716,6 +820,9 @@ fn run() -> Result<i32, String> {
             let w = WaitForSingleObject(process.hProcess, (run_timeout_s * 1000) as u32);
             if w != WAIT_OBJECT_0 {
                 println!("RUN_TIMEOUT after {run_timeout_s}s (no exit; terminating)");
+                // B0: the title is still alive after the fatal — name its threads before the kill.
+                let n = unsafe { dump_hang_threads(process.dwProcessId) };
+                println!("RUN_TIMEOUT hang_threads={n}");
                 TerminateProcess(process.hProcess, 4);
                 WaitForSingleObject(process.hProcess, 10000);
                 CloseHandle(process.hThread);
