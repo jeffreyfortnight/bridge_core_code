@@ -2,7 +2,6 @@
 #![allow(non_snake_case)]
 
 use core::ffi::c_void;
-use std::ffi::c_void as cvoid;
 use std::fs::{File, OpenOptions};
 use std::io::Write;
 use std::sync::atomic::{AtomicI32, AtomicU32, Ordering::*};
@@ -1398,10 +1397,7 @@ fn inflate_request(r: &ConsoleRequest) -> i32 {
 
 fn finish_inflate(src: &[u8], dst: &mut [u8]) -> i32 {
     match crate::inflate::zlib_decompress(src, dst) {
-        Ok(n) if n == dst.len() => {
-            dxil_capture(dst, n);
-            S_OK
-        }
+        Ok(n) if n == dst.len() => S_OK,
         Ok(n) => {
             trace(&format!(
                 "CRED queue inflate produced {n:#x} of {:#x} -> E_DSTORAGE_INVALID_DESTINATION_SIZE",
@@ -1412,44 +1408,6 @@ fn finish_inflate(src: &[u8], dst: &mut [u8]) -> i32 {
         Err(e) => {
             trace(&format!("CRED queue inflate failed: {e:?}"));
             E_FAIL
-        }
-    }
-}
-
-// DIAG (RTC_DXIL_DUMP, default OFF): capture DXIL shaders that flow through the
-// DStorage inflate path, to build the DXIL->PC-PSO bridge. Scans the whole output
-// for the "DXIL" magic (it may sit inside a RAGE page, not at offset 0). Dumps first 4.
-fn dxil_capture(dst: &[u8], n: usize) {
-    static ON: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
-    if !*ON.get_or_init(|| std::env::var("RTC_DXIL_DUMP").map(|v| v == "1").unwrap_or(false)) {
-        return;
-    }
-    if n < 4 {
-        return;
-    }
-    let buf = &dst[..n];
-    let mut k = 0usize;
-    let mut found = None;
-    while k + 4 <= buf.len() {
-        if &buf[k..k + 4] == b"DXIL" {
-            found = Some(k);
-            break;
-        }
-        k += 1;
-    }
-    if let Some(off) = found {
-        static COUNT: std::sync::atomic::AtomicUsize = std::sync::atomic::AtomicUsize::new(0);
-        let c = COUNT.fetch_add(1, std::sync::atomic::Ordering::Relaxed) + 1;
-        trace(&format!("DXIL capture #{c} size={n:#x} at_offset={off:#x}"));
-        if c <= 4 {
-            let dir = std::env::var("RTC_PROXY_TRACE_DIR")
-                .ok()
-                .filter(|d| !d.is_empty())
-                .or_else(|| std::env::var("LOCALAPPDATA").ok().map(|d| format!("{d}\\rtc\\logs")));
-            if let Some(dir) = dir {
-                let _ = std::fs::create_dir_all(&dir);
-                let _ = std::fs::write(format!("{dir}\\dxil_{c}.bin"), buf);
-            }
         }
     }
 }
@@ -1753,9 +1711,6 @@ pub unsafe extern "system" fn rtc_typed_dstorage_get_factory(iid: *const Guid, o
     }
     hr
 }
-
-#[allow(dead_code)]
-fn _unused(_: *mut cvoid) {}
 
 #[cfg(test)]
 mod tests {

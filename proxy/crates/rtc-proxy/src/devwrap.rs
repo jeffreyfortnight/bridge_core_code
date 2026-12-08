@@ -383,37 +383,10 @@ extern "system" fn high_slot_hit(slot: u32, regs: *const u64, frame: *const u64)
         }
         pso_deserialize_probe(r[0], r[1], r[2], r[3]);
     }
-    // Console GetDescriptorHandleIncrementSize (0xf): forward to the real PC device
-    // (console and PC descriptor-heap types match for the standard types). Without it
-    // the title's descriptor increment is undefined -> NULL descriptors. DIAG flag.
-    if i == 0xf {
-        // P-0035 (DESCHEAP): record the contract, not just the result. Console increments are
-        // 32/16/128 (GDKX d3d12_xs.h + REPORTED reference); without FWD the title receives
-        // E_NOTIMPL here, which is a garbage stride.
-        let kind = unsafe { core::slice::from_raw_parts(regs, 2)[1] } as u32;
-        let fwd = flag_is_on(std::env::var("RTC_DEV_SLOT15_FWD").ok().as_deref());
-        dlog!("DESCHEAP slot15 kind={kind} fwd={fwd} (console 32/16/128)");
-        if flag_is_on(std::env::var("RTC_DESC_HEAP_CONSOLE").ok().as_deref()) {
-            let v = console_increment(kind).unwrap_or(0);
-            dlog!("DESCHEAP slot15 kind={kind} -> {v} (console contract)");
-            return v as i32;
-        }
-    }
-    if i == 0xf && flag_is_on(std::env::var("RTC_DEV_SLOT15_FWD").ok().as_deref()) {
-        let r = unsafe { core::slice::from_raw_parts(regs, 4) };
-        let this = r[0] as *mut c_void;
-        let real = if this as usize == WRAPPER.load(Relaxed) {
-            unsafe { *(this.add(8) as *const *mut c_void) }
-        } else {
-            this
-        };
-        if !real.is_null() {
-            let vt = unsafe { *(real as *const *const usize) };
-            let f: unsafe extern "system" fn(*mut c_void, u32) -> u32 =
-                unsafe { core::mem::transmute(*vt.add(15)) };
-            return unsafe { f(real, r[1] as u32) } as i32;
-        }
-    }
+    // Console GetDescriptorHandleIncrementSize (0xf): NOT forwarded. P-0035 MEASURED that the
+    // title never calls the increment getter, and P-0036 REFUTED the "heap base mismatch" fix that
+    // forwarding was built for. The console increments themselves (32/16/128, GDKX d3d12_xs.h +
+    // REPORTED reference) stay in `console_increment` because the placement check uses them.
     crate::null_ring::note(i as u32, E_NOTIMPL, 0);
     E_NOTIMPL
 }
@@ -1117,26 +1090,14 @@ unsafe extern "system" fn create_descriptor_heap_x(
             "DEV heap vt={:p} core_base={:#x} [8]={:#x} [9]={:#x} [10]={:#x}",
             vt, core, slot(8).wrapping_sub(core), slot(9).wrapping_sub(core), slot(10).wrapping_sub(core)
         );
-        // P-0036 (RTC_DESC_HEAP_CONSOLE=1): the title hands us its own descriptor memory in the
-        // 16 bytes past the console desc ({address, size}, size == count * increment). When that
-        // is present the heap base the TITLE must see is that address, not our PC heap's handle.
-        let mut console_start = 0usize;
+        // P-0036 REFUTED "the console heap base is the placement address": the flag that tried it
+        // (RTC_DESC_HEAP_CONSOLE) is gone, so `console_start` stays 0 and the wrapper keeps its own
+        // base. The console placement contract itself (16 bytes past the desc, size == count *
+        // increment) is still recognised below for the sanity line and the allocator note.
+        let console_start = 0usize;
         let mut desc4 = [0u32; 4];
         if let Some(d) = words {
             desc4 = [d[0], d[1], d[2], d[3]];
-            if flag_is_on(std::env::var("RTC_DESC_HEAP_CONSOLE").ok().as_deref()) {
-                let addr = d[4] as u64 | ((d[5] as u64) << 32);
-                let size = d[6] as u64 | ((d[7] as u64) << 32);
-                let step = console_increment(d[0]).unwrap_or(0) as u64;
-                let expect = step.saturating_mul(d[1].max(1) as u64);
-                if step != 0 && addr != 0 && size == expect {
-                    console_start = addr as usize;
-                }
-                dlog!(
-                    "DESCHEAP console contract start={console_start:#x} placed={} size={size:#x} expect={expect:#x}",
-                    console_start != 0
-                );
-            }
         }
         unsafe { *out = crate::heapwrap::wrap_console(raw, console_start, desc4) };
         // P-0038 §1.1: one line that proves the placement recognition in a SINGLE run — the
@@ -1764,36 +1725,6 @@ fn parse_skip_sizes(value: &str) -> Vec<usize> {
         .collect()
 }
 
-fn compute_pso_skip_sizes() -> &'static [usize] {
-    static SIZES: OnceLock<Vec<usize>> = OnceLock::new();
-    SIZES.get_or_init(|| {
-        std::env::var("RTC_DEV_COMPUTE_PSO_SKIP")
-            .ok()
-            .map(|v| parse_skip_sizes(&v))
-            .unwrap_or_default()
-    })
-}
-
-fn compute_pso_corrupt_calls() -> &'static [usize] {
-    static CALLS: OnceLock<Vec<usize>> = OnceLock::new();
-    CALLS.get_or_init(|| {
-        std::env::var("RTC_DEV_COMPUTE_PSO_CORRUPT")
-            .ok()
-            .map(|v| parse_skip_sizes(&v))
-            .unwrap_or_default()
-    })
-}
-
-fn compute_pso_corrupt_tail_calls() -> &'static [usize] {
-    static CALLS: OnceLock<Vec<usize>> = OnceLock::new();
-    CALLS.get_or_init(|| {
-        std::env::var("RTC_DEV_COMPUTE_PSO_CORRUPT_TAIL")
-            .ok()
-            .map(|v| parse_skip_sizes(&v))
-            .unwrap_or_default()
-    })
-}
-
 fn compute_pso_substitute_sizes() -> &'static [usize] {
     static SIZES: OnceLock<Vec<usize>> = OnceLock::new();
     SIZES.get_or_init(|| {
@@ -2415,14 +2346,6 @@ unsafe extern "system" fn create_compute_pso_x(
 
     dump_compute_container(n, head);
 
-    if compute_pso_skip_sizes().contains(&head.size) {
-        dlog!(
-            "DEV slot=0x1f0 (#{n}) size={:#x} is in RTC_DEV_COMPUTE_PSO_SKIP -> E_NOTIMPL (DIAG-ONLY ignore)",
-            head.size
-        );
-        return E_NOTIMPL;
-    }
-
     if compute_pso_substitute_sizes().contains(&head.size) {
         let cached = LAST_COMPILED.lock().ok().and_then(|g| *g);
         let w = &*(this as *const DevWrap);
@@ -2479,32 +2402,6 @@ unsafe extern "system" fn create_compute_pso_x(
                 return E_NOTIMPL;
             }
         }
-    }
-
-    let corrupt = compute_pso_corrupt_calls();
-    let corrupt_tail = compute_pso_corrupt_tail_calls();
-    let hit = |v: &[usize]| v.iter().any(|&c| c == 0 || c as u32 == n);
-    if hit(corrupt) || hit(corrupt_tail) {
-        let mut copy = unsafe { std::slice::from_raw_parts(head.code, head.size) }.to_vec();
-        let len = copy.len();
-        if hit(corrupt) {
-            for b in copy.iter_mut().take(4) {
-                *b = 0x00;
-            }
-        }
-        if hit(corrupt_tail) {
-            for b in copy.iter_mut().skip(len.saturating_sub(4)) {
-                *b = 0x00;
-            }
-        }
-        pc.code = copy.as_ptr();
-        pc.code_size = len;
-        let _ = Box::leak(copy.into_boxed_slice());
-        dlog!(
-            "DEV slot=0x1f0 (#{n}) CORRUPT experiment: magic={} tail={} clobbered, forwarding the copy",
-            hit(corrupt),
-            hit(corrupt_tail)
-        );
     }
 
     let mem_on = env_flag(&["RTC_DEV_COMPUTE_PSO_MEM"]);

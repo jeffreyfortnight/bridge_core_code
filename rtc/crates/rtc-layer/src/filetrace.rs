@@ -1,4 +1,10 @@
 
+// File-access tracing (IAT observation only, no content inspection).
+//
+// MEASURED verdict kept as knowledge (RTC_DXIL_DUMP + the old ReadFile hook): 0 DXIL blobs ever
+// appeared in a shaders.rpf read, because shaders.rpf is an RPF9 archive the game decrypts in its
+// own code. ReadFile is therefore NOT hooked any more: that scan was superseded hot-path
+// diagnostics with no flag gate, and it perturbed run timing.
 use core::ffi::c_void;
 use std::sync::atomic::{AtomicU32, AtomicUsize, Ordering::*};
 
@@ -105,66 +111,12 @@ type GetFileAttributesWFn = unsafe extern "system" fn(*const u16) -> u32;
 type GetFileAttributesExWFn = unsafe extern "system" fn(*const u16, u32, *mut c_void, u32) -> i32;
 type FindFirstFileWFn = unsafe extern "system" fn(*const u16, *mut c_void) -> *mut c_void;
 type WfopenFn = unsafe extern "system" fn(*const u16, *const u16) -> *mut c_void;
-type ReadFileFn = unsafe extern "system" fn(*mut c_void, *mut c_void, u32, *mut u32, *mut c_void) -> i32;
 
 static ORIG_CREATE_FILE_W: AtomicUsize = AtomicUsize::new(0);
 static ORIG_GET_ATTR_W: AtomicUsize = AtomicUsize::new(0);
 static ORIG_GET_ATTR_EX_W: AtomicUsize = AtomicUsize::new(0);
 static ORIG_FIND_FIRST_W: AtomicUsize = AtomicUsize::new(0);
 static ORIG_WFOPEN: AtomicUsize = AtomicUsize::new(0);
-static ORIG_READ_FILE: AtomicUsize = AtomicUsize::new(0);
-static SHADERS_HANDLE: AtomicUsize = AtomicUsize::new(0);
-static READ_DUMPS: AtomicU32 = AtomicU32::new(0);
-
-fn dump_dir() -> Option<String> {
-    std::env::var("RTC_PROXY_TRACE_DIR")
-        .ok()
-        .filter(|d| !d.is_empty())
-        .or_else(|| std::env::var("LOCALAPPDATA").ok().map(|d| format!("{d}\\rtc\\logs")))
-}
-
-unsafe extern "system" fn hook_read_file(
-    h: *mut c_void,
-    buf: *mut c_void,
-    n: u32,
-    read: *mut u32,
-    ov: *mut c_void,
-) -> i32 {
-    let orig = ORIG_READ_FILE.load(Acquire);
-    if orig == 0 {
-        return 0;
-    }
-    let f: ReadFileFn = unsafe { std::mem::transmute(orig) };
-    let ret = unsafe { f(h, buf, n, read, ov) };
-    // DIAG: capture DXIL from the shaders.rpf handle only (RTC_DXIL_DUMP).
-    let sh = SHADERS_HANDLE.load(Relaxed);
-    if sh != 0 && h as usize == sh && ret != 0 && !buf.is_null() {
-        let got = if read.is_null() { n as usize } else { unsafe { *read as usize } };
-        if got >= 4 && readable(buf as usize, got) >= got {
-            let bytes = unsafe { core::slice::from_raw_parts(buf as *const u8, got) };
-            let mut k = 0usize;
-            let mut found = None;
-            while k + 4 <= bytes.len() {
-                if &bytes[k..k + 4] == b"DXIL" {
-                    found = Some(k);
-                    break;
-                }
-                k += 1;
-            }
-            if let Some(off) = found {
-                let c = READ_DUMPS.fetch_add(1, Relaxed) + 1;
-                framelog::note(&format!("DXIL read #{c} got={got:#x} at={off:#x}"));
-                if c <= 4 {
-                    if let Some(dir) = dump_dir() {
-                        let _ = std::fs::create_dir_all(&dir);
-                        let _ = std::fs::write(format!("{dir}\\dxil_read_{c}.bin"), bytes);
-                    }
-                }
-            }
-        }
-    }
-    ret
-}
 
 unsafe extern "system" fn hook_create_file_w(
     path: *const u16,
@@ -185,9 +137,6 @@ unsafe extern "system" fn hook_create_file_w(
 
     let gle = unsafe { GetLastError() };
     let failed = ret as usize == usize::MAX;
-    if !failed && wide_to_string(path).to_ascii_lowercase().contains("shaders.rpf") {
-        SHADERS_HANDLE.store(ret as usize, Release);
-    }
     record(
         "CreateFileW",
         path,
@@ -269,7 +218,7 @@ struct Target {
     hook: *const (),
 }
 
-fn targets() -> [Target; 6] {
+fn targets() -> [Target; 5] {
     [
         Target { symbol: b"CreateFileW", orig: &ORIG_CREATE_FILE_W, hook: hook_create_file_w as *const () },
         Target { symbol: b"GetFileAttributesW", orig: &ORIG_GET_ATTR_W, hook: hook_get_attributes_w as *const () },
@@ -280,7 +229,6 @@ fn targets() -> [Target; 6] {
         },
         Target { symbol: b"FindFirstFileW", orig: &ORIG_FIND_FIRST_W, hook: hook_find_first_file_w as *const () },
         Target { symbol: b"_wfopen", orig: &ORIG_WFOPEN, hook: hook_wfopen as *const () },
-        Target { symbol: b"ReadFile", orig: &ORIG_READ_FILE, hook: hook_read_file as *const () },
     ]
 }
 

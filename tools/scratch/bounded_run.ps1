@@ -56,7 +56,7 @@ $env:RTC_VT_AUDIT = if ($Audit) { "1" } else { "0" }
 $env:RTC_DIAG_APU_ONESHOT = if ($Oneshot) { "1" } else { "0" }
 # explicit OFF (no stale inheritance)
 $env:RTC_XG_TILING_EXACT="0"; $env:RTC_XMEM_SCATTER_LOCK="0"; $env:RTC_DIAG_SCATTER_RACE="0"
-$env:RTC_DIAG_CREATE_LOG="0"; $env:RTC_DESC_HEAP_CONSOLE="0"; $env:RTC_POOL_COMMIT="0"
+$env:RTC_DIAG_CREATE_LOG="0"; $env:RTC_POOL_COMMIT="0"
 $env:RTC_APU_SKIP_ASSERT="0"; $env:RTC_DIAG_HASH_TRACE="0"; $env:RTC_DIAG_XG_TRACE="0"
 $env:RTC_PREFLIGHT_COMMIT_MB="8192"; $env:RTC_RUN_TIMEOUT_S="$TimeoutSec"
 

@@ -52,10 +52,9 @@ struct HeapWrap {
 
     magic: u64,
 
-    /// P-0036: the address the TITLE must use as the heap base. With
-    /// `RTC_DESC_HEAP_CONSOLE=1` this is the placement memory the title handed us
-    /// (MEASURED P-0035: addr != 0 and size == count * increment); otherwise it is the
-    /// real PC heap's CPU handle, i.e. the P-0028 behaviour.
+    /// P-0036: the address the TITLE must use as the heap base. The experiment that set it to
+    /// the console placement memory is gone (H1 REFUTED), so this is the real PC heap's CPU
+    /// handle, i.e. the P-0028 behaviour; the field stays because the sanity log reports it.
     start: usize,
 
     /// Console `D3D12_DESCRIPTOR_HEAP_DESC` {Type, NumDescriptors, Flags, NodeMask}.
