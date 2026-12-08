@@ -1,0 +1,1 @@
+﻿MODE xg-full+mixed+alloc-exact+cmdlist-console+release-keepalive TIMEOUT 60 FREE_BEFORE 36.61 FRAMES 960
