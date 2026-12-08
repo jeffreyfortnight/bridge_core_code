@@ -36,6 +36,13 @@ class FlatMap {
     if (it != v_.end() && !Cmp{}(key, it->first)) v_.erase(it);
   }
 
+  // R1 config parser needs a default-constructed slot without a second lookup.
+  V& find_or_insert(const K& key) {
+    auto it = lower(key);
+    if (it != v_.end() && !Cmp{}(key, it->first)) return it->second;
+    return v_.insert(it, {key, V{}})->second;
+  }
+
   auto begin() noexcept { return v_.begin(); }
   auto end() noexcept { return v_.end(); }
   auto begin() const noexcept { return v_.begin(); }

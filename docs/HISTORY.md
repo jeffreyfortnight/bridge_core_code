@@ -35,3 +35,4 @@ B0/B1/B2: failed-create chain named (slots 133/127/108, no PSO slot); the per-th
 C1: a local controlled PC probe named the 3D-texture invalid fields (sanity S_OK) — docs/evidence/c1.
 C4: post-fatal hang threads classified against the TARGET module snapshot (46 title / 15 system / 28 unresolved), cause UNKNOWN — docs/evidence/c4.
 J2: V-DIRECT hole measured; fake resource objects crash the PC core, a real-object vtable hook names direct `ID3D12Resource::Map` `hr=0x80070057` on the D4a committed-fallback textures before the loss (3/3 OFF, 5/5 ON, guards unchanged), causal link to `0x887a0001` UNKNOWN — docs/evidence/j2/summary.md.
+R1-foundation: TOML subset `core/config.cpp` and SPSC `core/log.cpp` with a shutdown path; `BRIDGE_ENABLE_AVX2` option (CI OFF), MSVC env set without `reg.exe`; 14 C++ unit tests and verify ALL PASS with AVX2 ON and OFF — docs/evidence/r1/verify2.log, avx2-off.log (gate 3/3 C++ launcher runs still open).

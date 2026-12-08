@@ -46,5 +46,5 @@ $env:VCToolsInstallDir = "$vcRoot\"
 $env:WindowsSdkDir = "$sdkRoot\"
 $env:WindowsSdkVersion = "$ver\"
 $bin = Join-Path $vcRoot 'bin\Hostx64\x64'
-$env:PATH = (@($bin, (Join-Path $sdkRoot 'Bin\x64'), $env:PATH) | Where-Object { $_ }) -join ';'
+$env:PATH = (@($bin, (Join-Path $sdkRoot "Bin\$ver\x64"), $env:PATH) | Where-Object { $_ }) -join ';'
 

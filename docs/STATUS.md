@@ -96,7 +96,10 @@ J2 verdict is in (`docs/evidence/j2/summary.md`): the named call is direct `ID3D
 UNKNOWN, so E1k stays open and no H3/G3 gate is promoted. A separate gated fix (mappable backing
 or an honest console→PC Map translation for those textures) needs its own 5/5 A/B before E1k can
 pass. Per the R1 gate in `QWEN_OUTPUT32.md`, the C++ loader may now start, but not interleaved with
-an E1k measurement. A run with no fatal after firsttick and `survival_ms >= 2000` is a
+an E1k measurement. R1 foundation is MEASURED green (config/TOML subset, SPSC log sink, 14 C++
+unit tests, `BRIDGE_ENABLE_AVX2` ON and OFF builds) but the 3/3 bounded C++ launcher gate is NOT
+met: inject/IAT/crash/proxy_bridge are not ported. A run with no fatal after firsttick and
+`survival_ms >= 2000` is a
 PASS-candidate; confirm 5/5 before tagging; the phase after E1k is E2 (present hook, `F` line,
 p50/p95/p99).
 
