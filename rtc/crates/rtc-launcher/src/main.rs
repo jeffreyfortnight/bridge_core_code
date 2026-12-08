@@ -192,11 +192,11 @@ unsafe extern "system" {
     fn FreeLibrary(module: HANDLE) -> i32;
     fn GetProcAddress(m: HANDLE, name: *const u8) -> *const c_void;
     fn GetTickCount64() -> u64;
-    fn GetModuleFileNameW(m: HANDLE, buf: *mut u16, len: u32) -> u32;
-    fn GetModuleHandleExW(flags: u32, name: *const c_void, out: *mut HANDLE) -> i32;
     fn CreateToolhelp32Snapshot(flags: u32, pid: u32) -> HANDLE;
     fn Thread32First(snap: HANDLE, te: *mut ThreadEntry32) -> i32;
     fn Thread32Next(snap: HANDLE, te: *mut ThreadEntry32) -> i32;
+    fn Module32First(snap: HANDLE, me: *mut ModuleEntry32) -> i32;
+    fn Module32Next(snap: HANDLE, me: *mut ModuleEntry32) -> i32;
     fn OpenThread(access: u32, inherit: i32, tid: u32) -> HANDLE;
     fn GetLastError() -> u32;
     fn Sleep(ms: u32);
@@ -226,7 +226,32 @@ struct ThreadEntry32 {
     dw_flags: u32,
 }
 
+/// C4: one entry of `MODULEENTRY32W` (tlhelp32.h). The launcher must resolve thread start
+/// addresses against the TARGET's module list, not its own: GetModuleHandleExW in the launcher
+/// cannot name a DLL loaded only in the target.
+#[repr(C)]
+struct ModuleEntry32 {
+    dw_size: u32,
+    th32_module_id: u32,
+    th32_process_id: u32,
+    glblcnt_usage: u32,
+    proccnt_usage: u32,
+    _pad0: u32,
+    mod_base_addr: *mut u8,
+    mod_base_size: u32,
+    _pad1: u32,
+    h_module: *mut c_void,
+    // tlhelp32.h: WCHAR szModule[MAX_MODULE_NAME32 + 1], MAX_MODULE_NAME32 = 255.
+    sz_module: [u16; 256],
+    sz_exe_path: [u16; 260],
+}
+// tlhelp32.h MODULEENTRY32W on x64: 48 (header) + 512 (szModule) + 520 (szExePath) = 1080.
+// Module32FirstW validates dwSize, so a wrong size makes the snapshot fail silently.
+const _: () = assert!(size_of::<ModuleEntry32>() == 1080);
+
 const TH32CS_SNAPTHREAD: u32 = 0x0000_0004;
+const TH32CS_SNAPMODULE: u32 = 0x0000_0008;
+const TH32CS_SNAPMODULE32: u32 = 0x0000_0010;
 const THREAD_QUERY_INFORMATION: u32 = 0x0040;
 const THREAD_QUERY_LIMITED_INFORMATION: u32 = 0x0800;
 const INVALID_HANDLE_VALUE: isize = -1;
@@ -236,11 +261,37 @@ const THREAD_QUERY_SET_WIN32_START_ADDRESS: u32 = 9;
 /// B0: if the title logged a fatal but did not exit, name the hanging threads before the kill.
 /// Cold path: fires only when the wait timed out while the process is still alive. One line per
 /// thread: tid, its Win32 start address and the module it belongs to (so a static map names it).
+/// C4: (base, size, short name) for every module loaded in the target process. Cold path only.
+unsafe fn target_modules(pid: u32) -> Vec<(usize, usize, String)> {
+    let snap = unsafe { CreateToolhelp32Snapshot(TH32CS_SNAPMODULE | TH32CS_SNAPMODULE32, pid) };
+    if snap as isize == INVALID_HANDLE_VALUE || snap.is_null() {
+        return Vec::new();
+    }
+    let mut me: ModuleEntry32 = unsafe { core::mem::zeroed() };
+    me.dw_size = core::mem::size_of::<ModuleEntry32>() as u32;
+    let mut out = Vec::new();
+    if unsafe { Module32First(snap, &mut me) } != 0 {
+        loop {
+            if me.th32_process_id == pid && !me.mod_base_addr.is_null() && me.mod_base_size > 0 {
+                let n = me.sz_module.iter().position(|c| *c == 0).unwrap_or(me.sz_module.len());
+                let name = String::from_utf16_lossy(&me.sz_module[..n]);
+                out.push((me.mod_base_addr as usize, me.mod_base_size as usize, name));
+            }
+            if unsafe { Module32Next(snap, &mut me) } == 0 {
+                break;
+            }
+        }
+    }
+    let _ = unsafe { CloseHandle(snap) };
+    out
+}
+
 unsafe fn dump_hang_threads(pid: u32) -> usize {
     let snap = unsafe { CreateToolhelp32Snapshot(TH32CS_SNAPTHREAD, 0) };
     if snap as isize == INVALID_HANDLE_VALUE || snap.is_null() {
         return 0;
     }
+    let modules = unsafe { target_modules(pid) };
     let mut te: ThreadEntry32 = unsafe { core::mem::zeroed() };
     te.dw_size = core::mem::size_of::<ThreadEntry32>() as u32;
     let mut lines = String::new();
@@ -270,21 +321,10 @@ unsafe fn dump_hang_threads(pid: u32) -> usize {
                     let _ = unsafe { CloseHandle(ht) };
                 }
                 if start != 0 {
-                    let mut m: HANDLE = core::ptr::null_mut();
-                    if unsafe { GetModuleHandleExW(0x4 /*FROM_ADDRESS*/ | 0x2 /*UNCHANGED_REFCOUNT*/, start as *const c_void, &mut m) } != 0
-                        && !m.is_null()
-                    {
-                        let mut buf = [0u16; 260];
-                        let n = unsafe { GetModuleFileNameW(m, buf.as_mut_ptr(), buf.len() as u32) } as usize;
-                        if n > 0 {
-                            let full = String::from_utf16_lossy(&buf[..n.min(buf.len())]);
-                            let base = m as usize;
-                            modname = format!(
-                                "{} +{:#x}",
-                                full.rsplit(['\\', '/']).next().unwrap_or("?"),
-                                start.wrapping_sub(base)
-                            );
-                        }
+                    if let Some((base, _, name)) = modules.iter().find(|(base, size, _)| {
+                        start >= *base && start < base.saturating_add(*size)
+                    }) {
+                        modname = format!("{} +{:#x}", name, start.wrapping_sub(*base));
                     }
                 }
                 lines.push_str(&format!(
@@ -299,14 +339,17 @@ unsafe fn dump_hang_threads(pid: u32) -> usize {
         }
     }
     let _ = unsafe { CloseHandle(snap) };
+    // A failed module snapshot must be visible in the log, not hidden behind 89 `module=?` lines.
+    let header = format!("HANG dump pid={pid} threads={count} modules={}\n", modules.len());
     if let Ok(dir) = std::env::var("LOCALAPPDATA") {
         let path = format!("{dir}/rtc/logs/hang-{pid}.log");
         let _ = std::fs::create_dir_all(format!("{dir}/rtc/logs"));
         if let Ok(mut f) = std::fs::OpenOptions::new().create(true).append(true).open(&path) {
             use std::io::Write as _;
+            let _ = f.write_all(header.as_bytes());
             let _ = f.write_all(lines.as_bytes());
         }
-        println!("HANG dump pid={pid} threads={count} -> {path}");
+        println!("HANG dump pid={pid} threads={count} modules={} -> {path}", modules.len());
     }
     count
 }
@@ -880,5 +923,32 @@ fn main() {
             eprintln!("rtc-launcher: {error}");
             std::process::exit(2);
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn module_snapshot_names_the_current_process() {
+        // MEASURED layout check: MODULEENTRY32W is 1080 bytes on x64 (tlhelp32.h:
+        // 48-byte header + szModule[256] + szExePath[260]). Module32FirstW validates dwSize, so a
+        // wrong size makes the snapshot fail silently — the exact defect that kept 74/89 lines of
+        // hang-30288.log at `module=?`.
+        let modules = unsafe { target_modules(std::process::id()) };
+        assert!(
+            !modules.is_empty(),
+            "module snapshot empty: MODULEENTRY32W layout or dwSize is wrong"
+        );
+        let exe = unsafe { GetModuleHandleW(core::ptr::null()) } as usize;
+        assert!(exe != 0, "GetModuleHandleW(NULL) failed");
+        assert!(
+            modules.iter().any(|(base, _, _)| *base == exe),
+            "the current executable module is missing from the snapshot"
+        );
+        assert!(modules
+            .iter()
+            .all(|(_, size, name)| *size > 0 && !name.is_empty()));
     }
 }
