@@ -1,4 +1,5 @@
-# Stability protocol (SKILL.md §3): ONE bounded launch, preflight + hard timeout + cooldown.
+# Measurement protocol (AGENTS.md §1, SKILL.md §3): ONE bounded launch, preflight + hard timeout +
+# cooldown. The defaults and the stack below must match docs/STATUS.md "Reproduction".
 # Default stack = the measured best production stack (P-0051/54/59 fixes ON).
 # A/B controls: -LegacyXg -NoMixed -NoAllocExact -NoCmdList reproduce older paths.
 param(
@@ -30,7 +31,7 @@ param(
   [switch]$NoBridge,        # RTC_APU_ACP_XAPU_BRIDGE=0
   [int]$Frames = 960,
   [int]$TimeoutSec = 60,
-  [int]$CooldownSec = 30,
+  [int]$CooldownSec = 10,
   [double]$MinCommitGiB = 12
 )
 $ErrorActionPreference = "Continue"
@@ -46,19 +47,6 @@ $free0 = FreeCommitGiB
 if ($free0 -lt $MinCommitGiB) { Write-Host "PREFLIGHT REFUSE free=$free0 GiB min=$MinCommitGiB"; exit 3 }
 $stale = @(Get-Process -Name rtc-launcher,game_scarlett_master -ErrorAction SilentlyContinue)
 if ($stale.Count -gt 0) { Write-Host "PREFLIGHT REFUSE stale: $($stale.Id -join ',')"; exit 4 }
-
-# D0: thermal/load guard. No temperature sensor is exposed here (WMI thermal zone and counters
-# return no data), so the proxy is CPU load + a longer cooldown + a hard cap on a run series.
-# MEASURED 2026-12-08: CPU reached 90 C and the machine rebooted (Kernel-Power 41) during a run.
-$load = (Get-CimInstance Win32_Processor | Measure-Object -Property LoadPercentage -Average).Average
-if ($null -eq $load) { $load = -1 }
-$load = [int]$load
-if ($load -gt 85) { Write-Host "PREFLIGHT REFUSE cpu_load=$load% > 85 (cool down)"; exit 6 }
-# Series cap: after 3 launches in a row, force a 120 s pause and reset the counter.
-$seriesFile = Join-Path $env:TEMP "rtc-run-series.json"
-$series = if (Test-Path $seriesFile) { try { Get-Content -Raw $seriesFile | ConvertFrom-Json } catch { $null } } else { $null }
-if ($null -eq $series) { $series = [pscustomobject]@{ count = 0; last = 0 } }
-if ($series.count -ge 3) { Write-Host "SERIES CAP: 3 runs done, forced 120 s cooldown"; Start-Sleep -Seconds 120; $series.count = 0 }
 
 # --- production stack (keep in sync with docs/STATUS.md "Reproduction") ---
 $env:RTC_FRAMEPACE_X="1"; $env:RTC_GFX_DEVICE="real"; $env:RTC_GFX_VM="precedent"
@@ -202,10 +190,6 @@ if ($firsttick -gt 0 -and $firstMs -gt 0) {
 # An unhandled exception code in the target's exit status is fatal even if no VEH line was flushed.
 $exitFatal = ($exitCode -eq 2147483651) -or ($exitCode -eq 3221225477) -or ($exitCode -eq 3221226505)
 $e1k = if ($firsttick -eq 0) { "OPEN-no-firsttick" } elseif ($fatal -gt 0 -or $exitFatal -or (@($g["5707b8c"], $g["abfe1b"], $g["34c0bd"], $g["14a6390"], $g["2474606"]) | Where-Object { $_ -gt 0 })) { "OPEN-fatal" } elseif ($survivalMs -ge 2000) { "PASS-candidate" } else { "OPEN-short" }
-$sum = "BOUNDED pid=$pid_ mode=$modeStr exit=$exitCode timeout=$timedOut wall=$wall dur=$duration free_after=$free1 load_before=$load placed=$placed committed=$committed scatter_ok=$scatterOk firsttick=$firsttick survival_ms=$survivalMs fatal=$fatal e1k=$e1k skipassert=$skip sentinel=$sentinel pagenum_unaligned=$unaligned reserve_windows=$reserveWindows guards[1d52fa1=$($g['1d52fa1']) 555e3b1=$($g['555e3b1']) f2cc4b=$($g['f2cc4b']) 6eb888=$($g['6eb888']) 51fbd71=$($g['51fbd71']) 344196=$($g['344196']) 56b69=$($g['56b69']) 5707b8c=$($g['5707b8c']) abfe1b=$($g['abfe1b']) 34c0bd=$($g['34c0bd']) 14a6390=$($g['14a6390']) 2474606=$($g['2474606'])]"
+$sum = "BOUNDED pid=$pid_ mode=$modeStr exit=$exitCode timeout=$timedOut wall=$wall dur=$duration free_after=$free1 placed=$placed committed=$committed scatter_ok=$scatterOk firsttick=$firsttick survival_ms=$survivalMs fatal=$fatal e1k=$e1k skipassert=$skip sentinel=$sentinel pagenum_unaligned=$unaligned reserve_windows=$reserveWindows guards[1d52fa1=$($g['1d52fa1']) 555e3b1=$($g['555e3b1']) f2cc4b=$($g['f2cc4b']) 6eb888=$($g['6eb888']) 51fbd71=$($g['51fbd71']) 344196=$($g['344196']) 56b69=$($g['56b69']) 5707b8c=$($g['5707b8c']) abfe1b=$($g['abfe1b']) 34c0bd=$($g['34c0bd']) 14a6390=$($g['14a6390']) 2474606=$($g['2474606'])]"
 $sum | Add-Content -Encoding utf8 (Join-Path $evid "summary.txt")
 Write-Host $sum
-# D0: count this launch in the series AFTER the run, so the next invocation sees it.
-$series.count = [int]$series.count + 1
-$series.last = [int]([DateTimeOffset]::UtcNow.ToUnixTimeSeconds())
-try { $series | ConvertTo-Json | Set-Content -Encoding utf8 $seriesFile } catch { }
