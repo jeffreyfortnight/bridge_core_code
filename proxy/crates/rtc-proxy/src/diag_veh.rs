@@ -1022,6 +1022,12 @@ mod win {
                                 crate::devwrap::pc_create_ring_dump()
                             ));
                         }
+                        if crate::reswrap::enabled() {
+                            trace_try(&format!(
+                                "RESFR WALL rva={rva:#x} reason={reason:#x} {}",
+                                crate::reswrap::fr_dump()
+                            ));
+                        }
                     }
                     // E2: cold, read-only dump of the title's deferred-release ring/bucket and
                     // the slot-12 result in rdi. Never calls slot 12 and never writes memory.

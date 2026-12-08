@@ -2335,6 +2335,7 @@ unsafe extern "system" fn create_committed3_x(
             unsafe { *out },
             unsafe { resource_gpu_va(*out) }
         ));
+        unsafe { crate::reswrap::wrap_out(out, crate::reswrap::KIND_RESOURCE) };
     }
     crate::null_ring::note(0x7f, hr, unsafe { *out as usize });
     hr
@@ -2685,6 +2686,12 @@ pub fn dev_watch_start() {
                         pc_create_ring_dump()
                     ));
                 }
+                if crate::reswrap::enabled() {
+                    crate::typed_common::trace_try(&format!(
+                        "RESFR DEVLOST reason={r:#x} {}",
+                        crate::reswrap::fr_dump()
+                    ));
+                }
             }
             last = r;
             if r != 0 {
@@ -2792,6 +2799,7 @@ unsafe extern "system" fn create_committed_resource_x(
             unsafe { *out },
             unsafe { resource_gpu_va(*out) }
         ));
+        unsafe { crate::reswrap::wrap_out(out, crate::reswrap::KIND_RESOURCE) };
     }
     hr
 }
@@ -2823,6 +2831,9 @@ unsafe extern "system" fn create_heap_x(
         ));
     } else {
         subst_log(&format!("CreateHeap desc unreadable -> hr={:#x}", hr as u32));
+    }
+    if hr >= 0 && !out.is_null() && !(*out).is_null() {
+        unsafe { crate::reswrap::wrap_out(out, crate::reswrap::KIND_HEAP) };
     }
     hr
 }
@@ -3600,6 +3611,7 @@ unsafe fn committed_from_desc(
         unsafe { *out = res };
         pso_thread::note(133, S_OK, res as usize as u64);
         gpu_ring::note_fallback(res as usize, unsafe { resource_gpu_va(res) });
+        unsafe { crate::reswrap::wrap_out(out, crate::reswrap::KIND_RESOURCE) };
         S_OK
     } else {
         pso_thread::note(133, if hr < 0 { hr } else { E_FAIL }, 0);
@@ -4338,6 +4350,7 @@ unsafe extern "system" fn create_placed_resource_x(
                 }
                 pso_thread::note(133, S_OK, res2 as usize as u64);
                 *out = res2;
+                unsafe { crate::reswrap::wrap_out(out, crate::reswrap::KIND_RESOURCE) };
                 return S_OK;
             }
         }
@@ -4360,6 +4373,7 @@ unsafe extern "system" fn create_placed_resource_x(
 
     pso_thread::note(133, S_OK, res as usize as u64);
     *out = res;
+    unsafe { crate::reswrap::wrap_out(out, crate::reswrap::KIND_RESOURCE) };
     S_OK
 }
 

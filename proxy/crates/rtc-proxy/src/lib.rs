@@ -49,6 +49,8 @@ mod alloc_info;
 #[cfg(rtc_module = "gfx_x")]
 mod heapwrap;
 #[cfg(rtc_module = "gfx_x")]
+mod reswrap;
+#[cfg(rtc_module = "gfx_x")]
 mod framepace;
 #[cfg(rtc_module = "gfx_x")]
 mod objwrap;
