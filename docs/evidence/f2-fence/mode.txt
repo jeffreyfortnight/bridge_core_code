@@ -1,0 +1,1 @@
+﻿MODE xg-full+mixed+alloc-exact+cmdlist-console+diag-drain-ctx+diag-fence-trace TIMEOUT 60 FREE_BEFORE 36.17 FRAMES 960

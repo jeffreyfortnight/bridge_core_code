@@ -636,6 +636,19 @@ unsafe fn fence_completed(real: *mut c_void) -> u64 {
     let f: unsafe extern "system" fn(*mut c_void) -> u64 = core::mem::transmute(*vt.add(8));
     f(real)
 }
+/// F2: DIAG-cold trace of the only value that triggers the title's abort. `real_completed` is a
+/// read-only PC `GetCompletedValue` query, performed only on the rare `u64::MAX` write.
+fn fence_trace_neg1(real: usize, value: u64, src: &str) {
+    if value != u64::MAX || real == 0 || !crate::devwrap::fence_trace_enabled() {
+        return;
+    }
+    let completed = unsafe { fence_completed(real as *mut c_void) };
+    crate::devwrap::diag_line(&format!(
+        "FENCE -1 WRITE src={src} real={real:#x} value={value:#x} real_completed={completed:#x} tid={}",
+        crate::typed_common::current_tid()
+    ));
+}
+
 fn mirror_poller() {
     loop {
         std::thread::sleep(std::time::Duration::from_micros(500));
@@ -646,6 +659,7 @@ fn mirror_poller() {
                 continue;
             }
             let value = unsafe { fence_completed(real as *mut c_void) };
+            fence_trace_neg1(real, value, "poller");
             unsafe { (*(word as *const AtomicU64)).store(value, Relaxed) };
         }
     }
@@ -695,6 +709,7 @@ pub unsafe fn set_fence_mirror(this: *mut c_void, value: u64) {
         return;
     }
     if readable(w.aux as usize, 8) {
+        fence_trace_neg1(w.real as usize, value, "signal");
         (*(w.aux as *const AtomicU64)).store(value, Relaxed);
     }
 }

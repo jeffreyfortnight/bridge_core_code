@@ -117,7 +117,13 @@ unsafe extern "system" {
     fn OutputDebugStringA(s: *const u8);
     fn VirtualQuery(addr: *const c_void, info: *mut MemoryBasicInformation, len: usize) -> usize;
     fn VirtualAlloc(addr: *mut c_void, size: usize, ty: u32, protect: u32) -> *mut c_void;
+    fn GetModuleHandleW(name: *const u16) -> *mut c_void;
 }
+
+const UTF16_D3D12XS: [u16; 13] = [
+    b'd' as u16, b'3' as u16, b'd' as u16, b'1' as u16, b'2' as u16, b'_' as u16,
+    b'x' as u16, b's' as u16, b'.' as u16, b'd' as u16, b'l' as u16, b'l' as u16, 0,
+];
 
 const UTF16_D3D12CORE: [u16; 14] = [
     b'D' as u16, b'3' as u16, b'D' as u16, b'1' as u16, b'2' as u16, b'C' as u16, b'o' as u16,
@@ -425,6 +431,12 @@ pub fn drain_ctx_enabled() -> bool {
     *F.get_or_init(|| env_flag(&["RTC_DIAG_DRAIN_CTX"]))
 }
 
+/// F2: DIAG-cold, default OFF. Logs only a `u64::MAX` write into a fence mirror.
+pub fn fence_trace_enabled() -> bool {
+    static F: OnceLock<bool> = OnceLock::new();
+    *F.get_or_init(|| env_flag(&["RTC_DIAG_FENCE_TRACE"]))
+}
+
 unsafe fn drain_rd64(a: usize) -> u64 {
     if readable(a, 8) {
         unsafe { *(a as *const u64) }
@@ -467,6 +479,23 @@ pub unsafe fn dump_drain_ctx(img: usize, tid: u32, slot12_result: usize) {
              verified_vt={vvt:#x} owner={} verified_slot12={vs12:#x} slot12_owner={}",
             owner(vvt), owner(vs12)
         ));
+        if k == 0 && verified != 0 && verified != u64::MAX {
+            let base = unsafe { GetModuleHandleW(UTF16_D3D12XS.as_ptr()) } as usize;
+            let rva = if base != 0 { vs12.wrapping_sub(base as u64) } else { u64::MAX };
+            // ObjWrap bookkeeping: vtbl +0, real +8, refs +0x10, freed +0x14, magic +0x18, aux +0x30.
+            let magic = rd(verified as usize + 0x18);
+            let real = rd(verified as usize + 0x08);
+            let aux = rd(verified as usize + 0x30);
+            let real_vt = if real == 0 || real == u64::MAX { 0 } else { rd(real as usize) };
+            trace_try(&format!(
+                "F2 verified={verified:#x} module_base={base:#x} slot12_rva={rva:#x} \
+                 magic={magic:#x} kind={} real={real:#x} real_vt={real_vt:#x} real_owner={} \
+                 aux={aux:#x} mirror={:#x}",
+                magic & 0xFF,
+                owner(real_vt),
+                if aux == 0 || aux == u64::MAX { u64::MAX } else { rd(aux as usize) }
+            ));
+        }
         let words: Vec<String> = [0usize, 0x08, 0x10, 0x18, 0x20]
             .iter()
             .map(|off| format!("+{off:#x}={:#x}", rd(obj as usize + off)))

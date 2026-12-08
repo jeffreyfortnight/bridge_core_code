@@ -1,0 +1,5 @@
+D3D12CreateDevice hr=0x0 dev=0x1e823b53a50
+initial0_flags1: CreateFence(flags=0x1) hr=0x0 fence=0x1e823a0eb40
+initial0_flags1: vt=0x7ffdc0e875c0 GetCompletedValue before=0x0 Signal(7) hr=0x0 after=0x7
+initial0_flags0: CreateFence(flags=0x0) hr=0x0 fence=0x1e823a0e1e0
+initial0_flags0: vt=0x7ffdc0e875c0 GetCompletedValue before=0x0 Signal(7) hr=0x0 after=0x7

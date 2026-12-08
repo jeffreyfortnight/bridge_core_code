@@ -1,0 +1,8 @@
+CFG RTC_DIAG_DRAIN_CTX=1
+DRAIN tid=2920 ring ridx=411 widx=413
+DRAIN ring[0] tag=0x0 bucket=0x7ff70b8e0e98 verified=0x264adf91b00 verified_vt=0x7ffdc5e33070 owner=d3d12_xs.dll verified_slot12=0x7ffdc5dcac20 slot12_owner=d3d12_xs.dll
+F2 verified=0x264adf91b00 module_base=0x7ffdc5d90000 slot12_rva=0x3ac20 magic=0x52544f424a570002 kind=2 real=0x264ae207b60 real_vt=0x7ffdc0e875c0 real_owner=D3D12Core.dll aux=0x2653cf79e30 mirror=0xffffffffffffffff
+DRAIN ring[0] obj_words:+0x0=0xffffffffffffffff +0x8=0xffffffffffffffff +0x10=0xffffffffffffffff +0x18=0xffffffffffffffff +0x20=0xffffffffffffffff
+DRAIN ring[1] tag=0x0 bucket=0x7ff70b8e0e98 verified=0x264adf91b00 verified_vt=0x7ffdc5e33070 owner=d3d12_xs.dll verified_slot12=0x7ffdc5dcac20 slot12_owner=d3d12_xs.dll
+DRAIN table idx=0x19c obj=0x0 owner=-
+DRAIN releases:[[0] obj=0x26534cdf260 vt=0x7ffdc5e33580 prev=1 real=0x26534ea7490 [1] obj=0x26534ce03a0 vt=0x7ffdc5e33580 prev=1 real=0x26534ea8eb0 [2] obj=0x2655e27ff70 vt=0x7ffdc5e33580 prev=1 real=0x2653c908d60 [3] obj=0x2655e0af040 vt=0x7ffdc5e33580 prev=1 real=0x2653c90a620 [4] obj=0x2655e0aeb40 vt=0x7ffdc5e33580 prev=1 real=0x2653c90b3e0 [5] obj=0x2655e0aef00 vt=0x7ffdc5e33580 prev=1 real=0x2653c909c80 [6] obj=0x2655e0af580 vt=0x7ffdc5e33580 prev=1 real=0x2653c909180 [7] obj=0x2655e0aee80 vt=0x7ffdc5e33580 prev=1 real=0x2653c909de0 [8] obj=0x2655e988820 vt=0x7ffdc5e33580 prev=1 real=0x2653c90a360 [9] obj=0x2655e9887e0 vt=0x7ffdc5e33580 prev=1 real=0x2653c90aa40 [10] obj=0x2655e988720 vt=0x7ffdc5e33580 prev=1 real=0x2655ebdfa10 [11] obj=0x2655e987ae0 vt=0x7ffdc5e33580 prev=1 real=0x2655ebdde90 [12] obj=0x2655e988420 vt=0x7ffdc5e33580 prev=1 real=0x2655ebdc890]

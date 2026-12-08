@@ -56,7 +56,8 @@ Defaults live in the code; the production values live in `tools/scratch/bounded_
 | RTC_DIAG_FAULT_CTX | 1 | one-shot fault context dump |
 | RTC_DIAG_PAGE_LEDGER | 1 | static page-array ring; dump only on fault |
 | RTC_DIAG_BREAKCTX | 1 | context at int3 |
-| RTC_DIAG_DRAIN_CTX | 0 | E2/E3: cold read-only dump of the title's deferred-release ring/bucket + our release ring at `IMG+0x2474606`; DIAG-cold but default OFF, armed only by -DiagDrainCtx |
+| RTC_DIAG_DRAIN_CTX | 0 | E2/E3/F2: cold read-only dump of the title's deferred-release ring/bucket + our release ring at `IMG+0x2474606`; DIAG-cold but default OFF, armed only by -DiagDrainCtx |
+| RTC_DIAG_FENCE_TRACE | 0 | F2: log only a `u64::MAX` write into a fence mirror (poller or signal); DIAG-cold, default OFF (-DiagFenceTrace) |
 
 ## A/B gates (default OFF; the old path stays reproducible)
 | Flag | Values | Role |
