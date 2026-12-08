@@ -45,6 +45,7 @@ Defaults live in the code; the production values live in `tools/scratch/bounded_
 | RTC_SLOT85_RESERVED_OK | 1 | C3: slot 133 accepts a VA in a MEM_RESERVE region (B3/B4 closed 5/5; -NoReservedOk is the A/B control) |
 | RTC_SLOT85_RESERVE_COMMIT | 1 | C3: commit one 64 KiB window at a reserved placement VA (-NoReserveCommit is the A/B control) |
 | RTC_ALLOC2_NO_POISON | 1 | C3: slot 108 never forwards a poisoned allocation info (-NoAlloc2NoPoison is the A/B control) |
+| RTC_SLOT85_DEPTH_UAV_XLAT | 1 | C2/C5: drop UAV on DS resources and legalize DS committed state 0x8 -> 0x10 (closed 5/5; -NoDepthUavXlat reproduces IMG+0x14a6390) |
 
 ## DIAG-cold (ON in the stack; fire only on fault/init; no per-call hot trace)
 | Flag | Value | Role |
@@ -67,7 +68,6 @@ Defaults live in the code; the production values live in `tools/scratch/bounded_
 | RTC_SLOT85_RESERVED_OK | 0 | A/B control -NoReservedOk: old refusal of a MEM_RESERVE VA |
 | RTC_SLOT85_RESERVE_COMMIT | 0 | A/B control -NoReserveCommit: no 64 KiB window before the PC heap open |
 | RTC_ALLOC2_NO_POISON | 0 | A/B control -NoAlloc2NoPoison: forward the poisoned allocation info verbatim |
-| RTC_SLOT85_DEPTH_UAV_XLAT | 1 | C2: drop UAV on DS resources and legalize DS committed state 0x8 -> 0x10 (gated, default OFF). MEASURED C1 local PC probe |
 
 ## DIAG-hot / one-shot (default OFF; NEVER in the production stack)
 RTC_DIAG_DESCALLOC, RTC_DIAG_DESCALLOC_ENTRY, RTC_DIAG_DESCALLOC_ENTRY2, RTC_DIAG_DESCALLOC_HEAD,

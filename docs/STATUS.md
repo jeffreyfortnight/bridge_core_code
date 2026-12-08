@@ -19,7 +19,8 @@ are many SRV/UAV creates and `OBJ QUEUE slot=0x23 ... E_NOTIMPL`; the exact fail
 
 `IMG+0x14a6390` is CLOSED: C1's local PC probe named both DS|UAV conflict and illegal UAV initial
 state for a DS resource; C2's targeted gate removes it in 5/5 ON runs, OFF reproduces it in 4/5.
-The B3 gates are now production defaults (C3); old paths remain A/B controls. In 4/5 early ON runs
+The B3 gates are now production defaults (C3) and so is the depth/UAV translation (C5); old paths
+remain A/B controls. In 4/5 early ON runs
 the old `0x5707b8c` reappeared as a *different* fresh-region heap-open failure
 (`OpenExistingHeapFromAddress` on a plain reserved region; local probe `heap_open_probe.log`):
 not a C2 regression, but a separate open wall in the same family. See `docs/evidence/c1/`,
@@ -53,6 +54,8 @@ Stack (all ON unless noted):
     RTC_ALLOC_INFO_FORMAT_EXACT=1 RTC_DEV_CMDLIST_LAYOUT=1
     # C3: proven contract fixes, now production defaults
     RTC_SLOT85_RESERVED_OK=1 RTC_SLOT85_RESERVE_COMMIT=1 RTC_ALLOC2_NO_POISON=1
+    # C5: 0x14a6390 closed 5/5 ON vs 4/5 OFF; -NoDepthUavXlat reproduces the old wall
+    RTC_SLOT85_DEPTH_UAV_XLAT=1
     # console-only assert skips (ABI translation, logged on every hit as `VEH skip console assert`):
     RTC_DESC_HEAP_SKIP_ASSERT=1 RTC_SPAN_SKIP_ASSERT=1
     # DIAG-cold (fire only on fault/init, no per-call hot trace):
@@ -64,7 +67,7 @@ Stack (all ON unless noted):
     # RTC_DIAG_APU_ONESHOT
 A/B controls: -LegacyXg -NoMixed -NoAllocExact -NoCmdList -NoBridge -Frames N -Audit -Oneshot
 -Slot25Trace -DiagPsoCreate -DiagPsoThread -NoReservedOk -NoReserveCommit -NoAlloc2NoPoison
--NoSwizzle -DepthUavXlat -NoDepthUavXlat -DebugLayer (DIAG-cold, perturbs the run; no fix based on it).
+-NoSwizzle -NoDepthUavXlat -DebugLayer (DIAG-cold, perturbs the run; no fix based on it).
 Logs: %LOCALAPPDATA%/rtc/logs (substitute.log) and %TEMP%/rtc-typed-<pid>.log.
 RULE: this stack and bounded_run.ps1 defaults change only together, in one commit.
 

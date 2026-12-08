@@ -13,8 +13,7 @@ param(
   [switch]$NoReservedOk,    # A/B: old refusal of MEM_RESERVE VAs
   [switch]$NoReserveCommit, # A/B: no 64 KiB window before the PC heap open
   [switch]$NoAlloc2NoPoison,# A/B: forward the poisoned allocation info verbatim
-  [switch]$DepthUavXlat,    # RTC_SLOT85_DEPTH_UAV_XLAT=1
-  [switch]$NoDepthUavXlat,  # explicit OFF control
+  [switch]$NoDepthUavXlat,  # A/B: console flags verbatim (reproduces IMG+0x14a6390)
   [switch]$NoSwizzle,       # RTC_SLOT85_LAYOUT=standard instead of swizzle
   [switch]$DebugLayer,      # RTC_D3D12_DEBUG=1 (DIAG-cold; validation messages only)
   [switch]$Audit,           # RTC_VT_AUDIT=1
@@ -66,7 +65,8 @@ $env:RTC_DIAG_PSO_THREAD = if ($DiagPsoThread) { "1" } else { "0" }
 $env:RTC_SLOT85_RESERVED_OK = if ($NoReservedOk) { "0" } else { "1" }
 $env:RTC_SLOT85_RESERVE_COMMIT = if ($NoReserveCommit) { "0" } else { "1" }
 $env:RTC_ALLOC2_NO_POISON = if ($NoAlloc2NoPoison) { "0" } else { "1" }
-$env:RTC_SLOT85_DEPTH_UAV_XLAT = if ($DepthUavXlat -and -not $NoDepthUavXlat) { "1" } else { "0" }
+# C5: closed 5/5 ON vs 4/5 OFF; production default ON, -NoDepthUavXlat keeps the console flags.
+$env:RTC_SLOT85_DEPTH_UAV_XLAT = if ($NoDepthUavXlat) { "0" } else { "1" }
 $env:RTC_D3D12_DEBUG = if ($DebugLayer) { "1" } else { "0" }
 $env:RTC_VT_AUDIT = if ($Audit) { "1" } else { "0" }
 $env:RTC_DIAG_APU_ONESHOT = if ($Oneshot) { "1" } else { "0" }
@@ -89,7 +89,6 @@ if ($DiagPsoThread) { $mode += "diag-pso-thread" }
 if ($NoReservedOk) { $mode += "no-reserved-ok" }
 if ($NoReserveCommit) { $mode += "no-reserve-commit" }
 if ($NoAlloc2NoPoison) { $mode += "no-alloc2-no-poison" }
-if ($DepthUavXlat -and -not $NoDepthUavXlat) { $mode += "depth-uav-xlat" }
 if ($NoDepthUavXlat) { $mode += "no-depth-uav-xlat" }
 if ($NoSwizzle) { $mode += "no-swizzle" }
 if ($DebugLayer) { $mode += "debug-layer" }

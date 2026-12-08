@@ -240,4 +240,9 @@ C3: promote the proven B3 gates (`RESERVED_OK`, `RESERVE_COMMIT`, `ALLOC2_NO_POI
 C4: post-fatal hang threads now resolved against the TARGET module snapshot (the launcher's own
   module list was the reason 74/89 lines said `module=?`) — MEASURED build: verify ALL PASS;
   old dump classified statically 46 title / 15 system / 28 unresolved. Cause UNKNOWN, no fix
-  (docs/evidence/c4/summary.md).
+  (docs/evidence/c4/summary.md). The first `MODULEENTRY32W` copy had a wrong `dwSize` (1088 vs
+  1080, `tlhelp32.h`); fixed and proven by a live-process snapshot test.
+
+C5: docs/code/runner sync after the 3D-texture wall — MEASURED: the depth/UAV translation is a
+  production default (5/5 ON vs 4/5 OFF), STATUS Reproduction == bounded_run.ps1 defaults,
+  flag_lint OK, verify ALL PASS (docs/evidence/c5/).
