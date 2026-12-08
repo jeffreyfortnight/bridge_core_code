@@ -11,7 +11,8 @@ here). They are listed in the code comments and will be re-verified as each is t
 P-0027: rip=0 at d3d12_xs.dll+0x33080 (NULL descriptor-heap real vtable slot) -> heap_get_gpu_handle
   forwards to real slot 12 which is NULL -> guard the heap handle getters (NULLSLOT log + 0, not AV) +
   vt_audit (default OFF) + /MAP symbolizer — measured: tools/resolve_rva.py ... 0x33080 ->
-  heapwrap::heap_get_gpu_handle+0x10; tools/verify.ps1 -> ALL PASS; repro (tools/repro_p0027.ps1) ->
+  heapwrap::heap_get_gpu_handle+0x10; tools/verify.ps1 -> ALL PASS; repro (the then-current repro
+  script, removed in A3; bounded_run.ps1 supersedes it) ->
   0x6eb888 stays gone, new wall IMG+0x555e3b1 (write 0x1, System Init).
 
 P-0028: IMG+0x555e3b1 write 0x1 (System Init) -> heap CPU/GPU handle getters forwarded to WRONG real

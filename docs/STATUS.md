@@ -65,8 +65,9 @@ crashing run). `IDENT` and `PATCH` are confirmed.
 - **New current wall (MEASURED, reproducible without diag flags / with debug=false):**
   `IMG+0x555e3b1` `0xC0000005` write to `0x1` (rax=1 rcx=0x20 rdx=0x21 rbx=1 r8=1 r9=0x41), during
   `System Init` `Frame 0`, no proxy frame on the stack — a game-side NULL+1 write. This is the next
-  wall in the chain (the proxy NULL-slot is gone). Repro: `tools/repro_p0027.ps1` (clean),
-  dump analysed with `tools/dmp_exc.py`. The historical `+0x33080` path is guarded should it recur.
+  wall in the chain (the proxy NULL-slot is gone). Repro: the then-current repro script (removed in
+  A3; `tools/scratch/bounded_run.ps1 -LegacyXg -NoMixed -NoAllocExact -NoCmdList` reproduces older
+  stacks), dump analysed with `tools/dmp_exc.py`. The historical `+0x33080` path is guarded should it recur.
 
 ## MEASURED launch (P-0028, 2026-12-06)
 
@@ -662,8 +663,8 @@ its proposed causality to `IMG+0x5707b8c`.
     RTC_APU=2 RTC_APU_XAPU_PIPELINE=1 RTC_APU_ACP_XAPU_BRIDGE=1 RTC_SLOT85_HEAP_CACHE=1 \
     RTC_XG_COMPUTER=tiling
 
-Run through the launcher: `rtc-launcher rtc/config/layer.toml` (or `tools/repro_p0027.ps1`;
-`-Frames <n>` sizes the bridge write, default 0 = write nothing; `-NoBridge` is the baseline). Logs: `%LOCALAPPDATA%/rtc/logs`
+Run through the launcher: `rtc-launcher rtc/config/layer.toml` (or `tools/scratch/bounded_run.ps1`;
+`-Frames <n>` sizes the bridge write, `-NoBridge` is the baseline). Logs: `%LOCALAPPDATA%/rtc/logs`
 (`substitute.log` is the interesting one) and `%TEMP%/rtc-typed-<pid>.log`.
 
 P-0059 ON stack = the stack above plus `RTC_DEV_CMDLIST_LAYOUT=1`; it reaches `IMG+0x5707b8c`
