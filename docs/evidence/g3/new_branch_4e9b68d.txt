@@ -1,0 +1,40 @@
+04e9b650  1c fb                        sbb      al, 0xfb
+04e9b652  c3                           ret      
+04e9b653  cc                           int3     
+04e9b654  cc                           int3     
+04e9b655  cc                           int3     
+04e9b656  cc                           int3     
+04e9b657  cc                           int3     
+04e9b658  cc                           int3     
+04e9b659  cc                           int3     
+04e9b65a  cc                           int3     
+04e9b65b  cc                           int3     
+04e9b65c  cc                           int3     
+04e9b65d  cc                           int3     
+04e9b65e  cc                           int3     
+04e9b65f  cc                           int3     
+04e9b660  56                           push     rsi
+04e9b661  48 83 ec 20                  sub      rsp, 0x20
+04e9b665  89 ce                        mov      esi, ecx
+04e9b667  85 c9                        test     ecx, ecx
+04e9b669  78 08                        js       0x144e9b673
+04e9b66b  89 f0                        mov      eax, esi
+04e9b66d  48 83 c4 20                  add      rsp, 0x20
+04e9b671  5e                           pop      rsi
+04e9b672  c3                           ret      
+04e9b673  8d 86 fb ff 85 77            lea      eax, [rsi + 0x7785fffb]
+04e9b679  83 f8 1b                     cmp      eax, 0x1b
+04e9b67c  77 ed                        ja       0x144e9b66b
+04e9b67e  b9 07 00 00 08               mov      ecx, 0x8000007
+04e9b683  0f a3 c1                     bt       ecx, eax
+04e9b686  73 e3                        jae      0x144e9b66b
+04e9b688  e8 73 8e 5d fd               call     0x142474500
+04e9b68d  eb dc                        jmp      0x144e9b66b
+04e9b68f  cc                           int3     
+04e9b690  48 89 d0                     mov      rax, rdx
+04e9b693  48 8b 51 48                  mov      rdx, qword ptr [rcx + 0x48]
+04e9b697  48 85 d2                     test     rdx, rdx
+04e9b69a  74 0f                        je       0x144e9b6ab
+04e9b69c  49 89 c8                     mov      r8, rcx
+04e9b69f  48 89 c1                     mov      rcx, rax
+04e9b6a2  49 83 c0 40                  add      r8, 0x40

@@ -1,0 +1,30 @@
+00ba3790  31 d2                        xor      edx, edx
+00ba3792  49 c7 00 00 00 00 00         mov      qword ptr [r8], 0
+00ba3799  0f b7 41 0c                  movzx    eax, word ptr [rcx + 0xc]
+00ba379d  25 ff 0f 00 00               and      eax, 0xfff
+00ba37a2  0f af 41 08                  imul     eax, dword ptr [rcx + 8]
+00ba37a6  49 89 40 08                  mov      qword ptr [r8 + 8], rax
+00ba37aa  48 8b 49 60                  mov      rcx, qword ptr [rcx + 0x60]
+00ba37ae  48 8b 01                     mov      rax, qword ptr [rcx]
+00ba37b1  ff 50 40                     call     qword ptr [rax + 0x40]
+00ba37b4  89 c1                        mov      ecx, eax
+00ba37b6  89 c3                        mov      ebx, eax
+00ba37b8  e8 a3 7e 2f 04               call     0x144e9b660
+00ba37bd  85 db                        test     ebx, ebx
+00ba37bf  78 59                        js       0x140ba381a
+00ba37c1  48 8b 4e 40                  mov      rcx, qword ptr [rsi + 0x40]
+00ba37c5  48 85 c9                     test     rcx, rcx
+00ba37c8  74 59                        je       0x140ba3823
+00ba37ca  48 8b 44 24 20               mov      rax, qword ptr [rsp + 0x20]
+00ba37cf  48 8d 54 24 28               lea      rdx, [rsp + 0x28]
+00ba37d4  4c 8d 4c 24 40               lea      r9, [rsp + 0x40]
+00ba37d9  4c 8d 15 d0 2f 57 ff         lea      r10, [rip - 0xa8d030]   ; rip->IMG+0x1167b0
+00ba37e0  41 89 f8                     mov      r8d, edi
+00ba37e3  49 89 11                     mov      qword ptr [r9], rdx
+00ba37e6  48 89 02                     mov      qword ptr [rdx], rax
+00ba37e9  48 8d 15 40 0d 8e 01         lea      rdx, [rip + 0x18e0d40]   ; rip->IMG+0x2484530
+00ba37f0  49 89 51 08                  mov      qword ptr [r9 + 8], rdx
+00ba37f4  48 8d 15 85 0b 46 ff         lea      rdx, [rip - 0xb9f47b]   ; rip->IMG+0x4380
+00ba37fb  4d 89 51 10                  mov      qword ptr [r9 + 0x10], r10
+00ba37ff  49 89 51 18                  mov      qword ptr [r9 + 0x18], rdx
+00ba3803  48 89 f2                     mov      rdx, rsi

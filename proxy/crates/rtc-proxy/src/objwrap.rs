@@ -5,7 +5,7 @@ use core::ffi::c_void;
 use core::mem::{offset_of, size_of};
 use core::ptr::null_mut;
 use std::cell::Cell;
-use std::sync::{Mutex, Once};
+use std::sync::{Mutex, Once, OnceLock};
 use std::sync::atomic::{AtomicU32, AtomicU64, AtomicUsize, Ordering::Relaxed};
 
 const MAX_SLOTS: usize = 160;
@@ -649,6 +649,44 @@ fn fence_trace_neg1(real: usize, value: u64, src: &str) {
     ));
 }
 
+/// G3: console fence values are monotonic and have no `-1` value. The title's PC fence can
+/// return `u64::MAX` while stale (F2), and G2 proved that exact value is what branch A compares.
+/// Reject the sentinel and any regression on EVERY mirror-write path, not just one store.
+fn fence_mirror_monotonic_enabled() -> bool {
+    static F: OnceLock<bool> = OnceLock::new();
+    *F.get_or_init(|| {
+        matches!(std::env::var("RTC_FENCE_MIRROR_MONOTONIC").ok().as_deref(), Some("1"))
+    })
+}
+
+/// Pure part of the clamp, unit-testable offline. `None` means: do not write the mirror.
+fn monotonic_next(cur: u64, value: u64) -> Option<u64> {
+    if value == u64::MAX || value < cur {
+        None
+    } else {
+        Some(value)
+    }
+}
+
+/// Write through the optional monotonic clamp. Returns true when the mirror was updated.
+fn fence_mirror_store(word: *const AtomicU64, value: u64) -> bool {
+    let a = unsafe { &*word };
+    if !fence_mirror_monotonic_enabled() {
+        a.store(value, Relaxed);
+        return true;
+    }
+    let mut cur = a.load(Relaxed);
+    loop {
+        match monotonic_next(cur, value) {
+            None => return false,
+            Some(next) => match a.compare_exchange_weak(cur, next, Relaxed, Relaxed) {
+                Ok(_) => return true,
+                Err(now) => cur = now,
+            },
+        }
+    }
+}
+
 fn mirror_poller() {
     loop {
         std::thread::sleep(std::time::Duration::from_micros(500));
@@ -660,7 +698,7 @@ fn mirror_poller() {
             }
             let value = unsafe { fence_completed(real as *mut c_void) };
             fence_trace_neg1(real, value, "poller");
-            unsafe { (*(word as *const AtomicU64)).store(value, Relaxed) };
+            fence_mirror_store(word as *const AtomicU64, value);
         }
     }
 }
@@ -713,7 +751,7 @@ pub unsafe fn set_fence_mirror(this: *mut c_void, value: u64) {
     }
     if readable(w.aux as usize, 8) {
         fence_trace_neg1(w.real as usize, value, "signal");
-        (*(w.aux as *const AtomicU64)).store(value, Relaxed);
+        fence_mirror_store(w.aux as *const AtomicU64, value);
     }
 }
 
@@ -1689,5 +1727,24 @@ mod list_layout_tests {
         assert_eq!(unsafe { aux(p) }, 0);
         unsafe { set_aux(p, 1) };
         assert_eq!(not_a_wrapper, 0);
+    }
+}
+
+#[cfg(test)]
+mod fence_monotonic_tests {
+    use super::*;
+
+    #[test]
+    fn sentinel_never_enters_the_mirror() {
+        assert_eq!(monotonic_next(0, u64::MAX), None);
+        assert_eq!(monotonic_next(0x356, u64::MAX), None);
+    }
+
+    #[test]
+    fn mirror_never_regresses_but_can_advance() {
+        assert_eq!(monotonic_next(0x356, 0), None);
+        assert_eq!(monotonic_next(0x356, 0x355), None);
+        assert_eq!(monotonic_next(0x356, 0x356), Some(0x356));
+        assert_eq!(monotonic_next(0x356, 0x357), Some(0x357));
     }
 }

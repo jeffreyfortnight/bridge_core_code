@@ -32,8 +32,11 @@ compared one. G2's one-shot DR0 at `0x4fb0e24` then captured the compared value 
 reporter: `rdx=-1`, `rdi=` our fence mirror, `[rdi]=-1`, `mirror_match=true`, while F3's later int3
 dump was `0x356`. This confirms V-RACE: the mirror is compared and was `-1` at the branch; its
 source is F2's stale PC fence (`GetCompletedValue=u64::MAX` through `mirror_poller`). Why that
-fence object is stale is still UNKNOWN, and no fix for this wall is promoted.
-See `docs/evidence/e1/`..`e4/`, `docs/evidence/f1/`..`f3/`, `docs/evidence/g1/`, `docs/evidence/g2/`.
+fence object is stale is still UNKNOWN. G3's gated monotonic clamp removed that branch A
+(armed DR0, zero branch-A hits) but the same `IMG+0x2474606` int3 now comes through
+`IMG+0x4e9b68d <- IMG+0xba37bd` with `rbx=0x887A0005` (`DXGI_ERROR_DEVICE_REMOVED`); the gate
+stays default OFF and unpromoted because E1k is not closed. See `docs/evidence/e1/`..`e4/`,
+`docs/evidence/f1/`..`f3/`, `docs/evidence/g1/`, `docs/evidence/g2/`, `docs/evidence/g3/`.
 
 `IMG+0x5707b8c` (fresh-region heap-open family) is CLOSED by D4a: D1's corrected local probe
 (PC slot 48, sanity S_OK) measured that the API needs the WHOLE region committed; D3 caught the
@@ -83,10 +86,12 @@ Stack (all ON unless noted):
     # explicitly OFF by the runner (no stale inheritance): RTC_XG_TILING_EXACT, RTC_XMEM_SCATTER_LOCK,
     # RTC_DIAG_SCATTER_RACE, RTC_DIAG_CREATE_LOG, RTC_POOL_COMMIT, RTC_APU_SKIP_ASSERT,
     # RTC_DIAG_HASH_TRACE, RTC_DIAG_XG_TRACE, RTC_SLOT25_TRACE, RTC_DIAG_PSO_CREATE, RTC_VT_AUDIT,
-    # RTC_DIAG_APU_ONESHOT, RTC_DIAG_VERIFY_CTX (G2 cold DR; enable only with -DiagVerifyCtx)
+    # RTC_DIAG_APU_ONESHOT, RTC_DIAG_VERIFY_CTX (G2 cold DR; enable only with -DiagVerifyCtx),
+    # RTC_FENCE_MIRROR_MONOTONIC (G3 gate; enable only with -FenceMonotonic until promoted)
 A/B controls: -LegacyXg -NoMixed -NoAllocExact -NoCmdList -NoBridge -Frames N -Audit -Oneshot
 -Slot25Trace -DiagPsoCreate -DiagPsoThread -NoReservedOk -NoReserveCommit -NoAlloc2NoPoison
--NoSwizzle -NoDepthUavXlat -NoHeapFallback -DiagDrainCtx -DiagFenceTrace -DiagVerifyCtx -DebugLayer (DIAG-cold, perturbs the run; no fix based on it).
+-NoSwizzle -NoDepthUavXlat -NoHeapFallback -DiagDrainCtx -DiagFenceTrace -DiagVerifyCtx
+-FenceMonotonic -DebugLayer (DIAG-cold, perturbs the run; no fix based on it).
 Logs: %LOCALAPPDATA%/rtc/logs (substitute.log) and %TEMP%/rtc-typed-<pid>.log.
 RULE: this stack and bounded_run.ps1 defaults change only together, in one commit.
 
@@ -96,13 +101,12 @@ PAGENUM unaligned=0, placed>=9, committed 30/30, skipassert logged (console-only
 `0xabfe1b`, `0x34c0bd`, `0x14a6390` and `0x2474606` are counted separately: wall family, not guards.
 
 ## Next
-1. W-fatal `IMG+0x2474606`: F1 named slot 12 (`fence_get_gpu_address`, Kind=Fence), F2 traced `-1`
-   from the poller, F3 showed that suppressing it at the mirror did not close the wall, G1 proved
-   statically that branch A compares `[mirror] == -1`, and G2 captured that exact instant cold:
-   `rdx=-1`, `rdi=` our mirror, `[rdi]=-1` before the abort reporter. The next step is G3: name
-   why that PC fence is stale and apply ONE gated fix, A/B 5/5 ON with OFF reproducing. Queue
-   `0x23` and premature free remain closed; F3's mirror suppression is closed as a fix, not as
-   the compared-value hypothesis.
+1. W-fatal `IMG+0x2474606`: F1/F2/G1/G2 named and cold-captured the fence-mirror branch A
+   (`rdx=-1 [rdi]=-1`), G3's gated monotonic clamp removed that branch (armed DR, zero hits) but
+   the same int3 now arrives via `IMG+0x4e9b68d <- IMG+0xba37bd` with
+   `DXGI_ERROR_DEVICE_REMOVED (0x887A0005)`. The next measurement is a NEW G1 cycle on that
+   caller: name the object/vtable slot at `0xba37b1` and why the PC device reports removal, before
+   any fix. The clamp stays default OFF; queue `0x23` and premature free remain closed.
 2. Repeat the D1/D3 cycle for whichever endpoint the promoted stack reproduces. A run with no fatal
    after firsttick and `survival_ms >= 2000` is a PASS-candidate; confirm 5/5 before tagging.
 3. Then E2: present hook, `F` line, p50/p95/p99.
@@ -112,7 +116,9 @@ PAGENUM unaligned=0, placed>=9, committed 30/30, skipassert logged (console-only
   a fresh local PC fence returns 0/7 (MEASURED `fence_probe`). G2 proved the mirror really was `-1`
   at the comparison; the stale PC fence object that feeds it is still not identified. F3's partial
   sentinel suppression did NOT close the wall and that gate was deleted; do not resurrect it as a
-  fix without a new A/B verdict.
+  fix without a new A/B verdict. G3's stronger monotonic clamp removes branch A but exposes
+  `DXGI_ERROR_DEVICE_REMOVED` at `IMG+0x4e9b68d`; that HRESULT's source is UNKNOWN and the gate
+  is unpromoted.
 - Refuted D4b gate: plain PC `ExecuteCommandLists` for console `ExecuteCommandLists2X` drops the
   frame-pipeline token and the `NO_SWITCH_BUFFER`/`CHAIN_SEGMENTS` flags; 3/3 clean ON runs revived
   `IMG+0x1d52fa1` and only 3 resources were placed. Do not resurrect it as a "cheap fix".
