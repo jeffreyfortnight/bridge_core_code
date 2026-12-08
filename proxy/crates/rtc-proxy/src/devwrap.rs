@@ -820,11 +820,11 @@ pub unsafe fn dump_drain_ctx(img: usize, tid: u32, slot12_result: usize) {
     trace_try(&format!("DRAIN releases:[{}]", crate::objwrap::release_ring_dump()));
 }
 
-/// P-0028: log the EFFECTIVE RTC_/BRIDGE_ environment at device creation, so the
-/// actual flag stack (not the REPORTED one) is on record before the first crash.
+/// P-0028: log the EFFECTIVE RTC_ environment at device creation, so the actual flag
+/// stack (not the REPORTED one) is on record before the first crash.
 fn dump_effective_flags() {
     let mut v: Vec<(String, String)> = std::env::vars()
-        .filter(|(k, _)| k.starts_with("RTC_") || k.starts_with("BRIDGE_"))
+        .filter(|(k, _)| k.starts_with("RTC_"))
         .collect();
     v.sort();
     let mut hash: u64 = 0xcbf2_9ce4_8422_2325;
@@ -840,12 +840,12 @@ fn dump_effective_flags() {
 
 fn slot85_impl_enabled() -> bool {
     static FLAG: OnceLock<bool> = OnceLock::new();
-    *FLAG.get_or_init(|| env_flag(&["RTC_DEV_SLOT85_IMPL", "BRIDGE_SLOT85_IMPL"]))
+    *FLAG.get_or_init(|| env_flag(&["RTC_DEV_SLOT85_IMPL"]))
 }
 
 fn desc_heap_abi() -> bool {
     static FLAG: OnceLock<bool> = OnceLock::new();
-    *FLAG.get_or_init(|| env_flag(&["RTC_DESC_HEAP_ABI", "BRIDGE_DESC_HEAP_ABI"]))
+    *FLAG.get_or_init(|| env_flag(&["RTC_DESC_HEAP_ABI"]))
 }
 
 extern "system" fn high_slot_hit(slot: u32, regs: *const u64, frame: *const u64) -> i32 {
@@ -3300,7 +3300,7 @@ fn memory_line() -> String {
 
 pub fn install_overrides() {
     dump_effective_flags();
-    if env_flag(&["RTC_VT_AUDIT", "BRIDGE_VT_AUDIT"]) {
+    if env_flag(&["RTC_VT_AUDIT"]) {
         crate::vt_audit::enable();
     }
     set_override(8, create_queue_base_x as usize);

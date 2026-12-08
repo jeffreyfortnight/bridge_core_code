@@ -40,9 +40,7 @@ impl Level {
 pub fn level() -> Level {
     static LEVEL: OnceLock<Level> = OnceLock::new();
     *LEVEL.get_or_init(|| {
-        let v = std::env::var("RTC_FRAMEPACE_X")
-            .or_else(|_| std::env::var("BRIDGE_FRAMEPACE_X"))
-            .ok();
+        let v = std::env::var("RTC_FRAMEPACE_X").ok();
         Level::parse(v.as_deref())
     })
 }

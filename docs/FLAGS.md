@@ -102,6 +102,3 @@ RTC_PROXY_MODULE, RTC_PROXY_ALIAS, RTC_CONFIG, RTC_PROXY_DIR, RTC_PROXY_TRACE_DI
 RTC_PROXY_FWD_(prefix), RTC_PROXY_RET_(prefix), RTC_PROXY_FWD_DUMP, RTC_RUN_TIMEOUT_S,
 RTC_PREFLIGHT_COMMIT_MB, RTC_LAYER_UEF, RTC_DIAG_VEH, RTC_DIAG_UEF, RTC_DIAG_VEH_BYTES,
 RTC_TYPED_TRACE, RTC_XMEM_64K, RTC_XMEM_FLAGS, RTC_XMEM_PHYS.
-
-Legacy aliases: several reads also accept a `BRIDGE_*` spelling (`env_flag(&["RTC_X", "BRIDGE_X"])`).
-They are not part of this registry and must not be used in scripts.

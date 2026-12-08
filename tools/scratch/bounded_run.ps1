@@ -20,7 +20,6 @@ param(
   [switch]$NoReserveCommit, # A/B: no 64 KiB window before the PC heap open
   [switch]$NoAlloc2NoPoison,# A/B: forward the poisoned allocation info verbatim
   [switch]$NoDepthUavXlat,  # A/B: console flags verbatim (reproduces IMG+0x14a6390)
-  [switch]$HeapFallback,    # D4a is now a production default; kept as an explicit no-op alias
   [switch]$NoHeapFallback,  # A/B: restore the early E_INVALIDARG on a failed heap open (D4a OFF)
   [switch]$NoComputePso,    # I2: RTC_DEV_COMPUTE_PSO=0 (no substitute compute PSO translation)
   [switch]$NoSwizzle,       # RTC_SLOT85_LAYOUT=standard instead of swizzle
