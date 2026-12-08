@@ -1,6 +1,6 @@
 # STATUS — bridge_core_2
 
-Updated: 2026-12-08 (D0–D5: W-heap closed by D4a, W-fatal still open; D4b refuted). This file wins
+Updated: 2026-12-08 (D0–E5: W-heap closed by D4a; W-fatal still open after E1–E4). This file wins
 over every other document.
 One line per closed wall: docs/HISTORY.md. Knowledge/contracts: SKILL.md. Flag registry: docs/FLAGS.md.
 Code history: git log. Session narrative is NOT kept here (AGENTS.md §3).
@@ -19,7 +19,11 @@ dominant endpoint: 5/5 D4a ON runs and 2/5 OFF controls end there with every oth
 `OBJ QUEUE slot=0x23 ... E_NOTIMPL` (`ExecuteCommandLists2X` per GDKX header, D2), but D2 verdict is
 V-C: same-thread causality is NOT proved. **D4b refuted V-A**: a gated PC translation of that slot
 did not remove the wall (0/4 runs) and revived `IMG+0x1d52fa1` in 3/3 clean runs; the gate and code
-were deleted (docs/evidence/d4b/). No fix for this wall is promoted.
+were deleted (docs/evidence/d4b/). E1 named the abort condition as `[result of vtable slot 12] == -1`
+on a tagged bucket object; E2 measured that object's owner as `d3d12_xs.dll` (ours) and `[rdi] =
+0xffffffffffffffff`; E3 found no same-thread release of it in the 16-entry ring; E4's keepalive A/B
+refuted premature free (0/3 ON remove the wall, 3/3 OFF identical, gate deleted). The **source of
+the `-1` state is still V-C**; no fix for this wall is promoted. See `docs/evidence/e1/`..`e4/`.
 
 `IMG+0x5707b8c` (fresh-region heap-open family) is CLOSED by D4a: D1's corrected local probe
 (PC slot 48, sanity S_OK) measured that the API needs the WHOLE region committed; D3 caught the
@@ -72,7 +76,7 @@ Stack (all ON unless noted):
     # RTC_DIAG_APU_ONESHOT
 A/B controls: -LegacyXg -NoMixed -NoAllocExact -NoCmdList -NoBridge -Frames N -Audit -Oneshot
 -Slot25Trace -DiagPsoCreate -DiagPsoThread -NoReservedOk -NoReserveCommit -NoAlloc2NoPoison
--NoSwizzle -NoDepthUavXlat -NoHeapFallback -DebugLayer (DIAG-cold, perturbs the run; no fix based on it).
+-NoSwizzle -NoDepthUavXlat -NoHeapFallback -DiagDrainCtx -DebugLayer (DIAG-cold, perturbs the run; no fix based on it).
 Logs: %LOCALAPPDATA%/rtc/logs (substitute.log) and %TEMP%/rtc-typed-<pid>.log.
 RULE: this stack and bounded_run.ps1 defaults change only together, in one commit.
 
@@ -82,11 +86,11 @@ PAGENUM unaligned=0, placed>=9, committed 30/30, skipassert logged (console-only
 `0xabfe1b`, `0x34c0bd`, `0x14a6390` and `0x2474606` are counted separately: wall family, not guards.
 
 ## Next
-1. W-fatal `IMG+0x2474606` is named statically (D2: abort/terminate reporter in a deferred-release
-   drain, V-C trigger) and is the dominant endpoint after D4a. D4b refuted the `0x23` submit
-   hypothesis; the next measurement must name the failing deferred release / container verification
-   (per-thread ring plus fault context), not add another guessed gate. D1 has already replaced the
-   old invalid claim that a plain `MEM_RESERVE` region cannot be opened at all.
+1. W-fatal `IMG+0x2474606`: E1 named the trigger (`[slot12 result] == -1` on a tagged bucket),
+   E2 showed the verified object is ours with `[rdi] = -1`, E3 found no same-thread free, and E4
+   refuted premature free. The next measurement must name the slot-12 function (RVA inside our
+   `d3d12_xs.dll`) and the origin of its `-1` state, using a read-only cold dump — not another
+   guessed gate. The `0x23` submit and premature-free hypotheses are both closed by measurement.
 2. Repeat the D1/D3 cycle for whichever endpoint the promoted stack reproduces. A run with no fatal
    after firsttick and `survival_ms >= 2000` is a PASS-candidate; confirm 5/5 before tagging.
 3. Then E2: present hook, `F` line, p50/p95/p99.

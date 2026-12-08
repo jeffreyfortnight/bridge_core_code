@@ -96,6 +96,16 @@
   `PSO THREAD WALL ... ring:[...]`. Слот 133/0x85, 0x6c, queue 0x12/0x13 и view-слоты
   17/18/19 видны в ring; failing 0x85 теперь тоже note-ится. Стены семейства heap/create
   подтверждены на потоке стены; для 0x2474606 причинность пока не доказана (docs/evidence/d3/).
+- E1–E4 (MEASURED, docs/evidence/e1..e4): abort `IMG+0x2474606` срабатывает, когда
+  `[результат vtable slot 12] == -1` (-1 = sentinel невалидного состояния). Объект берётся НЕ напрямую
+  из 2-entry ring `IMG+0x75ddb60` (там маленькие tagged-handle), а через таблицу `IMG+0x68929d0[tag]
+  -> [+0x10]`; `IMG+0x10a330` — comparator `unsigned >=`, НЕ deleter; `IMG+0x10a2a0` — сборщик
+  0x38-байтного context. Cold-дамп `RTC_DIAG_DRAIN_CTX` (DIAG-cold, default OFF, `-DiagDrainCtx`) в VEH
+  читает ring/bucket/verified/slot12/rdi и наш release-ring, НЕ вызывая slot 12. Замер: verified
+  object и его slot12 — в `d3d12_xs.dll` (наш), `[rdi]=-1`, но в 16 последних Release того же потока
+  этого объекта нет. Keepalive A/B (`RTC_OBJ_RELEASE_KEEPALIVE`) 0/3 ON снимает стену при 3/3
+  идентичных OFF → преждевременный free НАШИМ `Release` ОПРОВЕРГНУТ; гейт и код удалены.
+  Причина `-1` остаётся V-C; следующий шаг — назвать slot-12 функцию и источник её состояния.
 - Iron: во время нагрузки температура CPU достигала 90 C и был reboot (Kernel-Power 41).
   Показатели железа только читать; менять настройки CPU/вентиляторов/реестр запрещено.
   Встроенные датчики температуры здесь недоступны — в прогонах использовать один launch,
