@@ -23,8 +23,9 @@ quality as a fix — a lower-quality workaround is not a closed wall.
 - Add a dependency for a few lines; std-only unless a dependency earns its place.
 - Run more than one title launch at a time, or launch outside the bounded runner. One bounded run at a
   time: preflight free commit ≥ 12 GiB or REFUSE, hard timeout with process-tree kill, cooldown after.
-  Never arm hot functions or mass data breakpoints; the owner's machine stability outranks sprint
-  progress.
+  Never arm hot functions or mass data breakpoints: they perturb timing and move the wall, and
+  overlapping launches corrupt the evidence (measured in d4a). The protocol protects the VALIDITY of
+  the measurement, not the machine.
 
 ## 2. Truth labels
 Every factual claim carries one: MEASURED (a command ran here — name it and the artifact), REPORTED
@@ -57,8 +58,10 @@ at the first failure. That is the gate; ALL PASS is required before any commit. 
    old path must stay reproducible for comparison.
 5. Verify with `tools/verify.ps1`; keep the log under `docs/evidence/<id>/`.
 6. Update STATUS when the wall moves; add one line to HISTORY when a wall closes; bump the ROADMAP %.
-7. Commit: `P-00xx: <what changed> — measured: <command> -> <artifact>`. One wall = one commit
-   (code + evidence + STATUS/HISTORY/ROADMAP together). Tag a phase when its gate passes.
+7. Commit: `<step-id>: <what changed> — measured: <command> -> <artifact>`, where `<step-id>` is a
+   `P-00xx` wall id or a lettered series tag (the wall series A1..J1, the cleanup series S1..). One
+   wall = one commit (code + evidence + STATUS/HISTORY/ROADMAP together). Tag a phase when its gate
+   passes.
 8. Close a wall only at ≥5/5 clean production runs; intermittent phenomena need ≥10. Below that the
    wall stays open and the refuted part is written down.
 9. Push after each step.
