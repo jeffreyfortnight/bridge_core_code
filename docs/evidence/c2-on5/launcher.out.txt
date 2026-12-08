@@ -1,0 +1,13 @@
+proxy ok acphal.dll (347648 bytes)
+proxy ok chad.dll (304640 bytes)
+proxy ok d3d12_xs.dll (685056 bytes)
+proxy ok xapu.dll (325120 bytes)
+proxy ok xcrdapi.dll (300032 bytes)
+proxy ok xg_xs.dll (360448 bytes)
+proxy ok xmem.dll (401920 bytes)
+PREFLIGHT free_commit=0x63fed6000 free_mb=25598 required_mb=8192
+PREFLIGHT verdict=OK
+T0 tick_ms=111095515
+target pid 30524
+image base 0x7ff6c7880000, entry point 0x7ff6ccf21ec8
+reached entry point after 36 ms
