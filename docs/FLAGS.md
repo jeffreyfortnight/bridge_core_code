@@ -60,6 +60,7 @@ Defaults live in the code; the production values live in `tools/scratch/bounded_
 | RTC_DIAG_FENCE_TRACE | 0 | F2: log only a `u64::MAX` write into a fence mirror (poller or signal); DIAG-cold, default OFF (-DiagFenceTrace) |
 | RTC_DIAG_VERIFY_CTX | 0 | G2: ONE cold exec DR0 at `IMG+0x4fb0e24`, armed only from the verifier call to our fence wrapper; captures `rdx`/`rdi`/`[rdi]` before the abort reporter. Default OFF (-DiagVerifyCtx) |
 | RTC_DIAG_DEV_WATCH | 0 | H2/I1: one 200 ms cold poller logs the first PC device-loss transition with the last 16 GPU events (EXEC/SIG/WAIT/FALLBACK/SUBST). With `RTC_D3D12_DEBUG=2` it also drains the PC info queue and logs `INFOQ sev<=1` text before `DEVLOST`. Default OFF (-DiagDevWatch) |
+| RTC_COMMIT_TRACE | 0 | P-0037: launcher-only, after the target has exited — samples free commit at +8/+30/+120 s to separate the kernel-teardown artifact from real drift. No per-call cost; default OFF |
 
 ## A/B gates (default OFF; the old path stays reproducible)
 | Flag | Values | Role |
@@ -87,7 +88,7 @@ RTC_DEV_ALLOC2_TRACE, RTC_DEV_LIST_TRACE, RTC_DEV_CMDSIG_DUMP, RTC_DEV_COMPUTE_P
 RTC_DEV_COMPUTE_PSO_MEM, RTC_PSO_DUMP, RTC_ROOT_SIG_DUMP, RTC_ACP_TRACE, RTC_SLOT85_DIAG,
 RTC_D3D12_DEBUG (1 = validation, 2 = breaks cleared + I1 info-queue drain with -DiagDevWatch),
 RTC_D3D12_GBV, RTC_PHYS_MAP_RUNS, RTC_PROBE_PROT, RTC_VT_AUDIT,
-RTC_DIAG_ALLOC_TABLE, RTC_COMMIT_TRACE.
+RTC_DIAG_ALLOC_TABLE.
 REMOVED A2 (dead): RTC_DXIL_DUMP, RTC_DEV_COMPUTE_PSO_CORRUPT, RTC_DEV_COMPUTE_PSO_CORRUPT_TAIL,
 RTC_DEV_COMPUTE_PSO_SKIP, RTC_DESC_HEAP_CONSOLE, RTC_DEV_SLOT15_FWD. One more flag was removed as
 dead because no code ever read it (a texture-computer selector that the old repro scripts assigned and

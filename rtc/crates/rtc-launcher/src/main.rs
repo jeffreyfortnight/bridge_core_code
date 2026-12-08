@@ -3,6 +3,7 @@
 #[path = "../../shared/config.rs"]
 mod config;
 mod child_env;
+mod sha256;
 
 use std::ffi::{c_void, OsStr};
 use std::mem::{size_of, MaybeUninit};
@@ -761,8 +762,17 @@ fn run() -> Result<i32, String> {
             ));
         }
     }
-    if matches!(cfg.get("target", "expect_sha256"), Some(hash) if !hash.is_empty()) {
-        eprintln!("WARN: expect_sha256 is ignored in v0; no hash is claimed as verified");
+    if let Some(expected) = cfg
+        .get("target", "expect_sha256")
+        .filter(|hash| !hash.is_empty())
+    {
+        let actual = sha256::file_hex(Path::new(&exe))?;
+        if !actual.eq_ignore_ascii_case(expected) {
+            return Err(format!(
+                "sha256 mismatch: {actual} != {expected} (the image is not the expected file; refused)"
+            ));
+        }
+        println!("IDENT sha256 {actual}");
     }
 
     std::env::set_var("RTC_CONFIG", &config_abs);
