@@ -1,0 +1,48 @@
+DEV slot=0x12 off=0x90 CreateShaderResourceView (#15238) rcx=0x1af27f24f30 rdx=0x1a696e37930 r8=0x21a09feb50 r9=0x1afd1e73440 | rcx_is_wrapper=true
+DEV slot=0x12 off=0x90 CreateShaderResourceView (#15239) rcx=0x1af27f24f30 rdx=0x1a696e37930 r8=0x21a09feb50 r9=0x1afd1e73460 | rcx_is_wrapper=true
+DEV slot=0x13 off=0x98 CreateUnorderedAccessView (#15240) rcx=0x1af27f24f30 rdx=0x1a696e38440 r8=0x0 r9=0x21a09febd0 | rcx_is_wrapper=true
+DEV slot=0x12 off=0x90 CreateShaderResourceView (#15241) rcx=0x1af27f24f30 rdx=0x1a696e38440 r8=0x21a09feb50 r9=0x1afd1e734a0 | rcx_is_wrapper=true
+DEV slot=0x12 off=0x90 CreateShaderResourceView (#15242) rcx=0x1af27f24f30 rdx=0x1a696e38440 r8=0x21a09feb50 r9=0x1afd1e734c0 | rcx_is_wrapper=true
+DEV slot=0x12 off=0x90 CreateShaderResourceView (#15243) rcx=0x1af27f24f30 rdx=0x1a696e38440 r8=0x21a09feb50 r9=0x1afd1e734e0 | rcx_is_wrapper=true
+DEV slot=0x12 off=0x90 CreateShaderResourceView (#15244) rcx=0x1af27f24f30 rdx=0x1a696e38440 r8=0x21a09feb50 r9=0x1afd1e73500 | rcx_is_wrapper=true
+DEV slot=0x12 off=0x90 CreateShaderResourceView (#15245) rcx=0x1af27f24f30 rdx=0x1a696e38440 r8=0x21a09feb50 r9=0x1afd1e73520 | rcx_is_wrapper=true
+DEV slot=0x13 off=0x98 CreateUnorderedAccessView (#15246) rcx=0x1af27f24f30 rdx=0x1a696e3a570 r8=0x0 r9=0x21a09febd0 | rcx_is_wrapper=true
+DEV slot=0x12 off=0x90 CreateShaderResourceView (#15247) rcx=0x1af27f24f30 rdx=0x1a696e3a570 r8=0x21a09feb50 r9=0x1afd1e73560 | rcx_is_wrapper=true
+DEV slot=0x12 off=0x90 CreateShaderResourceView (#15248) rcx=0x1af27f24f30 rdx=0x1a696e3a570 r8=0x21a09feb50 r9=0x1afd1e73580 | rcx_is_wrapper=true
+DEV slot=0x12 off=0x90 CreateShaderResourceView (#15249) rcx=0x1af27f24f30 rdx=0x1a696e3a570 r8=0x21a09feb50 r9=0x1afd1e735a0 | rcx_is_wrapper=true
+DEV slot=0x12 off=0x90 CreateShaderResourceView (#15250) rcx=0x1af27f24f30 rdx=0x1a696e3a570 r8=0x21a09feb50 r9=0x1afd1e735c0 | rcx_is_wrapper=true
+DEV slot=0x12 off=0x90 CreateShaderResourceView (#15251) rcx=0x1af27f24f30 rdx=0x1a696e3a570 r8=0x21a09feb50 r9=0x1afd1e735e0 | rcx_is_wrapper=true
+DEV slot=0x13 off=0x98 CreateUnorderedAccessView (#15252) rcx=0x1af27f24f30 rdx=0x1a696e39a60 r8=0x0 r9=0x21a09febd0 | rcx_is_wrapper=true
+DEV slot=0x12 off=0x90 CreateShaderResourceView (#15253) rcx=0x1af27f24f30 rdx=0x1a696e39a60 r8=0x21a09feb50 r9=0x1afd1e73620 | rcx_is_wrapper=true
+DEV slot=0x12 off=0x90 CreateShaderResourceView (#15254) rcx=0x1af27f24f30 rdx=0x1a696e39a60 r8=0x21a09feb50 r9=0x1afd1e73640 | rcx_is_wrapper=true
+DEV slot=0x12 off=0x90 CreateShaderResourceView (#15255) rcx=0x1af27f24f30 rdx=0x1a696e39a60 r8=0x21a09feb50 r9=0x1afd1e73660 | rcx_is_wrapper=true
+DEV slot=0x12 off=0x90 CreateShaderResourceView (#15256) rcx=0x1af27f24f30 rdx=0x1a696e39a60 r8=0x21a09feb50 r9=0x1afd1e73680 | rcx_is_wrapper=true
+DEV slot=0x12 off=0x90 CreateShaderResourceView (#15257) rcx=0x1af27f24f30 rdx=0x1a696e39a60 r8=0x21a09feb50 r9=0x1afd1e736a0 | rcx_is_wrapper=true
+DEV slot=0x13 off=0x98 CreateUnorderedAccessView (#15258) rcx=0x1af27f24f30 rdx=0x1a696e3b080 r8=0x0 r9=0x21a09febd0 | rcx_is_wrapper=true
+DEV slot=0x12 off=0x90 CreateShaderResourceView (#15259) rcx=0x1af27f24f30 rdx=0x1a696e3b080 r8=0x21a09feb50 r9=0x1afd1e736e0 | rcx_is_wrapper=true
+DEV slot=0x12 off=0x90 CreateShaderResourceView (#15260) rcx=0x1af27f24f30 rdx=0x1a696e3b080 r8=0x21a09feb50 r9=0x1afd1e73700 | rcx_is_wrapper=true
+DEV slot=0x12 off=0x90 CreateShaderResourceView (#15261) rcx=0x1af27f24f30 rdx=0x1a696e3b080 r8=0x21a09feb50 r9=0x1afd1e73720 | rcx_is_wrapper=true
+DEV slot=0x12 off=0x90 CreateShaderResourceView (#15262) rcx=0x1af27f24f30 rdx=0x1a696e3b080 r8=0x21a09feb50 r9=0x1afd1e73740 | rcx_is_wrapper=true
+DEV slot=0x12 off=0x90 CreateShaderResourceView (#15263) rcx=0x1af27f24f30 rdx=0x1a696e3b080 r8=0x21a09feb50 r9=0x1afd1e73760 | rcx_is_wrapper=true
+DEV slot=0x13 off=0x98 CreateUnorderedAccessView (#15264) rcx=0x1af27f24f30 rdx=0x1a696e3bb90 r8=0x0 r9=0x21a09febd0 | rcx_is_wrapper=true
+DEV slot=0x12 off=0x90 CreateShaderResourceView (#15265) rcx=0x1af27f24f30 rdx=0x1a696e3bb90 r8=0x21a09feb50 r9=0x1afd1e737a0 | rcx_is_wrapper=true
+DEV slot=0x12 off=0x90 CreateShaderResourceView (#15266) rcx=0x1af27f24f30 rdx=0x1a696e3bb90 r8=0x21a09feb50 r9=0x1afd1e737c0 | rcx_is_wrapper=true
+DEV slot=0x12 off=0x90 CreateShaderResourceView (#15267) rcx=0x1af27f24f30 rdx=0x1a696e3bb90 r8=0x21a09feb50 r9=0x1afd1e737e0 | rcx_is_wrapper=true
+DEV slot=0x12 off=0x90 CreateShaderResourceView (#15268) rcx=0x1af27f24f30 rdx=0x1a696e3bb90 r8=0x21a09feb50 r9=0x1afd1e73800 | rcx_is_wrapper=true
+DEV slot=0x12 off=0x90 CreateShaderResourceView (#15269) rcx=0x1af27f24f30 rdx=0x1a696e3bb90 r8=0x21a09feb50 r9=0x1afd1e73820 | rcx_is_wrapper=true
+DEV slot=0x13 off=0x98 CreateUnorderedAccessView (#15270) rcx=0x1af27f24f30 rdx=0x1a696e38f50 r8=0x0 r9=0x21a09febd0 | rcx_is_wrapper=true
+DEV slot=0x12 off=0x90 CreateShaderResourceView (#15271) rcx=0x1af27f24f30 rdx=0x1a696e38f50 r8=0x21a09feb50 r9=0x1afd1e73860 | rcx_is_wrapper=true
+DEV slot=0x12 off=0x90 CreateShaderResourceView (#15272) rcx=0x1af27f24f30 rdx=0x1a696e38f50 r8=0x21a09feb50 r9=0x1afd1e73880 | rcx_is_wrapper=true
+DEV slot=0x12 off=0x90 CreateShaderResourceView (#15273) rcx=0x1af27f24f30 rdx=0x1a696e38f50 r8=0x21a09feb50 r9=0x1afd1e738a0 | rcx_is_wrapper=true
+DEV slot=0x12 off=0x90 CreateShaderResourceView (#15274) rcx=0x1af27f24f30 rdx=0x1a696e38f50 r8=0x21a09feb50 r9=0x1afd1e738c0 | rcx_is_wrapper=true
+DEV slot=0x12 off=0x90 CreateShaderResourceView (#15275) rcx=0x1af27f24f30 rdx=0x1a696e38f50 r8=0x21a09feb50 r9=0x1afd1e738e0 | rcx_is_wrapper=true
+OBJ LIST slot=0x9 off=0x48 rcx=0x1afaee3ebe0 rdx=0x0 r8=0x20000 r9=0x1a2041ea9c0
+OBJ QUEUE slot=0x23 off=0x118 past measured PC vtable -> E_NOTIMPL
+VEH t_ms=892796 code=0x80000003 flags=0x0 at=IMG+0x2474606 last_typed_call=none veh_owner=chad_x tid=3508 class=BREAKPOINT(int3; ExceptionAddress = адрес int3, PRECEDENT) flag_names=[-] key=0x616ccdd9 n=1
+VEH bt[19]: PROXY+0x8384 <- NTDLL+0xc6df6 <- NTDLL+0xc6595 <- NTDLL+0x16a47e <- IMG+0x2474606 <- IMG+0x4fb0e29 <- IMG+0x4fb0ac4 <- IMG+0x24747af <- IMG+0x24848c5 <- IMG+0xc9e603 <- IMG+0x1209a0 <- IMG+0x11fdbd <- IMG+0x4fd1e88 <- IMG+0x4fd1ae5 <- IMG+0x23cf247 <- IMG+0x23cf104 <- IMG+0x2215eca <- KERNEL32+0x2dda7 <- NTDLL+0xc9c5c
+VEH regs rip=IMG+0x2474606 rsp=0x21a23ff5b0 rax=0x21429eada rcx=0x0 rdx=0x21fa20401 r8=0x83 r9=0x7ffee000 rbx=0x22f6cf01 rbp=0x2 rsi=0x380 rdi=0x1af2301c6a0 eflags=0x297 [rsp]=0x4(no-module) [rsp+8]=0x387000(no-module) [rsp+0x70]=0x22f6cf01 [rsp+0x78]=0x2
+VEH code_bytes start=IMG+0x24745a6 len=128 split_at_exception_address=96: 114040c5fc1005a7f24c08c5fc114020c5fc10057af24c08c5fc1100488b0d37572e06488b01c5f877ff9090010000488b0d6caa1605ba03000000488b01ff9020040000488b1517341705488b0d08341705e8a3b7ac034889f1ff15c2f33104 | cc488d0dca311705e89d949202904881c4980000005f5ec3cccce9fbaedaffcc
+VEH ledger[last 12]: dll=chad_x (empty)
+VEH summary: distinct=113 dropped=0 [0xe06d7363/0xe738ce34@0x7ffeb26d569a=x1 0xe06d7363/0xb8b3dabf@0x7ffeb26d569a=x3 0xe06d7363/0xb8b3db08@0x7ffeb26d569a=x3 0xe06d7363/0x48524ff5@0x7ffeb26d569a=x2557 0xe06d7363/0x6176c042@0x7ffeb26d569a=x89 0xe06d7363/0x9d9fb9c9@0x7ffeb26d569a=x89 0xe06d7363/0x4834b787@0x7ffeb26d569a=x89 0x000006d9/0x9486e6f6@0x7ffeb26d569a=x1 0xe06d7363/0xdf15c7c2@0x7ffeb26d569a=x1 0xe06d7363/0xbb80bbb9@0x7ffeb26d569a=x1 0xe06d7363/0xcca9b358@0x7ffeb26d569a=x1 0xe06d7363/0xcca9b3a8@0x7ffeb26d569a=x1 0xe06d7363/0xcca9b48c@0x7ffeb26d569a=x1 0xe06d7363/0xcca9b4df@0x7ffeb26d569a=x1 0xe06d7363/0xcca9b644@0x7ffeb26d569a=x1 0xe06d7363/0xcca9b697@0x7ffeb26d569a=x1 0xe06d7363/0xcb790a3a@0x7ffeb26d569a=x1 0xe06d7363/0xcb790aa8@0x7ffeb26d569a=x1 0xe06d7363/0xb25d3aff@0x7ffeb26d569a=x1 0xe06d7363/0xb25d3b6b@0x7ffeb26d569a=x1 0xe06d7363/0xbcfcdc08@0x7ffeb26d569a=x1 0xe06d7363/0xcaaf15c2@0x7ffeb26d569a=x1 0xe06d7363/0xce7a9275@0x7ffeb26d569a=x1 0xe06d7363/0xce7a92ad@0x7ffeb26d569a=x1]
+VEH t_ms=892796 code=0x80000003 flags=0x0 at=IMG+0x2474606 last_typed_call=none veh_owner=audio_x tid=3508 class=BREAKPOINT(int3; ExceptionAddress = адрес int3, PRECEDENT) flag_names=[-] key=0xb3fae419 n=1
+VEH bt[19]: PROXY+0x99c4 <- NTDLL+0xc6df6 <- NTDLL+0xc6595 <- NTDLL+0x16a47e <- IMG+0x2474606 <- IMG+0x4fb0e29 <- IMG+0x4fb0ac4 <- IMG+0x24747af <- IMG+0x24848c5 <- IMG+0xc9e603 <- IMG+0x1209a0 <- IMG+0x11fdbd <- IMG+0x4fd1e88 <- IMG+0x4fd1ae5 <- IMG+0x23cf247 <- IMG+0x23cf104 <- IMG+0x2215eca <- KERNEL32+0x2dda7 <- NTDLL+0xc9c5c

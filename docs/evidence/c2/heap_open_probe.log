@@ -1,0 +1,11 @@
+D3D12CreateDevice hr=0x0 dev=0x234926bd730
+QI(ID3D12Device3) hr=0x0 dev3=0x234926bd730
+RESERVE only                         OpenExistingHeapFromAddress(base) hr=0xc200 heap=0x0
+COMMIT base 64K                      commit base -> 0x23519490000
+COMMIT base 64K                      OpenExistingHeapFromAddress(base) hr=0xc200 heap=0x0
+COMMIT va 64K                        commit va   -> 0x2351b490000
+COMMIT va 64K                        OpenExistingHeapFromAddress(base) hr=0xc200 heap=0x0
+COMMIT base + va                     commit base -> 0x23519490000
+COMMIT base + va                     commit va   -> 0x2351b490000
+COMMIT base + va                     OpenExistingHeapFromAddress(base) hr=0xc200 heap=0x0
+COMMIT FULL REGION                   commit whole -> 0x23519490000 open hr=0xc200 heap=0x0

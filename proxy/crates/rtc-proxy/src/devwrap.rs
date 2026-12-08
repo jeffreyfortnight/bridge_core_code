@@ -2828,6 +2828,32 @@ const SLOT_85: usize = 0x85;
 // Both fixes are gated, default OFF, so the old behaviour stays reproducible for A/B.
 // ---------------------------------------------------------------------------------------------
 
+/// C2: PC refuses DS|UAV on one resource, and refuses UAV initial state on a DS resource
+/// (MEASURED C1 matrix). The console allows both. Gated, default OFF; OFF keeps the console flags.
+fn depth_uav_xlat() -> bool {
+    static FLAG: OnceLock<bool> = OnceLock::new();
+    *FLAG.get_or_init(|| env_flag(&["RTC_SLOT85_DEPTH_UAV_XLAT"]))
+}
+
+/// C2 pure: drop UAV only on a depth-stencil resource. Unit-tested.
+fn drop_uav_on_depth(flags: u32, enabled: bool) -> u32 {
+    if enabled && flags & RESOURCE_FLAG_ALLOW_DEPTH_STENCIL != 0 {
+        flags & !RESOURCE_FLAG_ALLOW_UNORDERED_ACCESS
+    } else {
+        flags
+    }
+}
+
+/// C2 pure: legal PC initial state for a committed depth-stencil resource. MEASURED C1: DS-only
+/// accepts 0 / 0x10 / 0x400 and rejects 0x8; the title's committed path passes 0x8.
+fn legal_ds_state(flags: u32, want: u32, enabled: bool) -> u32 {
+    if enabled && flags & RESOURCE_FLAG_ALLOW_DEPTH_STENCIL != 0 && want == 0x8 {
+        0x10 // D3D12_RESOURCE_STATE_DEPTH_WRITE
+    } else {
+        want
+    }
+}
+
 /// B3: `RTC_SLOT85_RESERVED_OK=1` accepts a reserved region for a placed-resource create.
 fn slot85_reserved_ok() -> bool {
     static FLAG: OnceLock<bool> = OnceLock::new();
@@ -2893,6 +2919,8 @@ const RESOURCE_DESC_PC_BYTES: usize = 56;
 
 const PC_RESOURCE_FLAGS_MASK: u32 = 0x1FF;
 const RESOURCE_FLAG_ALLOW_CROSS_ADAPTER: u32 = 0x10;
+const RESOURCE_FLAG_ALLOW_DEPTH_STENCIL: u32 = 0x2;
+const RESOURCE_FLAG_ALLOW_UNORDERED_ACCESS: u32 = 0x4;
 const HEAP_FLAG_SHARED_CROSS_ADAPTER: u32 = 0x20;
 
 fn slot85_layout_swizzle() -> bool {
@@ -3057,6 +3085,8 @@ fn heap_offset(va: usize, allocation_base: usize) -> Option<u64> {
 
 fn translate_resource_flags(flags: u32, heap_flags: u32) -> (u32, u32) {
     let mut pc = flags & PC_RESOURCE_FLAGS_MASK;
+    // C2: targeted, not global — only DS resources lose UAV; the colour twin is a P1b concern.
+    pc = drop_uav_on_depth(pc, depth_uav_xlat());
     let dropped = flags & !PC_RESOURCE_FLAGS_MASK;
     if heap_flags & HEAP_FLAG_SHARED_CROSS_ADAPTER != 0 {
         pc |= RESOURCE_FLAG_ALLOW_CROSS_ADAPTER;
@@ -3476,7 +3506,19 @@ unsafe extern "system" fn create_placed_resource_x(
 
             // The console state doubles as the layout index here (0x6 -> 0xc0, 0x3 -> 0x8);
             // both are valid PC states and the title barriers the resource before use.
-            let committed_state = state_for_layout(state);
+            let committed_state = legal_ds_state(
+                pc_flags & !RESOURCE_FLAG_ALLOW_CROSS_ADAPTER,
+                state_for_layout(state),
+                depth_uav_xlat(),
+            );
+            if committed_state != state_for_layout(state) {
+                dlog!(
+                    "DEV slot=0x85 (#{}) committed DS state {:#x} -> {:#x} (RTC_SLOT85_DEPTH_UAV_XLAT=1)",
+                    n,
+                    state_for_layout(state),
+                    committed_state
+                );
+            }
             let mut res2: *mut c_void = null_mut();
             let hr2 = commit(
                 real,
@@ -3627,6 +3669,20 @@ mod slot85_tests {
         for s in [0xFFFF_FFFF, 0, 0x3, 0x4, 0x6, 0xFFFF_FFFE] {
             assert_eq!(translate_initial_state(s), 0);
         }
+    }
+
+    #[test]
+    fn depth_uav_and_state_translations_are_targeted() {
+        // C1 MEASURED: 3D flags 0x6 fails for every state; 0x2 succeeds at 0/0x10/0x400,
+        // 0x4 succeeds at 0x8. C2 must drop UAV only on DS and legalize only DS state 0x8.
+        assert_eq!(drop_uav_on_depth(0x6, false), 0x6);
+        assert_eq!(drop_uav_on_depth(0x6, true), 0x2);
+        assert_eq!(drop_uav_on_depth(0x4, true), 0x4);
+        assert_eq!(drop_uav_on_depth(0x2, true), 0x2);
+        assert_eq!(legal_ds_state(0x2, 0x8, false), 0x8);
+        assert_eq!(legal_ds_state(0x2, 0x8, true), 0x10);
+        assert_eq!(legal_ds_state(0x2, 0x10, true), 0x10);
+        assert_eq!(legal_ds_state(0x4, 0x8, true), 0x8);
     }
 
     #[test]

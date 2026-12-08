@@ -13,6 +13,8 @@ param(
   [switch]$ReservedOk,
   [switch]$ReserveCommit,   # RTC_SLOT85_RESERVE_COMMIT=1
   [switch]$Alloc2NoPoison,
+  [switch]$DepthUavXlat,    # RTC_SLOT85_DEPTH_UAV_XLAT=1
+  [switch]$NoDepthUavXlat,  # explicit OFF control
   [switch]$NoSwizzle,       # RTC_SLOT85_LAYOUT=standard instead of swizzle
   [switch]$DebugLayer,      # RTC_D3D12_DEBUG=1 (DIAG-cold; validation messages only)
   [switch]$Audit,           # RTC_VT_AUDIT=1
@@ -64,6 +66,8 @@ $env:RTC_DIAG_PSO_THREAD = if ($DiagPsoThread) { "1" } else { "0" }
 $env:RTC_SLOT85_RESERVED_OK = if ($ReservedOk) { "1" } else { "0" }
 $env:RTC_SLOT85_RESERVE_COMMIT = if ($ReserveCommit) { "1" } else { "0" }
 $env:RTC_ALLOC2_NO_POISON = if ($Alloc2NoPoison) { "1" } else { "0" }
+# C2: targeted DS/UAV translation, default OFF until the 5/5 A/B closes the wall
+$env:RTC_SLOT85_DEPTH_UAV_XLAT = if ($DepthUavXlat -and -not $NoDepthUavXlat) { "1" } else { "0" }
 $env:RTC_D3D12_DEBUG = if ($DebugLayer) { "1" } else { "0" }
 $env:RTC_VT_AUDIT = if ($Audit) { "1" } else { "0" }
 $env:RTC_DIAG_APU_ONESHOT = if ($Oneshot) { "1" } else { "0" }
@@ -86,6 +90,8 @@ if ($DiagPsoThread) { $mode += "diag-pso-thread" }
 if ($ReservedOk) { $mode += "reserved-ok" }
 if ($ReserveCommit) { $mode += "reserve-commit" }
 if ($Alloc2NoPoison) { $mode += "alloc2-no-poison" }
+if ($DepthUavXlat -and -not $NoDepthUavXlat) { $mode += "depth-uav-xlat" }
+if ($NoDepthUavXlat) { $mode += "no-depth-uav-xlat" }
 if ($NoSwizzle) { $mode += "no-swizzle" }
 if ($DebugLayer) { $mode += "debug-layer" }
 if ($Audit) { $mode += "vt-audit" }
@@ -125,8 +131,8 @@ $typed = if($pid_){Join-Path $env:TEMP "rtc-typed-$pid_.log"}else{""}
 $hang = if ($pid_) { Join-Path $env:LOCALAPPDATA "rtc/logs/hang-$pid_.log" } else { "" }
 if ($hang -and (Test-Path $hang)) { Copy-Item -Force $hang (Join-Path $evid "hang-$pid_.log") }
 # --- per-run regression guards + E1k ---
-$g=@{ "1d52fa1"=0; "555e3b1"=0; "f2cc4b"=0; "6eb888"=0; "51fbd71"=0; "344196"=0; "56b69"=0; "5707b8c"=0; "abfe1b"=0; "34c0bd"=0; "14a6390"=0 }
-$placed=0; $committed=0; $scatterOk=0; $firsttick=0; $firstMs=0; $lastMs=0; $unaligned=0; $sentinel=0; $skip=0
+$g=@{ "1d52fa1"=0; "555e3b1"=0; "f2cc4b"=0; "6eb888"=0; "51fbd71"=0; "344196"=0; "56b69"=0; "5707b8c"=0; "abfe1b"=0; "34c0bd"=0; "14a6390"=0; "2474606"=0 }
+$placed=0; $committed=0; $scatterOk=0; $firsttick=0; $firstMs=0; $lastMs=0; $unaligned=0; $sentinel=0; $skip=0; $reserveWindows=0
 $fatal=0
 $wall="unknown"
 if ($typed -and (Test-Path $typed)) {
@@ -144,6 +150,7 @@ if ($typed -and (Test-Path $typed)) {
     if ($seenFirst -and ($line.Contains("UEF reached") -or
         ($line.StartsWith("VEH t_ms=") -and ($line.Contains("code=0x80000003") -or $line.Contains("code=0xc0000005") -or $line.Contains("code=0x80000004"))))) { $fatal++ }
     $pn=[regex]::Match($line,"PAGENUM .*unaligned=(\d+)"); if ($pn.Success) { $unaligned=[Math]::Max($unaligned,[int]$pn.Groups[1].Value) }
+    $rw=[regex]::Match($line,"RESERVE_WINDOWS n=(\d+)"); if ($rw.Success) { $reserveWindows=[Math]::Max($reserveWindows,[int]$rw.Groups[1].Value) }
     $w=[regex]::Match($line,"at=(IMG\+0x[0-9a-f]+) last_typed_call"); if ($w.Success) { $wall=$w.Groups[1].Value }
   }
 }
@@ -155,7 +162,7 @@ if ($firsttick -gt 0 -and $firstMs -gt 0) {
 }
 # An unhandled exception code in the target's exit status is fatal even if no VEH line was flushed.
 $exitFatal = ($exitCode -eq 2147483651) -or ($exitCode -eq 3221225477) -or ($exitCode -eq 3221226505)
-$e1k = if ($firsttick -eq 0) { "OPEN-no-firsttick" } elseif ($fatal -gt 0 -or $exitFatal -or (@($g["5707b8c"], $g["abfe1b"], $g["34c0bd"], $g["14a6390"]) | Where-Object { $_ -gt 0 })) { "OPEN-fatal" } elseif ($survivalMs -ge 2000) { "PASS-candidate" } else { "OPEN-short" }
-$sum = "BOUNDED pid=$pid_ mode=$modeStr exit=$exitCode timeout=$timedOut wall=$wall dur=$duration free_after=$free1 placed=$placed committed=$committed scatter_ok=$scatterOk firsttick=$firsttick survival_ms=$survivalMs fatal=$fatal e1k=$e1k skipassert=$skip sentinel=$sentinel pagenum_unaligned=$unaligned guards[1d52fa1=$($g['1d52fa1']) 555e3b1=$($g['555e3b1']) f2cc4b=$($g['f2cc4b']) 6eb888=$($g['6eb888']) 51fbd71=$($g['51fbd71']) 344196=$($g['344196']) 56b69=$($g['56b69']) 5707b8c=$($g['5707b8c']) abfe1b=$($g['abfe1b']) 34c0bd=$($g['34c0bd']) 14a6390=$($g['14a6390'])]"
+$e1k = if ($firsttick -eq 0) { "OPEN-no-firsttick" } elseif ($fatal -gt 0 -or $exitFatal -or (@($g["5707b8c"], $g["abfe1b"], $g["34c0bd"], $g["14a6390"], $g["2474606"]) | Where-Object { $_ -gt 0 })) { "OPEN-fatal" } elseif ($survivalMs -ge 2000) { "PASS-candidate" } else { "OPEN-short" }
+$sum = "BOUNDED pid=$pid_ mode=$modeStr exit=$exitCode timeout=$timedOut wall=$wall dur=$duration free_after=$free1 placed=$placed committed=$committed scatter_ok=$scatterOk firsttick=$firsttick survival_ms=$survivalMs fatal=$fatal e1k=$e1k skipassert=$skip sentinel=$sentinel pagenum_unaligned=$unaligned reserve_windows=$reserveWindows guards[1d52fa1=$($g['1d52fa1']) 555e3b1=$($g['555e3b1']) f2cc4b=$($g['f2cc4b']) 6eb888=$($g['6eb888']) 51fbd71=$($g['51fbd71']) 344196=$($g['344196']) 56b69=$($g['56b69']) 5707b8c=$($g['5707b8c']) abfe1b=$($g['abfe1b']) 34c0bd=$($g['34c0bd']) 14a6390=$($g['14a6390']) 2474606=$($g['2474606'])]"
 $sum | Add-Content -Encoding utf8 (Join-Path $evid "summary.txt")
 Write-Host $sum

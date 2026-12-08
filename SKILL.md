@@ -61,6 +61,21 @@
 - Анти-паттерн (B4, MEASURED): debug layer уводит ассерт на `IMG+0x247af2d` и не даёт вердикта;
   снятие UAV или DS у 3D-текстуры либо не меняет стену, либо ломает игру до первого тика.
   Такой «похожий на правду» фикс удалён, а не оставлен default OFF.
+- C1 (MEASURED, локальный PC-проб без тайтла): точный вердикт для 3D 768x768x6 R16_TYPELESS —
+  PC отвергает DS|UAV (0x6) при любом initial state; DS-only (0x2) отвергает state 0x8 и
+  принимает 0 / 0x10 / 0x400. Перевод (C2): снимать UAV ТОЛЬКО у DS-ресурса и легализовать
+  committed state 0x8 -> 0x10; гейт `RTC_SLOT85_DEPTH_UAV_XLAT`, default OFF до промоута.
+  Локальный проб — предварительный шаг для desc-вердиктов: sanity-контроли обязаны дать S_OK,
+  иначе чини калибровку (слот 27, IID_ID3D12Resource, node masks 1/1, ROW_MAJOR для буферов).
+- PRECEDENT larp `twin_texture` (GPL, только контракт): для flags==6 нужен UAV-only colour twin
+  в typeless-семействе (R16 для 16-bit depth), те же размер/mips/slices, copy между depth и twin
+  на barrier'ах. Это подсистема рендера P1b/E2; для E1k достаточно успешного create.
+- C4: thread start-адреса из дампа нужно сопоставлять со списком модулей **целевого** процесса
+  (`TH32CS_SNAPMODULE` в лаунчере), а не `GetModuleHandleExW` в собственном процессе.
+- Iron: во время нагрузки температура CPU достигала 90 C и был reboot (Kernel-Power 41).
+  Показатели железа только читать; менять настройки CPU/вентиляторов/реестр запрещено.
+  Встроенные датчики температуры здесь недоступны — в прогонах использовать один launch,
+  preflight, cooldown и read-only проверки load/commit; при подозрении на перегрев — пауза.
 - Объект командного списка (`d3d12_xs.h`, MEASURED P-0059): `m_pFunction` +0x00, bits +0x08, `m_RefCount` +0x0C, `m_Type` +0x10, `m_Putter` +0x18 (5×u64), `m_Reserved2[64]` +0x40, `m_cpuState` +0x140, `m_GraphicsRootPacketHeader[128]` +0x144, `m_ComputeRootPacketHeader[128]` +0x344, `m_GraphicsPSOShadow[8]` +0x544. Наша книга — ЗА консольной областью (+0x968); `RTC_DEV_CMDLIST_LAYOUT=1` (default OFF).
 
 Дескрипторные кучи и память:

@@ -1,0 +1,17 @@
+proxy ok acphal.dll (347648 bytes)
+proxy ok chad.dll (304640 bytes)
+proxy ok d3d12_xs.dll (685056 bytes)
+proxy ok xapu.dll (325120 bytes)
+proxy ok xcrdapi.dll (300032 bytes)
+proxy ok xg_xs.dll (360448 bytes)
+proxy ok xmem.dll (401920 bytes)
+PREFLIGHT free_commit=0xb0c538000 free_mb=45253 required_mb=8192
+PREFLIGHT verdict=OK
+T0 tick_ms=946781
+target pid 2948
+image base 0x7ff704300000, entry point 0x7ff7099a1ec8
+reached entry point after 42 ms
+RUN_TIMEOUT after 55s (no exit; terminating)
+HANG dump pid=2948 threads=89 -> C:\Users\ItcyP\AppData\Local/rtc/logs/hang-2948.log
+RUN_TIMEOUT hang_threads=89
+EXIT unknown TIMEOUT False DURATION_SEC 55.8 FREE_AFTER 44.14

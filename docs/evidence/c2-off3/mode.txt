@@ -1,0 +1,1 @@
+﻿MODE xg-full+mixed+alloc-exact+cmdlist-console+no-depth-uav-xlat TIMEOUT 60 FREE_BEFORE 43.67 FRAMES 960
