@@ -1,6 +1,6 @@
 # STATUS — bridge_core_2
 
-Updated: 2026-12-08 (D0–E5: W-heap closed by D4a; W-fatal still open after E1–E4). This file wins
+Updated: 2026-12-08 (D0–F4: W-heap closed by D4a; W-fatal still open after F1–F3). This file wins
 over every other document.
 One line per closed wall: docs/HISTORY.md. Knowledge/contracts: SKILL.md. Flag registry: docs/FLAGS.md.
 Code history: git log. Session narrative is NOT kept here (AGENTS.md §3).
@@ -22,8 +22,12 @@ did not remove the wall (0/4 runs) and revived `IMG+0x1d52fa1` in 3/3 clean runs
 were deleted (docs/evidence/d4b/). E1 named the abort condition as `[result of vtable slot 12] == -1`
 on a tagged bucket object; E2 measured that object's owner as `d3d12_xs.dll` (ours) and `[rdi] =
 0xffffffffffffffff`; E3 found no same-thread release of it in the 16-entry ring; E4's keepalive A/B
-refuted premature free (0/3 ON remove the wall, 3/3 OFF identical, gate deleted). The **source of
-the `-1` state is still V-C**; no fix for this wall is promoted. See `docs/evidence/e1/`..`e4/`.
+refuted premature free (0/3 ON remove the wall, 3/3 OFF identical, gate deleted). F1 MAP-resolved
+slot 12 to our `fence_get_gpu_address` (Kind=Fence, GDKX `GetGpuAddressX`); F2 traced `u64::MAX`
+into the mirror from `mirror_poller` with PC `GetCompletedValue == u64::MAX` (PC slots verified by a
+local fence probe); F3's gate kept the mirror valid (`0x356`) but the wall stayed 12/12, proving the
+`rdi` value read at the int3 is NOT the mirror. The **compared value is still V-C**; no fix for this
+wall is promoted. See `docs/evidence/e1/`..`e4/`, `docs/evidence/f1/`..`f3/`.
 
 `IMG+0x5707b8c` (fresh-region heap-open family) is CLOSED by D4a: D1's corrected local probe
 (PC slot 48, sanity S_OK) measured that the API needs the WHOLE region committed; D3 caught the
@@ -76,7 +80,7 @@ Stack (all ON unless noted):
     # RTC_DIAG_APU_ONESHOT
 A/B controls: -LegacyXg -NoMixed -NoAllocExact -NoCmdList -NoBridge -Frames N -Audit -Oneshot
 -Slot25Trace -DiagPsoCreate -DiagPsoThread -NoReservedOk -NoReserveCommit -NoAlloc2NoPoison
--NoSwizzle -NoDepthUavXlat -NoHeapFallback -DiagDrainCtx -DebugLayer (DIAG-cold, perturbs the run; no fix based on it).
+-NoSwizzle -NoDepthUavXlat -NoHeapFallback -DiagDrainCtx -DiagFenceTrace -DebugLayer (DIAG-cold, perturbs the run; no fix based on it).
 Logs: %LOCALAPPDATA%/rtc/logs (substitute.log) and %TEMP%/rtc-typed-<pid>.log.
 RULE: this stack and bounded_run.ps1 defaults change only together, in one commit.
 
@@ -86,16 +90,21 @@ PAGENUM unaligned=0, placed>=9, committed 30/30, skipassert logged (console-only
 `0xabfe1b`, `0x34c0bd`, `0x14a6390` and `0x2474606` are counted separately: wall family, not guards.
 
 ## Next
-1. W-fatal `IMG+0x2474606`: E1 named the trigger (`[slot12 result] == -1` on a tagged bucket),
-   E2 showed the verified object is ours with `[rdi] = -1`, E3 found no same-thread free, and E4
-   refuted premature free. The next measurement must name the slot-12 function (RVA inside our
-   `d3d12_xs.dll`) and the origin of its `-1` state, using a read-only cold dump — not another
-   guessed gate. The `0x23` submit and premature-free hypotheses are both closed by measurement.
+1. W-fatal `IMG+0x2474606`: F1 named slot 12 (`fence_get_gpu_address`, Kind=Fence) and F2 traced
+   `-1` from the poller, but F3 proved the mirror is not the compared value and the gate did not
+   move the wall. Reading `rdi` at the int3 is unreliable (abort reporter clobbers it). The next
+   measurement must capture the compared value at `IMG+0x4fb0b4c` **before** the abort thunk,
+   cold and read-only — not another guessed gate. Queue `0x23`, premature free and mirror-sentinel
+   hypotheses are all closed by measurement.
 2. Repeat the D1/D3 cycle for whichever endpoint the promoted stack reproduces. A run with no fatal
    after firsttick and `survival_ms >= 2000` is a PASS-candidate; confirm 5/5 before tagging.
 3. Then E2: present hook, `F` line, p50/p95/p99.
 
 ## Risks (top)
+- F2/F3 debt: PC `GetCompletedValue` on the title's shared fences returns `u64::MAX` in-game while
+  a fresh local PC fence returns 0/7 (MEASURED `fence_probe`). The stale PC fence object is not
+  identified; suppressing the sentinel in our mirror did NOT close the wall and the gate was
+  deleted. Do not describe the mirror as the proven abort cause.
 - Refuted D4b gate: plain PC `ExecuteCommandLists` for console `ExecuteCommandLists2X` drops the
   frame-pipeline token and the `NO_SWITCH_BUFFER`/`CHAIN_SEGMENTS` flags; 3/3 clean ON runs revived
   `IMG+0x1d52fa1` and only 3 resources were placed. Do not resurrect it as a "cheap fix".

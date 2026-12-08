@@ -25,9 +25,9 @@ Thirteen walls are closed on the way (see HISTORY.md): `rip=0` (P-0027), `0x555e
 (P-0045), `0x51fbd71` (P-0051), `0x344196` (P-0054), `0x56b69` (P-0059), plus `0x5707b8c`,
 `0xabfe1b` and `0x14a6390`; their gates are production defaults since C3/C5/D4a.
 The gate is measurable since A1 (`t_ms` on firsttick/VEH/UEF, `survival_ms`/`e1k` in the runner);
-the current endpoint is `IMG+0x2474606` (`call [IMG+0x67939c8]; int3`): E1 named the `-1` slot-12
-trigger, E2 showed our object, E3 found no same-thread free, E4 refuted premature free; the source
-of the state word is still V-C — STATUS.md.
+the current endpoint is `IMG+0x2474606` (`call [IMG+0x67939c8]; int3`): F1 MAP-resolved slot 12 to
+our `fence_get_gpu_address`, F2 traced `-1` from the poller, F3 refuted the mirror-sentinel fix
+(mirror valid, wall unchanged); the compared value is still V-C — STATUS.md.
 Rollback: drop the last flag. GATE: `E1K firsttick` + ≥ 2 s survival, all threads.
 
 ## P2 — Present (E2)

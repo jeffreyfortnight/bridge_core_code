@@ -106,6 +106,17 @@
   этого объекта нет. Keepalive A/B (`RTC_OBJ_RELEASE_KEEPALIVE`) 0/3 ON снимает стену при 3/3
   идентичных OFF → преждевременный free НАШИМ `Release` ОПРОВЕРГНУТ; гейт и код удалены.
   Причина `-1` остаётся V-C; следующий шаг — назвать slot-12 функцию и источник её состояния.
+- F1–F3 (MEASURED, docs/evidence/f1..f3): console Fence vtable slot 12 = **`GetGpuAddressX`**
+  (GDKX `D3D12Fence1_Function_Table`: Pageable 8 + Fence 3 + GetCreationFlags 11 = 12), возвращает
+  GPU-видимый адрес значения fence. Наш `objwrap::fence_get_gpu_address` отдаёт CPU-указатель на
+  `AtomicU64`-зеркало и запускает 500 мкс poller (`GetCompletedValue`, PC slot 8). Имя slot-12
+  функции резолвится однозначно через `tools/resolve_rva.py <d3d12_xs.dll.map> <slot12fn - module_base>`;
+  `verified_vt` при этом попал в `objwrap::TABLES[2]` (Fence). In-game дамп подтвердил `kind=2`.
+  F2: `mirror_poller` пишет `-1` в зеркало, потому что PC `GetCompletedValue` на shared fence
+  тайтла возвращает `u64::MAX`; локальный PC-проб на свежем fence даёт 0/7, PC-слоты 8/10 верны.
+  F3: подавление только `-1` в зеркале оставляет зеркало валидным (`0x356`), но стена остаётся
+  12/12 → `rdi` на int3 НЕ сравниваемое значение (abort-репортер его портит); gate удалён.
+  Console queue `Signal2X` (0x22) — ДРУГОЙ метод, чем опровергнутый `ExecuteCommandLists2X` (0x23).
 - Iron: во время нагрузки температура CPU достигала 90 C и был reboot (Kernel-Power 41).
   Показатели железа только читать; менять настройки CPU/вентиляторов/реестр запрещено.
   Встроенные датчики температуры здесь недоступны — в прогонах использовать один launch,
