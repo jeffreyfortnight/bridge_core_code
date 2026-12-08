@@ -69,7 +69,7 @@ Defaults live in the code; the production values live in `tools/scratch/bounded_
 | RTC_SLOT85_RESERVED_OK | 0 | A/B control -NoReservedOk: old refusal of a MEM_RESERVE VA |
 | RTC_SLOT85_RESERVE_COMMIT | 0 | A/B control -NoReserveCommit: no 64 KiB window before the PC heap open |
 | RTC_ALLOC2_NO_POISON | 0 | A/B control -NoAlloc2NoPoison: forward the poisoned allocation info verbatim |
-| RTC_SLOT85_HEAP_FALLBACK | 0 | D4a: heap-open failure -> committed resource, textures only (larp heaps precedent). OFF keeps the early E_INVALIDARG |
+| RTC_SLOT85_HEAP_FALLBACK | 0 | A/B control -NoHeapFallback: early E_INVALIDARG on a failed heap open (larp heaps precedent for the ON path) |
 
 ## DIAG-hot / one-shot (default OFF; NEVER in the production stack)
 RTC_DIAG_DESCALLOC, RTC_DIAG_DESCALLOC_ENTRY, RTC_DIAG_DESCALLOC_ENTRY2, RTC_DIAG_DESCALLOC_HEAD,

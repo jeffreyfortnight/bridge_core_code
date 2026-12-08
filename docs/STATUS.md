@@ -1,6 +1,7 @@
 # STATUS — bridge_core_2
 
-Updated: 2026-12-08 (audit A1–A6). This file wins over every other document.
+Updated: 2026-12-08 (D0–D5: W-heap closed by D4a, W-fatal still open; D4b refuted). This file wins
+over every other document.
 One line per closed wall: docs/HISTORY.md. Knowledge/contracts: SKILL.md. Flag registry: docs/FLAGS.md.
 Code history: git log. Session narrative is NOT kept here (AGENTS.md §3).
 
@@ -16,7 +17,9 @@ bounded_run reports `survival_ms`/`fatal`/`e1k`. `IDENT` and `PATCH` are confirm
 dominant endpoint: 5/5 D4a ON runs and 2/5 OFF controls end there with every other guard 0;
 `survival_ms` 21.9-22.5 s, still `e1k=OPEN-fatal`. Last typed line before the trap repeatedly includes
 `OBJ QUEUE slot=0x23 ... E_NOTIMPL` (`ExecuteCommandLists2X` per GDKX header, D2), but D2 verdict is
-V-C: same-thread causality is NOT proved. No fix for this wall is promoted yet.
+V-C: same-thread causality is NOT proved. **D4b refuted V-A**: a gated PC translation of that slot
+did not remove the wall (0/4 runs) and revived `IMG+0x1d52fa1` in 3/3 clean runs; the gate and code
+were deleted (docs/evidence/d4b/). No fix for this wall is promoted.
 
 `IMG+0x5707b8c` (fresh-region heap-open family) is CLOSED by D4a: D1's corrected local probe
 (PC slot 48, sanity S_OK) measured that the API needs the WHOLE region committed; D3 caught the
@@ -70,7 +73,6 @@ Stack (all ON unless noted):
 A/B controls: -LegacyXg -NoMixed -NoAllocExact -NoCmdList -NoBridge -Frames N -Audit -Oneshot
 -Slot25Trace -DiagPsoCreate -DiagPsoThread -NoReservedOk -NoReserveCommit -NoAlloc2NoPoison
 -NoSwizzle -NoDepthUavXlat -NoHeapFallback -DebugLayer (DIAG-cold, perturbs the run; no fix based on it).
--QueueSlot23 is the D4b gate, still OFF by default until its own verdict.
 Logs: %LOCALAPPDATA%/rtc/logs (substitute.log) and %TEMP%/rtc-typed-<pid>.log.
 RULE: this stack and bounded_run.ps1 defaults change only together, in one commit.
 
@@ -80,16 +82,19 @@ PAGENUM unaligned=0, placed>=9, committed 30/30, skipassert logged (console-only
 `0xabfe1b`, `0x34c0bd`, `0x14a6390` and `0x2474606` are counted separately: wall family, not guards.
 
 ## Next
-1. W-fatal `IMG+0x2474606` is named statically (D2: abort/terminate reporter, V-C trigger) and is
-   the dominant endpoint after D4a. The leading hypothesis is the named but unimplemented console
-   queue slot `0x23 = ExecuteCommandLists2X`; measure the wall thread's ring with that gate before
-   claiming a fix. The D1 verdict has already replaced the old (invalid) claim that a plain
-   `MEM_RESERVE` region cannot be opened at all: it opens only when the WHOLE region is committed.
+1. W-fatal `IMG+0x2474606` is named statically (D2: abort/terminate reporter in a deferred-release
+   drain, V-C trigger) and is the dominant endpoint after D4a. D4b refuted the `0x23` submit
+   hypothesis; the next measurement must name the failing deferred release / container verification
+   (per-thread ring plus fault context), not add another guessed gate. D1 has already replaced the
+   old invalid claim that a plain `MEM_RESERVE` region cannot be opened at all.
 2. Repeat the D1/D3 cycle for whichever endpoint the promoted stack reproduces. A run with no fatal
    after firsttick and `survival_ms >= 2000` is a PASS-candidate; confirm 5/5 before tagging.
 3. Then E2: present hook, `F` line, p50/p95/p99.
 
 ## Risks (top)
+- Refuted D4b gate: plain PC `ExecuteCommandLists` for console `ExecuteCommandLists2X` drops the
+  frame-pipeline token and the `NO_SWITCH_BUFFER`/`CHAIN_SEGMENTS` flags; 3/3 clean ON runs revived
+  `IMG+0x1d52fa1` and only 3 resources were placed. Do not resurrect it as a "cheap fix".
 - D4a debt: a committed fallback resource has a DIFFERENT GPU VA than the console ResourceLocation.
   It is enough for E1k create/survival, not for a finished frame; full VA mapping is P1b/E2 work.
   Only ON runs that actually meet a fresh reserved region exercise the branch (1/5 in the A/B set).

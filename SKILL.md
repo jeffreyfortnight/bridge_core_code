@@ -72,6 +72,30 @@
   на barrier'ах. Это подсистема рендера P1b/E2; для E1k достаточно успешного create.
 - C4: thread start-адреса из дампа нужно сопоставлять со списком модулей **целевого** процесса
   (`TH32CS_SNAPMODULE` в лаунчере), а не `GetModuleHandleExW` в собственном процессе.
+- D1 (MEASURED локальным PC-пробом `heap_open_probe`, sanity S_OK): PC `ID3D12Device3`
+  `OpenExistingHeapFromAddress` = **слот 48**, НЕ консольный 87 (87 — из console table_map;
+  старый вердикт «_reserve вообще не открывается» был артефактом вызова за пределом vtable).
+  API открывает ТОЛЬКО всю committed private `PAGE_READWRITE` базу аллокации: pure reserve и
+  reserve+64K-окно дают `0x80070057`, полный commit всей области — `S_OK` (docs/evidence/d1/).
+- D2 (MEASURED статика, образ READ ONLY): `IMG+0x2474606` — abort/terminate-репортер, а не
+  create-ассерт; первая проверка (`IMG+0xa943999 == 1`) в BSS без найденного writer в `.text`,
+  поэтому int3 срабатывает при первом же вызове. Вызовы идут через runtime-resolved слот API
+  (статически в нём имя `SetUnhandledExceptionFilter`). Стек: deferred-release drain
+  `IMG+0x2474740` -> контейнерная проверка `IMG+0x4fb0ad0` -> abort. Причинный триггер V-C.
+  Консольный queue-слот **0x23 = ExecuteCommandLists2X** (`Count`, `ppCommandLists`, `Token`,
+  `Flags`; void, GDKX `d3d12_xs.h`); PC-эквивалента у frame-pipeline token нет (PRECEDENT larp
+  `queues.rs`: обычный PC `ExecuteCommandLists`). Слот 0x23 никогда не зови «unknown» — имя
+  подтверждено заголовком (docs/evidence/d2/).
+- D4b (MEASURED, ОПРОВЕРГНУТО): консольный queue-слот `0x23 ExecuteCommandLists2X` НЕ является
+  причиной `IMG+0x2474606`. Gated-перевод в обычный PC `ExecuteCommandLists` (токен и флаги
+  `NO_SWITCH_BUFFER`/`CHAIN_SEGMENTS` не эмулируются) не снял стену ни в одном прогоне и в 3/3
+  чистых ON вернул закрытый guard `IMG+0x1d52fa1` (placed 3 вместо 226). Код и флаг удалены,
+  «на всякий случай default OFF» не оставлять. Причинный триггер abort'а остаётся V-C
+  (docs/evidence/d4b/).
+- D3 (MEASURED): `RTC_DIAG_PSO_THREAD` — DIAG-hot per-thread ring; на стене печатает
+  `PSO THREAD WALL ... ring:[...]`. Слот 133/0x85, 0x6c, queue 0x12/0x13 и view-слоты
+  17/18/19 видны в ring; failing 0x85 теперь тоже note-ится. Стены семейства heap/create
+  подтверждены на потоке стены; для 0x2474606 причинность пока не доказана (docs/evidence/d3/).
 - Iron: во время нагрузки температура CPU достигала 90 C и был reboot (Kernel-Power 41).
   Показатели железа только читать; менять настройки CPU/вентиляторов/реестр запрещено.
   Встроенные датчики температуры здесь недоступны — в прогонах использовать один launch,
