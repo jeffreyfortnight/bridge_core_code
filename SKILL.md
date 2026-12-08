@@ -139,6 +139,17 @@
   `reason=0x887a0001` через ~24 с после firsttick; SUBST-PSO до firsttick, D4a committed fallback
   ~10 с до потери, EXEC на очереди нет (тайтл не вызывает наш PC ExecuteCommandLists). Корень
   (VA-mismatch vs невалидный PC-вызов) **НЕ доказан** — H3-фикс без следующего измерения писать нельзя.
+- I1–I2 (MEASURED, docs/evidence/i1..i2): `RTC_D3D12_DEBUG=2` (`-InfoQ`, breaks cleared) + `-DiagDevWatch`
+  непрерывно дренирует PC info queue; слоты те же, что в `log_info_queue` (count=8/get=5/clear=4),
+  `D3D12_MESSAGE`: Severity@4, ID@8, pDescription@16, len@24 (GDKX `d3d12_xs.h:29661`). Тексты
+  ERROR называют реальные невалидные вызовы (`CreateComputePipelineState` root-sig mismatch,
+  `CreatePlacedResource` swizzle/MSAA/cross-adapter), **но** debug layer уводит Endpoint от
+  `DEVLOST` к уже известному `0x247af2d`/`0x87d`, поэтому «ERROR до DEVLOST в том же прогоне»
+  не получен и причиной `0x887a0001` эти тексты не объявлены. `GetGPUVirtualAddress()==0` у
+  текстур — норма (GPU VA есть только у буферов), D4a-фолбэк за ~10 с до потери — текстура,
+  гнаться за `gpu_va=0` не надо. A/B `-NoSwizzle` на боевом стеке: `DEVLOST reason=0x887a0001`
+  повторяется → swizzle не достаточная причина. `-NoComputePso` не даёт firsttick → не валидный
+  OFF-контроль для этой фазы. Вывод: гейт/фикс без сохранения_endpoint-измерения писать нельзя.
 - Iron: во время нагрузки температура CPU достигала 90 C и был reboot (Kernel-Power 41).
   Показатели железа только читать; менять настройки CPU/вентиляторов/реестр запрещено.
   Встроенные датчики температуры здесь недоступны — в прогонах использовать один launch,

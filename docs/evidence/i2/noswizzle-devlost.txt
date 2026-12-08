@@ -1,0 +1,3 @@
+E1K firsttick t_ms=17050203 FRAME slot=0x50 WaitFrameEventX kind=0 period_us=33333 timeout_ms=0 flags=0x2 call#1 token=1 hr=0x1
+DEVREMOVED at=IMG+0x2474606 reason=0x887a0001 t_ms=17073421 tid=26188
+DEVLOST t_ms=17073437 reason=0x887a0001 recent_gpu:[ [SUBST t_ms=17047234 tid=26188 a=0x1db4432b840 b=0x33] [SIG t_ms=17064000 tid=24796 a=0x19e b=0x19d] [FALLBACK t_ms=17064000 tid=24884 a=0x1d1f6e135f0 b=0x0] [SIG t_ms=17073421 tid=24796 a=0x304 b=0x165]]

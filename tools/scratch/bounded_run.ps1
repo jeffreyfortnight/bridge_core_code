@@ -21,8 +21,10 @@ param(
   [switch]$NoDepthUavXlat,  # A/B: console flags verbatim (reproduces IMG+0x14a6390)
   [switch]$HeapFallback,    # D4a is now a production default; kept as an explicit no-op alias
   [switch]$NoHeapFallback,  # A/B: restore the early E_INVALIDARG on a failed heap open (D4a OFF)
+  [switch]$NoComputePso,    # I2: RTC_DEV_COMPUTE_PSO=0 (no substitute compute PSO translation)
   [switch]$NoSwizzle,       # RTC_SLOT85_LAYOUT=standard instead of swizzle
   [switch]$DebugLayer,      # RTC_D3D12_DEBUG=1 (DIAG-cold; validation messages only)
+  [switch]$InfoQ,           # I1: RTC_D3D12_DEBUG=2 (breaks cleared); pair with -DiagDevWatch to drain info queue
   [switch]$Audit,           # RTC_VT_AUDIT=1
   [switch]$Oneshot,         # RTC_DIAG_APU_ONESHOT=1
   [switch]$NoBridge,        # RTC_APU_ACP_XAPU_BRIDGE=0
@@ -86,6 +88,7 @@ $env:RTC_DIAG_DRAIN_CTX = if ($DiagDrainCtx) { "1" } else { "0" }
 $env:RTC_DIAG_FENCE_TRACE = if ($DiagFenceTrace) { "1" } else { "0" }
 $env:RTC_DIAG_VERIFY_CTX = if ($DiagVerifyCtx) { "1" } else { "0" }
 $env:RTC_DIAG_DEV_WATCH = if ($DiagDevWatch) { "1" } else { "0" }
+$env:RTC_DEV_COMPUTE_PSO = if ($NoComputePso) { "0" } else { "1" }
 $env:RTC_FENCE_MIRROR_MONOTONIC = if ($FenceMonotonic) { "1" } else { "0" }
 # C3: proven B3 contract fixes are PRODUCTION defaults; the -No* switches keep the old path.
 $env:RTC_SLOT85_RESERVED_OK = if ($NoReservedOk) { "0" } else { "1" }
@@ -95,7 +98,7 @@ $env:RTC_ALLOC2_NO_POISON = if ($NoAlloc2NoPoison) { "0" } else { "1" }
 $env:RTC_SLOT85_DEPTH_UAV_XLAT = if ($NoDepthUavXlat) { "0" } else { "1" }
 # D4a: promoted after 5/5 ON vs 3/5 OFF reproduction; -NoHeapFallback keeps the old path.
 $env:RTC_SLOT85_HEAP_FALLBACK = if ($NoHeapFallback) { "0" } else { "1" }
-$env:RTC_D3D12_DEBUG = if ($DebugLayer) { "1" } else { "0" }
+$env:RTC_D3D12_DEBUG = if ($InfoQ) { "2" } elseif ($DebugLayer) { "1" } else { "0" }
 $env:RTC_VT_AUDIT = if ($Audit) { "1" } else { "0" }
 $env:RTC_DIAG_APU_ONESHOT = if ($Oneshot) { "1" } else { "0" }
 # explicit OFF (no stale inheritance)
@@ -124,8 +127,9 @@ if ($NoReserveCommit) { $mode += "no-reserve-commit" }
 if ($NoAlloc2NoPoison) { $mode += "no-alloc2-no-poison" }
 if ($NoDepthUavXlat) { $mode += "no-depth-uav-xlat" }
 if ($NoHeapFallback) { $mode += "no-heap-fallback" }
+if ($NoComputePso) { $mode += "no-compute-pso" }
 if ($NoSwizzle) { $mode += "no-swizzle" }
-if ($DebugLayer) { $mode += "debug-layer" }
+if ($InfoQ) { $mode += "infoq-debug2" } elseif ($DebugLayer) { $mode += "debug-layer" }
 if ($Audit) { $mode += "vt-audit" }
 if ($Oneshot) { $mode += "oneshot" }
 if ($NoBridge) { $mode += "no-bridge" }

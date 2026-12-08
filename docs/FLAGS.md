@@ -59,7 +59,7 @@ Defaults live in the code; the production values live in `tools/scratch/bounded_
 | RTC_DIAG_DRAIN_CTX | 0 | E2/E3/F2: cold read-only dump of the title's deferred-release ring/bucket + our release ring at `IMG+0x2474606`; DIAG-cold but default OFF, armed only by -DiagDrainCtx |
 | RTC_DIAG_FENCE_TRACE | 0 | F2: log only a `u64::MAX` write into a fence mirror (poller or signal); DIAG-cold, default OFF (-DiagFenceTrace) |
 | RTC_DIAG_VERIFY_CTX | 0 | G2: ONE cold exec DR0 at `IMG+0x4fb0e24`, armed only from the verifier call to our fence wrapper; captures `rdx`/`rdi`/`[rdi]` before the abort reporter. Default OFF (-DiagVerifyCtx) |
-| RTC_DIAG_DEV_WATCH | 0 | H2: one 200 ms cold poller logs the first PC device-loss transition with the last 16 GPU events (EXEC/SIG/WAIT/FALLBACK/SUBST). Default OFF (-DiagDevWatch) |
+| RTC_DIAG_DEV_WATCH | 0 | H2/I1: one 200 ms cold poller logs the first PC device-loss transition with the last 16 GPU events (EXEC/SIG/WAIT/FALLBACK/SUBST). With `RTC_D3D12_DEBUG=2` it also drains the PC info queue and logs `INFOQ sev<=1` text before `DEVLOST`. Default OFF (-DiagDevWatch) |
 
 ## A/B gates (default OFF; the old path stays reproducible)
 | Flag | Values | Role |
@@ -75,6 +75,7 @@ Defaults live in the code; the production values live in `tools/scratch/bounded_
 | RTC_ALLOC2_NO_POISON | 0 | A/B control -NoAlloc2NoPoison: forward the poisoned allocation info verbatim |
 | RTC_SLOT85_HEAP_FALLBACK | 0 | A/B control -NoHeapFallback: early E_INVALIDARG on a failed heap open (larp heaps precedent for the ON path) |
 | RTC_FENCE_MIRROR_MONOTONIC | 0 | G3 A/B (-FenceMonotonic): every fence-mirror write rejects `u64::MAX` and any regression; the console fence has no `-1` state |
+| RTC_DEV_COMPUTE_PSO | 0 | I2 A/B control (-NoComputePso): no substitute compute-PSO translation; MEASURED to stop before firsttick, so not a valid OFF control for the device-loss phase |
 
 ## DIAG-hot / one-shot (default OFF; NEVER in the production stack)
 RTC_DIAG_DESCALLOC, RTC_DIAG_DESCALLOC_ENTRY, RTC_DIAG_DESCALLOC_ENTRY2, RTC_DIAG_DESCALLOC_HEAD,
@@ -85,7 +86,8 @@ RTC_DIAG_PSO_THREAD,
 RTC_DIAG_CRED_TRACE, RTC_DIAG_APU_ONESHOT, RTC_APU_SKIP_ASSERT, RTC_SLOT25_TRACE,
 RTC_DEV_ALLOC2_TRACE, RTC_DEV_LIST_TRACE, RTC_DEV_CMDSIG_DUMP, RTC_DEV_COMPUTE_PSO_DUMP,
 RTC_DEV_COMPUTE_PSO_MEM, RTC_PSO_DUMP, RTC_ROOT_SIG_DUMP, RTC_ACP_TRACE, RTC_SLOT85_DIAG,
-RTC_D3D12_DEBUG, RTC_D3D12_GBV, RTC_PHYS_MAP_RUNS, RTC_PROBE_PROT, RTC_VT_AUDIT,
+RTC_D3D12_DEBUG (1 = validation, 2 = breaks cleared + I1 info-queue drain with -DiagDevWatch),
+RTC_D3D12_GBV, RTC_PHYS_MAP_RUNS, RTC_PROBE_PROT, RTC_VT_AUDIT,
 RTC_DIAG_ALLOC_TABLE, RTC_COMMIT_TRACE.
 REMOVED A2 (dead): RTC_DXIL_DUMP, RTC_DEV_COMPUTE_PSO_CORRUPT, RTC_DEV_COMPUTE_PSO_CORRUPT_TAIL,
 RTC_DEV_COMPUTE_PSO_SKIP, RTC_DESC_HEAP_CONSOLE, RTC_DEV_SLOT15_FWD. One more flag was removed as

@@ -1,0 +1,1 @@
+﻿MODE xg-full+mixed+alloc-exact+cmdlist-console+diag-dev-watch+no-swizzle TIMEOUT 60 FREE_BEFORE 30.35 FRAMES 960

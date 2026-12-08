@@ -41,7 +41,15 @@ downstream of an earlier PC device loss: cold `GetDeviceRemovedReason` at the wa
 (slot 8), not the root. H2's cold watchdog caught the first transition 24.4 s after firsttick;
 the GPU ring shows a substitute-PSO burst before firsttick and a D4a committed fallback ~10 s
 before the loss, but no `EXEC` event on our queue wrapper, so the root is still UNKNOWN and no
-H3 fix is promoted. See `docs/evidence/e1/`..`e4/`,
+H3 fix is promoted. I1 added a continuous info-queue drain (`-InfoQ -DiagDevWatch`, mode 2,
+breaks cleared): two runs logged exact ERROR texts naming `CreateComputePipelineState`
+root-signature mismatch and illegal `CreatePlacedResource` swizzle/MSAA/cross-adapter layouts,
+but **no `DEVLOST` occurred** — debug layer moved the endpoint to the known `0x247af2d`/`0x87d`
+family. I2 correlated those texts to our slot-0x85 swizzle translation and the compute-PSO
+translation; the production A/B `-NoSwizzle` still produced `DEVLOST reason=0x887a0001`
+(refuting swizzle as a sufficient cause), while `-NoComputePso` never reached firsttick
+(invalid OFF control). No V-verdict, no I3 gate, no flag promoted. See `docs/evidence/i1/`,
+`docs/evidence/i2/`, `docs/evidence/e1/`..`e4/`,
 `docs/evidence/f1/`..`f3/`, `docs/evidence/g1/`, `docs/evidence/g2/`, `docs/evidence/g3/`, `docs/evidence/h1/`, `docs/evidence/h2/`.
 
 `IMG+0x5707b8c` (fresh-region heap-open family) is CLOSED by D4a: D1's corrected local probe
@@ -98,7 +106,9 @@ Stack (all ON unless noted):
 A/B controls: -LegacyXg -NoMixed -NoAllocExact -NoCmdList -NoBridge -Frames N -Audit -Oneshot
 -Slot25Trace -DiagPsoCreate -DiagPsoThread -NoReservedOk -NoReserveCommit -NoAlloc2NoPoison
 -NoSwizzle -NoDepthUavXlat -NoHeapFallback -DiagDrainCtx -DiagFenceTrace -DiagVerifyCtx
--FenceMonotonic -DiagDevWatch -DebugLayer (DIAG-cold, perturbs the run; no fix based on it).
+-FenceMonotonic -DiagDevWatch -DebugLayer -InfoQ -NoComputePso (DIAG/A-B; no fix based on them).
+    # -InfoQ = debug layer mode 2 (breaks cleared) + continuous info-queue drain in -DiagDevWatch.
+    # -NoComputePso = I2 A/B control: RTC_DEV_COMPUTE_PSO=0 (never reaches firsttick).
 Logs: %LOCALAPPDATA%/rtc/logs (substitute.log) and %TEMP%/rtc-typed-<pid>.log.
 RULE: this stack and bounded_run.ps1 defaults change only together, in one commit.
 
@@ -115,9 +125,12 @@ PAGENUM unaligned=0, placed>=9, committed 30/30, skipassert logged (console-only
    root. The next measurement is H2: a cold device-loss watchdog plus GPU-submit ring to name the
    invalid call that occurred BEFORE the loss. H2 measured the transition (`DEVLOST
    reason=0x887a0001`) and the ring (SUBST before firsttick, FALLBACK ~10 s before loss, no EXEC
-   on our wrapper), but did NOT causally name VA-mismatch vs substitute-PSO. The next measurement
-   must name the PC call that first observes the lost device; no H3 gate until then. The clamp
-   stays default OFF.
+   on our wrapper), but did NOT causally name VA-mismatch vs substitute-PSO. I1/I2 then named real
+   invalid CPU calls by info-queue TEXT but lost the `DEVLOST` endpoint under the debug layer;
+   `-NoSwizzle` still lost the device and `-NoComputePso` skipped the phase. The next measurement
+   must observe the offending call WITHOUT moving the endpoint — e.g. a per-call slot/args ring
+   dumped at `DEVLOST` on the production stack, or a local PC probe of the named create desc.
+   No H3 gate until then; the clamp stays default OFF.
 2. Repeat the D1/D3 cycle for whichever endpoint the promoted stack reproduces. A run with no fatal
    after firsttick and `survival_ms >= 2000` is a PASS-candidate; confirm 5/5 before tagging.
 3. Then E2: present hook, `F` line, p50/p95/p99.

@@ -1224,6 +1224,141 @@ unsafe fn log_info_queue(device: *mut c_void, tag: &str) {
     release_com(q);
 }
 
+/// I1: `D3D12_MESSAGE` header (GDKX `d3d12_xs.h:29661-29668`, same PC layout):
+/// Category u32@0, Severity u32@4, ID u32@8, padding u32@12,
+/// pDescription *const u8@16, DescriptionByteLength SIZE_T@24.
+/// Parsing bytes (not raw struct reads) keeps the offsets unit-testable offline.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+struct InfoqHeader {
+    severity: u32,
+    id: u32,
+    category: u32,
+    desc_ptr: usize,
+    desc_len: usize,
+}
+
+fn parse_infoq_header(buf: &[u8]) -> Option<InfoqHeader> {
+    let rd32 = |off: usize| -> Option<u32> {
+        Some(u32::from_le_bytes(buf.get(off..off + 4)?.try_into().ok()?))
+    };
+    let ptr = usize::from_le_bytes(buf.get(16..24)?.try_into().ok()?);
+    let len = usize::from_le_bytes(buf.get(24..32)?.try_into().ok()?);
+    Some(InfoqHeader {
+        category: rd32(0)?,
+        severity: rd32(4)?,
+        id: rd32(8)?,
+        desc_ptr: ptr,
+        desc_len: len,
+    })
+}
+
+#[cfg(test)]
+mod infoq_header_tests {
+    use super::parse_infoq_header;
+
+    #[test]
+    fn fields_follow_the_header_layout() {
+        let mut b = [0u8; 32];
+        b[0..4].copy_from_slice(&7u32.to_le_bytes());   // Category
+        b[4..8].copy_from_slice(&1u32.to_le_bytes());   // Severity = ERROR
+        b[8..12].copy_from_slice(&0x1234u32.to_le_bytes()); // ID
+        b[16..24].copy_from_slice(&0x1122_3344_5566_7788u64.to_le_bytes());
+        b[24..32].copy_from_slice(&42u64.to_le_bytes());
+        let h = parse_infoq_header(&b).unwrap();
+        assert_eq!(h.category, 7);
+        assert_eq!(h.severity, 1);
+        assert_eq!(h.id, 0x1234);
+        assert_eq!(h.desc_ptr, 0x1122_3344_5566_7788);
+        assert_eq!(h.desc_len, 42);
+    }
+
+    #[test]
+    fn truncated_header_is_rejected() {
+        assert!(parse_infoq_header(&[0u8; 31]).is_none());
+    }
+}
+
+/// I1 (DIAG-cold, default OFF): continuously drain the D3D12 info queue while the
+/// H2 device-loss watchdog is armed. With the debug layer on and breaks cleared
+/// (`RTC_D3D12_DEBUG=2`), an invalid CPU-side call emits ERROR/CORRUPTION *at the
+/// call*, before device removal. The first `INFOQ sev<=1` line therefore names the
+/// root by message text; timing only orders it against `DEVLOST`, it is not the verdict.
+/// Vtable slots are the ones already measured by `log_info_queue`: GetMessage=5,
+/// ClearStoredMessages=4, GetNumStoredMessages=8 (same live PC interface).
+pub unsafe fn drain_infoq_errors(device: *mut c_void) {
+    if device.is_null() || !debug_breaks_cleared() || !gpu_ring::on() {
+        return;
+    }
+    const MAX_SIZE: usize = 0x1_0000;
+    const MAX_SCAN: u64 = 4096;
+    const MAX_PER_POLL: usize = 32;
+    const MAX_TOTAL: usize = 512;
+    static PRINTED: AtomicUsize = AtomicUsize::new(0);
+
+    let vt = *(device as *const *const usize);
+    let qi: QiFn = core::mem::transmute(*vt);
+    let mut q: *mut c_void = null_mut();
+    if qi(device, &IID_PC_INFOQUEUE, &mut q) < 0 || q.is_null() {
+        return;
+    }
+    let qvt = *(q as *const *const usize);
+    let count: unsafe extern "system" fn(*mut c_void) -> u64 = core::mem::transmute(*qvt.add(8));
+    let get: unsafe extern "system" fn(*mut c_void, u64, *mut u8, *mut usize) -> i32 =
+        core::mem::transmute(*qvt.add(5));
+    let clear: unsafe extern "system" fn(*mut c_void) = core::mem::transmute(*qvt.add(4));
+
+    let total = count(q).min(MAX_SCAN);
+    let mut i = 0u64;
+    let mut shown = 0usize;
+    while i < total && shown < MAX_PER_POLL {
+        let mut size = 0usize;
+        if get(q, i, null_mut(), &mut size) >= 0 && size >= 32 && size <= MAX_SIZE {
+            let mut buf = vec![0u8; size];
+            let mut got = size;
+            if get(q, i, buf.as_mut_ptr(), &mut got) >= 0 && got >= 32 {
+                if let Some(h) = parse_infoq_header(&buf[..got.min(buf.len())]) {
+                    // D3D12_MESSAGE_SEVERITY: CORRUPTION=0, ERROR=1, WARNING=2, INFO=3.
+                    if h.severity <= 1 {
+                        let text = if h.desc_len > 1
+                            && h.desc_len <= MAX_SIZE
+                            && readable(h.desc_ptr, h.desc_len)
+                        {
+                            let bytes = unsafe {
+                                core::slice::from_raw_parts(
+                                    h.desc_ptr as *const u8,
+                                    h.desc_len - 1, // NUL terminator
+                                )
+                            };
+                            String::from_utf8_lossy(bytes)
+                                .chars()
+                                .map(|c| if c == '\n' || c == '\r' { ' ' } else { c })
+                                .collect::<String>()
+                        } else {
+                            format!("<desc ptr={:#x} len={:#x}>", h.desc_ptr, h.desc_len)
+                        };
+                        let n = PRINTED.fetch_add(1, Relaxed) + 1;
+                        if n <= MAX_TOTAL {
+                            crate::typed_common::trace_try(&format!(
+                                "INFOQ t_ms={} sev={} cat={} id={:#x} seq={} {}",
+                                crate::typed_common::tick_ms(),
+                                h.severity,
+                                h.category,
+                                h.id,
+                                n,
+                                text
+                            ));
+                            shown += 1;
+                        }
+                    }
+                }
+            }
+        }
+        i += 1;
+    }
+    clear(q); // ClearStoredMessages: keep the queue bounded between polls.
+    release_com(q);
+}
+
 unsafe fn real_create() -> Option<CreateFn> {
     let c = REAL_CREATE.load(Relaxed);
     if c != 0 {
@@ -2302,8 +2437,24 @@ pub unsafe fn device_reason_public() -> i32 {
     device_reason(w.real)
 }
 
-/// H2: DIAG-cold watchdog. One thread, 200 ms, logs only the first 0 -> nonzero transition.
+/// I1: the same guarded wrapper->real lookup as `device_reason_public`, for the info-queue drain.
+unsafe fn real_device_for_diag() -> *mut c_void {
+    let w = WRAPPER.load(Relaxed);
+    let need = core::mem::size_of::<DevWrap>();
+    if w == 0 || crate::typed_common::readable_len(w, need) < need {
+        return null_mut();
+    }
+    let w = &*(w as *const DevWrap);
+    if w.freed.load(Relaxed) != 0 {
+        return null_mut();
+    }
+    w.real
+}
+
+/// H2/I1: DIAG-cold watchdog. One thread, 200 ms, logs only the first 0 -> nonzero transition.
 /// The GPU ring gives the work immediately before the loss; no per-call log is ever emitted.
+/// With `RTC_D3D12_DEBUG=2`, the info queue is drained BEFORE the reason check so the
+/// ERROR/CORRUPTION text is logged before `DEVLOST`. One final drain follows the loss.
 pub fn dev_watch_start() {
     use std::sync::atomic::{AtomicU32, Ordering::SeqCst};
     static STARTED: AtomicU32 = AtomicU32::new(0);
@@ -2314,6 +2465,10 @@ pub fn dev_watch_start() {
         let mut last = 0i32;
         loop {
             std::thread::sleep(std::time::Duration::from_millis(200));
+            let dev = unsafe { real_device_for_diag() };
+            if !dev.is_null() {
+                unsafe { drain_infoq_errors(dev) };
+            }
             let r = unsafe { device_reason_public() };
             if r != 0 && last == 0 {
                 crate::typed_common::trace_try(&format!(
@@ -2324,6 +2479,11 @@ pub fn dev_watch_start() {
             }
             last = r;
             if r != 0 {
+                // Message(s) emitted BY the loss are still authoritative context, but they are
+                // tagged by their own t_ms and must not be confused with a pre-loss ERROR.
+                if !dev.is_null() {
+                    unsafe { drain_infoq_errors(dev) };
+                }
                 break;
             }
         }
