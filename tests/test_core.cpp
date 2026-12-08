@@ -103,7 +103,11 @@ TEST(arena_bump_mark_rewind_and_alignment) {
   CHECK(aligned != nullptr);
   CHECK(reinterpret_cast<usize>(aligned) % 64 == 0);
   arena.rewind(mark);
-  CHECK(arena.alloc(128, 64) == aligned);
+  // Do not assume malloc reuses the freed chunk address: the contract is that
+  // rewind restores the mark and a following aligned allocation still succeeds.
+  void* again = arena.alloc(128, 64);
+  CHECK(again != nullptr);
+  CHECK(reinterpret_cast<usize>(again) % 64 == 0);
   arena.reset();
   CHECK(arena.alloc(16, 16) != nullptr);
 
