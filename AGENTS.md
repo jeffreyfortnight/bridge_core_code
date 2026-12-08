@@ -72,7 +72,10 @@ Document discipline (anti-drift):
 - The Reproduction stack in STATUS and the defaults in `tools/scratch/bounded_run.ps1` change only
   together, in one commit.
 - Evidence logs under `docs/evidence/` ARE committed; `.gitignore` carries a negation for them. A
-  `verify.log` referenced by HISTORY/STATUS must exist in the repository.
+  `verify.log` referenced by HISTORY/STATUS must exist in the repository. Write new ones as UTF-8
+  (`powershell -NoProfile -File tools/verify.ps1 *>&1 | Out-File -Encoding utf8 <path>`): PowerShell
+  5.1's `Tee-Object` produces UTF-16, which plain `grep` cannot read (the pre-A1 logs are UTF-16 —
+  read them with `Get-Content` or `iconv -f UTF-16LE`).
 - Every flag the code reads is listed in `docs/FLAGS.md`; every flag a script sets is read by code
   (`tools/flag_lint.py` fails the gate otherwise).
 

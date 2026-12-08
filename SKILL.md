@@ -93,6 +93,7 @@ XG-компьютер (`xg_xs.h`, доверенный):
 - Класс важен: DIAG-cold (срабатывает на fault/init) допустим в боевом стеке, DIAG-hot (лог или ловушка на каждый вызов) — никогда: он двигает тайминг и стены.
 - `RTC_XMEM_SCATTER_LOCK=1` — инструмент A/B, не лечение (P-0049: 10/10 с и без флага, причинность не доказана).
 - Раннер пишет `mode.txt` отдельно от `launcher.out.txt` (иначе `Start-Process` затирает MODE), а exit-code берёт из строки `TARGET exit_code=` лаунчера: в PowerShell 5.1 `Process.ExitCode` после `Start-Process -PassThru` пустой.
+- `docs/evidence/**/verify.log` — UTF-16 (Tee-Object в PS 5.1): обычный `grep` его не видит, читать через `Get-Content`/`iconv -f UTF-16LE`. Новые логи писать через `Out-File -Encoding utf8`.
 
 ## 8. Отчёт владельцу
 
