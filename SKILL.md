@@ -128,6 +128,17 @@
   убирает ветку A (DR вооружён, branchA-хитов 0), но тот же int3 `0x2474606` теперь идёт через
   `IMG+0x4e9b68d <- IMG+0xba37bd` с `DXGI_ERROR_DEVICE_REMOVED (0x887a0005)`; источник HRESULT
   UNKNOWN. Console queue `Signal2X` (0x22) — ДРУГОЙ метод, чем опровергнутый `ExecuteCommandLists2X` (0x23).
+- H1–H2 (MEASURED, docs/evidence/h1..h2): `DEVICE_REMOVED (0x887a0005)` и fence `GetCompletedValue=-1`
+  — следствия более ранней потери PC-устройства, а не два независимых корня. Холодный `GetDeviceRemovedReason`
+  на стене дал **реальную** причину `DXGI_ERROR_INVALID_CALL (0x887a0001)`; `0xba37b1` — это PC
+  `ID3D12Resource::Map` (vtable slot 8; `d3d12.h`: IUnknown 0-2, Object 3-6, DeviceChild 7, Map 8),
+  только репортёр ошибки, чинить его ЗАПРЕЩЕНО. `IMG+0x4e9b660` абортит на HRESULT-ы из набора
+  `0x08000007` по индексу `hr + 0x7785fffb <= 0x1b`. DIAG `RTC_DIAG_DEV_WATCH` (default OFF,
+  `-DiagDevWatch`) — один 200 мс poller, logs только первый переход `0 -> nonzero`; process-wide
+  GPU-ring держит EXEC/SIG/WAIT/FALLBACK/SUBST (SIG/SUBST-бёрсты сливаются). Замер: DEVLOST
+  `reason=0x887a0001` через ~24 с после firsttick; SUBST-PSO до firsttick, D4a committed fallback
+  ~10 с до потери, EXEC на очереди нет (тайтл не вызывает наш PC ExecuteCommandLists). Корень
+  (VA-mismatch vs невалидный PC-вызов) **НЕ доказан** — H3-фикс без следующего измерения писать нельзя.
 - Iron: во время нагрузки температура CPU достигала 90 C и был reboot (Kernel-Power 41).
   Показатели железа только читать; менять настройки CPU/вентиляторов/реестр запрещено.
   Встроенные датчики температуры здесь недоступны — в прогонах использовать один launch,

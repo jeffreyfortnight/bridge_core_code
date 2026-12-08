@@ -8,7 +8,7 @@ Progress is honest: a phase is at 100% only when its gate is MEASURED here, not 
 | Phase | Goal | Gate (MEASURED) | Progress |
 |---|---|---|---|
 | P0 Foundation | Reconstructed, builds, tests, check | `tools/verify.ps1` ALL PASS | 100% |
-| P1 First frame (E1k) | Image lives ≥ 2 s past `E1K firsttick` | marker + 2 s survival, all threads | E1k OPEN; 13 walls closed; fence branch A measured/closed under an unpromoted gate; next wall `0x887a0005` |
+| P1 First frame (E1k) | Image lives ≥ 2 s past `E1K firsttick` | marker + 2 s survival, all threads | E1k OPEN; 13 walls closed; PC device loss `0x887a0001` is the root symptom; exact fault source UNKNOWN |
 | P1b PSO path | PC PSOs from a GFX10 ISA translator + colour-twin path for console DS\|UAV textures (PRECEDENT larp; not needed for E1k) | PC PSOs from translated microcode, twin writes/copies, first frame | 0% |
 | P2 Present (E2) | Present hook, `F` line, p50/p95/p99 | frame log with metrics | 0% |
 | P3 Audio | Real APU/DSP decode (replace silent bridge) | audible output, no assert | 0% |
@@ -29,7 +29,11 @@ the current endpoint is `IMG+0x2474606` (`call [IMG+0x67939c8]; int3`): F1 MAP-r
 our `fence_get_gpu_address`, F2 traced `-1` from the poller, G1/G2 captured the compared value at
 branch A (`rdx=-1`, mirror, `[rdi]=-1`) before the abort reporter. G3's default-OFF monotonic gate
 removes branch A (DR armed, zero hits) but the same int3 now comes through
-`IMG+0x4e9b68d <- IMG+0xba37bd` with `DXGI_ERROR_DEVICE_REMOVED (0x887a0005)`; E1k stays OPEN — STATUS.md.
+`IMG+0x4e9b68d <- IMG+0xba37bd` with `DXGI_ERROR_DEVICE_REMOVED (0x887a0005)`. H1 reframed both as
+downstream of an earlier PC device loss and measured the real reason `DXGI_ERROR_INVALID_CALL
+(0x887a0001)`; H2 caught the first transition ~24 s after firsttick with a substitute-PSO burst
+before firsttick and a D4a committed fallback ~10 s before loss, but did not prove which call
+caused the loss. E1k stays OPEN — STATUS.md.
 Rollback: drop the last flag. GATE: `E1K firsttick` + ≥ 2 s survival, all threads.
 
 ## P2 — Present (E2)
