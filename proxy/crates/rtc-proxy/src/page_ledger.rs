@@ -139,10 +139,6 @@ pub fn record(site: u8, kind: u8, array: usize, n: usize, words: &[usize], ret: 
     );
 }
 
-pub fn record_words(site: u8, array: usize, words: &[usize], ret: i32, gle: u32) {
-    record(site, 0, array, words.len(), words, ret, gle);
-}
-
 fn kind_name(kind: u8) -> &'static str {
     match kind {
         1 => "Null",
@@ -199,21 +195,6 @@ pub fn dump_covering(addr: usize, value: usize) {
     crate::typed_common::trace(&format!(
         "PAGELEDGER covering addr={addr:#x} value={value:#x} hits={hits}"
     ));
-}
-
-/// Non-zero records for a given array address (used by the scatter path to prove the
-/// numbers were there when we wrote them).
-pub fn last_for(array: usize) -> Option<Rec> {
-    let head = HEAD.load(Ordering::Relaxed);
-    let n = head.min(CAP);
-    for i in (0..n).rev() {
-        let slot = if head >= CAP { (head + i) % CAP } else { i };
-        let r = get(slot);
-        if r.array == array {
-            return Some(r);
-        }
-    }
-    None
 }
 
 #[cfg(test)]

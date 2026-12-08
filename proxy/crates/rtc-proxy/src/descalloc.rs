@@ -95,9 +95,6 @@ impl Ctx {
     fn set(&mut self, off: usize, v: u64) {
         unsafe { core::ptr::write_unaligned(self.0.as_mut_ptr().add(off) as *mut u64, v) };
     }
-    fn get_u32(&self, off: usize) -> u32 {
-        unsafe { core::ptr::read_unaligned(self.0.as_ptr().add(off) as *const u32) }
-    }
 }
 
 struct State {

@@ -156,10 +156,6 @@ static CENSUS: Mutex<crate::abi_pages::Census> = Mutex::new(crate::abi_pages::Ce
     zero_issued: 0,
 });
 
-pub fn census_line() -> String {
-    CENSUS.lock().map(|c| c.line()).unwrap_or_else(|e| e.into_inner().line())
-}
-
 fn pool() -> &'static Mutex<Pool> {
     POOL.get_or_init(|| {
         Mutex::new(Pool {

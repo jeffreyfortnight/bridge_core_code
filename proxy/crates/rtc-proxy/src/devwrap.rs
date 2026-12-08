@@ -1257,10 +1257,6 @@ pub fn set_override(slot: usize, f: usize) {
     }
 }
 
-pub fn last_wrapper() -> usize {
-    WRAPPER.load(Relaxed)
-}
-
 unsafe extern "system" fn w_query_interface(
     this: *mut c_void,
     riid: *const Guid,

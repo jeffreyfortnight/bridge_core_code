@@ -170,27 +170,6 @@ pub fn wait_frame_event(st: &mut State, level: Level, kind: u32, timeout_ms: u32
     (hr, line, token)
 }
 
-#[link(name = "kernel32")]
-unsafe extern "system" {
-    fn QueryPerformanceCounter(value: *mut i64) -> i32;
-    fn QueryPerformanceFrequency(value: *mut i64) -> i32;
-}
-
-fn frame_token(period_us: u64) -> u64 {
-    static BASE: OnceLock<i64> = OnceLock::new();
-    let mut freq = 0i64;
-    let mut now = 0i64;
-    unsafe {
-        QueryPerformanceFrequency(&mut freq);
-        QueryPerformanceCounter(&mut now);
-    }
-    if freq <= 0 {
-        return 1;
-    }
-    let base = *BASE.get_or_init(|| now);
-    ((now - base) as u128 * 1_000_000 / (freq as u128 * period_us as u128)) as u64 + 1
-}
-
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum PacePlan {
     NotSet,
@@ -224,26 +203,10 @@ static STATE: Mutex<State> = Mutex::new(State {
     dropped_events: 0,
     wait_calls: 0,
 });
-static SINK: OnceLock<fn(&str)> = OnceLock::new();
-
-pub fn set_log_sink(f: fn(&str)) -> bool {
-    SINK.set(f).is_ok()
-}
-
-fn emit(line: &str) {
-    match SINK.get() {
-        Some(f) => f(line),
-        None => log(line),
-    }
-}
 
 fn with_state<R>(f: impl FnOnce(&mut State) -> R) -> R {
     let mut guard = STATE.lock().unwrap_or_else(|e| e.into_inner());
     f(&mut guard)
-}
-
-pub fn recorded_interval() -> Option<Interval> {
-    with_state(|s| s.interval)
 }
 
 pub extern "system" fn slot78_set_frame_interval(
@@ -255,7 +218,7 @@ pub extern "system" fn slot78_set_frame_interval(
 ) -> i32 {
     let iv = Interval { output: output as usize, length_us, period, flags };
     let (hr, line) = with_state(|s| set_frame_interval(s, level(), iv));
-    emit(&line);
+    log(&line);
     hr
 }
 
@@ -268,7 +231,7 @@ pub extern "system" fn slot79_schedule_frame_event(
 ) -> i32 {
     let ev = FrameEvent { event_type, offset_us, params: params as usize, flags };
     let (hr, line) = with_state(|s| schedule_frame_event(s, level(), ev));
-    emit(&line);
+    log(&line);
     hr
 }
 
@@ -286,7 +249,7 @@ pub extern "system" fn slot80_wait_frame_event(
         unsafe { *token = value };
     }
     if let Some(line) = line {
-        emit(&line);
+        log(&line);
     }
     hr
 }

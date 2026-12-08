@@ -45,8 +45,6 @@ mod typed_gfx_extra;
 ))]
 mod diag_veh;
 #[cfg(rtc_module = "gfx_x")]
-mod code_scan;
-#[cfg(rtc_module = "gfx_x")]
 mod devwrap;
 #[cfg(rtc_module = "gfx_x")]
 mod descalloc;
