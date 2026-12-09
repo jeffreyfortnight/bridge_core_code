@@ -60,8 +60,8 @@ struct Guid { d1: u32, d2: u16, d3: u16, d4: [u8; 8] }
 const IID_DEVICE: Guid = Guid { d1: 0x1898_19f1, d2: 0x1db6, d3: 0x4b57, d4: [0xbe, 0x54, 0x18, 0x21, 0x33, 0x9b, 0x85, 0xf7] };
 const IID_HEAP: Guid = Guid { d1: 0x8efb_471d, d2: 0x616c, d3: 0x4f49, d4: [0x90, 0xf7, 0x12, 0x7b, 0xb7, 0x63, 0xfa, 0x51] };
 const IID_RESOURCE: Guid = Guid { d1: 0x6964_42be, d2: 0xa72e, d3: 0x4059, d4: [0xbc, 0x79, 0x5b, 0x5c, 0x98, 0x04, 0x0f, 0xad] };
-const IID_FENCE: Guid = Guid { d1: 0x0d5b_29c1, d2: 0x01e5, d3: 0x4b4a, d4: [0x95, 0x27, 0x9b, 0x84, 0x77, 0x8b, 0x97, 0x57] };
-const IID_QUEUE: Guid = Guid { d1: 0x0e3d_4a56, d2: 0x3a7b, d3: 0x4c94, d4: [0x9e, 0x9e, 0x85, 0x5c, 0x5d, 0x88, 0xbe, 0x5e] };
+const IID_FENCE: Guid = Guid { d1: 0x0a75_3dcf, d2: 0xc4d8, d3: 0x4b91, d4: [0xad, 0xf6, 0xbe, 0x5a, 0x60, 0xd9, 0x5a, 0x76] };
+const IID_QUEUE: Guid = Guid { d1: 0x0ec8_70a6, d2: 0x5d7e, d3: 0x4c22, d4: [0x8c, 0xfc, 0x5b, 0xaa, 0xe0, 0x76, 0x16, 0xed] };
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -224,13 +224,13 @@ fn cand_d(dev: *mut c_void) {
         let hr = create_q(dev, &qd, &IID_QUEUE, &mut q);
         println!("queue hr={hr:#x}");
         let qvt = *(q as *const *const usize);
-        // ID3D12CommandQueue: GetDevice7, ExecuteCommandLists8, UpdateTileMappings9,
-        // CopyTileMappings10, Signal11, Wait12.
-        let signal: unsafe extern "system" fn(*mut c_void, *mut c_void, u64) -> i32 = core::mem::transmute(*qvt.add(11));
+        // ID3D12CommandQueue PC slots (SDK C vtbl): UpdateTileMappings8, CopyTileMappings9,
+        // ExecuteCommandLists10, SetMarker11, BeginEvent12, EndEvent13, Signal14, Wait15.
+        let signal: unsafe extern "system" fn(*mut c_void, *mut c_void, u64) -> i32 = core::mem::transmute(*qvt.add(14));
         let hr1 = signal(q, fence, 10);
         let hr2 = signal(q, fence, 5);
         println!("signal10 hr={hr1:#x} signal5(regress) hr={hr2:#x}");
-        poll_removed(dev, "fence");
+        poll6(dev, "fence");
         release(fence); release(q);
     }
 }
@@ -535,6 +535,101 @@ fn align2(dev: *mut c_void, offset: u64, layout: u32, fmt: u32, flags: u32) {
     }
 }
 
+fn poll6(dev: *mut c_void, tag: &str) {
+    for i in 0..600 {
+        let r = reason(dev);
+        if r != 0 {
+            println!("[{tag}] REMOVED at +{}ms reason={r:#010x}", i * 10);
+            return;
+        }
+        unsafe { Sleep(10) };
+    }
+    println!("[{tag}] no removal in 6s");
+}
+
+fn defer1(dev: *mut c_void) {
+    extern "system" {
+        fn CreateFileMappingW(f: *mut c_void, a: *const c_void, p: u32, hi: u32, lo: u32, n: *const u16) -> *mut c_void;
+        fn MapViewOfFileEx(sec: *mut c_void, access: u32, off_hi: u32, off_lo: u32, size: usize, base: *mut c_void) -> *mut c_void;
+        fn UnmapViewOfFileEx(addr: *const c_void, flags: u32) -> i32;
+        fn CloseHandle(h: *mut c_void) -> i32;
+    }
+    unsafe {
+        let sec = CreateFileMappingW(-1isize as *mut c_void, null_mut(), 0x04, 0, 8 << 20, null_mut());
+        println!("section={sec:p}");
+        let mut dev3: *mut c_void = null_mut();
+        let qvt = *(dev as *const *const usize);
+        let qi: unsafe extern "system" fn(*mut c_void, *const Guid, *mut *mut c_void) -> i32 =
+            core::mem::transmute(*qvt);
+        let hr = qi(dev, &IID_DEVICE3, &mut dev3);
+        println!("QI Device3 hr={hr:#x}");
+        let d3vt = *(dev3 as *const *const usize);
+        let open_map: unsafe extern "system" fn(*mut c_void, *mut c_void, *const Guid, *mut *mut c_void) -> i32 =
+            core::mem::transmute(*d3vt.add(49));
+        let mut heap = null_mut();
+        let hr = open_map(dev3, sec, &IID_HEAPOBJ, &mut heap);
+        println!("heap-from-mapping hr={hr:#x} heap={heap:p}");
+        if heap.is_null() { return; }
+        // CPU view of the first 8 MiB (backing we will remap underneath later)
+        let va = MapViewOfFileEx(sec, 0xF001F, 0, 0, 8 << 20, null_mut());
+        println!("cpu view={va:p}");
+        // Placed BUFFER at aligned offset 0, then a 4 KiB-misaligned second one.
+        let buf = ResDesc { dimension: 1, alignment: 0, width: 65536, height: 1, depth_or_array: 1, mip_levels: 1, format: 0, sample_count: 1, sample_quality: 0, layout: 0, flags: 0 };
+        let place: unsafe extern "system" fn(*mut c_void, *mut c_void, u64, *const ResDesc, u32, *const c_void, *const Guid, *mut *mut c_void) -> i32 =
+            core::mem::transmute(vt(dev, 29));
+        let mut res = null_mut();
+        let hr = place(dev, heap, 0, &buf, 0, null_mut(), &IID_RESOURCE, &mut res);
+        println!("placed buffer@0 hr={hr:#x} res={res:p} reason={:#x}", reason(dev));
+        let mut res2 = null_mut();
+        let hr2 = place(dev, heap, 4096, &buf, 0, null_mut(), &IID_RESOURCE, &mut res2);
+        println!("placed buffer@4096 hr={hr2:#x} res={res2:p} reason={:#x}", reason(dev));
+        if res.is_null() && res2.is_null() { return; }
+        if res.is_null() { res = res2; res2 = null_mut(); }
+        // SRV on it
+        let (sheap, start, _inc) = make_heap(dev, 0, 8);
+        let srv: ViewFn = core::mem::transmute(vt(dev, 18));
+        let vd: [u32; 9] = [42, 1, 0x1688, 0, 0, 0, 1024, 0, 0];
+        srv(dev, res, vd.as_ptr(), start);
+        println!("srv buffer reason={:#x}", reason(dev));
+        poll6(dev, "defer-after-srv");
+        // Fence + queue signal (GPU timeline touch)
+        let create_fence: unsafe extern "system" fn(*mut c_void, u64, u32, *const Guid, *mut *mut c_void) -> i32 =
+            core::mem::transmute(vt(dev, 36));
+        let mut fence = null_mut();
+        let hr = create_fence(dev, 0, 0, &IID_FENCE, &mut fence);
+        println!("fence hr={hr:#x}");
+        #[repr(C)] struct QDesc { ty: u32, prio: i32, flags: u32, node: u32 }
+        let qd = QDesc { ty: 0, prio: 0, flags: 0, node: 0 };
+        let create_q: unsafe extern "system" fn(*mut c_void, *const QDesc, *const Guid, *mut *mut c_void) -> i32 =
+            core::mem::transmute(vt(dev, 8));
+        let mut q = null_mut();
+        let hr = create_q(dev, &qd, &IID_QUEUE, &mut q);
+        println!("queue hr={hr:#x}");
+        if !q.is_null() && !fence.is_null() {
+            let qvt2 = *(q as *const *const usize);
+            let signal: unsafe extern "system" fn(*mut c_void, *mut c_void, u64) -> i32 =
+                core::mem::transmute(*qvt2.add(14));
+            let hr = signal(q, fence, 1);
+            println!("signal1 hr={hr:#x} reason={:#x}", reason(dev));
+        }
+        poll6(dev, "defer-after-signal");
+        // Remap underneath: unmap CPU view, map a DIFFERENT section at same-ish VA (fresh view)
+        if !va.is_null() {
+            let ok = UnmapViewOfFileEx(va, 0);
+            println!("unmap cpu view ok={ok}");
+            let sec2 = CreateFileMappingW(-1isize as *mut c_void, null_mut(), 0x04, 0, 8 << 20, null_mut());
+            let va2 = MapViewOfFileEx(sec2, 0xF001F, 0, 0, 8 << 20, null_mut());
+            println!("remapped view={va2:p} (was {va:p})");
+            if !va2.is_null() { UnmapViewOfFileEx(va2, 0); }
+            CloseHandle(sec2);
+        }
+        poll6(dev, "defer-after-remap");
+        release(res); release(res2); release(heap); release(dev3); release(sheap);
+        if !va.is_null() { /* already unmapped above */ }
+        CloseHandle(sec);
+    }
+}
+
 fn main() {
     let arg = std::env::args().nth(1).unwrap_or_else(|| "heapstart".into());
     println!("candidate={arg}");
@@ -583,6 +678,7 @@ fn main() {
             let lay: u32 = std::env::args().nth(3).and_then(|s| s.parse().ok()).unwrap_or(0);
             align1(dev, off, lay);
         }
+        "defer1" => defer1(dev),
         "infoq" => infoq_mode(dev),
         "cbv" => cbvtest(dev),
         "rtv" => rtvtest(dev),
