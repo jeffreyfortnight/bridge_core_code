@@ -125,6 +125,7 @@ Stack (all ON unless noted):
     # RTC_FENCE_MIRROR_MONOTONIC=0 (S4 prod default is 1; -NoFenceMonotonic A/B control),
     # RTC_DIAG_DEV_WATCH (H2 cold watchdog; enable only with -DiagDevWatch),
     # RTC_DIAG_DRED (J5 DRED breadcrumbs/page-fault dump at DEVLOST; enable only with -DiagDred -DiagDevWatch),
+    # RTC_OBJ_FREE (S10 gated wrapper-box free; enable only with -ObjFree A/B),
     # RTC_DIAG_PC_RING (J1 atomics-only PC-call ring; enable only with -DiagPcRing)
     # RTC_DIAG_RES_WRAP (J2 vtable-hook on resource/heap out-params; enable only with -DiagResWrap)
     # RTC_DIAG_TRACE (per-call typed trace in typed_common::trace/devwrap emit+subst_log/runtime WriteFile;

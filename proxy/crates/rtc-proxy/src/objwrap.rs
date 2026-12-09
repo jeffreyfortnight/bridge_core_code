@@ -1587,11 +1587,17 @@ unsafe extern "system" fn w_release(this: *mut c_void) -> u32 {
         return 0;
     }
     let now = prev - 1;
+    // S10 gated free: computed here, executed after the borrow of `w` ends.
+    // 1 = plain ObjWrap box (book == this), 2 = console ListObj box.
+    let mut do_free: u8 = 0;
     if now == 0 && w.freed.swap(1, Relaxed) == 0 {
+        if crate::devwrap::obj_free_enabled() {
+            do_free = if (wp as usize) == (this as usize) { 1 } else { 2 };
+        }
         // Fence mirror prune (S4): drop the poller's entry and the mirror's own
         // AddRef on the real fence, or both leak for the process lifetime and the
-        // poller keeps reading a dead fence. Wrapper box itself stays (leaked by
-        // design until the gated free A/B — the title may still read it).
+        // poller keeps reading a dead fence. The mirror box itself is never freed
+        // (the title may hold its CPU address via GetGpuAddressX and read it).
         let mut fence_mirror_removed = false;
         if (w.magic & MAGIC_KIND_MASK) == Kind::Fence as u64 && w.aux != 0 {
             let real_us = w.real as usize;
@@ -1615,6 +1621,12 @@ unsafe extern "system" fn w_release(this: *mut c_void) -> u32 {
         if fence_mirror_removed {
             rel(w.real); // the mirror poller's own AddRef (fence_addref at creation)
         }
+    }
+    // S10: drop the wrapper box only on the gated path (A/B via -ObjFree).
+    if do_free == 1 {
+        unsafe { drop(Box::from_raw(wp as *mut ObjWrap)) };
+    } else if do_free == 2 {
+        unsafe { drop(Box::from_raw(this as *mut ListObj)) };
     }
     now
 }

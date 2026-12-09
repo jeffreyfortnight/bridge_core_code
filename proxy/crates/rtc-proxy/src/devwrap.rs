@@ -3968,6 +3968,15 @@ fn legal_ds_state(flags: u32, want: u32, enabled: bool) -> u32 {
     }
 }
 
+/// S10 gated wrapper-box free (default OFF, A/B via -ObjFree): freeing the
+/// ObjWrap/ListObj/HeapWrap boxes on final Release. The title's deferred drain
+/// may still read wrapper fields after Release (E1/E3 measured our Release not
+/// causal; reading freed memory is the stronger risk this A/B exists to test).
+pub fn obj_free_enabled() -> bool {
+    static F: OnceLock<bool> = OnceLock::new();
+    *F.get_or_init(|| std::env::var("RTC_OBJ_FREE").ok().as_deref().map(str::trim) == Some("1"))
+}
+
 fn clear_retry_enabled() -> bool {
     static F: OnceLock<bool> = OnceLock::new();
     *F.get_or_init(|| {

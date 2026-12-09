@@ -128,7 +128,10 @@ unsafe extern "system" fn heap_release(this: *mut c_void) -> u32 {
         let vt = unsafe { *(w.real as *const *const usize) };
         let rel: unsafe extern "system" fn(*mut c_void) -> u32 = unsafe { core::mem::transmute(*vt.add(2)) };
         unsafe { rel(w.real) };
-
+        // S10 gated free (default OFF): see devwrap::obj_free_enabled.
+        if crate::devwrap::obj_free_enabled() {
+            unsafe { drop(Box::from_raw(this as *mut HeapWrap)) };
+        }
     }
     left
 }
