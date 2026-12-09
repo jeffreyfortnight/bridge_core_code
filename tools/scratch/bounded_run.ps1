@@ -52,6 +52,7 @@ param(
   [switch]$DiagWarp,        # J9h: RTC_DIAG_WARP=1 (real device on WARP software adapter)
   [switch]$NoFramePace,     # J9h: RTC_FRAMEPACE_X=0 (framepace A/B control)
   [switch]$DiagHrDr,        # J9h: RTC_DIAG_HRDR=1 (DR0 ring on title HR-check wrapper)
+  [switch]$PoolDemand,      # J9h: RTC_POOL_COMMIT=demand (SEC_RESERVE pool sections; low-commit survival test)
   [switch]$DebugLayer,      # RTC_D3D12_DEBUG=1 (DIAG-cold; validation messages only)
   [switch]$CppLauncher,     # R1: run build/msvc-release/bridge_launcher.exe instead of the Rust oracle
   [switch]$InfoQ,           # I1: RTC_D3D12_DEBUG=2 (breaks cleared); pair with -DiagDevWatch to drain info queue
@@ -154,7 +155,7 @@ $env:RTC_VT_AUDIT = if ($Audit) { "1" } else { "0" }
 $env:RTC_DIAG_APU_ONESHOT = if ($Oneshot) { "1" } else { "0" }
 # explicit OFF (no stale inheritance)
 $env:RTC_XG_TILING_EXACT="0"; $env:RTC_XMEM_SCATTER_LOCK="0"; $env:RTC_DIAG_SCATTER_RACE="0"
-$env:RTC_DIAG_CREATE_LOG="0"; $env:RTC_POOL_COMMIT="0"
+$env:RTC_DIAG_CREATE_LOG="0"; $env:RTC_POOL_COMMIT= if ($PoolDemand) { "demand" } else { "0" }
 $env:RTC_APU_SKIP_ASSERT="0"
 # B0: let the launcher dump hang threads 5 s BEFORE the runner's hard kill; otherwise the
 # runner wins the race and no hang-<pid>.log is written (MEASURED b3-off-control).
@@ -207,6 +208,7 @@ if ($AllCommitted) { $mode += "all-committed" }
 if ($DiagWarp) { $mode += "diag-warp" }
 if ($NoFramePace) { $mode += "no-framepace" }
 if ($DiagHrDr) { $mode += "diag-hrdr" }
+if ($PoolDemand) { $mode += "pool-demand" }
 if ($InfoQ) { $mode += "infoq-debug2" } elseif ($DebugLayer) { $mode += "debug-layer" }
 if ($Audit) { $mode += "vt-audit" }
 if ($Oneshot) { $mode += "oneshot" }
