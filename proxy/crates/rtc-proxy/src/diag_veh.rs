@@ -139,10 +139,20 @@ pub fn describe_addr(addr: usize) -> String {
 pub fn backtrace_string(_skip: u32, _n: u32) -> String {
     String::new()
 }
+#[cfg(not(windows))]
+pub fn hrdr_dump() -> String {
+    String::new()
+}
+#[cfg(not(windows))]
+pub fn hrdr_start() {}
+#[cfg(not(windows))]
+pub fn hrdr_enabled() -> bool {
+    false
+}
 
 #[cfg(windows)]
 #[allow(unused_imports)]
-pub use win::{backtrace_string, install, module_basename};
+pub use win::{backtrace_string, hrdr_dump, hrdr_enabled, hrdr_start, install, module_basename};
 
 /// P-0032: the per-thread one-shot latch of the audio init (see `win::guard_state`).
 /// Read it on the current thread only — a watcher thread sees its own slot.
@@ -325,6 +335,153 @@ static DRED_WALL_DUMPED: AtomicU32 = AtomicU32::new(0);
             _ => None,
         }
     }
+    // J9h DIAG (RTC_DIAG_HRDR=1): DR0 on the title HRESULT-check wrapper entry
+    // IMG+0x4e9b660 (ecx=HRESULT, [rsp]=caller return). Atomics ring dumped at
+    // DEVLOST by the gfx_x devwatch; only the gfx_x VEH claims the exception
+    // (clears DR6, CONTINUE_EXECUTION), other dlls note-and-pass so the gfx_x
+    // ring is complete regardless of VEH chain order.
+    static HRDR_ON: OnceLock<bool> = OnceLock::new();
+    pub fn hrdr_enabled() -> bool {
+        *HRDR_ON.get_or_init(|| std::env::var("RTC_DIAG_HRDR").map(|v| v == "1").unwrap_or(false))
+    }
+    const HRDR_LEN: usize = 8192;
+    const HRDR_CAP: usize = 16384;
+    static HRDR_SEQ: AtomicUsize = AtomicUsize::new(0);
+    static HRDR_HR: [AtomicU32; HRDR_LEN] = [const { AtomicU32::new(0) }; HRDR_LEN];
+    static HRDR_RET: [AtomicUsize; HRDR_LEN] = [const { AtomicUsize::new(0) }; HRDR_LEN];
+    static HRDR_TID: [AtomicU32; HRDR_LEN] = [const { AtomicU32::new(0) }; HRDR_LEN];
+    static HRDR_T: [AtomicU64; HRDR_LEN] = [const { AtomicU64::new(0) }; HRDR_LEN];
+    static HRDR_STARTED: AtomicU32 = AtomicU32::new(0);
+
+    unsafe fn hrdr_step(info: *mut ExceptionPointers) -> bool {
+        let ctx = unsafe { (*info).context } as *mut u8;
+        if ctx.is_null() {
+            return false;
+        }
+        let dr6 = unsafe { core::ptr::read_unaligned(ctx.add(0x68) as *const u64) };
+        if dr6 & 1 == 0 {
+            return false;
+        }
+        let hr = unsafe { core::ptr::read_unaligned(ctx.add(0x80) as *const u64) } as u32;
+        let rsp = unsafe { core::ptr::read_unaligned(ctx.add(0x98) as *const u64) } as usize;
+        let ret = if rsp != 0 && readable_len(rsp, 8) >= 8 {
+            (unsafe { core::ptr::read_unaligned(rsp as *const u64) }) as usize
+        } else {
+            0
+        };
+        let total = HRDR_SEQ.fetch_add(1, Ordering::Relaxed);
+        if total < HRDR_CAP {
+            let k = total % HRDR_LEN;
+            HRDR_HR[k].store(hr, Ordering::Relaxed);
+            HRDR_RET[k].store(ret, Ordering::Relaxed);
+            HRDR_TID[k].store(current_tid(), Ordering::Relaxed);
+            HRDR_T[k].store(crate::typed_common::tick_ms(), Ordering::Relaxed);
+        }
+        let claim = cfg!(rtc_module = "gfx_x");
+        if claim {
+            unsafe { core::ptr::write_unaligned(ctx.add(0x68) as *mut u64, dr6 & !1u64) };
+        }
+        claim
+    }
+
+    pub fn hrdr_dump() -> String {
+        let total = HRDR_SEQ.load(Ordering::Relaxed);
+        let n = total.min(HRDR_LEN);
+        let start = total - n;
+        let mut s = format!("HRDRRING count={total} last[{start}..{total}]:");
+        for k in start..total {
+            let i = k % HRDR_LEN;
+            s.push_str(&format!(
+                " [t={} tid={} hr={:#010x} ret={}]",
+                HRDR_T[i].load(Ordering::Relaxed),
+                HRDR_TID[i].load(Ordering::Relaxed),
+                HRDR_HR[i].load(Ordering::Relaxed),
+                describe_addr(HRDR_RET[i].load(Ordering::Relaxed))
+            ));
+        }
+        s
+    }
+
+    pub fn hrdr_start() {
+        if !hrdr_enabled() || HRDR_STARTED.swap(1, Ordering::SeqCst) != 0 {
+            return;
+        }
+        let _ = std::thread::Builder::new().name("rtc-hrdr".into()).spawn(|| {
+            #[link(name = "kernel32")]
+            unsafe extern "system" {
+                fn OpenThread(access: u32, inherit: i32, tid: u32) -> *mut c_void;
+                fn SuspendThread(h: *mut c_void) -> u32;
+                fn ResumeThread(h: *mut c_void) -> u32;
+                fn GetThreadContext(h: *mut c_void, ctx: *mut u8) -> i32;
+                fn SetThreadContext(h: *mut c_void, ctx: *const u8) -> i32;
+                fn CreateToolhelp32Snapshot(flags: u32, pid: u32) -> *mut c_void;
+                fn Thread32First(snap: *mut c_void, entry: *mut u8) -> i32;
+                fn Thread32Next(snap: *mut c_void, entry: *mut u8) -> i32;
+                fn GetCurrentProcessId() -> u32;
+                fn CloseHandle(h: *mut c_void) -> i32;
+            }
+            #[repr(C)]
+            struct Te32 {
+                dw_size: u32,
+                cnt_usage: u32,
+                th32_thread_id: u32,
+                th32_owner_process_id: u32,
+                th32_priority_class: i32,
+                c_thread_priority: i32,
+                dw_flags: u32,
+            }
+            let base = match img_base() {
+                Some(b) => b,
+                None => return,
+            };
+            let target = base + 0x4e9b660;
+            let mut armed: Vec<u32> = Vec::new();
+            loop {
+                if HRDR_SEQ.load(Ordering::Relaxed) >= HRDR_CAP {
+                    break;
+                }
+                unsafe {
+                    let snap = CreateToolhelp32Snapshot(0x4, 0);
+                    if !snap.is_null() && snap as isize != -1 {
+                        let mut te: Te32 = core::mem::zeroed();
+                        te.dw_size = core::mem::size_of::<Te32>() as u32;
+                        let mut ok = Thread32First(snap, &mut te as *mut Te32 as *mut u8);
+                        while ok != 0 {
+                            let tid = te.th32_thread_id;
+                            if te.th32_owner_process_id == GetCurrentProcessId() && !armed.contains(&tid) {
+                                let h = OpenThread(0x0002 | 0x0008 | 0x0010, 0, tid);
+                                if !h.is_null() {
+                                    if SuspendThread(h) != u32::MAX {
+                                        let mut buf = [0u8; 1232];
+                                        // CONTEXT flags @48; Dr0 @72; Dr7 @112.
+                                        core::ptr::write_unaligned(buf.as_mut_ptr().add(48) as *mut u32, 0x100011u32);
+                                        if GetThreadContext(h, buf.as_mut_ptr()) != 0 {
+                                            core::ptr::write_unaligned(buf.as_mut_ptr().add(72) as *mut u64, target as u64);
+                                            let dr7 = core::ptr::read_unaligned(buf.as_mut_ptr().add(112) as *const u64);
+                                            core::ptr::write_unaligned(
+                                                buf.as_mut_ptr().add(112) as *mut u64,
+                                                (dr7 & !0xF0001u64) | 1,
+                                            );
+                                            if SetThreadContext(h, buf.as_ptr()) != 0 {
+                                                armed.push(tid);
+                                            }
+                                        }
+                                        ResumeThread(h);
+                                    }
+                                    CloseHandle(h);
+                                }
+                            }
+                            ok = Thread32Next(snap, &mut te as *mut Te32 as *mut u8);
+                        }
+                        CloseHandle(snap);
+                    }
+                }
+                std::thread::sleep(std::time::Duration::from_millis(500));
+            }
+            trace_try(&format!("HRDRRING arm done hits={} armed={}", HRDR_SEQ.load(Ordering::Relaxed), armed.len()));
+        });
+    }
+
     static KEYS: Mutex<KeyTable> = Mutex::new(KeyTable::new());
 
     fn wide(s: &str) -> Vec<u16> {
@@ -1224,6 +1381,12 @@ static DRED_WALL_DUMPED: AtomicU32 = AtomicU32::new(0);
         // J9g: our DR0 at the marker-checker epilogue (armed in the MARKOBJ dump below).
         if code == 0x8000_0004 && mark_dr_enabled() {
             if let Some(true) = unsafe { mark_dr_step(info) } {
+                return -1;
+            }
+        }
+        // J9h: our DR0 at the title HR-check wrapper (RTC_DIAG_HRDR).
+        if code == 0x8000_0004 && hrdr_enabled() {
+            if unsafe { hrdr_step(info) } {
                 return -1;
             }
         }

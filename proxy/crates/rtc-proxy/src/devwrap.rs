@@ -4018,6 +4018,7 @@ fn flip_threads_dump() -> String {
 
 pub fn dev_watch_start() {
     watchdog_quit_start();
+    crate::diag_veh::hrdr_start();
     use std::sync::atomic::{AtomicU32, Ordering::SeqCst};
     static STARTED: AtomicU32 = AtomicU32::new(0);
     if !gpu_ring::on() || STARTED.swap(1, SeqCst) != 0 {
@@ -4046,6 +4047,9 @@ pub fn dev_watch_start() {
                 }
                 if realdev_hook_enabled() {
                     crate::typed_common::trace_try(&realdev_ring_dump());
+                }
+                if crate::diag_veh::hrdr_enabled() {
+                    crate::typed_common::trace_try(&crate::diag_veh::hrdr_dump());
                 }
                 crate::typed_common::trace_try(&format!(
                     "DEVLOST t_ms={} reason={r:#x} recent_gpu:[{}] execs:[{}]",

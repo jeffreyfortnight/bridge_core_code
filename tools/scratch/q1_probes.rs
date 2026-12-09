@@ -1049,6 +1049,76 @@ fn defer7(dev: *mut c_void) {
     }
 }
 
+fn defer8(dev: *mut c_void) {
+    #[link(name = "psapi")]
+    extern "system" {
+        fn CreateFileMappingW(f: *mut c_void, a: *const c_void, p: u32, hi: u32, lo: u32, n: *const u16) -> *mut c_void;
+        fn MapViewOfFileEx(sec: *mut c_void, access: u32, off_hi: u32, off_lo: u32, size: usize, base: *mut c_void) -> *mut c_void;
+        fn UnmapViewOfFileEx(addr: *const c_void, flags: u32) -> i32;
+        fn CloseHandle(h: *mut c_void) -> i32;
+        fn GetPerformanceInfo(out: *mut u8, size: u32) -> i32;
+    }
+    unsafe {
+        let free_commit = |tag: &str| {
+            let mut buf = [0u8; 112];
+            if GetPerformanceInfo(buf.as_mut_ptr(), 112) != 0 {
+                let rd = |o: usize| u64::from_le_bytes([buf[o], buf[o+1], buf[o+2], buf[o+3], buf[o+4], buf[o+5], buf[o+6], buf[o+7]]);
+                let commit_total = rd(8);
+                let commit_limit = rd(16);
+                let page_size = rd(96);
+                println!("[{tag}] commit_free_gb={:.2}", (commit_limit - commit_total) as f64 * page_size as f64 / 1e9);
+            }
+        };
+        let mut dev3: *mut c_void = null_mut();
+        let qvt = *(dev as *const *const usize);
+        let qi: unsafe extern "system" fn(*mut c_void, *const Guid, *mut *mut c_void) -> i32 =
+            core::mem::transmute(*qvt);
+        let _ = qi(dev, &IID_DEVICE3, &mut dev3);
+        let d3vt = *(dev3 as *const *const usize);
+        let open_map: unsafe extern "system" fn(*mut c_void, *const c_void, *const Guid, *mut *mut c_void) -> i32 =
+            core::mem::transmute(*d3vt.add(49));
+        let place: unsafe extern "system" fn(*mut c_void, *mut c_void, u64, *const ResDesc, u32, *const c_void, *const Guid, *mut *mut c_void) -> i32 =
+            core::mem::transmute(vt(dev, 29));
+        free_commit("start");
+        let mut all_keep: Vec<*mut c_void> = Vec::new();
+        let mut all_heaps: Vec<*mut c_void> = Vec::new();
+        for s in 0..24u64 {
+            let sec = CreateFileMappingW(-1isize as *mut c_void, null_mut(), 0x0800_0004, 0, 256 << 20, null_mut());
+            if sec.is_null() || sec as isize == -1 { println!("sec{s} create failed"); break; }
+            let va = MapViewOfFileEx(sec, 0xF001F, 0, 0, 256 << 20, null_mut());
+            if va.is_null() { println!("sec{s} map failed"); break; }
+            let p = va as *mut u8;
+            let mut i = 0usize;
+            while i < (256 << 20) { std::ptr::write_volatile(p.add(i), 0xAB); i += 4096; }
+            let mut heap = null_mut();
+            let hr = open_map(dev3, sec, &IID_HEAPOBJ, &mut heap);
+            if heap.is_null() { println!("sec{s} heap open hr={hr:#x}"); UnmapViewOfFileEx(va, 0); CloseHandle(sec); continue; }
+            all_heaps.push(heap);
+            let mut ok = 0;
+            for n in 0..200u64 {
+                let d = ResDesc { dimension: 1, alignment: 0, width: 65536, height: 1, depth_or_array: 1, mip_levels: 1, format: 0, sample_count: 1, sample_quality: 0, layout: 1, flags: 0x14 };
+                let mut r = null_mut();
+                let hr = place(dev, heap, n * 65536, &d, 0, null_mut(), &IID_RESOURCE, &mut r);
+                if !r.is_null() { all_keep.push(r); ok += 1; }
+                else if n < 2 { println!("sec{s} n={n} place hr={hr:#x}"); }
+            }
+            UnmapViewOfFileEx(va, 0);
+            CloseHandle(sec);
+            free_commit(&format!("sec{s} ok={ok}"));
+            let r = reason(dev);
+            if r != 0 { println!("REMOVED after sec{s} reason={r:#010x}"); return; }
+        }
+        println!("polling 180s after {} sections, {} buffers...", all_heaps.len(), all_keep.len());
+        for t in 0..1800 {
+            let r = reason(dev);
+            if r != 0 { println!("REMOVED at +{}ms reason={r:#010x}", t * 100); return; }
+            Sleep(100);
+        }
+        free_commit("end");
+        println!("no removal in 180s");
+    }
+}
+
 fn main() {
     let arg = std::env::args().nth(1).unwrap_or_else(|| "heapstart".into());
     println!("candidate={arg}");
@@ -1104,6 +1174,7 @@ fn main() {
         "defer5" => defer5(dev),
         "defer6" => defer6(dev),
         "defer7" => defer7(dev),
+        "defer8" => defer8(dev),
         "infoq" => infoq_mode(dev),
         "cbv" => cbvtest(dev),
         "rtv" => rtvtest(dev),

@@ -51,6 +51,7 @@ param(
   [switch]$AllCommitted,    # J9h: RTC_DEV_ALL_COMMITTED=1 (zero heap opens; all slot-133 placements committed)
   [switch]$DiagWarp,        # J9h: RTC_DIAG_WARP=1 (real device on WARP software adapter)
   [switch]$NoFramePace,     # J9h: RTC_FRAMEPACE_X=0 (framepace A/B control)
+  [switch]$DiagHrDr,        # J9h: RTC_DIAG_HRDR=1 (DR0 ring on title HR-check wrapper)
   [switch]$DebugLayer,      # RTC_D3D12_DEBUG=1 (DIAG-cold; validation messages only)
   [switch]$CppLauncher,     # R1: run build/msvc-release/bridge_launcher.exe instead of the Rust oracle
   [switch]$InfoQ,           # I1: RTC_D3D12_DEBUG=2 (breaks cleared); pair with -DiagDevWatch to drain info queue
@@ -133,6 +134,7 @@ $env:RTC_DEV_BURST_FROM = "$BurstFrom"
 $env:RTC_DIAG_REALDEV_HOOK = if ($DiagRealDevHook) { "1" } else { "0" }
 $env:RTC_DEV_ALL_COMMITTED = if ($AllCommitted) { "1" } else { "0" }
 $env:RTC_DIAG_WARP = if ($DiagWarp) { "1" } else { "0" }
+$env:RTC_DIAG_HRDR = if ($DiagHrDr) { "1" } else { "0" }
 $env:RTC_DIAG_POLL_MS = "$PollMs"
 $env:RTC_DIAG_DRED = if ($DiagDred) { "1" } else { "0" }
 $env:RTC_OBJ_FREE = if ($ObjFree) { "1" } else { "0" }
@@ -204,6 +206,7 @@ if ($RowMajorLayout) { $mode += "rowmajor-layout" }
 if ($AllCommitted) { $mode += "all-committed" }
 if ($DiagWarp) { $mode += "diag-warp" }
 if ($NoFramePace) { $mode += "no-framepace" }
+if ($DiagHrDr) { $mode += "diag-hrdr" }
 if ($InfoQ) { $mode += "infoq-debug2" } elseif ($DebugLayer) { $mode += "debug-layer" }
 if ($Audit) { $mode += "vt-audit" }
 if ($Oneshot) { $mode += "oneshot" }
@@ -280,7 +283,7 @@ if ($typed -and (Test-Path $typed)) {
 # Evidence keeps only the filtered extract; the raw per-call typed.log stays in %TEMP%
 # (raw logs were 28-58 MB each and bloated docs/evidence past 1 GB).
 if ($typed -and (Test-Path $typed)) {
-  $keep = 'VEH|UEF|DEVREMOVED|DEVLOST|DRED|CPPTHROW code=|RESWRAP INVALID|PCRING WALL|RESFR WALL|E1K firsttick|PSO THREAD WALL|SUBST|FALLBACK|ONESHOT|MARKOBJ|MARKDR|SRVANOM|VIEWANOM|VIEWCAP|HEAPCAP|MARKREDIR|ALIGNMIS|GETDEV|PHYSFAIL|FLIPTHR|BURSTREDIR|REALDEV|PHYSRING|PHYSRINGCHK|INFOQ|ALLCOMMIT|WARP'
+  $keep = 'VEH|UEF|DEVREMOVED|DEVLOST|DRED|CPPTHROW code=|RESWRAP INVALID|PCRING WALL|RESFR WALL|E1K firsttick|PSO THREAD WALL|SUBST|FALLBACK|ONESHOT|MARKOBJ|MARKDR|SRVANOM|VIEWANOM|VIEWCAP|HEAPCAP|MARKREDIR|ALIGNMIS|GETDEV|PHYSFAIL|FLIPTHR|BURSTREDIR|REALDEV|PHYSRING|PHYSRINGCHK|INFOQ|ALLCOMMIT|WARP|HRDR'
   [System.IO.File]::ReadLines($typed) | Where-Object { $_ -match $keep } |
     Set-Content -Encoding utf8 (Join-Path $evid "typed-extract.txt")
 }
