@@ -28,6 +28,25 @@ system-commit pressure rather than VRAM budget; the 2474606-family runs
 earlier today committed 473 textures successfully at 13-14 GiB free. Do not
 over-read a single run.
 
+## ds2048_probe follow-up (offline, MEASURED)
+
+`tools/scratch/ds2048_probe.rs` matrix on a fresh PC device (sanity S_OK first):
+- 2048x2048 fmt53 DS with layout UNKNOWN: S_OK; with DS|UAV: E_INVALIDARG (C2);
+  layout=64KB_STANDARD_SWIZZLE or ROW_MAJOR or fmt0: E_INVALIDARG.
+- ANY non-null OptimizedClearValue on the fmt53 desc: E_INVALIDARG (matching
+  format or not, RT or DS flags); depth fmt40 + clear40: S_OK; mismatch: E_INVALIDARG.
+  => the ledger2 failing create is explained by a non-null clear (title passes
+  its clear struct through); S8 fix = retry once without clear on E_INVALIDARG
+  (`commit_with_clear_retry`, kill-switch `RTC_DEV_CLEAR_RETRY=0`). In-game
+  confirmation still pending: s8-clear2 did not fire the retry (no log lines).
+- s8-clear1's #169 exact translated desc (2304x576 fmt42 flags=UAV layout
+  UNKNOWN state=0x8): S_OK offline; with ALLOW_CROSS_ADAPTER (0x14):
+  E_INVALIDARG (we already strip that bit for committed creates). Its in-game
+  failure was E_OUTOFMEMORY at 12.3 GiB machine free commit; s8-clear2 at
+  23.0 GiB free reproduced the dominant endpoint with full counts
+  (placed=226 committed=473). The 0x1647d03 OOM endpoint is a
+  machine-commit-pressure transient, not a desc bug.
+
 ## Verdict
 
 - The ledger works and gives per-create HRESULT + cumulative successful

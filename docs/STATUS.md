@@ -110,6 +110,9 @@ Stack (all ON unless noted):
     # S4: fence mirror monotonic clamp is the honest console contract (no -1, no
     # regression; G3 branch-A hits -> 0). -NoFenceMonotonic is the A/B control.
     RTC_FENCE_MIRROR_MONOTONIC=1
+    # J6: committed creates retry once without OptimizedClearValue on E_INVALIDARG
+    # (PC rejects many console clears; kill-switch RTC_DEV_CLEAR_RETRY=0).
+    RTC_DEV_CLEAR_RETRY=1
     # console-only assert skips (ABI translation, logged on every hit as `VEH skip console assert`):
     RTC_DESC_HEAP_SKIP_ASSERT=1 RTC_SPAN_SKIP_ASSERT=1
     # DIAG-cold (fire only on fault/init, no per-call hot trace):
@@ -185,11 +188,14 @@ p50/p95/p99).
   perturbation, not a verdict source for the create wall.
 - J6 (2026-12-09, `docs/evidence/j6/summary.md`): the checked-create ledger shows forwarded
   creates are clean except exactly at the wall: the alternate endpoints are title asserts on a
-  failed create (`0x80070057` DS|UAV 2048² on ledger2's last entry; committed-fallback
+  failed create (`0x80070057` DS|UAV 2048² on ledger2's last entry — probe-isolated to a
+  non-null OptimizedClearValue, S8 retry-without-clear fix landed; committed-fallback
   `0x8007000e` E_OUTOFMEMORY on diag1's create #218 -> `IMG+0x1647d03`). Machine free commit
-  drifted 14.4 -> 12.3 GiB during the 2026-12-09 session (runner floor is 12 GiB) — check host
-  background load before blaming the layer for run variance; the dominant `0x2474606`
-  endpoint still has no failing forwarded create before DEVLOST.
+  drifted 14.4 -> 12.3 GiB during the 2026-12-09 session (runner floor is 12 GiB) and later
+  recovered to ~23 GiB, where s8-clear2 reproduced the dominant endpoint with full counts
+  (placed=226 committed=473): the OOM endpoint is a machine-commit-pressure transient —
+  check host load before blaming the layer; the dominant `0x2474606` endpoint still has no
+  failing forwarded create before DEVLOST.
 - `RTC_SLOT85_HEAP_CACHE` keeps one PC heap per allocation base for the process lifetime; never
   freed while the cache lives. Fine for short runs; revisit for long sessions (heap debt).
   Free commit drifts ~0.2-0.3 GiB per run (30.8 -> 30.0 GiB over four runs).

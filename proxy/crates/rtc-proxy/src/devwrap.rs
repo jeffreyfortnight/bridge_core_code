@@ -2504,7 +2504,13 @@ unsafe extern "system" fn create_committed3_x_impl(
     let w = unsafe { &*(this as *const DevWrap) };
     let vt = unsafe { *(w.real as *const *const usize) };
     let f: CommittedFn = unsafe { core::mem::transmute(*vt.add(27)) };
-    let hr = unsafe { f(w.real, heap, pc_heap_flags, pc_desc.as_ptr(), state, clear, iid, out) };
+    let mut hr = unsafe { f(w.real, heap, pc_heap_flags, pc_desc.as_ptr(), state, clear, iid, out) };
+    if hr == E_INVALIDARG && !clear.is_null() && clear_retry_enabled() {
+        subst_log(&format!(
+            "committed3 create E_INVALIDARG with optimized clear {clear:p} -> retry without clear (dropped)"
+        ));
+        hr = unsafe { f(w.real, heap, pc_heap_flags, pc_desc.as_ptr(), state, null_mut(), iid, out) };
+    }
     let hw = unsafe { core::slice::from_raw_parts(heap, 5) };
     let dw = unsafe { core::slice::from_raw_parts(desc as *const u32, 14) };
     dlog!(
@@ -3959,6 +3965,49 @@ fn legal_ds_state(flags: u32, want: u32, enabled: bool) -> u32 {
     }
 }
 
+fn clear_retry_enabled() -> bool {
+    static F: OnceLock<bool> = OnceLock::new();
+    *F.get_or_init(|| {
+        std::env::var("RTC_DEV_CLEAR_RETRY").ok().as_deref().map(str::trim) != Some("0")
+    })
+}
+
+/// J6: PC `CreateCommittedResource` rejects many console OptimizedClearValues
+/// with E_INVALIDARG (MEASURED probe `tools/scratch/ds2048_probe.rs`: fmt53
+/// textures reject ANY non-null clear, matching format or not; depth formats
+/// with matching format accept). Retry once without clear on E_INVALIDARG —
+/// a created resource without optimized clear beats a failed create (the
+/// title asserts on failed creates: 0x14a6390/0x1647d03 family). The drop is
+/// subst_log-visible; P1b revisits optimized-clear semantics.
+unsafe fn commit_with_clear_retry(
+    real: *mut c_void,
+    rvt: *const usize,
+    desc: *const u8,
+    state: u32,
+    clear: *const c_void,
+    iid: *const Guid,
+    out: *mut *mut c_void,
+) -> i32 {
+    let heap_props: [u32; 5] = [1, 0, 0, 0, 0];
+    let commit: CommitFn = unsafe { core::mem::transmute(*rvt.add(27)) };
+    let mut res: *mut c_void = null_mut();
+    let mut hr = unsafe {
+        commit(real, heap_props.as_ptr() as *const u8, 0, desc, state, clear, iid, &mut res)
+    };
+    if hr == E_INVALIDARG && !clear.is_null() && clear_retry_enabled() {
+        subst_log(&format!(
+            "committed create E_INVALIDARG with optimized clear {clear:p} -> retry without clear (dropped)"
+        ));
+        hr = unsafe {
+            commit(real, heap_props.as_ptr() as *const u8, 0, desc, state, null_mut(), iid, &mut res)
+        };
+    }
+    if hr >= 0 && !res.is_null() {
+        *out = res;
+    }
+    hr
+}
+
 /// D4a: `RTC_SLOT85_HEAP_FALLBACK=1` turns a heap-open failure into a committed resource instead
 /// of an early E_INVALIDARG. PRECEDENT larp `heaps.rs`: "a buffer could not be placed in a heap of
 /// ours: committed instead". MEASURED D1: the PC opens a heap only over a fully committed region,
@@ -4005,21 +4054,8 @@ unsafe fn committed_from_desc(
         state_for_layout(state),
         depth_uav_xlat(),
     );
-    let heap_props: [u32; 5] = [1, 0, 0, 0, 0];
-    let commit: CommitFn = unsafe { core::mem::transmute(*rvt.add(27)) };
     let mut res: *mut c_void = null_mut();
-    let hr = unsafe {
-        commit(
-            real,
-            heap_props.as_ptr() as *const u8,
-            0,
-            d.as_ptr() as *const u8,
-            st,
-            clear,
-            iid,
-            &mut res,
-        )
-    };
+    let hr = unsafe { commit_with_clear_retry(real, rvt, d.as_ptr() as *const u8, st, clear, iid, &mut res) };
     dlog!(
         "DEV slot=0x85 (#{}) heap-open fallback -> committed flags {old_flags:#x} -> {pc_flags:#x} \
          (dropped {dropped:#x}) state={st:#x} hr={:#x} res={res:p}",
@@ -4730,9 +4766,6 @@ unsafe extern "system" fn create_placed_resource_x_impl(
 
             committed[6] = (committed[6] & !0xffff_ffff)
                 | (pc_flags & !RESOURCE_FLAG_ALLOW_CROSS_ADAPTER) as u64;
-            let heap_props: [u32; 5] = [1, 0, 0, 0, 0];
-            let commit: CommitFn = core::mem::transmute(*rvt.add(27));
-
             // The console state doubles as the layout index here (0x6 -> 0xc0, 0x3 -> 0x8);
             // both are valid PC states and the title barriers the resource before use.
             let committed_state = legal_ds_state(
@@ -4749,16 +4782,17 @@ unsafe extern "system" fn create_placed_resource_x_impl(
                 );
             }
             let mut res2: *mut c_void = null_mut();
-            let hr2 = commit(
-                real,
-                heap_props.as_ptr() as *const u8,
-                0,
-                committed.as_ptr() as *const u8,
-                committed_state,
-                clear,
-                iid,
-                &mut res2,
-            );
+            let hr2 = unsafe {
+                commit_with_clear_retry(
+                    real,
+                    rvt,
+                    committed.as_ptr() as *const u8,
+                    committed_state,
+                    clear,
+                    iid,
+                    &mut res2,
+                )
+            };
             dlog!(
                 "DEV slot=0x85 (#{}) texture dim={dimension} {width}x{height} samples={sample_count} \
                  placed hr={:#x} -> committed state={committed_state:#x} hr={:#x} res={:p}",

@@ -47,6 +47,7 @@ Defaults live in the code; the production values live in `tools/scratch/bounded_
 | RTC_ALLOC2_NO_POISON | 1 | C3: slot 108 never forwards a poisoned allocation info (-NoAlloc2NoPoison is the A/B control) |
 | RTC_SLOT85_DEPTH_UAV_XLAT | 1 | C2/C5: drop UAV on DS resources and legalize DS committed state 0x8 -> 0x10 (closed 5/5; -NoDepthUavXlat reproduces IMG+0x14a6390) |
 | RTC_SLOT85_HEAP_FALLBACK | 1 | D4a: textures only — a failed heap open creates a committed PC resource instead of returning E_INVALIDARG (5/5 ON, 3/5 OFF reproduces `IMG+0x5707b8c`; -NoHeapFallback is the A/B control) |
+| RTC_DEV_CLEAR_RETRY | 1 (default; `0` = A/B kill-switch) | J6: committed creates retry once without OptimizedClearValue after E_INVALIDARG (PC rejects many console clears — probe `tools/scratch/ds2048_probe.rs`); only fires on currently-failing paths |
 
 ## DIAG-cold (ON in the stack; fire only on fault/init; no per-call hot trace)
 | Flag | Value | Role |

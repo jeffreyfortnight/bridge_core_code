@@ -74,6 +74,7 @@ $env:RTC_APU_ACP_XAPU_BRIDGE = if ($NoBridge) { "0" } else { "1" }
 $env:RTC_APU_BRIDGE_FRAMES="$Frames"
 $env:RTC_DIAG_FAULT_CTX="1"; $env:RTC_DIAG_PAGE_LEDGER="1"; $env:RTC_DIAG_BREAKCTX="1"
 $env:RTC_SLOT85_HEAP_CACHE="1"
+$env:RTC_DEV_CLEAR_RETRY="1"
 $env:RTC_XG_COMPUTER = if ($LegacyXg) { "tiling" } else { "full" }
 $env:RTC_XMEM_SCATTER_MIXED = if ($NoMixed) { "0" } else { "1" }
 $env:RTC_ALLOC_INFO_FORMAT_EXACT = if ($NoAllocExact) { "0" } else { "1" }
