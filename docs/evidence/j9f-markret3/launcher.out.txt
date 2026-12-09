@@ -1,0 +1,17 @@
+IDENT sha256 e95020b2fa4a721db3df59fdecf75621730ac559d8835252f6c3b658d5a08993
+proxy ok acphal.dll (350208 bytes)
+proxy ok chad.dll (306688 bytes)
+proxy ok d3d12_xs.dll (756736 bytes)
+proxy ok xapu.dll (327680 bytes)
+proxy ok xcrdapi.dll (300032 bytes)
+proxy ok xg_xs.dll (325120 bytes)
+proxy ok xmem.dll (406016 bytes)
+PREFLIGHT free_commit=0xa7a3bc000 free_mb=42915 required_mb=8192
+PREFLIGHT verdict=OK
+T0 tick_ms=1615156
+target pid 1856
+image base 0x7ff6779b0000, entry point 0x7ff67d051ec8
+reached entry point after 28 ms
+TARGET exit_code=3221225477 hex=0xc0000005
+COMMIT free_before_mb=42915 free_after_mb=42772 (measured 8 s after exit)
+EXIT 3221225477 TIMEOUT False DURATION_SEC 19.2 FREE_AFTER 41.88

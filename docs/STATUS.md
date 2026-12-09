@@ -1,9 +1,8 @@
 # STATUS — bridge_core_2
 
-Updated: 2026-12-09 (J4: the captured D3D12Core throws are decoded offline — no throw carries
-the removal reason `0x887a0001`, throw-as-cause REFUTED; R1 gate: the C++ launcher reproduces
-the Rust oracle 3/3 — same wall, same guards; J3a/J3b closed as verdicts; next E1k lead is a
-fault outside the wrapped PC queue, first the console slot `0x23` contract).
+Updated: 2026-12-09 (J9f: marker-check int3 IMG+0x131a2ad skipped — 603 hits/run, marking-tail
+A/B refuted; dominant wall now the downstream AV IMG+0x501f808 at ~34 s; the old
+0x2474606 device loss was closed by J8 — see Current wall).
 This file wins over every other document.
 One line per closed wall: docs/HISTORY.md. Knowledge/contracts: SKILL.md. Flag registry: docs/FLAGS.md.
 Code history: git log. Session narrative is NOT kept here (AGENTS.md §3).
@@ -40,16 +39,20 @@ oracle (review decision 2026-12-09). Clean-HEAD C++ build fixed in b79fd69 (it p
 failed: `reswrap.cpp` called an undeclared `heapwrap::caller_desc`). The R2 gate (refdiff +
 `check` 0 missing + 3/3 guards) closes only when the C++ DLLs run the full stack.
 
-## Current wall (MEASURED, J2 verdict)
-`IMG+0x2474606` — abort trap (`call qword [IMG+0x67939c8]; int3`), the dominant endpoint of the
-production stack (`survival_ms` ~21-24 s, `e1k=OPEN-fatal`). Root symptom: an earlier PC device
-loss, cold `GetDeviceRemovedReason` = `0x887A0001` (`DXGI_ERROR_INVALID_CALL`). J1 found no invalid
-forwarded PC device call before it; J2 (5/5 ON vs 3/3 OFF, guards unchanged) named the first
-**direct** resource/heap HRESULT failure: `ID3D12Resource::Map` slot `0x8`, `hr=0x80070057`,
-`Subresource=0`, caller `game_scarlett_master.exe+0x5121894`, on the two committed-fallback
-textures #26/#27, ~0.84-0.91 s after `firsttick` and ~20-22 s before the removal. V-DIRECT is
-therefore measured (714 direct calls per ON run), but whether this `Map` produced the device
-removal is UNKNOWN: no further HRESULT failure was logged in the gap and the HRESULT differs.
+## Current wall (MEASURED, J9f)
+`IMG+0x501f808` — AV, read of a null vtable: `mov rcx,[rdi+0x20]; mov rax,[rcx]; call [rax+0x50]`
+with `[rdi+0x20]=0`, caller `IMG+0x2473a01` (MEASURED j9f-mark2/dump3/dump4/markret4/markret6:
+survival ~33.9-34.1 s, deterministic in marker-passing runs). It is reached only after J9f
+(`RTC_MARK_SKIP_ASSERT=1`) skips the marker-check int3 `IMG+0x131a2ad` (603 hits/run; the
+mode-2 return-without-marking A/B dies at the same 501f808 — the marking tail is REFUTED as
+cause, evidence `docs/evidence/j9f-markret*`). One run instead hit the title 30 s hang
+watchdog `IMG+0x2215c35` (j9f-mark1, survival 49.5 s; reference troubleshooting: the watchdog
+fires when the main loop stalls — stall cause UNKNOWN, separate wall). Scatter `IMG+0xf2cc4b`
+still kills roughly 1/3 of runs in the first seconds (J9c-e fixes landed; intermittent and
+address-layout sensitive — cause UNKNOWN). No post-J8 run has `fatal=0` yet.
+The old dominant `IMG+0x2474606` device loss (`0x887A0001`) is CLOSED by J8 (commit 120d65b:
+slot-19 UAV argument order; 0 hits in all post-J8 runs). Closed-lead record for that wall
+(why the J2-J4 instruments found nothing — do not resurrect):
 J3a (MEASURED `docs/evidence/j3/summary.md`): the dedicated N=64 monotonic `exec_ring` dumped at
 `DEVLOST` was `(empty)` in 5/5 runs (`-DiagDevWatch -DiagResWrap`); no forwarded PC submit can be
 named and the synchronous submit gate was not added (zero events, would perturb timing). Endpoint
@@ -121,7 +124,7 @@ Stack (all ON unless noted):
     # restores verbatim forwarding).
     RTC_DEV_UAV_ARGS=1
     # console-only assert skips (ABI translation, logged on every hit as `VEH skip console assert`):
-    RTC_DESC_HEAP_SKIP_ASSERT=1 RTC_SPAN_SKIP_ASSERT=1
+    RTC_DESC_HEAP_SKIP_ASSERT=1 RTC_SPAN_SKIP_ASSERT=1 RTC_MARK_SKIP_ASSERT=1
     # DIAG-cold (fire only on fault/init, no per-call hot trace):
     RTC_DIAG_CPP_THROW=1 RTC_DIAG_ROOT_SIG=1 RTC_DIAG_FAULT_CTX=1 RTC_DIAG_PAGE_LEDGER=1
     RTC_DIAG_BREAKCTX=1
@@ -157,23 +160,19 @@ PAGENUM unaligned=0, placed>=9, committed 30/30, skipassert logged (console-only
 `0xabfe1b`, `0x34c0bd`, `0x14a6390` and `0x2474606` are counted separately: wall family, not guards.
 
 ## Next
-J3a/J3b, J4 and R1 are closed: no forwarded PC submit precedes the five measured removals
-(`docs/evidence/j3/summary.md`), the `Map` failure is not causal (`docs/evidence/j3b/summary.md`),
-no captured D3D12Core throw carries the removal reason (`docs/evidence/j4/summary.md`), and the
-C++ launcher reproduces the oracle 3/3 (`docs/evidence/r1/gate-summary.md`). R1 was a foundation,
-not an E1k lever. The next E1k lead is a fault outside our wrapped PC queue — with the console
-slot `0x23` now measured and its PC translation refuted 5/5 even with token/flags emulation
-(`docs/evidence/b2-ecl2x/summary.md`), the remaining candidate is an async GPU fault (and, for
-any future submit path, the P1b console-list-content translation). J5 (S6,
-`docs/evidence/j5/summary.md`): DRED is unavailable on this runtime/driver
-(Settings QI `E_NOINTERFACE`, crumbs `NOT_CURRENTLY_AVAILABLE` — measured by offline
-probe + 4 game runs); GetDevice/QI real-object leak hypotheses refuted; J1 reproduced
-on the current stack. Next instrument: HRESULT-capturing create ring, then a
-debug-layer A/B re-run on the trace-gated stack. No debugger-level instrument is
-armed (AGENTS §1: it perturbs timing). A run with no fatal after firsttick and
-`survival_ms >= 2000` is a
-PASS-candidate; confirm 5/5 before tagging; the phase after E1k is E2 (present hook, `F` line,
-p50/p95/p99).
+E1k gate still open: no post-J8 run has `fatal=0` (every run dies at 501f808 ~34 s, the watchdog
+~49 s, or early scatter/span variance). Leads in order:
+1. IMG+0x501f808: identify the caller context at IMG+0x2473a01 and the struct whose +0x20 field
+   is null (cold dump at the AV: [rdi] fields, who owns the slot, why null). Owner rule: check
+   GDKX + reference first (RVA greps were empty at J9f time; recheck for the dispatch contract).
+2. Watchdog stall (IMG+0x2215c35): why the main loop stalls after the marker pass (thread stacks
+   at stall from the launcher hang dump; suspect an unsignalled fence/frame wait — disabling the
+   title watchdog itself is not a fix).
+3. Scatter IMG+0xf2cc4b intermittence (~1/3 early deaths): the remap path is address-layout
+   sensitive (J9c-e); capture a failing run with trace on (placeholder_probe2 sequences as oracle).
+A run with no fatal after firsttick and `survival_ms >= 2000` is a PASS-candidate; confirm 5/5
+before tagging; the phase after E1k is E2 (present hook, `F` line, p50/p95/p99). No
+debugger-level instrument is armed (AGENTS §1: it perturbs timing).
 
 ## Risks (top)
 - F2/F3/G2 debt: PC `GetCompletedValue` on the title's shared fences returns `u64::MAX` in-game while
@@ -214,8 +213,11 @@ p50/p95/p99).
 - P1b core: console PSO cache is RDNA2 microcode (unusable on NVIDIA); shaders.rpf is RPF9-encrypted;
   no DXIL via ReadFile/inflate (the hooks were removed in A2). The clean-room path is a GFX10 ISA
   translator (larp precedent, GPL, multi-session). Do not promise a frame before it.
-- Two console-only asserts are skipped (DESC_HEAP/SPAN); each hit is logged and counted.
-- `IMG+0x25a087d` (P-0046) and the old intermittent `0xf2cc4b` (1/10 in P-0045) are alternate
+- Three console-only asserts are skipped (DESC_HEAP/SPAN/MARK); each hit is logged and counted.
+  MARK: the checker at IMG+0x131a270 returns false via a failing vtable call (A epilogue:
+  slot +0x428 HRESULT < 0) — why it fails on PC is UNKNOWN (J9f dump: w10=0x981, aux a10!=0,
+  a20=0); fallthrough marking proven innocent by the markret A/B.
+- `IMG+0x25a087d` (P-0046) and the intermittent `0xf2cc4b` (~1/3 of J9f-series runs) are alternate
   endpoints that can reappear; the guard counts keep them visible.
 - W1 (`IMG+0x1712b25`, memset of 2.19 MB to 0x217800) is NOT reached now; open and unmeasured.
 - The `0xE06D7363` D3D12Core `_com_error` throws are decoded (J4): `0x80070057`/`0x8007000e`

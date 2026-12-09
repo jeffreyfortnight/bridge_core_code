@@ -40,6 +40,8 @@ RTRACK = [
 CURRENT_PHASE = "P1 E1k — first frame (P1b PSO path is next)"
 WALLS = [
     ("IMG+0x2474606 device loss (UAV arg order)", "CLOSED", 100),
+    ("IMG+0x131a2ad marker-check assert (J9f skip)", "skip landed", 85),
+    ("IMG+0x501f808 null dispatch AV", "in progress", 30),
     ("IMG+0xf2cc4b scatter remap", "in progress", 85),
     ("VCRUNTIME memset-null AV", "in progress", 70),
     ("IMG+0x14a6390 clear-value reject", "fix landed", 90),
@@ -76,7 +78,7 @@ def block() -> str:
         f"# bridge_core_2 — **E1K {cur}%** · **OVERALL {overall}%** · **{loc:,} LINES OF CLEAN CODE**",
         "",
         f"**CURRENT PHASE: {CURRENT_PHASE}** · dominant wall `IMG+0x2474606` **CLOSED** — "
-        f"the image now lives past its first tick; next walls are scatter remap and memset-null AV (below).",
+        f"the image now lives past its first tick; J9f skips the marker-check assert (603 hits/run); next wall is the downstream AV IMG+0x501f808 (below).",
         "",
         "| Phase | % | Phase | % |",
         "|---|---|---|---|",

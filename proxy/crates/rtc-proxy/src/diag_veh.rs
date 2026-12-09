@@ -205,13 +205,15 @@ mod win {
     // H1: cold, once-per-process real device-removal reason at the abort wall.
     static DEVREASON_LOGGED: AtomicU32 = AtomicU32::new(0);
 static DRED_WALL_DUMPED: AtomicU32 = AtomicU32::new(0);
+    // J9f: once-per-process cold dump at the first IMG+0x131a2ad hit.
+    static MARK_DUMPED: AtomicU32 = AtomicU32::new(0);
     static KEYS: Mutex<KeyTable> = Mutex::new(KeyTable::new());
 
     fn wide(s: &str) -> Vec<u16> {
         s.encode_utf16().chain(core::iter::once(0)).collect()
     }
 
-    const ASSERT_SKIPS: [(&str, &[u8]); 3] = [
+    const ASSERT_SKIPS: [(&str, &[u8]); 4] = [
         (
             "RTC_DESC_HEAP_SKIP_ASSERT",
             &[0x48, 0x85, 0xdb, 0x74, 0x06, 0x49, 0x39, 0xde, 0x74, 0x01],
@@ -219,9 +221,26 @@ static DRED_WALL_DUMPED: AtomicU32 = AtomicU32::new(0);
         ("RTC_SPAN_SKIP_ASSERT", &[0x48, 0x3d, 0xff, 0xff, 0x1f, 0x00, 0x76, 0x01]),
         // audio worker/job assert IMG+0x1d52fa1: mov rax,[rax+0x1438]; cmp rax,-1; je -> int3
         ("RTC_APU_SKIP_ASSERT", &[0x48, 0x8b, 0x80, 0x38, 0x14, 0x00, 0x00, 0x48, 0x83, 0xf8, 0xff, 0x74, 0x01]),
+        // J9f marker-check assert IMG+0x131a2ad: word[obj+0x10]&0x1f80 selects a checker
+        // (0x193de10 for 0x980, 0x6dc20 via thunk otherwise); false -> int3, and the byte
+        // after the int3 jumps back to the success path (node-mark tail at +0x131a2c0).
+        ("RTC_MARK_SKIP_ASSERT", &[0xe8, 0x45, 0xb2, 0xba, 0x03, 0xeb, 0xe0]),
     ];
 
-    static SKIP_ON: [OnceLock<bool>; ASSERT_SKIPS.len()] = [OnceLock::new(), OnceLock::new(), OnceLock::new()];
+    static SKIP_ON: [OnceLock<bool>; ASSERT_SKIPS.len()] =
+        [OnceLock::new(), OnceLock::new(), OnceLock::new(), OnceLock::new()];
+
+    // J9f experiment (RTC_MARK_SKIP_ASSERT=2): at the 0x131a2ad int3, emulate a plain
+    // return from the marker function (restore rsi, pop its frame) WITHOUT running the
+    // node-marking tail. A/B against mode 1 (fallthrough into the tail).
+    static MARK_MODE: OnceLock<u8> = OnceLock::new();
+
+    fn mark_mode() -> u8 {
+        *MARK_MODE.get_or_init(|| match std::env::var("RTC_MARK_SKIP_ASSERT") {
+            Ok(v) if v == "2" => 2,
+            _ => 1,
+        })
+    }
 
     unsafe fn skip_console_assert(
         info: *mut ExceptionPointers,
@@ -241,7 +260,7 @@ static DRED_WALL_DUMPED: AtomicU32 = AtomicU32::new(0);
         }
         for (i, (flag, tail)) in ASSERT_SKIPS.iter().enumerate() {
             let on = *SKIP_ON[i]
-                .get_or_init(|| std::env::var(flag).map(|v| v == "1").unwrap_or(false));
+                .get_or_init(|| std::env::var(flag).map(|v| v == "1" || v == "2").unwrap_or(false));
             if !on || readable_len(address - tail.len(), tail.len()) < tail.len() {
                 continue;
             }
@@ -250,6 +269,22 @@ static DRED_WALL_DUMPED: AtomicU32 = AtomicU32::new(0);
             };
             if before != *tail {
                 continue;
+            }
+            // J9f mode 2 (marker assert only): return from the marker function now,
+            // skipping the node-marking tail the fallthrough would run.
+            if *flag == "RTC_MARK_SKIP_ASSERT" && mark_mode() == 2 {
+                let rsp = unsafe { core::ptr::read_unaligned(ctx.add(0x98) as *const u64) } as usize;
+                if readable_len(rsp, 0x30) >= 0x30 {
+                    let saved_rsi = unsafe { core::ptr::read_unaligned((rsp + 0x20) as *const u64) };
+                    let ret_addr = unsafe { core::ptr::read_unaligned((rsp + 0x28) as *const u64) };
+                    unsafe {
+                        core::ptr::write_unaligned(ctx.add(RIP_OFF) as *mut u64, ret_addr);
+                        // frame: call(-8) + push rsi(-8) + sub 0x20 => caller rsp is +0x30
+                        core::ptr::write_unaligned(ctx.add(0x98) as *mut u64, (rsp + 0x30) as u64);
+                        core::ptr::write_unaligned(ctx.add(0xA8) as *mut u64, saved_rsi);
+                    }
+                    return Some((ret_addr as usize, flag));
+                }
             }
             unsafe { core::ptr::write_unaligned(ctx.add(RIP_OFF) as *mut u64, (rip + 1) as u64) };
             return Some((rip + 1, flag));
@@ -1140,6 +1175,64 @@ static DRED_WALL_DUMPED: AtomicU32 = AtomicU32::new(0);
                         }
                     }
                 }
+            }
+            // J9f: once-per-process cold dump of the marker-check object at the first
+            // 0x131a2ad hit (all modules, next to the skip below): why the checker
+            // returned false, and whether the +0x30 node list the success tail walks
+            // is sane.
+            if image_rva(address) == Some(0x131a2ad) && MARK_DUMPED.fetch_add(1, Ordering::SeqCst) == 0 {
+                let ctx = unsafe { (*info).context } as *const u8;
+                let reg = |off: usize| -> usize {
+                    if ctx.is_null() {
+                        0
+                    } else {
+                        (unsafe { core::ptr::read_unaligned(ctx.add(off) as *const u64) }) as usize
+                    }
+                };
+                let obj = reg(0xA8);
+                let mut s = format!("MARKOBJ t_ms={} obj={obj:#x}", crate::typed_common::tick_ms());
+                if obj != 0 && readable_len(obj, 0x48) >= 0x48 {
+                    let u16at = |o: usize| unsafe { core::ptr::read_unaligned((obj + o) as *const u16) };
+                    let u32at = |o: usize| unsafe { core::ptr::read_unaligned((obj + o) as *const u32) };
+                    let u64at = |o: usize| unsafe { core::ptr::read_unaligned((obj + o) as *const u64) };
+                    s += &format!(
+                        " dw08={:#x} w0c={:#x} w0e={:#x} w10={:#x} w12={:#x} b44={:#x} q18={:#x} q20={:#x} q30={:#x}",
+                        u32at(8),
+                        u16at(0xc),
+                        u16at(0xe),
+                        u16at(0x10),
+                        u16at(0x12),
+                        unsafe { *((obj + 0x44) as *const u8) },
+                        u64at(0x18),
+                        u64at(0x20),
+                        u64at(0x30)
+                    );
+                    let mut node = u64at(0x30) as usize;
+                    for i in 0..6 {
+                        if node == 0 || readable_len(node, 0x18) < 0x18 {
+                            break;
+                        }
+                        let v = unsafe { core::ptr::read_unaligned(node as *const u64) };
+                        let b10 = unsafe { *((node + 0x10) as *const u8) };
+                        s += &format!(" node{i}={node:#x} v={v:#x} b10={b10:#x}");
+                        if v & 7 == 2 {
+                            break;
+                        }
+                        node = (v & !7) as usize;
+                    }
+                }
+                let aux = reg(0xA0).wrapping_sub(0x80);
+                if aux != 0 && readable_len(aux, 0x28) >= 0x28 {
+                    let at = |o: usize| unsafe { core::ptr::read_unaligned((aux + o) as *const u64) };
+                    s += &format!(
+                        " aux={aux:#x} a00={:#x} a10={:#x} a18={:#x} a20={:#x}",
+                        at(0),
+                        at(0x10),
+                        at(0x18),
+                        at(0x20)
+                    );
+                }
+                trace_try(&s);
             }
             if rq5_policy().break_ctx {
                 unsafe { break_ctx(info, address) };

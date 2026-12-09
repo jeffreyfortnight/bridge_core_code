@@ -1,0 +1,861 @@
+﻿VEH t_ms=934359 code=0xe0000001 flags=0x80 at=KERNELBASE+0xc569a last_typed_call=XMemVirtualAlloc veh_owner=alloc_shim tid=8872 class=APP-DEFINED(customer bit 29 set; смысл UNKNOWN) flag_names=[SOFTWARE_ORIGINATE] key=0xd2cc8031 n=1
+VEH bt[32]: PROXY+0x1051b <- NTDLL+0xc6df6 <- NTDLL+0xc6595 <- NTDLL+0x19f3d <- KERNELBASE+0xc569a <- msxml6.dll+0x3d920 <- msxml6.dll+0x77cab <- msxml6.dll+0x77ad5 <- msxml6.dll+0x3af6c <- msxml6.dll+0x8e19b <- msxml6.dll+0x3b09f <- msxml6.dll+0x3ab81 <- msxml6.dll+0x519e8 <- msxml6.dll+0x50571 <- msxml6.dll+0x34573 <- msxml6.dll+0x33c7a <- msxml6.dll+0x367c8 <- msxml6.dll+0x1fa8d <- msxml6.dll+0x1f867 <- msxml6.dll+0x20071 <- msxml6.dll+0x1c622 <- msxml6.dll+0x1c778 <- xgameruntime.dll+0x23d279 <- xgameruntime.dll+0x100b16 <- xgameruntime.dll+0x10026d <- xgameruntime.dll+0x1000bd <- xgameruntime.dll+0x1ac08 <- xgameruntime.dll+0x1a6f7 <- xgameruntime.dll+0x16aac <- xgameruntime.dll+0x182d5 <- IMG+0x55e2cca <- IMG+0x5a91bdd
+VEH t_ms=934359 code=0xe0000001 flags=0x80 at=KERNELBASE+0xc569a last_typed_call=D3D12ConfigureVirtualMemoryX veh_owner=gfx_x tid=8872 class=APP-DEFINED(customer bit 29 set; смысл UNKNOWN) flag_names=[SOFTWARE_ORIGINATE] key=0x72dd8ea6 n=1
+VEH bt[32]: PROXY+0x51390 <- NTDLL+0xc6df6 <- NTDLL+0xc6595 <- NTDLL+0x19f3d <- KERNELBASE+0xc569a <- msxml6.dll+0x3d920 <- msxml6.dll+0x77cab <- msxml6.dll+0x77ad5 <- msxml6.dll+0x3af6c <- msxml6.dll+0x8e19b <- msxml6.dll+0x3b09f <- msxml6.dll+0x3ab81 <- msxml6.dll+0x519e8 <- msxml6.dll+0x50571 <- msxml6.dll+0x34573 <- msxml6.dll+0x33c7a <- msxml6.dll+0x367c8 <- msxml6.dll+0x1fa8d <- msxml6.dll+0x1f867 <- msxml6.dll+0x20071 <- msxml6.dll+0x1c622 <- msxml6.dll+0x1c778 <- xgameruntime.dll+0x23d279 <- xgameruntime.dll+0x100b16 <- xgameruntime.dll+0x10026d <- xgameruntime.dll+0x1000bd <- xgameruntime.dll+0x1ac08 <- xgameruntime.dll+0x1a6f7 <- xgameruntime.dll+0x16aac <- xgameruntime.dll+0x182d5 <- IMG+0x55e2cca <- IMG+0x5a91bdd
+VEH t_ms=934359 code=0xe0000001 flags=0x80 at=KERNELBASE+0xc569a last_typed_call=XMemVirtualAlloc veh_owner=alloc_shim tid=8872 class=APP-DEFINED(customer bit 29 set; смысл UNKNOWN) flag_names=[SOFTWARE_ORIGINATE] key=0xd2cc8031 n=2
+VEH bt[32]: PROXY+0x1051b <- NTDLL+0xc6df6 <- NTDLL+0xc6595 <- NTDLL+0x19f3d <- KERNELBASE+0xc569a <- msxml6.dll+0x3d920 <- msxml6.dll+0x77cab <- msxml6.dll+0x77ad5 <- msxml6.dll+0x3af6c <- msxml6.dll+0x8e19b <- msxml6.dll+0x3b09f <- msxml6.dll+0x3ab81 <- msxml6.dll+0x519e8 <- msxml6.dll+0x50571 <- msxml6.dll+0x34573 <- msxml6.dll+0x33c7a <- msxml6.dll+0x367c8 <- msxml6.dll+0x1fa8d <- msxml6.dll+0x1f867 <- msxml6.dll+0x20071 <- msxml6.dll+0x1c622 <- msxml6.dll+0x1c778 <- xgameruntime.dll+0x23d279 <- xgameruntime.dll+0x100b16 <- xgameruntime.dll+0x10026d <- xgameruntime.dll+0x1000bd <- xgameruntime.dll+0x1ac08 <- xgameruntime.dll+0x1a6f7 <- xgameruntime.dll+0x16aac <- xgameruntime.dll+0x182d5 <- IMG+0x55e2cca <- IMG+0x5a91bdd
+VEH t_ms=934359 code=0xe0000001 flags=0x80 at=KERNELBASE+0xc569a last_typed_call=D3D12ConfigureVirtualMemoryX veh_owner=gfx_x tid=8872 class=APP-DEFINED(customer bit 29 set; смысл UNKNOWN) flag_names=[SOFTWARE_ORIGINATE] key=0x72dd8ea6 n=2
+VEH bt[32]: PROXY+0x51390 <- NTDLL+0xc6df6 <- NTDLL+0xc6595 <- NTDLL+0x19f3d <- KERNELBASE+0xc569a <- msxml6.dll+0x3d920 <- msxml6.dll+0x77cab <- msxml6.dll+0x77ad5 <- msxml6.dll+0x3af6c <- msxml6.dll+0x8e19b <- msxml6.dll+0x3b09f <- msxml6.dll+0x3ab81 <- msxml6.dll+0x519e8 <- msxml6.dll+0x50571 <- msxml6.dll+0x34573 <- msxml6.dll+0x33c7a <- msxml6.dll+0x367c8 <- msxml6.dll+0x1fa8d <- msxml6.dll+0x1f867 <- msxml6.dll+0x20071 <- msxml6.dll+0x1c622 <- msxml6.dll+0x1c778 <- xgameruntime.dll+0x23d279 <- xgameruntime.dll+0x100b16 <- xgameruntime.dll+0x10026d <- xgameruntime.dll+0x1000bd <- xgameruntime.dll+0x1ac08 <- xgameruntime.dll+0x1a6f7 <- xgameruntime.dll+0x16aac <- xgameruntime.dll+0x182d5 <- IMG+0x55e2cca <- IMG+0x5a91bdd
+VEH t_ms=935875 code=0x80000003 flags=0x0 at=IMG+0x1cf336c last_typed_call=XMemMapPhysicalPages veh_owner=alloc_shim tid=3412 class=BREAKPOINT(int3; ExceptionAddress = адрес int3, PRECEDENT) flag_names=[-] key=0x6f7da650 n=1
+VEH bt[15]: PROXY+0x1051b <- NTDLL+0xc6df6 <- NTDLL+0xc6595 <- NTDLL+0x16a47e <- IMG+0x1cf336c <- IMG+0x5cabb41 <- IMG+0x2478eba <- IMG+0x19f4f54 <- IMG+0x580437e <- IMG+0x43a4911 <- IMG+0x224070b <- IMG+0x23cf00a <- IMG+0x2215eca <- KERNEL32+0x2dda7 <- NTDLL+0xc9c5c
+VEH regs rip=IMG+0x1cf336c rsp=0x4aeb9ff690 rax=0x1fc17200000 rcx=0x1fc45290000 rdx=0x0 r8=0x1fc451f12c0 r9=0x30 rbx=0x1fc00000000 rbp=0x0 rsi=0x7ff67ef97378 rdi=0x2600000 eflags=0x206 [rsp]=0x20968bfbea0(no-module) [rsp+8]=0xffffffffff00(no-module) [rsp+0x70]=0xffffffffff00 [rsp+0x78]=0x7ff67ef97300
+VEH code_bytes start=IMG+0x1cf330c len=128 split_at_exception_address=96: 50831a0385ed79384883c4505b5d5f5e415c415e415fc3488d1506f41b044c8d4424404c89f1e859c6f903eba6488d15f0f31b044c89f1e828c7f903b001ebba488b4c242848894e18488b01ff50484989c6488946204885db74064939de7401 | cc4c01f748897e284c89663041f6c701750c48b80000000000dddabaeb0e488b
+VEH ledger[last 12]: dll=alloc_shim #10 XMemVirtualAlloc tid=3412 t=9358821333 ret=? | #11 XMemVirtualAlloc tid=3412 t=9358821753 ret=? | #12 XMemVirtualAlloc tid=3412 t=9358821824 ret=? | #13 XMemVirtualAlloc tid=3412 t=9358821868 ret=? | #14 XMemVirtualAlloc tid=3412 t=9358821904 ret=? | #15 XMemVirtualAlloc tid=3412 t=9358821941 ret=? | #16 XMemAllocatePhysicalPages tid=3412 t=9358822000 ret=0x1 | #17 XMemMapPhysicalPages tid=3412 t=9358823410 ret=0x1 | #18 XMemMapPhysicalPages tid=3412 t=9358842355 ret=0x1 | #19 XMemMapPhysicalPages tid=3412 t=9358881146 ret=0x1 | #20 XMemMapPhysicalPages tid=3412 t=9358885148 ret=0x1 | #21 XMemMapPhysicalPages tid=3412 t=9358885585 ret=0x1
+VEH summary: distinct=2 dropped=0 [0xe0000001/0xd2cc8031@0x7ffaba49569a=x3 0x80000003/0x6f7da650@0x7ff6796a336c=x1]
+VEH skip console assert t_ms=935875 at=IMG+0x1cf336c -> rip=IMG+0x1cf336d (flags: RTC_DESC_HEAP_SKIP_ASSERT=1)
+VEH t_ms=936234 code=0x80000003 flags=0x0 at=IMG+0x247af2d last_typed_call=XMemMapPhysicalPages veh_owner=alloc_shim tid=3412 class=BREAKPOINT(int3; ExceptionAddress = адрес int3, PRECEDENT) flag_names=[-] key=0xf2906c46 n=1
+VEH bt[14]: PROXY+0x1051b <- NTDLL+0xc6df6 <- NTDLL+0xc6595 <- NTDLL+0x16a47e <- IMG+0x247af2d <- IMG+0x2479430 <- IMG+0x19f4f54 <- IMG+0x580437e <- IMG+0x43a4911 <- IMG+0x224070b <- IMG+0x23cf00a <- IMG+0x2215eca <- KERNEL32+0x2dda7 <- NTDLL+0xc9c5c
+VEH regs rip=IMG+0x247af2d rsp=0x4aeb9ff670 rax=0x4000000 rcx=0x2084876ed80 rdx=0x0 r8=0x209f7221ac0 r9=0x1fc17200300 rbx=0x4aeb9ff6d0 rbp=0x80 rsi=0xf14 rdi=0x4aeb9ff6c2 eflags=0x212 [rsp]=0x10(no-module) [rsp+8]=0xd80(no-module) [rsp+0x70]=0x0 [rsp+0x78]=0x4000000
+VEH code_bytes start=IMG+0x247aecd len=128 split_at_exception_address=96: 084a8b04e0488b4808c5f829b42480000000c7842490000000ff0f00004c89bc2494000000e829c31cff488b0db28a4c084a8904e149ffc48b05018a4c084939c40f827bffffff488b442478482b442470480305cbc01605483dffff1f007601 | cc488d152b7b22034889f1e8334b8103c5f828b424a00000004881c4b0000000
+VEH ledger[last 12]: dll=alloc_shim #10 XMemVirtualAlloc tid=3412 t=9358821333 ret=? | #11 XMemVirtualAlloc tid=3412 t=9358821753 ret=? | #12 XMemVirtualAlloc tid=3412 t=9358821824 ret=? | #13 XMemVirtualAlloc tid=3412 t=9358821868 ret=? | #14 XMemVirtualAlloc tid=3412 t=9358821904 ret=? | #15 XMemVirtualAlloc tid=3412 t=9358821941 ret=? | #16 XMemAllocatePhysicalPages tid=3412 t=9358822000 ret=0x1 | #17 XMemMapPhysicalPages tid=3412 t=9358823410 ret=0x1 | #18 XMemMapPhysicalPages tid=3412 t=9358842355 ret=0x1 | #19 XMemMapPhysicalPages tid=3412 t=9358881146 ret=0x1 | #20 XMemMapPhysicalPages tid=3412 t=9358885148 ret=0x1 | #21 XMemMapPhysicalPages tid=3412 t=9358885585 ret=0x1
+VEH summary: distinct=3 dropped=0 [0xe0000001/0xd2cc8031@0x7ffaba49569a=x3 0x80000003/0x6f7da650@0x7ff6796a336c=x1 0x80000003/0xf2906c46@0x7ff679e2af2d=x1]
+VEH skip console assert t_ms=936250 at=IMG+0x247af2d -> rip=IMG+0x247af2e (flags: RTC_SPAN_SKIP_ASSERT=1)
+E1K firsttick t_ms=939203 FRAME slot=0x50 WaitFrameEventX kind=0 period_us=33333 timeout_ms=0 flags=0x2 call#1 token=1 hr=0x1
+VEH t_ms=941140 code=0x000006d9 flags=0x81 at=KERNELBASE+0xc569a last_typed_call=none veh_owner=chad_x tid=20340 class=UNCLASSIFIED flag_names=[NONCONTINUABLE|SOFTWARE_ORIGINATE] key=0x7c16eb6d n=1
+VEH bt[32]: PROXY+0x87fb <- NTDLL+0xc6df6 <- NTDLL+0xc6595 <- NTDLL+0x19f3d <- KERNELBASE+0xc569a <- RPCRT4.dll+0x7a714 <- RPCRT4.dll+0x55c94 <- RPCRT4.dll+0xd80c0 <- RPCRT4.dll+0xd75fd <- SSDPAPI.dll+0x7e02 <- SSDPAPI.dll+0x9468 <- upnp.dll+0x1c0e7 <- upnp.dll+0x1ade9 <- upnp.dll+0x467ea <- upnp.dll+0x46ca6 <- upnp.dll+0x3642d <- upnp.dll+0x300c4 <- combase.dll+0x100303 <- combase.dll+0xd218d <- combase.dll+0x101023 <- combase.dll+0x100be7 <- combase.dll+0x1375e4 <- combase.dll+0x138d31 <- combase.dll+0x138c56 <- combase.dll+0xd218d <- combase.dll+0x2a192 <- combase.dll+0xd218d <- combase.dll+0x17f6c2 <- combase.dll+0x181234 <- combase.dll+0x180fba <- combase.dll+0x1610f <- xgameruntime.dll+0x22b680
+VEH t_ms=941140 code=0x000006d9 flags=0x81 at=KERNELBASE+0xc569a last_typed_call=none veh_owner=audio_x tid=20340 class=UNCLASSIFIED flag_names=[NONCONTINUABLE|SOFTWARE_ORIGINATE] key=0x250501ad n=1
+VEH bt[32]: PROXY+0x9e3b <- NTDLL+0xc6df6 <- NTDLL+0xc6595 <- NTDLL+0x19f3d <- KERNELBASE+0xc569a <- RPCRT4.dll+0x7a714 <- RPCRT4.dll+0x55c94 <- RPCRT4.dll+0xd80c0 <- RPCRT4.dll+0xd75fd <- SSDPAPI.dll+0x7e02 <- SSDPAPI.dll+0x9468 <- upnp.dll+0x1c0e7 <- upnp.dll+0x1ade9 <- upnp.dll+0x467ea <- upnp.dll+0x46ca6 <- upnp.dll+0x3642d <- upnp.dll+0x300c4 <- combase.dll+0x100303 <- combase.dll+0xd218d <- combase.dll+0x101023 <- combase.dll+0x100be7 <- combase.dll+0x1375e4 <- combase.dll+0x138d31 <- combase.dll+0x138c56 <- combase.dll+0xd218d <- combase.dll+0x2a192 <- combase.dll+0xd218d <- combase.dll+0x17f6c2 <- combase.dll+0x181234 <- combase.dll+0x180fba <- combase.dll+0x1610f <- xgameruntime.dll+0x22b680
+VEH t_ms=941140 code=0x000006d9 flags=0x81 at=KERNELBASE+0xc569a last_typed_call=none veh_owner=apu_x tid=20340 class=UNCLASSIFIED flag_names=[NONCONTINUABLE|SOFTWARE_ORIGINATE] key=0x23fe36dd n=1
+VEH bt[32]: PROXY+0xd36b <- NTDLL+0xc6df6 <- NTDLL+0xc6595 <- NTDLL+0x19f3d <- KERNELBASE+0xc569a <- RPCRT4.dll+0x7a714 <- RPCRT4.dll+0x55c94 <- RPCRT4.dll+0xd80c0 <- RPCRT4.dll+0xd75fd <- SSDPAPI.dll+0x7e02 <- SSDPAPI.dll+0x9468 <- upnp.dll+0x1c0e7 <- upnp.dll+0x1ade9 <- upnp.dll+0x467ea <- upnp.dll+0x46ca6 <- upnp.dll+0x3642d <- upnp.dll+0x300c4 <- combase.dll+0x100303 <- combase.dll+0xd218d <- combase.dll+0x101023 <- combase.dll+0x100be7 <- combase.dll+0x1375e4 <- combase.dll+0x138d31 <- combase.dll+0x138c56 <- combase.dll+0xd218d <- combase.dll+0x2a192 <- combase.dll+0xd218d <- combase.dll+0x17f6c2 <- combase.dll+0x181234 <- combase.dll+0x180fba <- combase.dll+0x1610f <- xgameruntime.dll+0x22b680
+VEH t_ms=941140 code=0x000006d9 flags=0x81 at=KERNELBASE+0xc569a last_typed_call=XGCreateTextureComputer veh_owner=gfx_extra tid=20340 class=UNCLASSIFIED flag_names=[NONCONTINUABLE|SOFTWARE_ORIGINATE] key=0x65e125ad n=1
+VEH bt[32]: PROXY+0xc23b <- NTDLL+0xc6df6 <- NTDLL+0xc6595 <- NTDLL+0x19f3d <- KERNELBASE+0xc569a <- RPCRT4.dll+0x7a714 <- RPCRT4.dll+0x55c94 <- RPCRT4.dll+0xd80c0 <- RPCRT4.dll+0xd75fd <- SSDPAPI.dll+0x7e02 <- SSDPAPI.dll+0x9468 <- upnp.dll+0x1c0e7 <- upnp.dll+0x1ade9 <- upnp.dll+0x467ea <- upnp.dll+0x46ca6 <- upnp.dll+0x3642d <- upnp.dll+0x300c4 <- combase.dll+0x100303 <- combase.dll+0xd218d <- combase.dll+0x101023 <- combase.dll+0x100be7 <- combase.dll+0x1375e4 <- combase.dll+0x138d31 <- combase.dll+0x138c56 <- combase.dll+0xd218d <- combase.dll+0x2a192 <- combase.dll+0xd218d <- combase.dll+0x17f6c2 <- combase.dll+0x181234 <- combase.dll+0x180fba <- combase.dll+0x1610f <- xgameruntime.dll+0x22b680
+VEH t_ms=941140 code=0x000006d9 flags=0x81 at=KERNELBASE+0xc569a last_typed_call=XMemMapPhysicalPagesScatter veh_owner=alloc_shim tid=20340 class=UNCLASSIFIED flag_names=[NONCONTINUABLE|SOFTWARE_ORIGINATE] key=0x5cfc688d n=1
+VEH bt[32]: PROXY+0x1051b <- NTDLL+0xc6df6 <- NTDLL+0xc6595 <- NTDLL+0x19f3d <- KERNELBASE+0xc569a <- RPCRT4.dll+0x7a714 <- RPCRT4.dll+0x55c94 <- RPCRT4.dll+0xd80c0 <- RPCRT4.dll+0xd75fd <- SSDPAPI.dll+0x7e02 <- SSDPAPI.dll+0x9468 <- upnp.dll+0x1c0e7 <- upnp.dll+0x1ade9 <- upnp.dll+0x467ea <- upnp.dll+0x46ca6 <- upnp.dll+0x3642d <- upnp.dll+0x300c4 <- combase.dll+0x100303 <- combase.dll+0xd218d <- combase.dll+0x101023 <- combase.dll+0x100be7 <- combase.dll+0x1375e4 <- combase.dll+0x138d31 <- combase.dll+0x138c56 <- combase.dll+0xd218d <- combase.dll+0x2a192 <- combase.dll+0xd218d <- combase.dll+0x17f6c2 <- combase.dll+0x181234 <- combase.dll+0x180fba <- combase.dll+0x1610f <- xgameruntime.dll+0x22b680
+VEH t_ms=941140 code=0x000006d9 flags=0x81 at=KERNELBASE+0xc569a last_typed_call=D3D12SerializeVersionedRootSignature veh_owner=gfx_x tid=20340 class=UNCLASSIFIED flag_names=[NONCONTINUABLE|SOFTWARE_ORIGINATE] key=0xfd0d7702 n=1
+VEH bt[32]: PROXY+0x51390 <- NTDLL+0xc6df6 <- NTDLL+0xc6595 <- NTDLL+0x19f3d <- KERNELBASE+0xc569a <- RPCRT4.dll+0x7a714 <- RPCRT4.dll+0x55c94 <- RPCRT4.dll+0xd80c0 <- RPCRT4.dll+0xd75fd <- SSDPAPI.dll+0x7e02 <- SSDPAPI.dll+0x9468 <- upnp.dll+0x1c0e7 <- upnp.dll+0x1ade9 <- upnp.dll+0x467ea <- upnp.dll+0x46ca6 <- upnp.dll+0x3642d <- upnp.dll+0x300c4 <- combase.dll+0x100303 <- combase.dll+0xd218d <- combase.dll+0x101023 <- combase.dll+0x100be7 <- combase.dll+0x1375e4 <- combase.dll+0x138d31 <- combase.dll+0x138c56 <- combase.dll+0xd218d <- combase.dll+0x2a192 <- combase.dll+0xd218d <- combase.dll+0x17f6c2 <- combase.dll+0x181234 <- combase.dll+0x180fba <- combase.dll+0x1610f <- xgameruntime.dll+0x22b680
+CRED factory 0x20 OpenFile path="G:\.\data\ttdb\vehicles\ttdb_vehicles_loose_0_1.ttpf" iid={43704F9F-27C6-4A9F-8815-D16527894DF4} [IDStorageFileX] handle=0x2224 obj=0x20964a85d20 -> S_OK #17
+CRED factory 0x20 OpenFile path="G:\.\data\ttdb\vehicles\ttdb_vehicles_loose_1_1.ttpf" iid={43704F9F-27C6-4A9F-8815-D16527894DF4} [IDStorageFileX] handle=0x2228 obj=0x20964a85d50 -> S_OK #18
+CRED factory 0x20 OpenFile path="G:\.\data\ttdb\vehicles\ttdb_vehicles.ttpf" iid={43704F9F-27C6-4A9F-8815-D16527894DF4} [IDStorageFileX] handle=0x222c obj=0x20964a85db0 -> S_OK #19
+VEH memset-null guard t_ms=955828 skipped VCRUNTIME memset(dst=0x0) call
+VEH memset-null guard t_ms=955828 skipped VCRUNTIME memset(dst=0x0) call
+VEH memset-null guard t_ms=955828 skipped VCRUNTIME memset(dst=0x0) call
+VEH memset-null guard t_ms=955828 skipped VCRUNTIME memset(dst=0x0) call
+VEH memset-null guard t_ms=955828 skipped VCRUNTIME memset(dst=0x0) call
+VEH memset-null guard t_ms=955828 skipped VCRUNTIME memset(dst=0x0) call
+VEH memset-null guard t_ms=955828 skipped VCRUNTIME memset(dst=0x0) call
+VEH memset-null guard t_ms=955843 skipped VCRUNTIME memset(dst=0x0) call
+VEH memset-null guard t_ms=955843 skipped VCRUNTIME memset(dst=0x0) call
+VEH memset-null guard t_ms=955843 skipped VCRUNTIME memset(dst=0x0) call
+VEH t_ms=970078 code=0x80000003 flags=0x0 at=IMG+0x131a2ad last_typed_call=none veh_owner=chad_x tid=20968 class=BREAKPOINT(int3; ExceptionAddress = адрес int3, PRECEDENT) flag_names=[-] key=0x19304a79 n=1
+VEH bt[12]: PROXY+0x87fb <- NTDLL+0xc6df6 <- NTDLL+0xc6595 <- NTDLL+0x16a47e <- IMG+0x131a2ad <- IMG+0x24740d5 <- IMG+0x2473903 <- IMG+0x3239287 <- IMG+0x221c29c <- IMG+0x2215eca <- KERNEL32+0x2dda7 <- NTDLL+0xc9c5c
+VEH regs rip=IMG+0x131a2ad rsp=0x4ae9ef92d0 rax=0x0 rcx=0x981 rdx=0x0 r8=0x1fc451f6f00 r9=0x7ffa0e303db4 rbx=0x2956 rbp=0x4ae9efbbc0 rsi=0x2086612cf10 rdi=0x2956 eflags=0x246 [rsp]=0x3c00b733aec9b638(no-module) [rsp+8]=0x282(no-module) [rsp+0x70]=0x208677407b0 [rsp+0x78]=0x20867740720
+VEH code_bytes start=IMG+0x131a24d len=128 split_at_exception_address=96: 89440a10c5f82805079e7b09c5f829040ae9f7feffff66b8ffffe9eefeffffcccccccc564883ec200fb741104889ce25801f00003d800900007517e8833b620084c0741c488b4e304883c4205ee9210000003d00160000740ae845b2ba03ebe0 | ccebe1e83bb2ba03ebd6cccccccccccccccccc488b0189c283e20783fa027505
+VEH ledger[last 12]: dll=chad_x (empty)
+VEH summary: distinct=2 dropped=0 [0x000006d9/0x7c16eb6d@0x7ffaba49569a=x1 0x80000003/0x19304a79@0x7ff678cca2ad=x1]
+VEH t_ms=970078 code=0x80000003 flags=0x0 at=IMG+0x131a2ad last_typed_call=none veh_owner=audio_x tid=20968 class=BREAKPOINT(int3; ExceptionAddress = адрес int3, PRECEDENT) flag_names=[-] key=0xc21e60b9 n=1
+VEH bt[12]: PROXY+0x9e3b <- NTDLL+0xc6df6 <- NTDLL+0xc6595 <- NTDLL+0x16a47e <- IMG+0x131a2ad <- IMG+0x24740d5 <- IMG+0x2473903 <- IMG+0x3239287 <- IMG+0x221c29c <- IMG+0x2215eca <- KERNEL32+0x2dda7 <- NTDLL+0xc9c5c
+VEH regs rip=IMG+0x131a2ad rsp=0x4ae9ef92d0 rax=0x0 rcx=0x981 rdx=0x0 r8=0x1fc451f6f00 r9=0x7ffa0e303db4 rbx=0x2956 rbp=0x4ae9efbbc0 rsi=0x2086612cf10 rdi=0x2956 eflags=0x246 [rsp]=0x3c00b733aec9b638(no-module) [rsp+8]=0x282(no-module) [rsp+0x70]=0x208677407b0 [rsp+0x78]=0x20867740720
+VEH code_bytes start=IMG+0x131a24d len=128 split_at_exception_address=96: 89440a10c5f82805079e7b09c5f829040ae9f7feffff66b8ffffe9eefeffffcccccccc564883ec200fb741104889ce25801f00003d800900007517e8833b620084c0741c488b4e304883c4205ee9210000003d00160000740ae845b2ba03ebe0 | ccebe1e83bb2ba03ebd6cccccccccccccccccc488b0189c283e20783fa027505
+VEH ledger[last 12]: dll=audio_x (empty)
+VEH summary: distinct=2 dropped=0 [0x000006d9/0x250501ad@0x7ffaba49569a=x1 0x80000003/0xc21e60b9@0x7ff678cca2ad=x1]
+VEH t_ms=970078 code=0x80000003 flags=0x0 at=IMG+0x131a2ad last_typed_call=none veh_owner=apu_x tid=20968 class=BREAKPOINT(int3; ExceptionAddress = адрес int3, PRECEDENT) flag_names=[-] key=0xc11795e9 n=1
+VEH bt[12]: PROXY+0xd36b <- NTDLL+0xc6df6 <- NTDLL+0xc6595 <- NTDLL+0x16a47e <- IMG+0x131a2ad <- IMG+0x24740d5 <- IMG+0x2473903 <- IMG+0x3239287 <- IMG+0x221c29c <- IMG+0x2215eca <- KERNEL32+0x2dda7 <- NTDLL+0xc9c5c
+VEH regs rip=IMG+0x131a2ad rsp=0x4ae9ef92d0 rax=0x0 rcx=0x981 rdx=0x0 r8=0x1fc451f6f00 r9=0x7ffa0e303db4 rbx=0x2956 rbp=0x4ae9efbbc0 rsi=0x2086612cf10 rdi=0x2956 eflags=0x246 [rsp]=0x3c00b733aec9b638(no-module) [rsp+8]=0x282(no-module) [rsp+0x70]=0x208677407b0 [rsp+0x78]=0x20867740720
+VEH code_bytes start=IMG+0x131a24d len=128 split_at_exception_address=96: 89440a10c5f82805079e7b09c5f829040ae9f7feffff66b8ffffe9eefeffffcccccccc564883ec200fb741104889ce25801f00003d800900007517e8833b620084c0741c488b4e304883c4205ee9210000003d00160000740ae845b2ba03ebe0 | ccebe1e83bb2ba03ebd6cccccccccccccccccc488b0189c283e20783fa027505
+VEH ledger[last 12]: dll=apu_x (empty)
+VEH summary: distinct=2 dropped=0 [0x000006d9/0x23fe36dd@0x7ffaba49569a=x1 0x80000003/0xc11795e9@0x7ff678cca2ad=x1]
+VEH t_ms=970078 code=0x80000003 flags=0x0 at=IMG+0x131a2ad last_typed_call=XGCreateTextureComputer veh_owner=gfx_extra tid=20968 class=BREAKPOINT(int3; ExceptionAddress = адрес int3, PRECEDENT) flag_names=[-] key=0x02fa84b9 n=1
+VEH bt[12]: PROXY+0xc23b <- NTDLL+0xc6df6 <- NTDLL+0xc6595 <- NTDLL+0x16a47e <- IMG+0x131a2ad <- IMG+0x24740d5 <- IMG+0x2473903 <- IMG+0x3239287 <- IMG+0x221c29c <- IMG+0x2215eca <- KERNEL32+0x2dda7 <- NTDLL+0xc9c5c
+VEH regs rip=IMG+0x131a2ad rsp=0x4ae9ef92d0 rax=0x0 rcx=0x981 rdx=0x0 r8=0x1fc451f6f00 r9=0x7ffa0e303db4 rbx=0x2956 rbp=0x4ae9efbbc0 rsi=0x2086612cf10 rdi=0x2956 eflags=0x246 [rsp]=0x3c00b733aec9b638(no-module) [rsp+8]=0x282(no-module) [rsp+0x70]=0x208677407b0 [rsp+0x78]=0x20867740720
+VEH code_bytes start=IMG+0x131a24d len=128 split_at_exception_address=96: 89440a10c5f82805079e7b09c5f829040ae9f7feffff66b8ffffe9eefeffffcccccccc564883ec200fb741104889ce25801f00003d800900007517e8833b620084c0741c488b4e304883c4205ee9210000003d00160000740ae845b2ba03ebe0 | ccebe1e83bb2ba03ebd6cccccccccccccccccc488b0189c283e20783fa027505
+VEH ledger[last 12]: dll=gfx_extra #270 XGCreateTextureComputer tid=20968 t=9560088634 ret=? | #271 XGCreateTextureComputer tid=20968 t=9560769017 ret=? | #272 XGCreateTextureComputer tid=20968 t=9560773737 ret=? | #273 XGCreateTextureComputer tid=20968 t=9560982119 ret=? | #274 XGCreateTextureComputer tid=20968 t=9564342366 ret=? | #275 XGCreateTextureComputer tid=20968 t=9564414093 ret=? | #276 XGCreateTextureComputer tid=20968 t=9564515850 ret=? | #277 XGCreateTextureComputer tid=20968 t=9564550416 ret=? | #278 XGCreateTextureComputer tid=20968 t=9564588840 ret=? | #279 XGCreateTextureComputer tid=20968 t=9564702012 ret=? | #280 XGCreateTextureComputer tid=20968 t=9564754263 ret=? | #281 XGCreateTextureComputer tid=20968 t=9564804586 ret=?
+VEH summary: distinct=2 dropped=0 [0x000006d9/0x65e125ad@0x7ffaba49569a=x1 0x80000003/0x02fa84b9@0x7ff678cca2ad=x1]
+VEH t_ms=970078 code=0x80000003 flags=0x0 at=IMG+0x131a2ad last_typed_call=XMemMapPhysicalPages veh_owner=alloc_shim tid=20968 class=BREAKPOINT(int3; ExceptionAddress = адрес int3, PRECEDENT) flag_names=[-] key=0xfa15c799 n=1
+VEH bt[12]: PROXY+0x1051b <- NTDLL+0xc6df6 <- NTDLL+0xc6595 <- NTDLL+0x16a47e <- IMG+0x131a2ad <- IMG+0x24740d5 <- IMG+0x2473903 <- IMG+0x3239287 <- IMG+0x221c29c <- IMG+0x2215eca <- KERNEL32+0x2dda7 <- NTDLL+0xc9c5c
+VEH regs rip=IMG+0x131a2ad rsp=0x4ae9ef92d0 rax=0x0 rcx=0x981 rdx=0x0 r8=0x1fc451f6f00 r9=0x7ffa0e303db4 rbx=0x2956 rbp=0x4ae9efbbc0 rsi=0x2086612cf10 rdi=0x2956 eflags=0x246 [rsp]=0x3c00b733aec9b638(no-module) [rsp+8]=0x282(no-module) [rsp+0x70]=0x208677407b0 [rsp+0x78]=0x20867740720
+VEH code_bytes start=IMG+0x131a24d len=128 split_at_exception_address=96: 89440a10c5f82805079e7b09c5f829040ae9f7feffff66b8ffffe9eefeffffcccccccc564883ec200fb741104889ce25801f00003d800900007517e8833b620084c0741c488b4e304883c4205ee9210000003d00160000740ae845b2ba03ebe0 | ccebe1e83bb2ba03ebd6cccccccccccccccccc488b0189c283e20783fa027505
+VEH ledger[last 12]: dll=alloc_shim #8827 XMemMapPhysicalPages tid=20968 t=9700982407 ret=0x1 | #8828 XMemMapPhysicalPages tid=20968 t=9700982553 ret=0x1 | #8829 XMemMapPhysicalPages tid=20968 t=9700982670 ret=0x1 | #8830 XMemMapPhysicalPages tid=20968 t=9700982786 ret=0x1 | #8831 XMemMapPhysicalPages tid=20968 t=9700982904 ret=0x1 | #8832 XMemMapPhysicalPages tid=20968 t=9700983018 ret=0x1 | #8833 XMemMapPhysicalPages tid=20968 t=9700983130 ret=0x1 | #8834 XMemMapPhysicalPages tid=20968 t=9700983247 ret=0x1 | #8835 XMemMapPhysicalPages tid=20968 t=9700983361 ret=0x1 | #8836 XMemMapPhysicalPages tid=20968 t=9700983479 ret=0x1 | #8837 XMemMapPhysicalPages tid=20968 t=9700983595 ret=0x1 | #8838 XMemMapPhysicalPages tid=20968 t=9700983710 ret=0x1
+VEH summary: distinct=5 dropped=0 [0xe0000001/0xd2cc8031@0x7ffaba49569a=x3 0x80000003/0x6f7da650@0x7ff6796a336c=x1 0x80000003/0xf2906c46@0x7ff679e2af2d=x1 0x000006d9/0x5cfc688d@0x7ffaba49569a=x1 0x80000003/0xfa15c799@0x7ff678cca2ad=x1]
+VEH skip console assert t_ms=970078 at=IMG+0x131a2ad -> rip=IMG+0x131a2ae (flags: RTC_MARK_SKIP_ASSERT=1)
+VEH t_ms=970078 code=0x80000003 flags=0x0 at=IMG+0x131a2ad last_typed_call=none veh_owner=chad_x tid=20968 class=BREAKPOINT(int3; ExceptionAddress = адрес int3, PRECEDENT) flag_names=[-] key=0x19304a79 n=2
+VEH bt[12]: PROXY+0x87fb <- NTDLL+0xc6df6 <- NTDLL+0xc6595 <- NTDLL+0x16a47e <- IMG+0x131a2ad <- IMG+0x24740d5 <- IMG+0x2473903 <- IMG+0x3239287 <- IMG+0x221c29c <- IMG+0x2215eca <- KERNEL32+0x2dda7 <- NTDLL+0xc9c5c
+VEH regs rip=IMG+0x131a2ad rsp=0x4ae9ef92d0 rax=0x0 rcx=0x981 rdx=0x0 r8=0x1fc451f6f00 r9=0x7ffa0e303db4 rbx=0x2956 rbp=0x4ae9efbbc0 rsi=0x2086612f130 rdi=0x2956 eflags=0x246 [rsp]=0x3c00b733aec9b638(no-module) [rsp+8]=0x282(no-module) [rsp+0x70]=0x208677407b0 [rsp+0x78]=0x20867740720
+VEH code_bytes start=IMG+0x131a24d len=128 split_at_exception_address=96: 89440a10c5f82805079e7b09c5f829040ae9f7feffff66b8ffffe9eefeffffcccccccc564883ec200fb741104889ce25801f00003d800900007517e8833b620084c0741c488b4e304883c4205ee9210000003d00160000740ae845b2ba03ebe0 | ccebe1e83bb2ba03ebd6cccccccccccccccccc488b0189c283e20783fa027505
+VEH ledger[last 12]: dll=chad_x (empty)
+VEH summary: distinct=2 dropped=0 [0x000006d9/0x7c16eb6d@0x7ffaba49569a=x1 0x80000003/0x19304a79@0x7ff678cca2ad=x2]
+VEH t_ms=970078 code=0x80000003 flags=0x0 at=IMG+0x131a2ad last_typed_call=none veh_owner=audio_x tid=20968 class=BREAKPOINT(int3; ExceptionAddress = адрес int3, PRECEDENT) flag_names=[-] key=0xc21e60b9 n=2
+VEH bt[12]: PROXY+0x9e3b <- NTDLL+0xc6df6 <- NTDLL+0xc6595 <- NTDLL+0x16a47e <- IMG+0x131a2ad <- IMG+0x24740d5 <- IMG+0x2473903 <- IMG+0x3239287 <- IMG+0x221c29c <- IMG+0x2215eca <- KERNEL32+0x2dda7 <- NTDLL+0xc9c5c
+VEH regs rip=IMG+0x131a2ad rsp=0x4ae9ef92d0 rax=0x0 rcx=0x981 rdx=0x0 r8=0x1fc451f6f00 r9=0x7ffa0e303db4 rbx=0x2956 rbp=0x4ae9efbbc0 rsi=0x2086612f130 rdi=0x2956 eflags=0x246 [rsp]=0x3c00b733aec9b638(no-module) [rsp+8]=0x282(no-module) [rsp+0x70]=0x208677407b0 [rsp+0x78]=0x20867740720
+VEH code_bytes start=IMG+0x131a24d len=128 split_at_exception_address=96: 89440a10c5f82805079e7b09c5f829040ae9f7feffff66b8ffffe9eefeffffcccccccc564883ec200fb741104889ce25801f00003d800900007517e8833b620084c0741c488b4e304883c4205ee9210000003d00160000740ae845b2ba03ebe0 | ccebe1e83bb2ba03ebd6cccccccccccccccccc488b0189c283e20783fa027505
+VEH ledger[last 12]: dll=audio_x (empty)
+VEH summary: distinct=2 dropped=0 [0x000006d9/0x250501ad@0x7ffaba49569a=x1 0x80000003/0xc21e60b9@0x7ff678cca2ad=x2]
+VEH t_ms=970078 code=0x80000003 flags=0x0 at=IMG+0x131a2ad last_typed_call=none veh_owner=apu_x tid=20968 class=BREAKPOINT(int3; ExceptionAddress = адрес int3, PRECEDENT) flag_names=[-] key=0xc11795e9 n=2
+VEH bt[12]: PROXY+0xd36b <- NTDLL+0xc6df6 <- NTDLL+0xc6595 <- NTDLL+0x16a47e <- IMG+0x131a2ad <- IMG+0x24740d5 <- IMG+0x2473903 <- IMG+0x3239287 <- IMG+0x221c29c <- IMG+0x2215eca <- KERNEL32+0x2dda7 <- NTDLL+0xc9c5c
+VEH regs rip=IMG+0x131a2ad rsp=0x4ae9ef92d0 rax=0x0 rcx=0x981 rdx=0x0 r8=0x1fc451f6f00 r9=0x7ffa0e303db4 rbx=0x2956 rbp=0x4ae9efbbc0 rsi=0x2086612f130 rdi=0x2956 eflags=0x246 [rsp]=0x3c00b733aec9b638(no-module) [rsp+8]=0x282(no-module) [rsp+0x70]=0x208677407b0 [rsp+0x78]=0x20867740720
+VEH code_bytes start=IMG+0x131a24d len=128 split_at_exception_address=96: 89440a10c5f82805079e7b09c5f829040ae9f7feffff66b8ffffe9eefeffffcccccccc564883ec200fb741104889ce25801f00003d800900007517e8833b620084c0741c488b4e304883c4205ee9210000003d00160000740ae845b2ba03ebe0 | ccebe1e83bb2ba03ebd6cccccccccccccccccc488b0189c283e20783fa027505
+VEH ledger[last 12]: dll=apu_x (empty)
+VEH summary: distinct=2 dropped=0 [0x000006d9/0x23fe36dd@0x7ffaba49569a=x1 0x80000003/0xc11795e9@0x7ff678cca2ad=x2]
+VEH t_ms=970078 code=0x80000003 flags=0x0 at=IMG+0x131a2ad last_typed_call=XGCreateTextureComputer veh_owner=gfx_extra tid=20968 class=BREAKPOINT(int3; ExceptionAddress = адрес int3, PRECEDENT) flag_names=[-] key=0x02fa84b9 n=2
+VEH bt[12]: PROXY+0xc23b <- NTDLL+0xc6df6 <- NTDLL+0xc6595 <- NTDLL+0x16a47e <- IMG+0x131a2ad <- IMG+0x24740d5 <- IMG+0x2473903 <- IMG+0x3239287 <- IMG+0x221c29c <- IMG+0x2215eca <- KERNEL32+0x2dda7 <- NTDLL+0xc9c5c
+VEH regs rip=IMG+0x131a2ad rsp=0x4ae9ef92d0 rax=0x0 rcx=0x981 rdx=0x0 r8=0x1fc451f6f00 r9=0x7ffa0e303db4 rbx=0x2956 rbp=0x4ae9efbbc0 rsi=0x2086612f130 rdi=0x2956 eflags=0x246 [rsp]=0x3c00b733aec9b638(no-module) [rsp+8]=0x282(no-module) [rsp+0x70]=0x208677407b0 [rsp+0x78]=0x20867740720
+VEH code_bytes start=IMG+0x131a24d len=128 split_at_exception_address=96: 89440a10c5f82805079e7b09c5f829040ae9f7feffff66b8ffffe9eefeffffcccccccc564883ec200fb741104889ce25801f00003d800900007517e8833b620084c0741c488b4e304883c4205ee9210000003d00160000740ae845b2ba03ebe0 | ccebe1e83bb2ba03ebd6cccccccccccccccccc488b0189c283e20783fa027505
+VEH ledger[last 12]: dll=gfx_extra #270 XGCreateTextureComputer tid=20968 t=9560088634 ret=? | #271 XGCreateTextureComputer tid=20968 t=9560769017 ret=? | #272 XGCreateTextureComputer tid=20968 t=9560773737 ret=? | #273 XGCreateTextureComputer tid=20968 t=9560982119 ret=? | #274 XGCreateTextureComputer tid=20968 t=9564342366 ret=? | #275 XGCreateTextureComputer tid=20968 t=9564414093 ret=? | #276 XGCreateTextureComputer tid=20968 t=9564515850 ret=? | #277 XGCreateTextureComputer tid=20968 t=9564550416 ret=? | #278 XGCreateTextureComputer tid=20968 t=9564588840 ret=? | #279 XGCreateTextureComputer tid=20968 t=9564702012 ret=? | #280 XGCreateTextureComputer tid=20968 t=9564754263 ret=? | #281 XGCreateTextureComputer tid=20968 t=9564804586 ret=?
+VEH summary: distinct=2 dropped=0 [0x000006d9/0x65e125ad@0x7ffaba49569a=x1 0x80000003/0x02fa84b9@0x7ff678cca2ad=x2]
+VEH t_ms=970078 code=0x80000003 flags=0x0 at=IMG+0x131a2ad last_typed_call=XMemMapPhysicalPages veh_owner=alloc_shim tid=20968 class=BREAKPOINT(int3; ExceptionAddress = адрес int3, PRECEDENT) flag_names=[-] key=0xfa15c799 n=2
+VEH bt[12]: PROXY+0x1051b <- NTDLL+0xc6df6 <- NTDLL+0xc6595 <- NTDLL+0x16a47e <- IMG+0x131a2ad <- IMG+0x24740d5 <- IMG+0x2473903 <- IMG+0x3239287 <- IMG+0x221c29c <- IMG+0x2215eca <- KERNEL32+0x2dda7 <- NTDLL+0xc9c5c
+VEH regs rip=IMG+0x131a2ad rsp=0x4ae9ef92d0 rax=0x0 rcx=0x981 rdx=0x0 r8=0x1fc451f6f00 r9=0x7ffa0e303db4 rbx=0x2956 rbp=0x4ae9efbbc0 rsi=0x2086612f130 rdi=0x2956 eflags=0x246 [rsp]=0x3c00b733aec9b638(no-module) [rsp+8]=0x282(no-module) [rsp+0x70]=0x208677407b0 [rsp+0x78]=0x20867740720
+VEH code_bytes start=IMG+0x131a24d len=128 split_at_exception_address=96: 89440a10c5f82805079e7b09c5f829040ae9f7feffff66b8ffffe9eefeffffcccccccc564883ec200fb741104889ce25801f00003d800900007517e8833b620084c0741c488b4e304883c4205ee9210000003d00160000740ae845b2ba03ebe0 | ccebe1e83bb2ba03ebd6cccccccccccccccccc488b0189c283e20783fa027505
+VEH ledger[last 12]: dll=alloc_shim #8835 XMemMapPhysicalPages tid=20968 t=9700983361 ret=0x1 | #8836 XMemMapPhysicalPages tid=20968 t=9700983479 ret=0x1 | #8837 XMemMapPhysicalPages tid=20968 t=9700983595 ret=0x1 | #8838 XMemMapPhysicalPages tid=20968 t=9700983710 ret=0x1 | #8839 XMemMapPhysicalPages tid=20968 t=9701046920 ret=0x1 | #8840 XMemMapPhysicalPages tid=20968 t=9701047132 ret=0x1 | #8841 XMemMapPhysicalPages tid=20968 t=9701047275 ret=0x1 | #8842 XMemMapPhysicalPages tid=20968 t=9701047397 ret=0x1 | #8843 XMemMapPhysicalPages tid=20968 t=9701047494 ret=0x1 | #8844 XMemMapPhysicalPages tid=20968 t=9701047585 ret=0x1 | #8845 XMemMapPhysicalPages tid=20968 t=9701047678 ret=0x1 | #8846 XMemMapPhysicalPages tid=20968 t=9701047770 ret=0x1
+VEH summary: distinct=5 dropped=0 [0xe0000001/0xd2cc8031@0x7ffaba49569a=x3 0x80000003/0x6f7da650@0x7ff6796a336c=x1 0x80000003/0xf2906c46@0x7ff679e2af2d=x1 0x000006d9/0x5cfc688d@0x7ffaba49569a=x1 0x80000003/0xfa15c799@0x7ff678cca2ad=x2]
+VEH skip console assert t_ms=970078 at=IMG+0x131a2ad -> rip=IMG+0x131a2ae (flags: RTC_MARK_SKIP_ASSERT=1)
+VEH t_ms=970078 code=0x80000003 flags=0x0 at=IMG+0x131a2ad last_typed_call=none veh_owner=chad_x tid=20968 class=BREAKPOINT(int3; ExceptionAddress = адрес int3, PRECEDENT) flag_names=[-] key=0x19304a79 n=3
+VEH bt[12]: PROXY+0x87fb <- NTDLL+0xc6df6 <- NTDLL+0xc6595 <- NTDLL+0x16a47e <- IMG+0x131a2ad <- IMG+0x24740d5 <- IMG+0x2473903 <- IMG+0x3239287 <- IMG+0x221c29c <- IMG+0x2215eca <- KERNEL32+0x2dda7 <- NTDLL+0xc9c5c
+VEH regs rip=IMG+0x131a2ad rsp=0x4ae9ef92d0 rax=0x0 rcx=0x981 rdx=0x0 r8=0x1fc451f6f00 r9=0x7ffa0e303db4 rbx=0x2956 rbp=0x4ae9efbbc0 rsi=0x2086612ef00 rdi=0x2956 eflags=0x246 [rsp]=0x3c00b733aec9b638(no-module) [rsp+8]=0x282(no-module) [rsp+0x70]=0x208677407b0 [rsp+0x78]=0x20867740720
+VEH code_bytes start=IMG+0x131a24d len=128 split_at_exception_address=96: 89440a10c5f82805079e7b09c5f829040ae9f7feffff66b8ffffe9eefeffffcccccccc564883ec200fb741104889ce25801f00003d800900007517e8833b620084c0741c488b4e304883c4205ee9210000003d00160000740ae845b2ba03ebe0 | ccebe1e83bb2ba03ebd6cccccccccccccccccc488b0189c283e20783fa027505
+VEH ledger[last 12]: dll=chad_x (empty)
+VEH summary: distinct=2 dropped=0 [0x000006d9/0x7c16eb6d@0x7ffaba49569a=x1 0x80000003/0x19304a79@0x7ff678cca2ad=x3]
+VEH t_ms=970078 code=0x80000003 flags=0x0 at=IMG+0x131a2ad last_typed_call=none veh_owner=audio_x tid=20968 class=BREAKPOINT(int3; ExceptionAddress = адрес int3, PRECEDENT) flag_names=[-] key=0xc21e60b9 n=3
+VEH bt[12]: PROXY+0x9e3b <- NTDLL+0xc6df6 <- NTDLL+0xc6595 <- NTDLL+0x16a47e <- IMG+0x131a2ad <- IMG+0x24740d5 <- IMG+0x2473903 <- IMG+0x3239287 <- IMG+0x221c29c <- IMG+0x2215eca <- KERNEL32+0x2dda7 <- NTDLL+0xc9c5c
+VEH regs rip=IMG+0x131a2ad rsp=0x4ae9ef92d0 rax=0x0 rcx=0x981 rdx=0x0 r8=0x1fc451f6f00 r9=0x7ffa0e303db4 rbx=0x2956 rbp=0x4ae9efbbc0 rsi=0x2086612ef00 rdi=0x2956 eflags=0x246 [rsp]=0x3c00b733aec9b638(no-module) [rsp+8]=0x282(no-module) [rsp+0x70]=0x208677407b0 [rsp+0x78]=0x20867740720
+VEH code_bytes start=IMG+0x131a24d len=128 split_at_exception_address=96: 89440a10c5f82805079e7b09c5f829040ae9f7feffff66b8ffffe9eefeffffcccccccc564883ec200fb741104889ce25801f00003d800900007517e8833b620084c0741c488b4e304883c4205ee9210000003d00160000740ae845b2ba03ebe0 | ccebe1e83bb2ba03ebd6cccccccccccccccccc488b0189c283e20783fa027505
+VEH ledger[last 12]: dll=audio_x (empty)
+VEH summary: distinct=2 dropped=0 [0x000006d9/0x250501ad@0x7ffaba49569a=x1 0x80000003/0xc21e60b9@0x7ff678cca2ad=x3]
+VEH t_ms=970078 code=0x80000003 flags=0x0 at=IMG+0x131a2ad last_typed_call=none veh_owner=apu_x tid=20968 class=BREAKPOINT(int3; ExceptionAddress = адрес int3, PRECEDENT) flag_names=[-] key=0xc11795e9 n=3
+VEH bt[12]: PROXY+0xd36b <- NTDLL+0xc6df6 <- NTDLL+0xc6595 <- NTDLL+0x16a47e <- IMG+0x131a2ad <- IMG+0x24740d5 <- IMG+0x2473903 <- IMG+0x3239287 <- IMG+0x221c29c <- IMG+0x2215eca <- KERNEL32+0x2dda7 <- NTDLL+0xc9c5c
+VEH regs rip=IMG+0x131a2ad rsp=0x4ae9ef92d0 rax=0x0 rcx=0x981 rdx=0x0 r8=0x1fc451f6f00 r9=0x7ffa0e303db4 rbx=0x2956 rbp=0x4ae9efbbc0 rsi=0x2086612ef00 rdi=0x2956 eflags=0x246 [rsp]=0x3c00b733aec9b638(no-module) [rsp+8]=0x282(no-module) [rsp+0x70]=0x208677407b0 [rsp+0x78]=0x20867740720
+VEH code_bytes start=IMG+0x131a24d len=128 split_at_exception_address=96: 89440a10c5f82805079e7b09c5f829040ae9f7feffff66b8ffffe9eefeffffcccccccc564883ec200fb741104889ce25801f00003d800900007517e8833b620084c0741c488b4e304883c4205ee9210000003d00160000740ae845b2ba03ebe0 | ccebe1e83bb2ba03ebd6cccccccccccccccccc488b0189c283e20783fa027505
+VEH ledger[last 12]: dll=apu_x (empty)
+VEH summary: distinct=2 dropped=0 [0x000006d9/0x23fe36dd@0x7ffaba49569a=x1 0x80000003/0xc11795e9@0x7ff678cca2ad=x3]
+VEH t_ms=970078 code=0x80000003 flags=0x0 at=IMG+0x131a2ad last_typed_call=XGCreateTextureComputer veh_owner=gfx_extra tid=20968 class=BREAKPOINT(int3; ExceptionAddress = адрес int3, PRECEDENT) flag_names=[-] key=0x02fa84b9 n=3
+VEH bt[12]: PROXY+0xc23b <- NTDLL+0xc6df6 <- NTDLL+0xc6595 <- NTDLL+0x16a47e <- IMG+0x131a2ad <- IMG+0x24740d5 <- IMG+0x2473903 <- IMG+0x3239287 <- IMG+0x221c29c <- IMG+0x2215eca <- KERNEL32+0x2dda7 <- NTDLL+0xc9c5c
+VEH regs rip=IMG+0x131a2ad rsp=0x4ae9ef92d0 rax=0x0 rcx=0x981 rdx=0x0 r8=0x1fc451f6f00 r9=0x7ffa0e303db4 rbx=0x2956 rbp=0x4ae9efbbc0 rsi=0x2086612ef00 rdi=0x2956 eflags=0x246 [rsp]=0x3c00b733aec9b638(no-module) [rsp+8]=0x282(no-module) [rsp+0x70]=0x208677407b0 [rsp+0x78]=0x20867740720
+VEH code_bytes start=IMG+0x131a24d len=128 split_at_exception_address=96: 89440a10c5f82805079e7b09c5f829040ae9f7feffff66b8ffffe9eefeffffcccccccc564883ec200fb741104889ce25801f00003d800900007517e8833b620084c0741c488b4e304883c4205ee9210000003d00160000740ae845b2ba03ebe0 | ccebe1e83bb2ba03ebd6cccccccccccccccccc488b0189c283e20783fa027505
+VEH ledger[last 12]: dll=gfx_extra #270 XGCreateTextureComputer tid=20968 t=9560088634 ret=? | #271 XGCreateTextureComputer tid=20968 t=9560769017 ret=? | #272 XGCreateTextureComputer tid=20968 t=9560773737 ret=? | #273 XGCreateTextureComputer tid=20968 t=9560982119 ret=? | #274 XGCreateTextureComputer tid=20968 t=9564342366 ret=? | #275 XGCreateTextureComputer tid=20968 t=9564414093 ret=? | #276 XGCreateTextureComputer tid=20968 t=9564515850 ret=? | #277 XGCreateTextureComputer tid=20968 t=9564550416 ret=? | #278 XGCreateTextureComputer tid=20968 t=9564588840 ret=? | #279 XGCreateTextureComputer tid=20968 t=9564702012 ret=? | #280 XGCreateTextureComputer tid=20968 t=9564754263 ret=? | #281 XGCreateTextureComputer tid=20968 t=9564804586 ret=?
+VEH summary: distinct=2 dropped=0 [0x000006d9/0x65e125ad@0x7ffaba49569a=x1 0x80000003/0x02fa84b9@0x7ff678cca2ad=x3]
+VEH t_ms=970078 code=0x80000003 flags=0x0 at=IMG+0x131a2ad last_typed_call=XMemMapPhysicalPages veh_owner=alloc_shim tid=20968 class=BREAKPOINT(int3; ExceptionAddress = адрес int3, PRECEDENT) flag_names=[-] key=0xfa15c799 n=3
+VEH bt[12]: PROXY+0x1051b <- NTDLL+0xc6df6 <- NTDLL+0xc6595 <- NTDLL+0x16a47e <- IMG+0x131a2ad <- IMG+0x24740d5 <- IMG+0x2473903 <- IMG+0x3239287 <- IMG+0x221c29c <- IMG+0x2215eca <- KERNEL32+0x2dda7 <- NTDLL+0xc9c5c
+VEH regs rip=IMG+0x131a2ad rsp=0x4ae9ef92d0 rax=0x0 rcx=0x981 rdx=0x0 r8=0x1fc451f6f00 r9=0x7ffa0e303db4 rbx=0x2956 rbp=0x4ae9efbbc0 rsi=0x2086612ef00 rdi=0x2956 eflags=0x246 [rsp]=0x3c00b733aec9b638(no-module) [rsp+8]=0x282(no-module) [rsp+0x70]=0x208677407b0 [rsp+0x78]=0x20867740720
+VEH code_bytes start=IMG+0x131a24d len=128 split_at_exception_address=96: 89440a10c5f82805079e7b09c5f829040ae9f7feffff66b8ffffe9eefeffffcccccccc564883ec200fb741104889ce25801f00003d800900007517e8833b620084c0741c488b4e304883c4205ee9210000003d00160000740ae845b2ba03ebe0 | ccebe1e83bb2ba03ebd6cccccccccccccccccc488b0189c283e20783fa027505
+VEH ledger[last 12]: dll=alloc_shim #8899 XMemMapPhysicalPages tid=20968 t=9701097353 ret=0x1 | #8900 XMemMapPhysicalPages tid=20968 t=9701097450 ret=0x1 | #8901 XMemMapPhysicalPages tid=20968 t=9701097548 ret=0x1 | #8902 XMemMapPhysicalPages tid=20968 t=9701097648 ret=0x1 | #8903 XMemMapPhysicalPages tid=20968 t=9701097757 ret=0x1 | #8904 XMemMapPhysicalPages tid=20968 t=9701097861 ret=0x1 | #8905 XMemMapPhysicalPages tid=20968 t=9701097963 ret=0x1 | #8906 XMemMapPhysicalPages tid=20968 t=9701098063 ret=0x1 | #8907 XMemMapPhysicalPages tid=20968 t=9701098160 ret=0x1 | #8908 XMemMapPhysicalPages tid=20968 t=9701098264 ret=0x1 | #8909 XMemMapPhysicalPages tid=20968 t=9701098363 ret=0x1 | #8910 XMemMapPhysicalPages tid=20968 t=9701098461 ret=0x1
+VEH summary: distinct=5 dropped=0 [0xe0000001/0xd2cc8031@0x7ffaba49569a=x3 0x80000003/0x6f7da650@0x7ff6796a336c=x1 0x80000003/0xf2906c46@0x7ff679e2af2d=x1 0x000006d9/0x5cfc688d@0x7ffaba49569a=x1 0x80000003/0xfa15c799@0x7ff678cca2ad=x3]
+VEH skip console assert t_ms=970078 at=IMG+0x131a2ad -> rip=IMG+0x131a2ae (flags: RTC_MARK_SKIP_ASSERT=1)
+VEH t_ms=970093 code=0x80000003 flags=0x0 at=IMG+0x131a2ad last_typed_call=none veh_owner=chad_x tid=20968 class=BREAKPOINT(int3; ExceptionAddress = адрес int3, PRECEDENT) flag_names=[-] key=0x19304a79 n=4
+VEH bt[12]: PROXY+0x87fb <- NTDLL+0xc6df6 <- NTDLL+0xc6595 <- NTDLL+0x16a47e <- IMG+0x131a2ad <- IMG+0x24740d5 <- IMG+0x2473903 <- IMG+0x3239287 <- IMG+0x221c29c <- IMG+0x2215eca <- KERNEL32+0x2dda7 <- NTDLL+0xc9c5c
+VEH regs rip=IMG+0x131a2ad rsp=0x4ae9ef92d0 rax=0x0 rcx=0x981 rdx=0x0 r8=0x1fc451f6f00 r9=0x7ffa0e303db4 rbx=0x2956 rbp=0x4ae9efbbc0 rsi=0x2086612ee90 rdi=0x2956 eflags=0x246 [rsp]=0x3c00b733aec9b638(no-module) [rsp+8]=0x282(no-module) [rsp+0x70]=0x208677407b0 [rsp+0x78]=0x20867740720
+VEH code_bytes start=IMG+0x131a24d len=128 split_at_exception_address=96: 89440a10c5f82805079e7b09c5f829040ae9f7feffff66b8ffffe9eefeffffcccccccc564883ec200fb741104889ce25801f00003d800900007517e8833b620084c0741c488b4e304883c4205ee9210000003d00160000740ae845b2ba03ebe0 | ccebe1e83bb2ba03ebd6cccccccccccccccccc488b0189c283e20783fa027505
+VEH ledger[last 12]: dll=chad_x (empty)
+VEH summary: distinct=2 dropped=0 [0x000006d9/0x7c16eb6d@0x7ffaba49569a=x1 0x80000003/0x19304a79@0x7ff678cca2ad=x4]
+VEH t_ms=970093 code=0x80000003 flags=0x0 at=IMG+0x131a2ad last_typed_call=none veh_owner=audio_x tid=20968 class=BREAKPOINT(int3; ExceptionAddress = адрес int3, PRECEDENT) flag_names=[-] key=0xc21e60b9 n=4
+VEH bt[12]: PROXY+0x9e3b <- NTDLL+0xc6df6 <- NTDLL+0xc6595 <- NTDLL+0x16a47e <- IMG+0x131a2ad <- IMG+0x24740d5 <- IMG+0x2473903 <- IMG+0x3239287 <- IMG+0x221c29c <- IMG+0x2215eca <- KERNEL32+0x2dda7 <- NTDLL+0xc9c5c
+VEH regs rip=IMG+0x131a2ad rsp=0x4ae9ef92d0 rax=0x0 rcx=0x981 rdx=0x0 r8=0x1fc451f6f00 r9=0x7ffa0e303db4 rbx=0x2956 rbp=0x4ae9efbbc0 rsi=0x2086612ee90 rdi=0x2956 eflags=0x246 [rsp]=0x3c00b733aec9b638(no-module) [rsp+8]=0x282(no-module) [rsp+0x70]=0x208677407b0 [rsp+0x78]=0x20867740720
+VEH code_bytes start=IMG+0x131a24d len=128 split_at_exception_address=96: 89440a10c5f82805079e7b09c5f829040ae9f7feffff66b8ffffe9eefeffffcccccccc564883ec200fb741104889ce25801f00003d800900007517e8833b620084c0741c488b4e304883c4205ee9210000003d00160000740ae845b2ba03ebe0 | ccebe1e83bb2ba03ebd6cccccccccccccccccc488b0189c283e20783fa027505
+VEH ledger[last 12]: dll=audio_x (empty)
+VEH summary: distinct=2 dropped=0 [0x000006d9/0x250501ad@0x7ffaba49569a=x1 0x80000003/0xc21e60b9@0x7ff678cca2ad=x4]
+VEH t_ms=970093 code=0x80000003 flags=0x0 at=IMG+0x131a2ad last_typed_call=none veh_owner=apu_x tid=20968 class=BREAKPOINT(int3; ExceptionAddress = адрес int3, PRECEDENT) flag_names=[-] key=0xc11795e9 n=4
+VEH bt[12]: PROXY+0xd36b <- NTDLL+0xc6df6 <- NTDLL+0xc6595 <- NTDLL+0x16a47e <- IMG+0x131a2ad <- IMG+0x24740d5 <- IMG+0x2473903 <- IMG+0x3239287 <- IMG+0x221c29c <- IMG+0x2215eca <- KERNEL32+0x2dda7 <- NTDLL+0xc9c5c
+VEH regs rip=IMG+0x131a2ad rsp=0x4ae9ef92d0 rax=0x0 rcx=0x981 rdx=0x0 r8=0x1fc451f6f00 r9=0x7ffa0e303db4 rbx=0x2956 rbp=0x4ae9efbbc0 rsi=0x2086612ee90 rdi=0x2956 eflags=0x246 [rsp]=0x3c00b733aec9b638(no-module) [rsp+8]=0x282(no-module) [rsp+0x70]=0x208677407b0 [rsp+0x78]=0x20867740720
+VEH code_bytes start=IMG+0x131a24d len=128 split_at_exception_address=96: 89440a10c5f82805079e7b09c5f829040ae9f7feffff66b8ffffe9eefeffffcccccccc564883ec200fb741104889ce25801f00003d800900007517e8833b620084c0741c488b4e304883c4205ee9210000003d00160000740ae845b2ba03ebe0 | ccebe1e83bb2ba03ebd6cccccccccccccccccc488b0189c283e20783fa027505
+VEH ledger[last 12]: dll=apu_x (empty)
+VEH summary: distinct=2 dropped=0 [0x000006d9/0x23fe36dd@0x7ffaba49569a=x1 0x80000003/0xc11795e9@0x7ff678cca2ad=x4]
+VEH t_ms=970093 code=0x80000003 flags=0x0 at=IMG+0x131a2ad last_typed_call=XGCreateTextureComputer veh_owner=gfx_extra tid=20968 class=BREAKPOINT(int3; ExceptionAddress = адрес int3, PRECEDENT) flag_names=[-] key=0x02fa84b9 n=4
+VEH bt[12]: PROXY+0xc23b <- NTDLL+0xc6df6 <- NTDLL+0xc6595 <- NTDLL+0x16a47e <- IMG+0x131a2ad <- IMG+0x24740d5 <- IMG+0x2473903 <- IMG+0x3239287 <- IMG+0x221c29c <- IMG+0x2215eca <- KERNEL32+0x2dda7 <- NTDLL+0xc9c5c
+VEH regs rip=IMG+0x131a2ad rsp=0x4ae9ef92d0 rax=0x0 rcx=0x981 rdx=0x0 r8=0x1fc451f6f00 r9=0x7ffa0e303db4 rbx=0x2956 rbp=0x4ae9efbbc0 rsi=0x2086612ee90 rdi=0x2956 eflags=0x246 [rsp]=0x3c00b733aec9b638(no-module) [rsp+8]=0x282(no-module) [rsp+0x70]=0x208677407b0 [rsp+0x78]=0x20867740720
+VEH code_bytes start=IMG+0x131a24d len=128 split_at_exception_address=96: 89440a10c5f82805079e7b09c5f829040ae9f7feffff66b8ffffe9eefeffffcccccccc564883ec200fb741104889ce25801f00003d800900007517e8833b620084c0741c488b4e304883c4205ee9210000003d00160000740ae845b2ba03ebe0 | ccebe1e83bb2ba03ebd6cccccccccccccccccc488b0189c283e20783fa027505
+VEH ledger[last 12]: dll=gfx_extra #270 XGCreateTextureComputer tid=20968 t=9560088634 ret=? | #271 XGCreateTextureComputer tid=20968 t=9560769017 ret=? | #272 XGCreateTextureComputer tid=20968 t=9560773737 ret=? | #273 XGCreateTextureComputer tid=20968 t=9560982119 ret=? | #274 XGCreateTextureComputer tid=20968 t=9564342366 ret=? | #275 XGCreateTextureComputer tid=20968 t=9564414093 ret=? | #276 XGCreateTextureComputer tid=20968 t=9564515850 ret=? | #277 XGCreateTextureComputer tid=20968 t=9564550416 ret=? | #278 XGCreateTextureComputer tid=20968 t=9564588840 ret=? | #279 XGCreateTextureComputer tid=20968 t=9564702012 ret=? | #280 XGCreateTextureComputer tid=20968 t=9564754263 ret=? | #281 XGCreateTextureComputer tid=20968 t=9564804586 ret=?
+VEH summary: distinct=2 dropped=0 [0x000006d9/0x65e125ad@0x7ffaba49569a=x1 0x80000003/0x02fa84b9@0x7ff678cca2ad=x4]
+VEH t_ms=970093 code=0x80000003 flags=0x0 at=IMG+0x131a2ad last_typed_call=XMemMapPhysicalPages veh_owner=alloc_shim tid=20968 class=BREAKPOINT(int3; ExceptionAddress = адрес int3, PRECEDENT) flag_names=[-] key=0xfa15c799 n=4
+VEH bt[12]: PROXY+0x1051b <- NTDLL+0xc6df6 <- NTDLL+0xc6595 <- NTDLL+0x16a47e <- IMG+0x131a2ad <- IMG+0x24740d5 <- IMG+0x2473903 <- IMG+0x3239287 <- IMG+0x221c29c <- IMG+0x2215eca <- KERNEL32+0x2dda7 <- NTDLL+0xc9c5c
+VEH regs rip=IMG+0x131a2ad rsp=0x4ae9ef92d0 rax=0x0 rcx=0x981 rdx=0x0 r8=0x1fc451f6f00 r9=0x7ffa0e303db4 rbx=0x2956 rbp=0x4ae9efbbc0 rsi=0x2086612ee90 rdi=0x2956 eflags=0x246 [rsp]=0x3c00b733aec9b638(no-module) [rsp+8]=0x282(no-module) [rsp+0x70]=0x208677407b0 [rsp+0x78]=0x20867740720
+VEH code_bytes start=IMG+0x131a24d len=128 split_at_exception_address=96: 89440a10c5f82805079e7b09c5f829040ae9f7feffff66b8ffffe9eefeffffcccccccc564883ec200fb741104889ce25801f00003d800900007517e8833b620084c0741c488b4e304883c4205ee9210000003d00160000740ae845b2ba03ebe0 | ccebe1e83bb2ba03ebd6cccccccccccccccccc488b0189c283e20783fa027505
+VEH ledger[last 12]: dll=alloc_shim #8900 XMemMapPhysicalPages tid=20968 t=9701097450 ret=0x1 | #8901 XMemMapPhysicalPages tid=20968 t=9701097548 ret=0x1 | #8902 XMemMapPhysicalPages tid=20968 t=9701097648 ret=0x1 | #8903 XMemMapPhysicalPages tid=20968 t=9701097757 ret=0x1 | #8904 XMemMapPhysicalPages tid=20968 t=9701097861 ret=0x1 | #8905 XMemMapPhysicalPages tid=20968 t=9701097963 ret=0x1 | #8906 XMemMapPhysicalPages tid=20968 t=9701098063 ret=0x1 | #8907 XMemMapPhysicalPages tid=20968 t=9701098160 ret=0x1 | #8908 XMemMapPhysicalPages tid=20968 t=9701098264 ret=0x1 | #8909 XMemMapPhysicalPages tid=20968 t=9701098363 ret=0x1 | #8910 XMemMapPhysicalPages tid=20968 t=9701098461 ret=0x1 | #8911 XMemMapPhysicalPages tid=20968 t=9701139395 ret=0x1
+VEH summary: distinct=5 dropped=0 [0xe0000001/0xd2cc8031@0x7ffaba49569a=x3 0x80000003/0x6f7da650@0x7ff6796a336c=x1 0x80000003/0xf2906c46@0x7ff679e2af2d=x1 0x000006d9/0x5cfc688d@0x7ffaba49569a=x1 0x80000003/0xfa15c799@0x7ff678cca2ad=x4]
+VEH skip console assert t_ms=970093 at=IMG+0x131a2ad -> rip=IMG+0x131a2ae (flags: RTC_MARK_SKIP_ASSERT=1)
+VEH t_ms=970093 code=0x80000003 flags=0x0 at=IMG+0x131a2ad last_typed_call=none veh_owner=chad_x tid=20968 class=BREAKPOINT(int3; ExceptionAddress = адрес int3, PRECEDENT) flag_names=[-] key=0x19304a79 n=5
+VEH bt[12]: PROXY+0x87fb <- NTDLL+0xc6df6 <- NTDLL+0xc6595 <- NTDLL+0x16a47e <- IMG+0x131a2ad <- IMG+0x24740d5 <- IMG+0x2473903 <- IMG+0x3239287 <- IMG+0x221c29c <- IMG+0x2215eca <- KERNEL32+0x2dda7 <- NTDLL+0xc9c5c
+VEH regs rip=IMG+0x131a2ad rsp=0x4ae9ef92d0 rax=0x0 rcx=0x981 rdx=0x0 r8=0x1fc451f6f00 r9=0x7ffa0e303db4 rbx=0x2956 rbp=0x4ae9efbbc0 rsi=0x2086612ee20 rdi=0x2956 eflags=0x246 [rsp]=0x3c00b733aec9b638(no-module) [rsp+8]=0x282(no-module) [rsp+0x70]=0x208677407b0 [rsp+0x78]=0x20867740720
+VEH code_bytes start=IMG+0x131a24d len=128 split_at_exception_address=96: 89440a10c5f82805079e7b09c5f829040ae9f7feffff66b8ffffe9eefeffffcccccccc564883ec200fb741104889ce25801f00003d800900007517e8833b620084c0741c488b4e304883c4205ee9210000003d00160000740ae845b2ba03ebe0 | ccebe1e83bb2ba03ebd6cccccccccccccccccc488b0189c283e20783fa027505
+VEH ledger[last 12]: dll=chad_x (empty)
+VEH summary: distinct=2 dropped=0 [0x000006d9/0x7c16eb6d@0x7ffaba49569a=x1 0x80000003/0x19304a79@0x7ff678cca2ad=x5]
+VEH t_ms=970093 code=0x80000003 flags=0x0 at=IMG+0x131a2ad last_typed_call=none veh_owner=audio_x tid=20968 class=BREAKPOINT(int3; ExceptionAddress = адрес int3, PRECEDENT) flag_names=[-] key=0xc21e60b9 n=5
+VEH bt[12]: PROXY+0x9e3b <- NTDLL+0xc6df6 <- NTDLL+0xc6595 <- NTDLL+0x16a47e <- IMG+0x131a2ad <- IMG+0x24740d5 <- IMG+0x2473903 <- IMG+0x3239287 <- IMG+0x221c29c <- IMG+0x2215eca <- KERNEL32+0x2dda7 <- NTDLL+0xc9c5c
+VEH regs rip=IMG+0x131a2ad rsp=0x4ae9ef92d0 rax=0x0 rcx=0x981 rdx=0x0 r8=0x1fc451f6f00 r9=0x7ffa0e303db4 rbx=0x2956 rbp=0x4ae9efbbc0 rsi=0x2086612ee20 rdi=0x2956 eflags=0x246 [rsp]=0x3c00b733aec9b638(no-module) [rsp+8]=0x282(no-module) [rsp+0x70]=0x208677407b0 [rsp+0x78]=0x20867740720
+VEH code_bytes start=IMG+0x131a24d len=128 split_at_exception_address=96: 89440a10c5f82805079e7b09c5f829040ae9f7feffff66b8ffffe9eefeffffcccccccc564883ec200fb741104889ce25801f00003d800900007517e8833b620084c0741c488b4e304883c4205ee9210000003d00160000740ae845b2ba03ebe0 | ccebe1e83bb2ba03ebd6cccccccccccccccccc488b0189c283e20783fa027505
+VEH ledger[last 12]: dll=audio_x (empty)
+VEH summary: distinct=2 dropped=0 [0x000006d9/0x250501ad@0x7ffaba49569a=x1 0x80000003/0xc21e60b9@0x7ff678cca2ad=x5]
+VEH t_ms=970093 code=0x80000003 flags=0x0 at=IMG+0x131a2ad last_typed_call=none veh_owner=apu_x tid=20968 class=BREAKPOINT(int3; ExceptionAddress = адрес int3, PRECEDENT) flag_names=[-] key=0xc11795e9 n=5
+VEH bt[12]: PROXY+0xd36b <- NTDLL+0xc6df6 <- NTDLL+0xc6595 <- NTDLL+0x16a47e <- IMG+0x131a2ad <- IMG+0x24740d5 <- IMG+0x2473903 <- IMG+0x3239287 <- IMG+0x221c29c <- IMG+0x2215eca <- KERNEL32+0x2dda7 <- NTDLL+0xc9c5c
+VEH regs rip=IMG+0x131a2ad rsp=0x4ae9ef92d0 rax=0x0 rcx=0x981 rdx=0x0 r8=0x1fc451f6f00 r9=0x7ffa0e303db4 rbx=0x2956 rbp=0x4ae9efbbc0 rsi=0x2086612ee20 rdi=0x2956 eflags=0x246 [rsp]=0x3c00b733aec9b638(no-module) [rsp+8]=0x282(no-module) [rsp+0x70]=0x208677407b0 [rsp+0x78]=0x20867740720
+VEH code_bytes start=IMG+0x131a24d len=128 split_at_exception_address=96: 89440a10c5f82805079e7b09c5f829040ae9f7feffff66b8ffffe9eefeffffcccccccc564883ec200fb741104889ce25801f00003d800900007517e8833b620084c0741c488b4e304883c4205ee9210000003d00160000740ae845b2ba03ebe0 | ccebe1e83bb2ba03ebd6cccccccccccccccccc488b0189c283e20783fa027505
+VEH ledger[last 12]: dll=apu_x (empty)
+VEH summary: distinct=2 dropped=0 [0x000006d9/0x23fe36dd@0x7ffaba49569a=x1 0x80000003/0xc11795e9@0x7ff678cca2ad=x5]
+VEH t_ms=970093 code=0x80000003 flags=0x0 at=IMG+0x131a2ad last_typed_call=XGCreateTextureComputer veh_owner=gfx_extra tid=20968 class=BREAKPOINT(int3; ExceptionAddress = адрес int3, PRECEDENT) flag_names=[-] key=0x02fa84b9 n=5
+VEH bt[12]: PROXY+0xc23b <- NTDLL+0xc6df6 <- NTDLL+0xc6595 <- NTDLL+0x16a47e <- IMG+0x131a2ad <- IMG+0x24740d5 <- IMG+0x2473903 <- IMG+0x3239287 <- IMG+0x221c29c <- IMG+0x2215eca <- KERNEL32+0x2dda7 <- NTDLL+0xc9c5c
+VEH regs rip=IMG+0x131a2ad rsp=0x4ae9ef92d0 rax=0x0 rcx=0x981 rdx=0x0 r8=0x1fc451f6f00 r9=0x7ffa0e303db4 rbx=0x2956 rbp=0x4ae9efbbc0 rsi=0x2086612ee20 rdi=0x2956 eflags=0x246 [rsp]=0x3c00b733aec9b638(no-module) [rsp+8]=0x282(no-module) [rsp+0x70]=0x208677407b0 [rsp+0x78]=0x20867740720
+VEH code_bytes start=IMG+0x131a24d len=128 split_at_exception_address=96: 89440a10c5f82805079e7b09c5f829040ae9f7feffff66b8ffffe9eefeffffcccccccc564883ec200fb741104889ce25801f00003d800900007517e8833b620084c0741c488b4e304883c4205ee9210000003d00160000740ae845b2ba03ebe0 | ccebe1e83bb2ba03ebd6cccccccccccccccccc488b0189c283e20783fa027505
+VEH ledger[last 12]: dll=gfx_extra #270 XGCreateTextureComputer tid=20968 t=9560088634 ret=? | #271 XGCreateTextureComputer tid=20968 t=9560769017 ret=? | #272 XGCreateTextureComputer tid=20968 t=9560773737 ret=? | #273 XGCreateTextureComputer tid=20968 t=9560982119 ret=? | #274 XGCreateTextureComputer tid=20968 t=9564342366 ret=? | #275 XGCreateTextureComputer tid=20968 t=9564414093 ret=? | #276 XGCreateTextureComputer tid=20968 t=9564515850 ret=? | #277 XGCreateTextureComputer tid=20968 t=9564550416 ret=? | #278 XGCreateTextureComputer tid=20968 t=9564588840 ret=? | #279 XGCreateTextureComputer tid=20968 t=9564702012 ret=? | #280 XGCreateTextureComputer tid=20968 t=9564754263 ret=? | #281 XGCreateTextureComputer tid=20968 t=9564804586 ret=?
+VEH summary: distinct=2 dropped=0 [0x000006d9/0x65e125ad@0x7ffaba49569a=x1 0x80000003/0x02fa84b9@0x7ff678cca2ad=x5]
+VEH t_ms=970093 code=0x80000003 flags=0x0 at=IMG+0x131a2ad last_typed_call=XMemMapPhysicalPages veh_owner=alloc_shim tid=20968 class=BREAKPOINT(int3; ExceptionAddress = адрес int3, PRECEDENT) flag_names=[-] key=0xfa15c799 n=5
+VEH bt[12]: PROXY+0x1051b <- NTDLL+0xc6df6 <- NTDLL+0xc6595 <- NTDLL+0x16a47e <- IMG+0x131a2ad <- IMG+0x24740d5 <- IMG+0x2473903 <- IMG+0x3239287 <- IMG+0x221c29c <- IMG+0x2215eca <- KERNEL32+0x2dda7 <- NTDLL+0xc9c5c
+VEH regs rip=IMG+0x131a2ad rsp=0x4ae9ef92d0 rax=0x0 rcx=0x981 rdx=0x0 r8=0x1fc451f6f00 r9=0x7ffa0e303db4 rbx=0x2956 rbp=0x4ae9efbbc0 rsi=0x2086612ee20 rdi=0x2956 eflags=0x246 [rsp]=0x3c00b733aec9b638(no-module) [rsp+8]=0x282(no-module) [rsp+0x70]=0x208677407b0 [rsp+0x78]=0x20867740720
+VEH code_bytes start=IMG+0x131a24d len=128 split_at_exception_address=96: 89440a10c5f82805079e7b09c5f829040ae9f7feffff66b8ffffe9eefeffffcccccccc564883ec200fb741104889ce25801f00003d800900007517e8833b620084c0741c488b4e304883c4205ee9210000003d00160000740ae845b2ba03ebe0 | ccebe1e83bb2ba03ebd6cccccccccccccccccc488b0189c283e20783fa027505
+VEH ledger[last 12]: dll=alloc_shim #8901 XMemMapPhysicalPages tid=20968 t=9701097548 ret=0x1 | #8902 XMemMapPhysicalPages tid=20968 t=9701097648 ret=0x1 | #8903 XMemMapPhysicalPages tid=20968 t=9701097757 ret=0x1 | #8904 XMemMapPhysicalPages tid=20968 t=9701097861 ret=0x1 | #8905 XMemMapPhysicalPages tid=20968 t=9701097963 ret=0x1 | #8906 XMemMapPhysicalPages tid=20968 t=9701098063 ret=0x1 | #8907 XMemMapPhysicalPages tid=20968 t=9701098160 ret=0x1 | #8908 XMemMapPhysicalPages tid=20968 t=9701098264 ret=0x1 | #8909 XMemMapPhysicalPages tid=20968 t=9701098363 ret=0x1 | #8910 XMemMapPhysicalPages tid=20968 t=9701098461 ret=0x1 | #8911 XMemMapPhysicalPages tid=20968 t=9701139395 ret=0x1 | #8912 XMemMapPhysicalPages tid=20968 t=9701179472 ret=0x1
+VEH summary: distinct=5 dropped=0 [0xe0000001/0xd2cc8031@0x7ffaba49569a=x3 0x80000003/0x6f7da650@0x7ff6796a336c=x1 0x80000003/0xf2906c46@0x7ff679e2af2d=x1 0x000006d9/0x5cfc688d@0x7ffaba49569a=x1 0x80000003/0xfa15c799@0x7ff678cca2ad=x5]
+VEH skip console assert t_ms=970093 at=IMG+0x131a2ad -> rip=IMG+0x131a2ae (flags: RTC_MARK_SKIP_ASSERT=1)
+VEH t_ms=970093 code=0x80000003 flags=0x0 at=IMG+0x131a2ad last_typed_call=none veh_owner=chad_x tid=20968 class=BREAKPOINT(int3; ExceptionAddress = адрес int3, PRECEDENT) flag_names=[-] key=0x19304a79 n=6
+VEH bt[12]: PROXY+0x87fb <- NTDLL+0xc6df6 <- NTDLL+0xc6595 <- NTDLL+0x16a47e <- IMG+0x131a2ad <- IMG+0x24740d5 <- IMG+0x2473903 <- IMG+0x3239287 <- IMG+0x221c29c <- IMG+0x2215eca <- KERNEL32+0x2dda7 <- NTDLL+0xc9c5c
+VEH regs rip=IMG+0x131a2ad rsp=0x4ae9ef92d0 rax=0x0 rcx=0x981 rdx=0x0 r8=0x1fc451f6f00 r9=0x7ffa0e303db4 rbx=0x2956 rbp=0x4ae9efbbc0 rsi=0x2086612edb0 rdi=0x2956 eflags=0x246 [rsp]=0x3c00b733aec9b638(no-module) [rsp+8]=0x282(no-module) [rsp+0x70]=0x208677407b0 [rsp+0x78]=0x20867740720
+VEH code_bytes start=IMG+0x131a24d len=128 split_at_exception_address=96: 89440a10c5f82805079e7b09c5f829040ae9f7feffff66b8ffffe9eefeffffcccccccc564883ec200fb741104889ce25801f00003d800900007517e8833b620084c0741c488b4e304883c4205ee9210000003d00160000740ae845b2ba03ebe0 | ccebe1e83bb2ba03ebd6cccccccccccccccccc488b0189c283e20783fa027505
+VEH ledger[last 12]: dll=chad_x (empty)
+VEH summary: distinct=2 dropped=0 [0x000006d9/0x7c16eb6d@0x7ffaba49569a=x1 0x80000003/0x19304a79@0x7ff678cca2ad=x6]
+VEH t_ms=970093 code=0x80000003 flags=0x0 at=IMG+0x131a2ad last_typed_call=none veh_owner=audio_x tid=20968 class=BREAKPOINT(int3; ExceptionAddress = адрес int3, PRECEDENT) flag_names=[-] key=0xc21e60b9 n=6
+VEH bt[12]: PROXY+0x9e3b <- NTDLL+0xc6df6 <- NTDLL+0xc6595 <- NTDLL+0x16a47e <- IMG+0x131a2ad <- IMG+0x24740d5 <- IMG+0x2473903 <- IMG+0x3239287 <- IMG+0x221c29c <- IMG+0x2215eca <- KERNEL32+0x2dda7 <- NTDLL+0xc9c5c
+VEH regs rip=IMG+0x131a2ad rsp=0x4ae9ef92d0 rax=0x0 rcx=0x981 rdx=0x0 r8=0x1fc451f6f00 r9=0x7ffa0e303db4 rbx=0x2956 rbp=0x4ae9efbbc0 rsi=0x2086612edb0 rdi=0x2956 eflags=0x246 [rsp]=0x3c00b733aec9b638(no-module) [rsp+8]=0x282(no-module) [rsp+0x70]=0x208677407b0 [rsp+0x78]=0x20867740720
+VEH code_bytes start=IMG+0x131a24d len=128 split_at_exception_address=96: 89440a10c5f82805079e7b09c5f829040ae9f7feffff66b8ffffe9eefeffffcccccccc564883ec200fb741104889ce25801f00003d800900007517e8833b620084c0741c488b4e304883c4205ee9210000003d00160000740ae845b2ba03ebe0 | ccebe1e83bb2ba03ebd6cccccccccccccccccc488b0189c283e20783fa027505
+VEH ledger[last 12]: dll=audio_x (empty)
+VEH summary: distinct=2 dropped=0 [0x000006d9/0x250501ad@0x7ffaba49569a=x1 0x80000003/0xc21e60b9@0x7ff678cca2ad=x6]
+VEH t_ms=970093 code=0x80000003 flags=0x0 at=IMG+0x131a2ad last_typed_call=none veh_owner=apu_x tid=20968 class=BREAKPOINT(int3; ExceptionAddress = адрес int3, PRECEDENT) flag_names=[-] key=0xc11795e9 n=6
+VEH bt[12]: PROXY+0xd36b <- NTDLL+0xc6df6 <- NTDLL+0xc6595 <- NTDLL+0x16a47e <- IMG+0x131a2ad <- IMG+0x24740d5 <- IMG+0x2473903 <- IMG+0x3239287 <- IMG+0x221c29c <- IMG+0x2215eca <- KERNEL32+0x2dda7 <- NTDLL+0xc9c5c
+VEH regs rip=IMG+0x131a2ad rsp=0x4ae9ef92d0 rax=0x0 rcx=0x981 rdx=0x0 r8=0x1fc451f6f00 r9=0x7ffa0e303db4 rbx=0x2956 rbp=0x4ae9efbbc0 rsi=0x2086612edb0 rdi=0x2956 eflags=0x246 [rsp]=0x3c00b733aec9b638(no-module) [rsp+8]=0x282(no-module) [rsp+0x70]=0x208677407b0 [rsp+0x78]=0x20867740720
+VEH code_bytes start=IMG+0x131a24d len=128 split_at_exception_address=96: 89440a10c5f82805079e7b09c5f829040ae9f7feffff66b8ffffe9eefeffffcccccccc564883ec200fb741104889ce25801f00003d800900007517e8833b620084c0741c488b4e304883c4205ee9210000003d00160000740ae845b2ba03ebe0 | ccebe1e83bb2ba03ebd6cccccccccccccccccc488b0189c283e20783fa027505
+VEH ledger[last 12]: dll=apu_x (empty)
+VEH summary: distinct=2 dropped=0 [0x000006d9/0x23fe36dd@0x7ffaba49569a=x1 0x80000003/0xc11795e9@0x7ff678cca2ad=x6]
+VEH t_ms=970093 code=0x80000003 flags=0x0 at=IMG+0x131a2ad last_typed_call=XGCreateTextureComputer veh_owner=gfx_extra tid=20968 class=BREAKPOINT(int3; ExceptionAddress = адрес int3, PRECEDENT) flag_names=[-] key=0x02fa84b9 n=6
+VEH bt[12]: PROXY+0xc23b <- NTDLL+0xc6df6 <- NTDLL+0xc6595 <- NTDLL+0x16a47e <- IMG+0x131a2ad <- IMG+0x24740d5 <- IMG+0x2473903 <- IMG+0x3239287 <- IMG+0x221c29c <- IMG+0x2215eca <- KERNEL32+0x2dda7 <- NTDLL+0xc9c5c
+VEH regs rip=IMG+0x131a2ad rsp=0x4ae9ef92d0 rax=0x0 rcx=0x981 rdx=0x0 r8=0x1fc451f6f00 r9=0x7ffa0e303db4 rbx=0x2956 rbp=0x4ae9efbbc0 rsi=0x2086612edb0 rdi=0x2956 eflags=0x246 [rsp]=0x3c00b733aec9b638(no-module) [rsp+8]=0x282(no-module) [rsp+0x70]=0x208677407b0 [rsp+0x78]=0x20867740720
+VEH code_bytes start=IMG+0x131a24d len=128 split_at_exception_address=96: 89440a10c5f82805079e7b09c5f829040ae9f7feffff66b8ffffe9eefeffffcccccccc564883ec200fb741104889ce25801f00003d800900007517e8833b620084c0741c488b4e304883c4205ee9210000003d00160000740ae845b2ba03ebe0 | ccebe1e83bb2ba03ebd6cccccccccccccccccc488b0189c283e20783fa027505
+VEH ledger[last 12]: dll=gfx_extra #270 XGCreateTextureComputer tid=20968 t=9560088634 ret=? | #271 XGCreateTextureComputer tid=20968 t=9560769017 ret=? | #272 XGCreateTextureComputer tid=20968 t=9560773737 ret=? | #273 XGCreateTextureComputer tid=20968 t=9560982119 ret=? | #274 XGCreateTextureComputer tid=20968 t=9564342366 ret=? | #275 XGCreateTextureComputer tid=20968 t=9564414093 ret=? | #276 XGCreateTextureComputer tid=20968 t=9564515850 ret=? | #277 XGCreateTextureComputer tid=20968 t=9564550416 ret=? | #278 XGCreateTextureComputer tid=20968 t=9564588840 ret=? | #279 XGCreateTextureComputer tid=20968 t=9564702012 ret=? | #280 XGCreateTextureComputer tid=20968 t=9564754263 ret=? | #281 XGCreateTextureComputer tid=20968 t=9564804586 ret=?
+VEH summary: distinct=2 dropped=0 [0x000006d9/0x65e125ad@0x7ffaba49569a=x1 0x80000003/0x02fa84b9@0x7ff678cca2ad=x6]
+VEH t_ms=970093 code=0x80000003 flags=0x0 at=IMG+0x131a2ad last_typed_call=XMemMapPhysicalPages veh_owner=alloc_shim tid=20968 class=BREAKPOINT(int3; ExceptionAddress = адрес int3, PRECEDENT) flag_names=[-] key=0xfa15c799 n=6
+VEH bt[12]: PROXY+0x1051b <- NTDLL+0xc6df6 <- NTDLL+0xc6595 <- NTDLL+0x16a47e <- IMG+0x131a2ad <- IMG+0x24740d5 <- IMG+0x2473903 <- IMG+0x3239287 <- IMG+0x221c29c <- IMG+0x2215eca <- KERNEL32+0x2dda7 <- NTDLL+0xc9c5c
+VEH regs rip=IMG+0x131a2ad rsp=0x4ae9ef92d0 rax=0x0 rcx=0x981 rdx=0x0 r8=0x1fc451f6f00 r9=0x7ffa0e303db4 rbx=0x2956 rbp=0x4ae9efbbc0 rsi=0x2086612edb0 rdi=0x2956 eflags=0x246 [rsp]=0x3c00b733aec9b638(no-module) [rsp+8]=0x282(no-module) [rsp+0x70]=0x208677407b0 [rsp+0x78]=0x20867740720
+VEH code_bytes start=IMG+0x131a24d len=128 split_at_exception_address=96: 89440a10c5f82805079e7b09c5f829040ae9f7feffff66b8ffffe9eefeffffcccccccc564883ec200fb741104889ce25801f00003d800900007517e8833b620084c0741c488b4e304883c4205ee9210000003d00160000740ae845b2ba03ebe0 | ccebe1e83bb2ba03ebd6cccccccccccccccccc488b0189c283e20783fa027505
+VEH ledger[last 12]: dll=alloc_shim #8905 XMemMapPhysicalPages tid=20968 t=9701097963 ret=0x1 | #8906 XMemMapPhysicalPages tid=20968 t=9701098063 ret=0x1 | #8907 XMemMapPhysicalPages tid=20968 t=9701098160 ret=0x1 | #8908 XMemMapPhysicalPages tid=20968 t=9701098264 ret=0x1 | #8909 XMemMapPhysicalPages tid=20968 t=9701098363 ret=0x1 | #8910 XMemMapPhysicalPages tid=20968 t=9701098461 ret=0x1 | #8911 XMemMapPhysicalPages tid=20968 t=9701139395 ret=0x1 | #8912 XMemMapPhysicalPages tid=20968 t=9701179472 ret=0x1 | #8913 XMemMapPhysicalPages tid=20968 t=9701218944 ret=0x1 | #8914 XMemMapPhysicalPages tid=20968 t=9701219143 ret=0x1 | #8915 XMemMapPhysicalPages tid=20968 t=9701219285 ret=0x1 | #8916 XMemMapPhysicalPages tid=20968 t=9701219384 ret=0x1
+VEH summary: distinct=5 dropped=0 [0xe0000001/0xd2cc8031@0x7ffaba49569a=x3 0x80000003/0x6f7da650@0x7ff6796a336c=x1 0x80000003/0xf2906c46@0x7ff679e2af2d=x1 0x000006d9/0x5cfc688d@0x7ffaba49569a=x1 0x80000003/0xfa15c799@0x7ff678cca2ad=x6]
+VEH skip console assert t_ms=970093 at=IMG+0x131a2ad -> rip=IMG+0x131a2ae (flags: RTC_MARK_SKIP_ASSERT=1)
+VEH t_ms=970093 code=0x80000003 flags=0x0 at=IMG+0x131a2ad last_typed_call=none veh_owner=chad_x tid=20968 class=BREAKPOINT(int3; ExceptionAddress = адрес int3, PRECEDENT) flag_names=[-] key=0x19304a79 n=7
+VEH bt[12]: PROXY+0x87fb <- NTDLL+0xc6df6 <- NTDLL+0xc6595 <- NTDLL+0x16a47e <- IMG+0x131a2ad <- IMG+0x24740d5 <- IMG+0x2473903 <- IMG+0x3239287 <- IMG+0x221c29c <- IMG+0x2215eca <- KERNEL32+0x2dda7 <- NTDLL+0xc9c5c
+VEH regs rip=IMG+0x131a2ad rsp=0x4ae9ef92d0 rax=0x0 rcx=0x981 rdx=0x0 r8=0x1fc451f6f00 r9=0x7ffa0e303db4 rbx=0x2956 rbp=0x4ae9efbbc0 rsi=0x2086612ed40 rdi=0x2956 eflags=0x246 [rsp]=0x3c00b733aec9b638(no-module) [rsp+8]=0x282(no-module) [rsp+0x70]=0x208677407b0 [rsp+0x78]=0x20867740720
+VEH code_bytes start=IMG+0x131a24d len=128 split_at_exception_address=96: 89440a10c5f82805079e7b09c5f829040ae9f7feffff66b8ffffe9eefeffffcccccccc564883ec200fb741104889ce25801f00003d800900007517e8833b620084c0741c488b4e304883c4205ee9210000003d00160000740ae845b2ba03ebe0 | ccebe1e83bb2ba03ebd6cccccccccccccccccc488b0189c283e20783fa027505
+VEH ledger[last 12]: dll=chad_x (empty)
+VEH summary: distinct=2 dropped=0 [0x000006d9/0x7c16eb6d@0x7ffaba49569a=x1 0x80000003/0x19304a79@0x7ff678cca2ad=x7]
+VEH t_ms=970093 code=0x80000003 flags=0x0 at=IMG+0x131a2ad last_typed_call=none veh_owner=audio_x tid=20968 class=BREAKPOINT(int3; ExceptionAddress = адрес int3, PRECEDENT) flag_names=[-] key=0xc21e60b9 n=7
+VEH bt[12]: PROXY+0x9e3b <- NTDLL+0xc6df6 <- NTDLL+0xc6595 <- NTDLL+0x16a47e <- IMG+0x131a2ad <- IMG+0x24740d5 <- IMG+0x2473903 <- IMG+0x3239287 <- IMG+0x221c29c <- IMG+0x2215eca <- KERNEL32+0x2dda7 <- NTDLL+0xc9c5c
+VEH regs rip=IMG+0x131a2ad rsp=0x4ae9ef92d0 rax=0x0 rcx=0x981 rdx=0x0 r8=0x1fc451f6f00 r9=0x7ffa0e303db4 rbx=0x2956 rbp=0x4ae9efbbc0 rsi=0x2086612ed40 rdi=0x2956 eflags=0x246 [rsp]=0x3c00b733aec9b638(no-module) [rsp+8]=0x282(no-module) [rsp+0x70]=0x208677407b0 [rsp+0x78]=0x20867740720
+VEH code_bytes start=IMG+0x131a24d len=128 split_at_exception_address=96: 89440a10c5f82805079e7b09c5f829040ae9f7feffff66b8ffffe9eefeffffcccccccc564883ec200fb741104889ce25801f00003d800900007517e8833b620084c0741c488b4e304883c4205ee9210000003d00160000740ae845b2ba03ebe0 | ccebe1e83bb2ba03ebd6cccccccccccccccccc488b0189c283e20783fa027505
+VEH ledger[last 12]: dll=audio_x (empty)
+VEH summary: distinct=2 dropped=0 [0x000006d9/0x250501ad@0x7ffaba49569a=x1 0x80000003/0xc21e60b9@0x7ff678cca2ad=x7]
+VEH t_ms=970093 code=0x80000003 flags=0x0 at=IMG+0x131a2ad last_typed_call=none veh_owner=apu_x tid=20968 class=BREAKPOINT(int3; ExceptionAddress = адрес int3, PRECEDENT) flag_names=[-] key=0xc11795e9 n=7
+VEH bt[12]: PROXY+0xd36b <- NTDLL+0xc6df6 <- NTDLL+0xc6595 <- NTDLL+0x16a47e <- IMG+0x131a2ad <- IMG+0x24740d5 <- IMG+0x2473903 <- IMG+0x3239287 <- IMG+0x221c29c <- IMG+0x2215eca <- KERNEL32+0x2dda7 <- NTDLL+0xc9c5c
+VEH regs rip=IMG+0x131a2ad rsp=0x4ae9ef92d0 rax=0x0 rcx=0x981 rdx=0x0 r8=0x1fc451f6f00 r9=0x7ffa0e303db4 rbx=0x2956 rbp=0x4ae9efbbc0 rsi=0x2086612ed40 rdi=0x2956 eflags=0x246 [rsp]=0x3c00b733aec9b638(no-module) [rsp+8]=0x282(no-module) [rsp+0x70]=0x208677407b0 [rsp+0x78]=0x20867740720
+VEH code_bytes start=IMG+0x131a24d len=128 split_at_exception_address=96: 89440a10c5f82805079e7b09c5f829040ae9f7feffff66b8ffffe9eefeffffcccccccc564883ec200fb741104889ce25801f00003d800900007517e8833b620084c0741c488b4e304883c4205ee9210000003d00160000740ae845b2ba03ebe0 | ccebe1e83bb2ba03ebd6cccccccccccccccccc488b0189c283e20783fa027505
+VEH ledger[last 12]: dll=apu_x (empty)
+VEH summary: distinct=2 dropped=0 [0x000006d9/0x23fe36dd@0x7ffaba49569a=x1 0x80000003/0xc11795e9@0x7ff678cca2ad=x7]
+VEH t_ms=970093 code=0x80000003 flags=0x0 at=IMG+0x131a2ad last_typed_call=XGCreateTextureComputer veh_owner=gfx_extra tid=20968 class=BREAKPOINT(int3; ExceptionAddress = адрес int3, PRECEDENT) flag_names=[-] key=0x02fa84b9 n=7
+VEH bt[12]: PROXY+0xc23b <- NTDLL+0xc6df6 <- NTDLL+0xc6595 <- NTDLL+0x16a47e <- IMG+0x131a2ad <- IMG+0x24740d5 <- IMG+0x2473903 <- IMG+0x3239287 <- IMG+0x221c29c <- IMG+0x2215eca <- KERNEL32+0x2dda7 <- NTDLL+0xc9c5c
+VEH regs rip=IMG+0x131a2ad rsp=0x4ae9ef92d0 rax=0x0 rcx=0x981 rdx=0x0 r8=0x1fc451f6f00 r9=0x7ffa0e303db4 rbx=0x2956 rbp=0x4ae9efbbc0 rsi=0x2086612ed40 rdi=0x2956 eflags=0x246 [rsp]=0x3c00b733aec9b638(no-module) [rsp+8]=0x282(no-module) [rsp+0x70]=0x208677407b0 [rsp+0x78]=0x20867740720
+VEH code_bytes start=IMG+0x131a24d len=128 split_at_exception_address=96: 89440a10c5f82805079e7b09c5f829040ae9f7feffff66b8ffffe9eefeffffcccccccc564883ec200fb741104889ce25801f00003d800900007517e8833b620084c0741c488b4e304883c4205ee9210000003d00160000740ae845b2ba03ebe0 | ccebe1e83bb2ba03ebd6cccccccccccccccccc488b0189c283e20783fa027505
+VEH ledger[last 12]: dll=gfx_extra #270 XGCreateTextureComputer tid=20968 t=9560088634 ret=? | #271 XGCreateTextureComputer tid=20968 t=9560769017 ret=? | #272 XGCreateTextureComputer tid=20968 t=9560773737 ret=? | #273 XGCreateTextureComputer tid=20968 t=9560982119 ret=? | #274 XGCreateTextureComputer tid=20968 t=9564342366 ret=? | #275 XGCreateTextureComputer tid=20968 t=9564414093 ret=? | #276 XGCreateTextureComputer tid=20968 t=9564515850 ret=? | #277 XGCreateTextureComputer tid=20968 t=9564550416 ret=? | #278 XGCreateTextureComputer tid=20968 t=9564588840 ret=? | #279 XGCreateTextureComputer tid=20968 t=9564702012 ret=? | #280 XGCreateTextureComputer tid=20968 t=9564754263 ret=? | #281 XGCreateTextureComputer tid=20968 t=9564804586 ret=?
+VEH summary: distinct=2 dropped=0 [0x000006d9/0x65e125ad@0x7ffaba49569a=x1 0x80000003/0x02fa84b9@0x7ff678cca2ad=x7]
+VEH t_ms=970093 code=0x80000003 flags=0x0 at=IMG+0x131a2ad last_typed_call=XMemMapPhysicalPages veh_owner=alloc_shim tid=20968 class=BREAKPOINT(int3; ExceptionAddress = адрес int3, PRECEDENT) flag_names=[-] key=0xfa15c799 n=7
+VEH bt[12]: PROXY+0x1051b <- NTDLL+0xc6df6 <- NTDLL+0xc6595 <- NTDLL+0x16a47e <- IMG+0x131a2ad <- IMG+0x24740d5 <- IMG+0x2473903 <- IMG+0x3239287 <- IMG+0x221c29c <- IMG+0x2215eca <- KERNEL32+0x2dda7 <- NTDLL+0xc9c5c
+VEH regs rip=IMG+0x131a2ad rsp=0x4ae9ef92d0 rax=0x0 rcx=0x981 rdx=0x0 r8=0x1fc451f6f00 r9=0x7ffa0e303db4 rbx=0x2956 rbp=0x4ae9efbbc0 rsi=0x2086612ed40 rdi=0x2956 eflags=0x246 [rsp]=0x3c00b733aec9b638(no-module) [rsp+8]=0x282(no-module) [rsp+0x70]=0x208677407b0 [rsp+0x78]=0x20867740720
+VEH code_bytes start=IMG+0x131a24d len=128 split_at_exception_address=96: 89440a10c5f82805079e7b09c5f829040ae9f7feffff66b8ffffe9eefeffffcccccccc564883ec200fb741104889ce25801f00003d800900007517e8833b620084c0741c488b4e304883c4205ee9210000003d00160000740ae845b2ba03ebe0 | ccebe1e83bb2ba03ebd6cccccccccccccccccc488b0189c283e20783fa027505
+VEH ledger[last 12]: dll=alloc_shim #8909 XMemMapPhysicalPages tid=20968 t=9701098363 ret=0x1 | #8910 XMemMapPhysicalPages tid=20968 t=9701098461 ret=0x1 | #8911 XMemMapPhysicalPages tid=20968 t=9701139395 ret=0x1 | #8912 XMemMapPhysicalPages tid=20968 t=9701179472 ret=0x1 | #8913 XMemMapPhysicalPages tid=20968 t=9701218944 ret=0x1 | #8914 XMemMapPhysicalPages tid=20968 t=9701219143 ret=0x1 | #8915 XMemMapPhysicalPages tid=20968 t=9701219285 ret=0x1 | #8916 XMemMapPhysicalPages tid=20968 t=9701219384 ret=0x1 | #8917 XMemMapPhysicalPages tid=20968 t=9701268232 ret=0x1 | #8918 XMemMapPhysicalPages tid=20968 t=9701268464 ret=0x1 | #8919 XMemMapPhysicalPages tid=20968 t=9701268614 ret=0x1 | #8920 XMemMapPhysicalPages tid=20968 t=9701268719 ret=0x1
+VEH summary: distinct=5 dropped=0 [0xe0000001/0xd2cc8031@0x7ffaba49569a=x3 0x80000003/0x6f7da650@0x7ff6796a336c=x1 0x80000003/0xf2906c46@0x7ff679e2af2d=x1 0x000006d9/0x5cfc688d@0x7ffaba49569a=x1 0x80000003/0xfa15c799@0x7ff678cca2ad=x7]
+VEH skip console assert t_ms=970109 at=IMG+0x131a2ad -> rip=IMG+0x131a2ae (flags: RTC_MARK_SKIP_ASSERT=1)
+VEH t_ms=970109 code=0x80000003 flags=0x0 at=IMG+0x131a2ad last_typed_call=none veh_owner=chad_x tid=20968 class=BREAKPOINT(int3; ExceptionAddress = адрес int3, PRECEDENT) flag_names=[-] key=0x19304a79 n=8
+VEH bt[12]: PROXY+0x87fb <- NTDLL+0xc6df6 <- NTDLL+0xc6595 <- NTDLL+0x16a47e <- IMG+0x131a2ad <- IMG+0x24740d5 <- IMG+0x2473903 <- IMG+0x3239287 <- IMG+0x221c29c <- IMG+0x2215eca <- KERNEL32+0x2dda7 <- NTDLL+0xc9c5c
+VEH regs rip=IMG+0x131a2ad rsp=0x4ae9ef92d0 rax=0x0 rcx=0x1681 rdx=0x0 r8=0x1fc451f6f00 r9=0x7ffa0e303db4 rbx=0x2956 rbp=0x4ae9efbbc0 rsi=0x20867460980 rdi=0x2956 eflags=0x246 [rsp]=0x3c00b733aec9b638(no-module) [rsp+8]=0x282(no-module) [rsp+0x70]=0x208677407b0 [rsp+0x78]=0x20867740720
+VEH code_bytes start=IMG+0x131a24d len=128 split_at_exception_address=96: 89440a10c5f82805079e7b09c5f829040ae9f7feffff66b8ffffe9eefeffffcccccccc564883ec200fb741104889ce25801f00003d800900007517e8833b620084c0741c488b4e304883c4205ee9210000003d00160000740ae845b2ba03ebe0 | ccebe1e83bb2ba03ebd6cccccccccccccccccc488b0189c283e20783fa027505
+VEH ledger[last 12]: dll=chad_x (empty)
+VEH summary: distinct=2 dropped=0 [0x000006d9/0x7c16eb6d@0x7ffaba49569a=x1 0x80000003/0x19304a79@0x7ff678cca2ad=x8]
+VEH t_ms=970109 code=0x80000003 flags=0x0 at=IMG+0x131a2ad last_typed_call=none veh_owner=audio_x tid=20968 class=BREAKPOINT(int3; ExceptionAddress = адрес int3, PRECEDENT) flag_names=[-] key=0xc21e60b9 n=8
+VEH bt[12]: PROXY+0x9e3b <- NTDLL+0xc6df6 <- NTDLL+0xc6595 <- NTDLL+0x16a47e <- IMG+0x131a2ad <- IMG+0x24740d5 <- IMG+0x2473903 <- IMG+0x3239287 <- IMG+0x221c29c <- IMG+0x2215eca <- KERNEL32+0x2dda7 <- NTDLL+0xc9c5c
+VEH regs rip=IMG+0x131a2ad rsp=0x4ae9ef92d0 rax=0x0 rcx=0x1681 rdx=0x0 r8=0x1fc451f6f00 r9=0x7ffa0e303db4 rbx=0x2956 rbp=0x4ae9efbbc0 rsi=0x20867460980 rdi=0x2956 eflags=0x246 [rsp]=0x3c00b733aec9b638(no-module) [rsp+8]=0x282(no-module) [rsp+0x70]=0x208677407b0 [rsp+0x78]=0x20867740720
+VEH code_bytes start=IMG+0x131a24d len=128 split_at_exception_address=96: 89440a10c5f82805079e7b09c5f829040ae9f7feffff66b8ffffe9eefeffffcccccccc564883ec200fb741104889ce25801f00003d800900007517e8833b620084c0741c488b4e304883c4205ee9210000003d00160000740ae845b2ba03ebe0 | ccebe1e83bb2ba03ebd6cccccccccccccccccc488b0189c283e20783fa027505
+VEH ledger[last 12]: dll=audio_x (empty)
+VEH summary: distinct=2 dropped=0 [0x000006d9/0x250501ad@0x7ffaba49569a=x1 0x80000003/0xc21e60b9@0x7ff678cca2ad=x8]
+VEH t_ms=970109 code=0x80000003 flags=0x0 at=IMG+0x131a2ad last_typed_call=none veh_owner=apu_x tid=20968 class=BREAKPOINT(int3; ExceptionAddress = адрес int3, PRECEDENT) flag_names=[-] key=0xc11795e9 n=8
+VEH bt[12]: PROXY+0xd36b <- NTDLL+0xc6df6 <- NTDLL+0xc6595 <- NTDLL+0x16a47e <- IMG+0x131a2ad <- IMG+0x24740d5 <- IMG+0x2473903 <- IMG+0x3239287 <- IMG+0x221c29c <- IMG+0x2215eca <- KERNEL32+0x2dda7 <- NTDLL+0xc9c5c
+VEH regs rip=IMG+0x131a2ad rsp=0x4ae9ef92d0 rax=0x0 rcx=0x1681 rdx=0x0 r8=0x1fc451f6f00 r9=0x7ffa0e303db4 rbx=0x2956 rbp=0x4ae9efbbc0 rsi=0x20867460980 rdi=0x2956 eflags=0x246 [rsp]=0x3c00b733aec9b638(no-module) [rsp+8]=0x282(no-module) [rsp+0x70]=0x208677407b0 [rsp+0x78]=0x20867740720
+VEH code_bytes start=IMG+0x131a24d len=128 split_at_exception_address=96: 89440a10c5f82805079e7b09c5f829040ae9f7feffff66b8ffffe9eefeffffcccccccc564883ec200fb741104889ce25801f00003d800900007517e8833b620084c0741c488b4e304883c4205ee9210000003d00160000740ae845b2ba03ebe0 | ccebe1e83bb2ba03ebd6cccccccccccccccccc488b0189c283e20783fa027505
+VEH ledger[last 12]: dll=apu_x (empty)
+VEH summary: distinct=2 dropped=0 [0x000006d9/0x23fe36dd@0x7ffaba49569a=x1 0x80000003/0xc11795e9@0x7ff678cca2ad=x8]
+VEH t_ms=970109 code=0x80000003 flags=0x0 at=IMG+0x131a2ad last_typed_call=XGCreateTextureComputer veh_owner=gfx_extra tid=20968 class=BREAKPOINT(int3; ExceptionAddress = адрес int3, PRECEDENT) flag_names=[-] key=0x02fa84b9 n=8
+VEH bt[12]: PROXY+0xc23b <- NTDLL+0xc6df6 <- NTDLL+0xc6595 <- NTDLL+0x16a47e <- IMG+0x131a2ad <- IMG+0x24740d5 <- IMG+0x2473903 <- IMG+0x3239287 <- IMG+0x221c29c <- IMG+0x2215eca <- KERNEL32+0x2dda7 <- NTDLL+0xc9c5c
+VEH regs rip=IMG+0x131a2ad rsp=0x4ae9ef92d0 rax=0x0 rcx=0x1681 rdx=0x0 r8=0x1fc451f6f00 r9=0x7ffa0e303db4 rbx=0x2956 rbp=0x4ae9efbbc0 rsi=0x20867460980 rdi=0x2956 eflags=0x246 [rsp]=0x3c00b733aec9b638(no-module) [rsp+8]=0x282(no-module) [rsp+0x70]=0x208677407b0 [rsp+0x78]=0x20867740720
+VEH code_bytes start=IMG+0x131a24d len=128 split_at_exception_address=96: 89440a10c5f82805079e7b09c5f829040ae9f7feffff66b8ffffe9eefeffffcccccccc564883ec200fb741104889ce25801f00003d800900007517e8833b620084c0741c488b4e304883c4205ee9210000003d00160000740ae845b2ba03ebe0 | ccebe1e83bb2ba03ebd6cccccccccccccccccc488b0189c283e20783fa027505
+VEH ledger[last 12]: dll=gfx_extra #270 XGCreateTextureComputer tid=20968 t=9560088634 ret=? | #271 XGCreateTextureComputer tid=20968 t=9560769017 ret=? | #272 XGCreateTextureComputer tid=20968 t=9560773737 ret=? | #273 XGCreateTextureComputer tid=20968 t=9560982119 ret=? | #274 XGCreateTextureComputer tid=20968 t=9564342366 ret=? | #275 XGCreateTextureComputer tid=20968 t=9564414093 ret=? | #276 XGCreateTextureComputer tid=20968 t=9564515850 ret=? | #277 XGCreateTextureComputer tid=20968 t=9564550416 ret=? | #278 XGCreateTextureComputer tid=20968 t=9564588840 ret=? | #279 XGCreateTextureComputer tid=20968 t=9564702012 ret=? | #280 XGCreateTextureComputer tid=20968 t=9564754263 ret=? | #281 XGCreateTextureComputer tid=20968 t=9564804586 ret=?
+VEH summary: distinct=2 dropped=0 [0x000006d9/0x65e125ad@0x7ffaba49569a=x1 0x80000003/0x02fa84b9@0x7ff678cca2ad=x8]
+VEH t_ms=970109 code=0x80000003 flags=0x0 at=IMG+0x131a2ad last_typed_call=XMemMapPhysicalPages veh_owner=alloc_shim tid=20968 class=BREAKPOINT(int3; ExceptionAddress = адрес int3, PRECEDENT) flag_names=[-] key=0xfa15c799 n=8
+VEH bt[12]: PROXY+0x1051b <- NTDLL+0xc6df6 <- NTDLL+0xc6595 <- NTDLL+0x16a47e <- IMG+0x131a2ad <- IMG+0x24740d5 <- IMG+0x2473903 <- IMG+0x3239287 <- IMG+0x221c29c <- IMG+0x2215eca <- KERNEL32+0x2dda7 <- NTDLL+0xc9c5c
+VEH regs rip=IMG+0x131a2ad rsp=0x4ae9ef92d0 rax=0x0 rcx=0x1681 rdx=0x0 r8=0x1fc451f6f00 r9=0x7ffa0e303db4 rbx=0x2956 rbp=0x4ae9efbbc0 rsi=0x20867460980 rdi=0x2956 eflags=0x246 [rsp]=0x3c00b733aec9b638(no-module) [rsp+8]=0x282(no-module) [rsp+0x70]=0x208677407b0 [rsp+0x78]=0x20867740720
+VEH code_bytes start=IMG+0x131a24d len=128 split_at_exception_address=96: 89440a10c5f82805079e7b09c5f829040ae9f7feffff66b8ffffe9eefeffffcccccccc564883ec200fb741104889ce25801f00003d800900007517e8833b620084c0741c488b4e304883c4205ee9210000003d00160000740ae845b2ba03ebe0 | ccebe1e83bb2ba03ebd6cccccccccccccccccc488b0189c283e20783fa027505
+VEH ledger[last 12]: dll=alloc_shim #8912 XMemMapPhysicalPages tid=20968 t=9701179472 ret=0x1 | #8913 XMemMapPhysicalPages tid=20968 t=9701218944 ret=0x1 | #8914 XMemMapPhysicalPages tid=20968 t=9701219143 ret=0x1 | #8915 XMemMapPhysicalPages tid=20968 t=9701219285 ret=0x1 | #8916 XMemMapPhysicalPages tid=20968 t=9701219384 ret=0x1 | #8917 XMemMapPhysicalPages tid=20968 t=9701268232 ret=0x1 | #8918 XMemMapPhysicalPages tid=20968 t=9701268464 ret=0x1 | #8919 XMemMapPhysicalPages tid=20968 t=9701268614 ret=0x1 | #8920 XMemMapPhysicalPages tid=20968 t=9701268719 ret=0x1 | #8921 XMemMapPhysicalPages tid=20968 t=9701309623 ret=0x1 | #8922 XMemMapPhysicalPages tid=20968 t=9701309867 ret=0x1 | #8923 XMemMapPhysicalPages tid=20968 t=9701310014 ret=0x1
+VEH summary: distinct=5 dropped=0 [0xe0000001/0xd2cc8031@0x7ffaba49569a=x3 0x80000003/0x6f7da650@0x7ff6796a336c=x1 0x80000003/0xf2906c46@0x7ff679e2af2d=x1 0x000006d9/0x5cfc688d@0x7ffaba49569a=x1 0x80000003/0xfa15c799@0x7ff678cca2ad=x8]
+VEH skip console assert t_ms=970109 at=IMG+0x131a2ad -> rip=IMG+0x131a2ae (flags: RTC_MARK_SKIP_ASSERT=1)
+VEH skip console assert t_ms=970109 at=IMG+0x131a2ad -> rip=IMG+0x131a2ae (flags: RTC_MARK_SKIP_ASSERT=1)
+VEH repeat code=0x80000003 key=0x19304a79 count=10
+VEH repeat code=0x80000003 key=0xc21e60b9 count=10
+VEH repeat code=0x80000003 key=0xc11795e9 count=10
+VEH repeat code=0x80000003 key=0x02fa84b9 count=10
+VEH repeat code=0x80000003 key=0xfa15c799 count=10
+VEH skip console assert t_ms=970109 at=IMG+0x131a2ad -> rip=IMG+0x131a2ae (flags: RTC_MARK_SKIP_ASSERT=1)
+VEH skip console assert t_ms=970109 at=IMG+0x131a2ad -> rip=IMG+0x131a2ae (flags: RTC_MARK_SKIP_ASSERT=1)
+VEH skip console assert t_ms=970125 at=IMG+0x131a2ad -> rip=IMG+0x131a2ae (flags: RTC_MARK_SKIP_ASSERT=1)
+VEH skip console assert t_ms=970125 at=IMG+0x131a2ad -> rip=IMG+0x131a2ae (flags: RTC_MARK_SKIP_ASSERT=1)
+VEH skip console assert t_ms=970125 at=IMG+0x131a2ad -> rip=IMG+0x131a2ae (flags: RTC_MARK_SKIP_ASSERT=1)
+VEH skip console assert t_ms=970140 at=IMG+0x131a2ad -> rip=IMG+0x131a2ae (flags: RTC_MARK_SKIP_ASSERT=1)
+VEH skip console assert t_ms=970140 at=IMG+0x131a2ad -> rip=IMG+0x131a2ae (flags: RTC_MARK_SKIP_ASSERT=1)
+VEH skip console assert t_ms=970140 at=IMG+0x131a2ad -> rip=IMG+0x131a2ae (flags: RTC_MARK_SKIP_ASSERT=1)
+VEH skip console assert t_ms=970140 at=IMG+0x131a2ad -> rip=IMG+0x131a2ae (flags: RTC_MARK_SKIP_ASSERT=1)
+VEH skip console assert t_ms=970156 at=IMG+0x131a2ad -> rip=IMG+0x131a2ae (flags: RTC_MARK_SKIP_ASSERT=1)
+VEH skip console assert t_ms=970156 at=IMG+0x131a2ad -> rip=IMG+0x131a2ae (flags: RTC_MARK_SKIP_ASSERT=1)
+VEH skip console assert t_ms=970156 at=IMG+0x131a2ad -> rip=IMG+0x131a2ae (flags: RTC_MARK_SKIP_ASSERT=1)
+VEH skip console assert t_ms=970156 at=IMG+0x131a2ad -> rip=IMG+0x131a2ae (flags: RTC_MARK_SKIP_ASSERT=1)
+VEH skip console assert t_ms=970171 at=IMG+0x131a2ad -> rip=IMG+0x131a2ae (flags: RTC_MARK_SKIP_ASSERT=1)
+VEH skip console assert t_ms=970171 at=IMG+0x131a2ad -> rip=IMG+0x131a2ae (flags: RTC_MARK_SKIP_ASSERT=1)
+VEH skip console assert t_ms=970171 at=IMG+0x131a2ad -> rip=IMG+0x131a2ae (flags: RTC_MARK_SKIP_ASSERT=1)
+VEH skip console assert t_ms=970187 at=IMG+0x131a2ad -> rip=IMG+0x131a2ae (flags: RTC_MARK_SKIP_ASSERT=1)
+VEH skip console assert t_ms=970187 at=IMG+0x131a2ad -> rip=IMG+0x131a2ae (flags: RTC_MARK_SKIP_ASSERT=1)
+VEH skip console assert t_ms=970203 at=IMG+0x131a2ad -> rip=IMG+0x131a2ae (flags: RTC_MARK_SKIP_ASSERT=1)
+VEH skip console assert t_ms=970203 at=IMG+0x131a2ad -> rip=IMG+0x131a2ae (flags: RTC_MARK_SKIP_ASSERT=1)
+VEH skip console assert t_ms=970203 at=IMG+0x131a2ad -> rip=IMG+0x131a2ae (flags: RTC_MARK_SKIP_ASSERT=1)
+VEH skip console assert t_ms=970218 at=IMG+0x131a2ad -> rip=IMG+0x131a2ae (flags: RTC_MARK_SKIP_ASSERT=1)
+VEH skip console assert t_ms=970218 at=IMG+0x131a2ad -> rip=IMG+0x131a2ae (flags: RTC_MARK_SKIP_ASSERT=1)
+VEH skip console assert t_ms=970218 at=IMG+0x131a2ad -> rip=IMG+0x131a2ae (flags: RTC_MARK_SKIP_ASSERT=1)
+VEH skip console assert t_ms=970234 at=IMG+0x131a2ad -> rip=IMG+0x131a2ae (flags: RTC_MARK_SKIP_ASSERT=1)
+VEH skip console assert t_ms=970234 at=IMG+0x131a2ad -> rip=IMG+0x131a2ae (flags: RTC_MARK_SKIP_ASSERT=1)
+VEH skip console assert t_ms=970234 at=IMG+0x131a2ad -> rip=IMG+0x131a2ae (flags: RTC_MARK_SKIP_ASSERT=1)
+VEH skip console assert t_ms=970250 at=IMG+0x131a2ad -> rip=IMG+0x131a2ae (flags: RTC_MARK_SKIP_ASSERT=1)
+VEH skip console assert t_ms=970250 at=IMG+0x131a2ad -> rip=IMG+0x131a2ae (flags: RTC_MARK_SKIP_ASSERT=1)
+VEH skip console assert t_ms=970265 at=IMG+0x131a2ad -> rip=IMG+0x131a2ae (flags: RTC_MARK_SKIP_ASSERT=1)
+VEH skip console assert t_ms=970265 at=IMG+0x131a2ad -> rip=IMG+0x131a2ae (flags: RTC_MARK_SKIP_ASSERT=1)
+VEH skip console assert t_ms=970265 at=IMG+0x131a2ad -> rip=IMG+0x131a2ae (flags: RTC_MARK_SKIP_ASSERT=1)
+VEH skip console assert t_ms=970281 at=IMG+0x131a2ad -> rip=IMG+0x131a2ae (flags: RTC_MARK_SKIP_ASSERT=1)
+VEH skip console assert t_ms=970281 at=IMG+0x131a2ad -> rip=IMG+0x131a2ae (flags: RTC_MARK_SKIP_ASSERT=1)
+VEH skip console assert t_ms=970296 at=IMG+0x131a2ad -> rip=IMG+0x131a2ae (flags: RTC_MARK_SKIP_ASSERT=1)
+VEH skip console assert t_ms=970296 at=IMG+0x131a2ad -> rip=IMG+0x131a2ae (flags: RTC_MARK_SKIP_ASSERT=1)
+VEH skip console assert t_ms=970312 at=IMG+0x131a2ad -> rip=IMG+0x131a2ae (flags: RTC_MARK_SKIP_ASSERT=1)
+VEH skip console assert t_ms=970312 at=IMG+0x131a2ad -> rip=IMG+0x131a2ae (flags: RTC_MARK_SKIP_ASSERT=1)
+VEH skip console assert t_ms=970328 at=IMG+0x131a2ad -> rip=IMG+0x131a2ae (flags: RTC_MARK_SKIP_ASSERT=1)
+VEH skip console assert t_ms=970328 at=IMG+0x131a2ad -> rip=IMG+0x131a2ae (flags: RTC_MARK_SKIP_ASSERT=1)
+VEH skip console assert t_ms=970328 at=IMG+0x131a2ad -> rip=IMG+0x131a2ae (flags: RTC_MARK_SKIP_ASSERT=1)
+VEH skip console assert t_ms=970328 at=IMG+0x131a2ad -> rip=IMG+0x131a2ae (flags: RTC_MARK_SKIP_ASSERT=1)
+VEH skip console assert t_ms=970328 at=IMG+0x131a2ad -> rip=IMG+0x131a2ae (flags: RTC_MARK_SKIP_ASSERT=1)
+VEH skip console assert t_ms=970328 at=IMG+0x131a2ad -> rip=IMG+0x131a2ae (flags: RTC_MARK_SKIP_ASSERT=1)
+VEH skip console assert t_ms=970343 at=IMG+0x131a2ad -> rip=IMG+0x131a2ae (flags: RTC_MARK_SKIP_ASSERT=1)
+VEH skip console assert t_ms=970343 at=IMG+0x131a2ad -> rip=IMG+0x131a2ae (flags: RTC_MARK_SKIP_ASSERT=1)
+VEH skip console assert t_ms=970343 at=IMG+0x131a2ad -> rip=IMG+0x131a2ae (flags: RTC_MARK_SKIP_ASSERT=1)
+VEH skip console assert t_ms=970359 at=IMG+0x131a2ad -> rip=IMG+0x131a2ae (flags: RTC_MARK_SKIP_ASSERT=1)
+VEH skip console assert t_ms=970359 at=IMG+0x131a2ad -> rip=IMG+0x131a2ae (flags: RTC_MARK_SKIP_ASSERT=1)
+VEH skip console assert t_ms=970359 at=IMG+0x131a2ad -> rip=IMG+0x131a2ae (flags: RTC_MARK_SKIP_ASSERT=1)
+VEH skip console assert t_ms=970359 at=IMG+0x131a2ad -> rip=IMG+0x131a2ae (flags: RTC_MARK_SKIP_ASSERT=1)
+VEH skip console assert t_ms=970375 at=IMG+0x131a2ad -> rip=IMG+0x131a2ae (flags: RTC_MARK_SKIP_ASSERT=1)
+VEH skip console assert t_ms=970375 at=IMG+0x131a2ad -> rip=IMG+0x131a2ae (flags: RTC_MARK_SKIP_ASSERT=1)
+VEH skip console assert t_ms=970375 at=IMG+0x131a2ad -> rip=IMG+0x131a2ae (flags: RTC_MARK_SKIP_ASSERT=1)
+VEH skip console assert t_ms=970375 at=IMG+0x131a2ad -> rip=IMG+0x131a2ae (flags: RTC_MARK_SKIP_ASSERT=1)
+VEH skip console assert t_ms=970390 at=IMG+0x131a2ad -> rip=IMG+0x131a2ae (flags: RTC_MARK_SKIP_ASSERT=1)
+VEH skip console assert t_ms=970390 at=IMG+0x131a2ad -> rip=IMG+0x131a2ae (flags: RTC_MARK_SKIP_ASSERT=1)
+VEH skip console assert t_ms=970390 at=IMG+0x131a2ad -> rip=IMG+0x131a2ae (flags: RTC_MARK_SKIP_ASSERT=1)
+VEH skip console assert t_ms=970390 at=IMG+0x131a2ad -> rip=IMG+0x131a2ae (flags: RTC_MARK_SKIP_ASSERT=1)
+VEH skip console assert t_ms=970390 at=IMG+0x131a2ad -> rip=IMG+0x131a2ae (flags: RTC_MARK_SKIP_ASSERT=1)
+VEH skip console assert t_ms=970406 at=IMG+0x131a2ad -> rip=IMG+0x131a2ae (flags: RTC_MARK_SKIP_ASSERT=1)
+VEH skip console assert t_ms=970406 at=IMG+0x131a2ad -> rip=IMG+0x131a2ae (flags: RTC_MARK_SKIP_ASSERT=1)
+VEH skip console assert t_ms=970406 at=IMG+0x131a2ad -> rip=IMG+0x131a2ae (flags: RTC_MARK_SKIP_ASSERT=1)
+VEH skip console assert t_ms=970406 at=IMG+0x131a2ad -> rip=IMG+0x131a2ae (flags: RTC_MARK_SKIP_ASSERT=1)
+VEH skip console assert t_ms=970406 at=IMG+0x131a2ad -> rip=IMG+0x131a2ae (flags: RTC_MARK_SKIP_ASSERT=1)
+VEH skip console assert t_ms=970421 at=IMG+0x131a2ad -> rip=IMG+0x131a2ae (flags: RTC_MARK_SKIP_ASSERT=1)
+VEH skip console assert t_ms=970421 at=IMG+0x131a2ad -> rip=IMG+0x131a2ae (flags: RTC_MARK_SKIP_ASSERT=1)
+VEH skip console assert t_ms=970421 at=IMG+0x131a2ad -> rip=IMG+0x131a2ae (flags: RTC_MARK_SKIP_ASSERT=1)
+VEH skip console assert t_ms=970421 at=IMG+0x131a2ad -> rip=IMG+0x131a2ae (flags: RTC_MARK_SKIP_ASSERT=1)
+VEH skip console assert t_ms=970437 at=IMG+0x131a2ad -> rip=IMG+0x131a2ae (flags: RTC_MARK_SKIP_ASSERT=1)
+VEH skip console assert t_ms=970437 at=IMG+0x131a2ad -> rip=IMG+0x131a2ae (flags: RTC_MARK_SKIP_ASSERT=1)
+VEH skip console assert t_ms=970437 at=IMG+0x131a2ad -> rip=IMG+0x131a2ae (flags: RTC_MARK_SKIP_ASSERT=1)
+VEH skip console assert t_ms=970437 at=IMG+0x131a2ad -> rip=IMG+0x131a2ae (flags: RTC_MARK_SKIP_ASSERT=1)
+VEH skip console assert t_ms=970453 at=IMG+0x131a2ad -> rip=IMG+0x131a2ae (flags: RTC_MARK_SKIP_ASSERT=1)
+VEH skip console assert t_ms=970453 at=IMG+0x131a2ad -> rip=IMG+0x131a2ae (flags: RTC_MARK_SKIP_ASSERT=1)
+VEH skip console assert t_ms=970453 at=IMG+0x131a2ad -> rip=IMG+0x131a2ae (flags: RTC_MARK_SKIP_ASSERT=1)
+VEH skip console assert t_ms=970453 at=IMG+0x131a2ad -> rip=IMG+0x131a2ae (flags: RTC_MARK_SKIP_ASSERT=1)
+VEH skip console assert t_ms=970453 at=IMG+0x131a2ad -> rip=IMG+0x131a2ae (flags: RTC_MARK_SKIP_ASSERT=1)
+VEH skip console assert t_ms=970468 at=IMG+0x131a2ad -> rip=IMG+0x131a2ae (flags: RTC_MARK_SKIP_ASSERT=1)
+VEH skip console assert t_ms=970468 at=IMG+0x131a2ad -> rip=IMG+0x131a2ae (flags: RTC_MARK_SKIP_ASSERT=1)
+VEH skip console assert t_ms=970468 at=IMG+0x131a2ad -> rip=IMG+0x131a2ae (flags: RTC_MARK_SKIP_ASSERT=1)
+VEH skip console assert t_ms=970468 at=IMG+0x131a2ad -> rip=IMG+0x131a2ae (flags: RTC_MARK_SKIP_ASSERT=1)
+VEH skip console assert t_ms=970484 at=IMG+0x131a2ad -> rip=IMG+0x131a2ae (flags: RTC_MARK_SKIP_ASSERT=1)
+VEH skip console assert t_ms=970484 at=IMG+0x131a2ad -> rip=IMG+0x131a2ae (flags: RTC_MARK_SKIP_ASSERT=1)
+VEH skip console assert t_ms=970500 at=IMG+0x131a2ad -> rip=IMG+0x131a2ae (flags: RTC_MARK_SKIP_ASSERT=1)
+VEH skip console assert t_ms=970500 at=IMG+0x131a2ad -> rip=IMG+0x131a2ae (flags: RTC_MARK_SKIP_ASSERT=1)
+VEH skip console assert t_ms=970500 at=IMG+0x131a2ad -> rip=IMG+0x131a2ae (flags: RTC_MARK_SKIP_ASSERT=1)
+VEH skip console assert t_ms=970515 at=IMG+0x131a2ad -> rip=IMG+0x131a2ae (flags: RTC_MARK_SKIP_ASSERT=1)
+VEH skip console assert t_ms=970515 at=IMG+0x131a2ad -> rip=IMG+0x131a2ae (flags: RTC_MARK_SKIP_ASSERT=1)
+VEH skip console assert t_ms=970515 at=IMG+0x131a2ad -> rip=IMG+0x131a2ae (flags: RTC_MARK_SKIP_ASSERT=1)
+VEH repeat code=0x80000003 key=0x19304a79 count=100
+VEH repeat code=0x80000003 key=0xc21e60b9 count=100
+VEH repeat code=0x80000003 key=0xc11795e9 count=100
+VEH repeat code=0x80000003 key=0x02fa84b9 count=100
+VEH repeat code=0x80000003 key=0xfa15c799 count=100
+VEH skip console assert t_ms=970531 at=IMG+0x131a2ad -> rip=IMG+0x131a2ae (flags: RTC_MARK_SKIP_ASSERT=1)
+VEH skip console assert t_ms=970531 at=IMG+0x131a2ad -> rip=IMG+0x131a2ae (flags: RTC_MARK_SKIP_ASSERT=1)
+VEH skip console assert t_ms=970546 at=IMG+0x131a2ad -> rip=IMG+0x131a2ae (flags: RTC_MARK_SKIP_ASSERT=1)
+VEH skip console assert t_ms=970546 at=IMG+0x131a2ad -> rip=IMG+0x131a2ae (flags: RTC_MARK_SKIP_ASSERT=1)
+VEH skip console assert t_ms=970546 at=IMG+0x131a2ad -> rip=IMG+0x131a2ae (flags: RTC_MARK_SKIP_ASSERT=1)
+VEH skip console assert t_ms=970562 at=IMG+0x131a2ad -> rip=IMG+0x131a2ae (flags: RTC_MARK_SKIP_ASSERT=1)
+VEH skip console assert t_ms=970562 at=IMG+0x131a2ad -> rip=IMG+0x131a2ae (flags: RTC_MARK_SKIP_ASSERT=1)
+VEH skip console assert t_ms=970562 at=IMG+0x131a2ad -> rip=IMG+0x131a2ae (flags: RTC_MARK_SKIP_ASSERT=1)
+VEH skip console assert t_ms=970562 at=IMG+0x131a2ad -> rip=IMG+0x131a2ae (flags: RTC_MARK_SKIP_ASSERT=1)
+VEH skip console assert t_ms=970562 at=IMG+0x131a2ad -> rip=IMG+0x131a2ae (flags: RTC_MARK_SKIP_ASSERT=1)
+VEH skip console assert t_ms=970578 at=IMG+0x131a2ad -> rip=IMG+0x131a2ae (flags: RTC_MARK_SKIP_ASSERT=1)
+VEH skip console assert t_ms=970578 at=IMG+0x131a2ad -> rip=IMG+0x131a2ae (flags: RTC_MARK_SKIP_ASSERT=1)
+VEH skip console assert t_ms=970578 at=IMG+0x131a2ad -> rip=IMG+0x131a2ae (flags: RTC_MARK_SKIP_ASSERT=1)
+VEH skip console assert t_ms=970593 at=IMG+0x131a2ad -> rip=IMG+0x131a2ae (flags: RTC_MARK_SKIP_ASSERT=1)
+VEH skip console assert t_ms=970593 at=IMG+0x131a2ad -> rip=IMG+0x131a2ae (flags: RTC_MARK_SKIP_ASSERT=1)
+VEH skip console assert t_ms=970593 at=IMG+0x131a2ad -> rip=IMG+0x131a2ae (flags: RTC_MARK_SKIP_ASSERT=1)
+VEH skip console assert t_ms=970593 at=IMG+0x131a2ad -> rip=IMG+0x131a2ae (flags: RTC_MARK_SKIP_ASSERT=1)
+VEH skip console assert t_ms=970609 at=IMG+0x131a2ad -> rip=IMG+0x131a2ae (flags: RTC_MARK_SKIP_ASSERT=1)
+VEH skip console assert t_ms=970609 at=IMG+0x131a2ad -> rip=IMG+0x131a2ae (flags: RTC_MARK_SKIP_ASSERT=1)
+VEH skip console assert t_ms=970609 at=IMG+0x131a2ad -> rip=IMG+0x131a2ae (flags: RTC_MARK_SKIP_ASSERT=1)
+VEH skip console assert t_ms=970609 at=IMG+0x131a2ad -> rip=IMG+0x131a2ae (flags: RTC_MARK_SKIP_ASSERT=1)
+VEH skip console assert t_ms=970609 at=IMG+0x131a2ad -> rip=IMG+0x131a2ae (flags: RTC_MARK_SKIP_ASSERT=1)
+VEH skip console assert t_ms=970625 at=IMG+0x131a2ad -> rip=IMG+0x131a2ae (flags: RTC_MARK_SKIP_ASSERT=1)
+VEH skip console assert t_ms=970625 at=IMG+0x131a2ad -> rip=IMG+0x131a2ae (flags: RTC_MARK_SKIP_ASSERT=1)
+VEH skip console assert t_ms=970625 at=IMG+0x131a2ad -> rip=IMG+0x131a2ae (flags: RTC_MARK_SKIP_ASSERT=1)
+VEH skip console assert t_ms=970625 at=IMG+0x131a2ad -> rip=IMG+0x131a2ae (flags: RTC_MARK_SKIP_ASSERT=1)
+VEH skip console assert t_ms=970625 at=IMG+0x131a2ad -> rip=IMG+0x131a2ae (flags: RTC_MARK_SKIP_ASSERT=1)
+VEH skip console assert t_ms=970640 at=IMG+0x131a2ad -> rip=IMG+0x131a2ae (flags: RTC_MARK_SKIP_ASSERT=1)
+VEH skip console assert t_ms=970640 at=IMG+0x131a2ad -> rip=IMG+0x131a2ae (flags: RTC_MARK_SKIP_ASSERT=1)
+VEH skip console assert t_ms=970640 at=IMG+0x131a2ad -> rip=IMG+0x131a2ae (flags: RTC_MARK_SKIP_ASSERT=1)
+VEH skip console assert t_ms=970640 at=IMG+0x131a2ad -> rip=IMG+0x131a2ae (flags: RTC_MARK_SKIP_ASSERT=1)
+VEH skip console assert t_ms=970656 at=IMG+0x131a2ad -> rip=IMG+0x131a2ae (flags: RTC_MARK_SKIP_ASSERT=1)
+VEH skip console assert t_ms=970656 at=IMG+0x131a2ad -> rip=IMG+0x131a2ae (flags: RTC_MARK_SKIP_ASSERT=1)
+VEH skip console assert t_ms=970656 at=IMG+0x131a2ad -> rip=IMG+0x131a2ae (flags: RTC_MARK_SKIP_ASSERT=1)
+VEH skip console assert t_ms=970656 at=IMG+0x131a2ad -> rip=IMG+0x131a2ae (flags: RTC_MARK_SKIP_ASSERT=1)
+VEH skip console assert t_ms=970656 at=IMG+0x131a2ad -> rip=IMG+0x131a2ae (flags: RTC_MARK_SKIP_ASSERT=1)
+VEH skip console assert t_ms=970671 at=IMG+0x131a2ad -> rip=IMG+0x131a2ae (flags: RTC_MARK_SKIP_ASSERT=1)
+VEH skip console assert t_ms=970671 at=IMG+0x131a2ad -> rip=IMG+0x131a2ae (flags: RTC_MARK_SKIP_ASSERT=1)
+VEH skip console assert t_ms=970671 at=IMG+0x131a2ad -> rip=IMG+0x131a2ae (flags: RTC_MARK_SKIP_ASSERT=1)
+VEH skip console assert t_ms=970671 at=IMG+0x131a2ad -> rip=IMG+0x131a2ae (flags: RTC_MARK_SKIP_ASSERT=1)
+VEH skip console assert t_ms=970671 at=IMG+0x131a2ad -> rip=IMG+0x131a2ae (flags: RTC_MARK_SKIP_ASSERT=1)
+VEH skip console assert t_ms=970687 at=IMG+0x131a2ad -> rip=IMG+0x131a2ae (flags: RTC_MARK_SKIP_ASSERT=1)
+VEH skip console assert t_ms=970687 at=IMG+0x131a2ad -> rip=IMG+0x131a2ae (flags: RTC_MARK_SKIP_ASSERT=1)
+VEH skip console assert t_ms=970687 at=IMG+0x131a2ad -> rip=IMG+0x131a2ae (flags: RTC_MARK_SKIP_ASSERT=1)
+VEH skip console assert t_ms=970687 at=IMG+0x131a2ad -> rip=IMG+0x131a2ae (flags: RTC_MARK_SKIP_ASSERT=1)
+VEH skip console assert t_ms=970687 at=IMG+0x131a2ad -> rip=IMG+0x131a2ae (flags: RTC_MARK_SKIP_ASSERT=1)
+VEH skip console assert t_ms=970703 at=IMG+0x131a2ad -> rip=IMG+0x131a2ae (flags: RTC_MARK_SKIP_ASSERT=1)
+VEH skip console assert t_ms=970703 at=IMG+0x131a2ad -> rip=IMG+0x131a2ae (flags: RTC_MARK_SKIP_ASSERT=1)
+VEH skip console assert t_ms=970703 at=IMG+0x131a2ad -> rip=IMG+0x131a2ae (flags: RTC_MARK_SKIP_ASSERT=1)
+VEH skip console assert t_ms=970703 at=IMG+0x131a2ad -> rip=IMG+0x131a2ae (flags: RTC_MARK_SKIP_ASSERT=1)
+VEH skip console assert t_ms=970718 at=IMG+0x131a2ad -> rip=IMG+0x131a2ae (flags: RTC_MARK_SKIP_ASSERT=1)
+VEH skip console assert t_ms=970718 at=IMG+0x131a2ad -> rip=IMG+0x131a2ae (flags: RTC_MARK_SKIP_ASSERT=1)
+VEH skip console assert t_ms=970718 at=IMG+0x131a2ad -> rip=IMG+0x131a2ae (flags: RTC_MARK_SKIP_ASSERT=1)
+VEH skip console assert t_ms=970734 at=IMG+0x131a2ad -> rip=IMG+0x131a2ae (flags: RTC_MARK_SKIP_ASSERT=1)
+VEH skip console assert t_ms=970734 at=IMG+0x131a2ad -> rip=IMG+0x131a2ae (flags: RTC_MARK_SKIP_ASSERT=1)
+VEH skip console assert t_ms=970734 at=IMG+0x131a2ad -> rip=IMG+0x131a2ae (flags: RTC_MARK_SKIP_ASSERT=1)
+VEH skip console assert t_ms=970734 at=IMG+0x131a2ad -> rip=IMG+0x131a2ae (flags: RTC_MARK_SKIP_ASSERT=1)
+VEH skip console assert t_ms=970750 at=IMG+0x131a2ad -> rip=IMG+0x131a2ae (flags: RTC_MARK_SKIP_ASSERT=1)
+VEH skip console assert t_ms=970750 at=IMG+0x131a2ad -> rip=IMG+0x131a2ae (flags: RTC_MARK_SKIP_ASSERT=1)
+VEH skip console assert t_ms=970750 at=IMG+0x131a2ad -> rip=IMG+0x131a2ae (flags: RTC_MARK_SKIP_ASSERT=1)
+VEH skip console assert t_ms=970765 at=IMG+0x131a2ad -> rip=IMG+0x131a2ae (flags: RTC_MARK_SKIP_ASSERT=1)
+VEH skip console assert t_ms=970765 at=IMG+0x131a2ad -> rip=IMG+0x131a2ae (flags: RTC_MARK_SKIP_ASSERT=1)
+VEH skip console assert t_ms=970765 at=IMG+0x131a2ad -> rip=IMG+0x131a2ae (flags: RTC_MARK_SKIP_ASSERT=1)
+VEH skip console assert t_ms=970765 at=IMG+0x131a2ad -> rip=IMG+0x131a2ae (flags: RTC_MARK_SKIP_ASSERT=1)
+VEH skip console assert t_ms=970781 at=IMG+0x131a2ad -> rip=IMG+0x131a2ae (flags: RTC_MARK_SKIP_ASSERT=1)
+VEH skip console assert t_ms=970781 at=IMG+0x131a2ad -> rip=IMG+0x131a2ae (flags: RTC_MARK_SKIP_ASSERT=1)
+VEH skip console assert t_ms=970781 at=IMG+0x131a2ad -> rip=IMG+0x131a2ae (flags: RTC_MARK_SKIP_ASSERT=1)
+VEH skip console assert t_ms=970781 at=IMG+0x131a2ad -> rip=IMG+0x131a2ae (flags: RTC_MARK_SKIP_ASSERT=1)
+VEH skip console assert t_ms=970781 at=IMG+0x131a2ad -> rip=IMG+0x131a2ae (flags: RTC_MARK_SKIP_ASSERT=1)
+VEH skip console assert t_ms=970781 at=IMG+0x131a2ad -> rip=IMG+0x131a2ae (flags: RTC_MARK_SKIP_ASSERT=1)
+VEH skip console assert t_ms=970796 at=IMG+0x131a2ad -> rip=IMG+0x131a2ae (flags: RTC_MARK_SKIP_ASSERT=1)
+VEH skip console assert t_ms=970796 at=IMG+0x131a2ad -> rip=IMG+0x131a2ae (flags: RTC_MARK_SKIP_ASSERT=1)
+VEH skip console assert t_ms=970796 at=IMG+0x131a2ad -> rip=IMG+0x131a2ae (flags: RTC_MARK_SKIP_ASSERT=1)
+VEH skip console assert t_ms=970796 at=IMG+0x131a2ad -> rip=IMG+0x131a2ae (flags: RTC_MARK_SKIP_ASSERT=1)
+VEH skip console assert t_ms=970796 at=IMG+0x131a2ad -> rip=IMG+0x131a2ae (flags: RTC_MARK_SKIP_ASSERT=1)
+VEH skip console assert t_ms=970796 at=IMG+0x131a2ad -> rip=IMG+0x131a2ae (flags: RTC_MARK_SKIP_ASSERT=1)
+VEH skip console assert t_ms=970812 at=IMG+0x131a2ad -> rip=IMG+0x131a2ae (flags: RTC_MARK_SKIP_ASSERT=1)
+VEH skip console assert t_ms=970812 at=IMG+0x131a2ad -> rip=IMG+0x131a2ae (flags: RTC_MARK_SKIP_ASSERT=1)
+VEH skip console assert t_ms=970812 at=IMG+0x131a2ad -> rip=IMG+0x131a2ae (flags: RTC_MARK_SKIP_ASSERT=1)
+VEH skip console assert t_ms=970812 at=IMG+0x131a2ad -> rip=IMG+0x131a2ae (flags: RTC_MARK_SKIP_ASSERT=1)
+VEH skip console assert t_ms=970812 at=IMG+0x131a2ad -> rip=IMG+0x131a2ae (flags: RTC_MARK_SKIP_ASSERT=1)
+VEH skip console assert t_ms=970828 at=IMG+0x131a2ad -> rip=IMG+0x131a2ae (flags: RTC_MARK_SKIP_ASSERT=1)
+VEH skip console assert t_ms=970828 at=IMG+0x131a2ad -> rip=IMG+0x131a2ae (flags: RTC_MARK_SKIP_ASSERT=1)
+VEH skip console assert t_ms=970828 at=IMG+0x131a2ad -> rip=IMG+0x131a2ae (flags: RTC_MARK_SKIP_ASSERT=1)
+VEH skip console assert t_ms=970828 at=IMG+0x131a2ad -> rip=IMG+0x131a2ae (flags: RTC_MARK_SKIP_ASSERT=1)
+VEH skip console assert t_ms=970828 at=IMG+0x131a2ad -> rip=IMG+0x131a2ae (flags: RTC_MARK_SKIP_ASSERT=1)
+VEH skip console assert t_ms=970843 at=IMG+0x131a2ad -> rip=IMG+0x131a2ae (flags: RTC_MARK_SKIP_ASSERT=1)
+VEH skip console assert t_ms=970843 at=IMG+0x131a2ad -> rip=IMG+0x131a2ae (flags: RTC_MARK_SKIP_ASSERT=1)
+VEH skip console assert t_ms=970843 at=IMG+0x131a2ad -> rip=IMG+0x131a2ae (flags: RTC_MARK_SKIP_ASSERT=1)
+VEH skip console assert t_ms=970843 at=IMG+0x131a2ad -> rip=IMG+0x131a2ae (flags: RTC_MARK_SKIP_ASSERT=1)
+VEH skip console assert t_ms=970843 at=IMG+0x131a2ad -> rip=IMG+0x131a2ae (flags: RTC_MARK_SKIP_ASSERT=1)
+VEH skip console assert t_ms=970859 at=IMG+0x131a2ad -> rip=IMG+0x131a2ae (flags: RTC_MARK_SKIP_ASSERT=1)
+VEH skip console assert t_ms=970859 at=IMG+0x131a2ad -> rip=IMG+0x131a2ae (flags: RTC_MARK_SKIP_ASSERT=1)
+VEH skip console assert t_ms=970859 at=IMG+0x131a2ad -> rip=IMG+0x131a2ae (flags: RTC_MARK_SKIP_ASSERT=1)
+VEH skip console assert t_ms=970859 at=IMG+0x131a2ad -> rip=IMG+0x131a2ae (flags: RTC_MARK_SKIP_ASSERT=1)
+VEH skip console assert t_ms=970859 at=IMG+0x131a2ad -> rip=IMG+0x131a2ae (flags: RTC_MARK_SKIP_ASSERT=1)
+VEH skip console assert t_ms=970859 at=IMG+0x131a2ad -> rip=IMG+0x131a2ae (flags: RTC_MARK_SKIP_ASSERT=1)
+VEH skip console assert t_ms=970875 at=IMG+0x131a2ad -> rip=IMG+0x131a2ae (flags: RTC_MARK_SKIP_ASSERT=1)
+VEH skip console assert t_ms=970875 at=IMG+0x131a2ad -> rip=IMG+0x131a2ae (flags: RTC_MARK_SKIP_ASSERT=1)
+VEH skip console assert t_ms=970875 at=IMG+0x131a2ad -> rip=IMG+0x131a2ae (flags: RTC_MARK_SKIP_ASSERT=1)
+VEH skip console assert t_ms=970875 at=IMG+0x131a2ad -> rip=IMG+0x131a2ae (flags: RTC_MARK_SKIP_ASSERT=1)
+VEH skip console assert t_ms=970890 at=IMG+0x131a2ad -> rip=IMG+0x131a2ae (flags: RTC_MARK_SKIP_ASSERT=1)
+VEH skip console assert t_ms=970890 at=IMG+0x131a2ad -> rip=IMG+0x131a2ae (flags: RTC_MARK_SKIP_ASSERT=1)
+VEH skip console assert t_ms=970890 at=IMG+0x131a2ad -> rip=IMG+0x131a2ae (flags: RTC_MARK_SKIP_ASSERT=1)
+VEH skip console assert t_ms=970890 at=IMG+0x131a2ad -> rip=IMG+0x131a2ae (flags: RTC_MARK_SKIP_ASSERT=1)
+VEH skip console assert t_ms=970890 at=IMG+0x131a2ad -> rip=IMG+0x131a2ae (flags: RTC_MARK_SKIP_ASSERT=1)
+VEH skip console assert t_ms=970906 at=IMG+0x131a2ad -> rip=IMG+0x131a2ae (flags: RTC_MARK_SKIP_ASSERT=1)
+VEH skip console assert t_ms=970906 at=IMG+0x131a2ad -> rip=IMG+0x131a2ae (flags: RTC_MARK_SKIP_ASSERT=1)
+VEH skip console assert t_ms=970906 at=IMG+0x131a2ad -> rip=IMG+0x131a2ae (flags: RTC_MARK_SKIP_ASSERT=1)
+VEH skip console assert t_ms=970906 at=IMG+0x131a2ad -> rip=IMG+0x131a2ae (flags: RTC_MARK_SKIP_ASSERT=1)
+VEH skip console assert t_ms=970906 at=IMG+0x131a2ad -> rip=IMG+0x131a2ae (flags: RTC_MARK_SKIP_ASSERT=1)
+VEH skip console assert t_ms=970906 at=IMG+0x131a2ad -> rip=IMG+0x131a2ae (flags: RTC_MARK_SKIP_ASSERT=1)
+VEH skip console assert t_ms=970921 at=IMG+0x131a2ad -> rip=IMG+0x131a2ae (flags: RTC_MARK_SKIP_ASSERT=1)
+VEH skip console assert t_ms=970921 at=IMG+0x131a2ad -> rip=IMG+0x131a2ae (flags: RTC_MARK_SKIP_ASSERT=1)
+VEH skip console assert t_ms=970921 at=IMG+0x131a2ad -> rip=IMG+0x131a2ae (flags: RTC_MARK_SKIP_ASSERT=1)
+VEH skip console assert t_ms=970921 at=IMG+0x131a2ad -> rip=IMG+0x131a2ae (flags: RTC_MARK_SKIP_ASSERT=1)
+VEH skip console assert t_ms=970921 at=IMG+0x131a2ad -> rip=IMG+0x131a2ae (flags: RTC_MARK_SKIP_ASSERT=1)
+VEH skip console assert t_ms=970921 at=IMG+0x131a2ad -> rip=IMG+0x131a2ae (flags: RTC_MARK_SKIP_ASSERT=1)
+VEH skip console assert t_ms=970937 at=IMG+0x131a2ad -> rip=IMG+0x131a2ae (flags: RTC_MARK_SKIP_ASSERT=1)
+VEH skip console assert t_ms=970937 at=IMG+0x131a2ad -> rip=IMG+0x131a2ae (flags: RTC_MARK_SKIP_ASSERT=1)
+VEH skip console assert t_ms=970937 at=IMG+0x131a2ad -> rip=IMG+0x131a2ae (flags: RTC_MARK_SKIP_ASSERT=1)
+VEH skip console assert t_ms=970953 at=IMG+0x131a2ad -> rip=IMG+0x131a2ae (flags: RTC_MARK_SKIP_ASSERT=1)
+VEH skip console assert t_ms=970953 at=IMG+0x131a2ad -> rip=IMG+0x131a2ae (flags: RTC_MARK_SKIP_ASSERT=1)
+VEH skip console assert t_ms=970953 at=IMG+0x131a2ad -> rip=IMG+0x131a2ae (flags: RTC_MARK_SKIP_ASSERT=1)
+VEH skip console assert t_ms=970968 at=IMG+0x131a2ad -> rip=IMG+0x131a2ae (flags: RTC_MARK_SKIP_ASSERT=1)
+VEH skip console assert t_ms=970968 at=IMG+0x131a2ad -> rip=IMG+0x131a2ae (flags: RTC_MARK_SKIP_ASSERT=1)
+VEH skip console assert t_ms=970968 at=IMG+0x131a2ad -> rip=IMG+0x131a2ae (flags: RTC_MARK_SKIP_ASSERT=1)
+VEH skip console assert t_ms=970968 at=IMG+0x131a2ad -> rip=IMG+0x131a2ae (flags: RTC_MARK_SKIP_ASSERT=1)
+VEH skip console assert t_ms=970984 at=IMG+0x131a2ad -> rip=IMG+0x131a2ae (flags: RTC_MARK_SKIP_ASSERT=1)
+VEH skip console assert t_ms=970984 at=IMG+0x131a2ad -> rip=IMG+0x131a2ae (flags: RTC_MARK_SKIP_ASSERT=1)
+VEH skip console assert t_ms=970984 at=IMG+0x131a2ad -> rip=IMG+0x131a2ae (flags: RTC_MARK_SKIP_ASSERT=1)
+VEH skip console assert t_ms=971000 at=IMG+0x131a2ad -> rip=IMG+0x131a2ae (flags: RTC_MARK_SKIP_ASSERT=1)
+VEH skip console assert t_ms=971000 at=IMG+0x131a2ad -> rip=IMG+0x131a2ae (flags: RTC_MARK_SKIP_ASSERT=1)
+VEH skip console assert t_ms=971000 at=IMG+0x131a2ad -> rip=IMG+0x131a2ae (flags: RTC_MARK_SKIP_ASSERT=1)
+VEH skip console assert t_ms=971000 at=IMG+0x131a2ad -> rip=IMG+0x131a2ae (flags: RTC_MARK_SKIP_ASSERT=1)
+VEH skip console assert t_ms=971000 at=IMG+0x131a2ad -> rip=IMG+0x131a2ae (flags: RTC_MARK_SKIP_ASSERT=1)
+VEH skip console assert t_ms=971015 at=IMG+0x131a2ad -> rip=IMG+0x131a2ae (flags: RTC_MARK_SKIP_ASSERT=1)
+VEH skip console assert t_ms=971015 at=IMG+0x131a2ad -> rip=IMG+0x131a2ae (flags: RTC_MARK_SKIP_ASSERT=1)
+VEH skip console assert t_ms=971015 at=IMG+0x131a2ad -> rip=IMG+0x131a2ae (flags: RTC_MARK_SKIP_ASSERT=1)
+VEH skip console assert t_ms=971031 at=IMG+0x131a2ad -> rip=IMG+0x131a2ae (flags: RTC_MARK_SKIP_ASSERT=1)
+VEH skip console assert t_ms=971031 at=IMG+0x131a2ad -> rip=IMG+0x131a2ae (flags: RTC_MARK_SKIP_ASSERT=1)
+VEH skip console assert t_ms=971031 at=IMG+0x131a2ad -> rip=IMG+0x131a2ae (flags: RTC_MARK_SKIP_ASSERT=1)
+VEH skip console assert t_ms=971046 at=IMG+0x131a2ad -> rip=IMG+0x131a2ae (flags: RTC_MARK_SKIP_ASSERT=1)
+VEH skip console assert t_ms=971046 at=IMG+0x131a2ad -> rip=IMG+0x131a2ae (flags: RTC_MARK_SKIP_ASSERT=1)
+VEH skip console assert t_ms=971046 at=IMG+0x131a2ad -> rip=IMG+0x131a2ae (flags: RTC_MARK_SKIP_ASSERT=1)
+VEH skip console assert t_ms=971046 at=IMG+0x131a2ad -> rip=IMG+0x131a2ae (flags: RTC_MARK_SKIP_ASSERT=1)
+VEH skip console assert t_ms=971062 at=IMG+0x131a2ad -> rip=IMG+0x131a2ae (flags: RTC_MARK_SKIP_ASSERT=1)
+VEH skip console assert t_ms=971062 at=IMG+0x131a2ad -> rip=IMG+0x131a2ae (flags: RTC_MARK_SKIP_ASSERT=1)
+VEH skip console assert t_ms=971062 at=IMG+0x131a2ad -> rip=IMG+0x131a2ae (flags: RTC_MARK_SKIP_ASSERT=1)
+VEH skip console assert t_ms=971078 at=IMG+0x131a2ad -> rip=IMG+0x131a2ae (flags: RTC_MARK_SKIP_ASSERT=1)
+VEH skip console assert t_ms=971078 at=IMG+0x131a2ad -> rip=IMG+0x131a2ae (flags: RTC_MARK_SKIP_ASSERT=1)
+VEH skip console assert t_ms=971093 at=IMG+0x131a2ad -> rip=IMG+0x131a2ae (flags: RTC_MARK_SKIP_ASSERT=1)
+VEH skip console assert t_ms=971093 at=IMG+0x131a2ad -> rip=IMG+0x131a2ae (flags: RTC_MARK_SKIP_ASSERT=1)
+VEH skip console assert t_ms=971093 at=IMG+0x131a2ad -> rip=IMG+0x131a2ae (flags: RTC_MARK_SKIP_ASSERT=1)
+VEH skip console assert t_ms=971093 at=IMG+0x131a2ad -> rip=IMG+0x131a2ae (flags: RTC_MARK_SKIP_ASSERT=1)
+VEH skip console assert t_ms=971093 at=IMG+0x131a2ad -> rip=IMG+0x131a2ae (flags: RTC_MARK_SKIP_ASSERT=1)
+VEH skip console assert t_ms=971109 at=IMG+0x131a2ad -> rip=IMG+0x131a2ae (flags: RTC_MARK_SKIP_ASSERT=1)
+VEH skip console assert t_ms=971125 at=IMG+0x131a2ad -> rip=IMG+0x131a2ae (flags: RTC_MARK_SKIP_ASSERT=1)
+VEH skip console assert t_ms=971125 at=IMG+0x131a2ad -> rip=IMG+0x131a2ae (flags: RTC_MARK_SKIP_ASSERT=1)
+VEH skip console assert t_ms=971125 at=IMG+0x131a2ad -> rip=IMG+0x131a2ae (flags: RTC_MARK_SKIP_ASSERT=1)
+VEH skip console assert t_ms=971140 at=IMG+0x131a2ad -> rip=IMG+0x131a2ae (flags: RTC_MARK_SKIP_ASSERT=1)
+VEH skip console assert t_ms=971140 at=IMG+0x131a2ad -> rip=IMG+0x131a2ae (flags: RTC_MARK_SKIP_ASSERT=1)
+VEH skip console assert t_ms=971140 at=IMG+0x131a2ad -> rip=IMG+0x131a2ae (flags: RTC_MARK_SKIP_ASSERT=1)
+VEH skip console assert t_ms=971140 at=IMG+0x131a2ad -> rip=IMG+0x131a2ae (flags: RTC_MARK_SKIP_ASSERT=1)
+VEH skip console assert t_ms=971156 at=IMG+0x131a2ad -> rip=IMG+0x131a2ae (flags: RTC_MARK_SKIP_ASSERT=1)
+VEH skip console assert t_ms=971156 at=IMG+0x131a2ad -> rip=IMG+0x131a2ae (flags: RTC_MARK_SKIP_ASSERT=1)
+VEH skip console assert t_ms=971156 at=IMG+0x131a2ad -> rip=IMG+0x131a2ae (flags: RTC_MARK_SKIP_ASSERT=1)
+VEH skip console assert t_ms=971156 at=IMG+0x131a2ad -> rip=IMG+0x131a2ae (flags: RTC_MARK_SKIP_ASSERT=1)
+VEH skip console assert t_ms=971156 at=IMG+0x131a2ad -> rip=IMG+0x131a2ae (flags: RTC_MARK_SKIP_ASSERT=1)
+VEH skip console assert t_ms=971171 at=IMG+0x131a2ad -> rip=IMG+0x131a2ae (flags: RTC_MARK_SKIP_ASSERT=1)
+VEH skip console assert t_ms=971171 at=IMG+0x131a2ad -> rip=IMG+0x131a2ae (flags: RTC_MARK_SKIP_ASSERT=1)
+VEH skip console assert t_ms=971171 at=IMG+0x131a2ad -> rip=IMG+0x131a2ae (flags: RTC_MARK_SKIP_ASSERT=1)
+VEH skip console assert t_ms=971187 at=IMG+0x131a2ad -> rip=IMG+0x131a2ae (flags: RTC_MARK_SKIP_ASSERT=1)
+VEH skip console assert t_ms=971203 at=IMG+0x131a2ad -> rip=IMG+0x131a2ae (flags: RTC_MARK_SKIP_ASSERT=1)
+VEH skip console assert t_ms=971203 at=IMG+0x131a2ad -> rip=IMG+0x131a2ae (flags: RTC_MARK_SKIP_ASSERT=1)
+VEH skip console assert t_ms=971203 at=IMG+0x131a2ad -> rip=IMG+0x131a2ae (flags: RTC_MARK_SKIP_ASSERT=1)
+VEH skip console assert t_ms=971203 at=IMG+0x131a2ad -> rip=IMG+0x131a2ae (flags: RTC_MARK_SKIP_ASSERT=1)
+VEH skip console assert t_ms=971218 at=IMG+0x131a2ad -> rip=IMG+0x131a2ae (flags: RTC_MARK_SKIP_ASSERT=1)
+VEH skip console assert t_ms=971218 at=IMG+0x131a2ad -> rip=IMG+0x131a2ae (flags: RTC_MARK_SKIP_ASSERT=1)
+VEH skip console assert t_ms=971218 at=IMG+0x131a2ad -> rip=IMG+0x131a2ae (flags: RTC_MARK_SKIP_ASSERT=1)
+VEH skip console assert t_ms=971218 at=IMG+0x131a2ad -> rip=IMG+0x131a2ae (flags: RTC_MARK_SKIP_ASSERT=1)
+VEH skip console assert t_ms=971218 at=IMG+0x131a2ad -> rip=IMG+0x131a2ae (flags: RTC_MARK_SKIP_ASSERT=1)
+VEH skip console assert t_ms=971234 at=IMG+0x131a2ad -> rip=IMG+0x131a2ae (flags: RTC_MARK_SKIP_ASSERT=1)
+VEH skip console assert t_ms=971234 at=IMG+0x131a2ad -> rip=IMG+0x131a2ae (flags: RTC_MARK_SKIP_ASSERT=1)
+VEH skip console assert t_ms=971234 at=IMG+0x131a2ad -> rip=IMG+0x131a2ae (flags: RTC_MARK_SKIP_ASSERT=1)
+VEH skip console assert t_ms=971234 at=IMG+0x131a2ad -> rip=IMG+0x131a2ae (flags: RTC_MARK_SKIP_ASSERT=1)
+VEH skip console assert t_ms=971250 at=IMG+0x131a2ad -> rip=IMG+0x131a2ae (flags: RTC_MARK_SKIP_ASSERT=1)
+VEH skip console assert t_ms=971250 at=IMG+0x131a2ad -> rip=IMG+0x131a2ae (flags: RTC_MARK_SKIP_ASSERT=1)
+VEH skip console assert t_ms=971250 at=IMG+0x131a2ad -> rip=IMG+0x131a2ae (flags: RTC_MARK_SKIP_ASSERT=1)
+VEH skip console assert t_ms=971250 at=IMG+0x131a2ad -> rip=IMG+0x131a2ae (flags: RTC_MARK_SKIP_ASSERT=1)
+VEH skip console assert t_ms=971250 at=IMG+0x131a2ad -> rip=IMG+0x131a2ae (flags: RTC_MARK_SKIP_ASSERT=1)
+VEH skip console assert t_ms=971265 at=IMG+0x131a2ad -> rip=IMG+0x131a2ae (flags: RTC_MARK_SKIP_ASSERT=1)
+VEH skip console assert t_ms=971265 at=IMG+0x131a2ad -> rip=IMG+0x131a2ae (flags: RTC_MARK_SKIP_ASSERT=1)
+VEH skip console assert t_ms=971265 at=IMG+0x131a2ad -> rip=IMG+0x131a2ae (flags: RTC_MARK_SKIP_ASSERT=1)
+VEH skip console assert t_ms=971265 at=IMG+0x131a2ad -> rip=IMG+0x131a2ae (flags: RTC_MARK_SKIP_ASSERT=1)
+VEH skip console assert t_ms=971281 at=IMG+0x131a2ad -> rip=IMG+0x131a2ae (flags: RTC_MARK_SKIP_ASSERT=1)
+VEH skip console assert t_ms=971281 at=IMG+0x131a2ad -> rip=IMG+0x131a2ae (flags: RTC_MARK_SKIP_ASSERT=1)
+VEH skip console assert t_ms=971281 at=IMG+0x131a2ad -> rip=IMG+0x131a2ae (flags: RTC_MARK_SKIP_ASSERT=1)
+VEH skip console assert t_ms=971296 at=IMG+0x131a2ad -> rip=IMG+0x131a2ae (flags: RTC_MARK_SKIP_ASSERT=1)
+VEH skip console assert t_ms=971296 at=IMG+0x131a2ad -> rip=IMG+0x131a2ae (flags: RTC_MARK_SKIP_ASSERT=1)
+VEH skip console assert t_ms=971312 at=IMG+0x131a2ad -> rip=IMG+0x131a2ae (flags: RTC_MARK_SKIP_ASSERT=1)
+VEH skip console assert t_ms=971312 at=IMG+0x131a2ad -> rip=IMG+0x131a2ae (flags: RTC_MARK_SKIP_ASSERT=1)
+VEH skip console assert t_ms=971312 at=IMG+0x131a2ad -> rip=IMG+0x131a2ae (flags: RTC_MARK_SKIP_ASSERT=1)
+VEH skip console assert t_ms=971328 at=IMG+0x131a2ad -> rip=IMG+0x131a2ae (flags: RTC_MARK_SKIP_ASSERT=1)
+VEH skip console assert t_ms=971328 at=IMG+0x131a2ad -> rip=IMG+0x131a2ae (flags: RTC_MARK_SKIP_ASSERT=1)
+VEH skip console assert t_ms=971328 at=IMG+0x131a2ad -> rip=IMG+0x131a2ae (flags: RTC_MARK_SKIP_ASSERT=1)
+VEH skip console assert t_ms=971343 at=IMG+0x131a2ad -> rip=IMG+0x131a2ae (flags: RTC_MARK_SKIP_ASSERT=1)
+VEH skip console assert t_ms=971343 at=IMG+0x131a2ad -> rip=IMG+0x131a2ae (flags: RTC_MARK_SKIP_ASSERT=1)
+VEH skip console assert t_ms=971343 at=IMG+0x131a2ad -> rip=IMG+0x131a2ae (flags: RTC_MARK_SKIP_ASSERT=1)
+VEH skip console assert t_ms=971343 at=IMG+0x131a2ad -> rip=IMG+0x131a2ae (flags: RTC_MARK_SKIP_ASSERT=1)
+VEH skip console assert t_ms=971343 at=IMG+0x131a2ad -> rip=IMG+0x131a2ae (flags: RTC_MARK_SKIP_ASSERT=1)
+VEH skip console assert t_ms=971359 at=IMG+0x131a2ad -> rip=IMG+0x131a2ae (flags: RTC_MARK_SKIP_ASSERT=1)
+VEH skip console assert t_ms=971359 at=IMG+0x131a2ad -> rip=IMG+0x131a2ae (flags: RTC_MARK_SKIP_ASSERT=1)
+VEH skip console assert t_ms=971359 at=IMG+0x131a2ad -> rip=IMG+0x131a2ae (flags: RTC_MARK_SKIP_ASSERT=1)
+VEH skip console assert t_ms=971359 at=IMG+0x131a2ad -> rip=IMG+0x131a2ae (flags: RTC_MARK_SKIP_ASSERT=1)
+VEH skip console assert t_ms=971359 at=IMG+0x131a2ad -> rip=IMG+0x131a2ae (flags: RTC_MARK_SKIP_ASSERT=1)
+VEH skip console assert t_ms=971359 at=IMG+0x131a2ad -> rip=IMG+0x131a2ae (flags: RTC_MARK_SKIP_ASSERT=1)
+VEH skip console assert t_ms=971375 at=IMG+0x131a2ad -> rip=IMG+0x131a2ae (flags: RTC_MARK_SKIP_ASSERT=1)
+VEH skip console assert t_ms=971375 at=IMG+0x131a2ad -> rip=IMG+0x131a2ae (flags: RTC_MARK_SKIP_ASSERT=1)
+VEH skip console assert t_ms=971375 at=IMG+0x131a2ad -> rip=IMG+0x131a2ae (flags: RTC_MARK_SKIP_ASSERT=1)
+VEH skip console assert t_ms=971375 at=IMG+0x131a2ad -> rip=IMG+0x131a2ae (flags: RTC_MARK_SKIP_ASSERT=1)
+VEH skip console assert t_ms=971375 at=IMG+0x131a2ad -> rip=IMG+0x131a2ae (flags: RTC_MARK_SKIP_ASSERT=1)
+VEH skip console assert t_ms=971390 at=IMG+0x131a2ad -> rip=IMG+0x131a2ae (flags: RTC_MARK_SKIP_ASSERT=1)
+VEH skip console assert t_ms=971390 at=IMG+0x131a2ad -> rip=IMG+0x131a2ae (flags: RTC_MARK_SKIP_ASSERT=1)
+VEH skip console assert t_ms=971390 at=IMG+0x131a2ad -> rip=IMG+0x131a2ae (flags: RTC_MARK_SKIP_ASSERT=1)
+VEH skip console assert t_ms=971406 at=IMG+0x131a2ad -> rip=IMG+0x131a2ae (flags: RTC_MARK_SKIP_ASSERT=1)
+VEH skip console assert t_ms=971406 at=IMG+0x131a2ad -> rip=IMG+0x131a2ae (flags: RTC_MARK_SKIP_ASSERT=1)
+VEH skip console assert t_ms=971406 at=IMG+0x131a2ad -> rip=IMG+0x131a2ae (flags: RTC_MARK_SKIP_ASSERT=1)
+VEH skip console assert t_ms=971406 at=IMG+0x131a2ad -> rip=IMG+0x131a2ae (flags: RTC_MARK_SKIP_ASSERT=1)
+VEH skip console assert t_ms=971406 at=IMG+0x131a2ad -> rip=IMG+0x131a2ae (flags: RTC_MARK_SKIP_ASSERT=1)
+VEH skip console assert t_ms=971421 at=IMG+0x131a2ad -> rip=IMG+0x131a2ae (flags: RTC_MARK_SKIP_ASSERT=1)
+VEH skip console assert t_ms=971421 at=IMG+0x131a2ad -> rip=IMG+0x131a2ae (flags: RTC_MARK_SKIP_ASSERT=1)
+VEH skip console assert t_ms=971421 at=IMG+0x131a2ad -> rip=IMG+0x131a2ae (flags: RTC_MARK_SKIP_ASSERT=1)
+VEH skip console assert t_ms=971421 at=IMG+0x131a2ad -> rip=IMG+0x131a2ae (flags: RTC_MARK_SKIP_ASSERT=1)
+VEH skip console assert t_ms=971421 at=IMG+0x131a2ad -> rip=IMG+0x131a2ae (flags: RTC_MARK_SKIP_ASSERT=1)
+VEH skip console assert t_ms=971437 at=IMG+0x131a2ad -> rip=IMG+0x131a2ae (flags: RTC_MARK_SKIP_ASSERT=1)
+VEH skip console assert t_ms=971437 at=IMG+0x131a2ad -> rip=IMG+0x131a2ae (flags: RTC_MARK_SKIP_ASSERT=1)
+VEH skip console assert t_ms=971437 at=IMG+0x131a2ad -> rip=IMG+0x131a2ae (flags: RTC_MARK_SKIP_ASSERT=1)
+VEH skip console assert t_ms=971437 at=IMG+0x131a2ad -> rip=IMG+0x131a2ae (flags: RTC_MARK_SKIP_ASSERT=1)
+VEH skip console assert t_ms=971453 at=IMG+0x131a2ad -> rip=IMG+0x131a2ae (flags: RTC_MARK_SKIP_ASSERT=1)
+VEH skip console assert t_ms=971453 at=IMG+0x131a2ad -> rip=IMG+0x131a2ae (flags: RTC_MARK_SKIP_ASSERT=1)
+VEH skip console assert t_ms=971453 at=IMG+0x131a2ad -> rip=IMG+0x131a2ae (flags: RTC_MARK_SKIP_ASSERT=1)
+VEH skip console assert t_ms=971468 at=IMG+0x131a2ad -> rip=IMG+0x131a2ae (flags: RTC_MARK_SKIP_ASSERT=1)
+VEH skip console assert t_ms=971468 at=IMG+0x131a2ad -> rip=IMG+0x131a2ae (flags: RTC_MARK_SKIP_ASSERT=1)
+VEH skip console assert t_ms=971484 at=IMG+0x131a2ad -> rip=IMG+0x131a2ae (flags: RTC_MARK_SKIP_ASSERT=1)
+VEH skip console assert t_ms=971484 at=IMG+0x131a2ad -> rip=IMG+0x131a2ae (flags: RTC_MARK_SKIP_ASSERT=1)
+VEH skip console assert t_ms=971484 at=IMG+0x131a2ad -> rip=IMG+0x131a2ae (flags: RTC_MARK_SKIP_ASSERT=1)
+VEH skip console assert t_ms=971500 at=IMG+0x131a2ad -> rip=IMG+0x131a2ae (flags: RTC_MARK_SKIP_ASSERT=1)
+VEH skip console assert t_ms=971500 at=IMG+0x131a2ad -> rip=IMG+0x131a2ae (flags: RTC_MARK_SKIP_ASSERT=1)
+VEH skip console assert t_ms=971500 at=IMG+0x131a2ad -> rip=IMG+0x131a2ae (flags: RTC_MARK_SKIP_ASSERT=1)
+VEH skip console assert t_ms=971515 at=IMG+0x131a2ad -> rip=IMG+0x131a2ae (flags: RTC_MARK_SKIP_ASSERT=1)
+VEH skip console assert t_ms=971515 at=IMG+0x131a2ad -> rip=IMG+0x131a2ae (flags: RTC_MARK_SKIP_ASSERT=1)
+VEH skip console assert t_ms=971515 at=IMG+0x131a2ad -> rip=IMG+0x131a2ae (flags: RTC_MARK_SKIP_ASSERT=1)
+VEH skip console assert t_ms=971531 at=IMG+0x131a2ad -> rip=IMG+0x131a2ae (flags: RTC_MARK_SKIP_ASSERT=1)
+VEH skip console assert t_ms=971531 at=IMG+0x131a2ad -> rip=IMG+0x131a2ae (flags: RTC_MARK_SKIP_ASSERT=1)
+VEH skip console assert t_ms=971546 at=IMG+0x131a2ad -> rip=IMG+0x131a2ae (flags: RTC_MARK_SKIP_ASSERT=1)
+VEH skip console assert t_ms=971546 at=IMG+0x131a2ad -> rip=IMG+0x131a2ae (flags: RTC_MARK_SKIP_ASSERT=1)
+VEH skip console assert t_ms=971562 at=IMG+0x131a2ad -> rip=IMG+0x131a2ae (flags: RTC_MARK_SKIP_ASSERT=1)
+VEH skip console assert t_ms=971562 at=IMG+0x131a2ad -> rip=IMG+0x131a2ae (flags: RTC_MARK_SKIP_ASSERT=1)
+VEH skip console assert t_ms=971562 at=IMG+0x131a2ad -> rip=IMG+0x131a2ae (flags: RTC_MARK_SKIP_ASSERT=1)
+VEH skip console assert t_ms=971562 at=IMG+0x131a2ad -> rip=IMG+0x131a2ae (flags: RTC_MARK_SKIP_ASSERT=1)
+VEH skip console assert t_ms=971578 at=IMG+0x131a2ad -> rip=IMG+0x131a2ae (flags: RTC_MARK_SKIP_ASSERT=1)
+VEH skip console assert t_ms=971578 at=IMG+0x131a2ad -> rip=IMG+0x131a2ae (flags: RTC_MARK_SKIP_ASSERT=1)
+VEH skip console assert t_ms=971593 at=IMG+0x131a2ad -> rip=IMG+0x131a2ae (flags: RTC_MARK_SKIP_ASSERT=1)
+VEH skip console assert t_ms=971593 at=IMG+0x131a2ad -> rip=IMG+0x131a2ae (flags: RTC_MARK_SKIP_ASSERT=1)
+VEH skip console assert t_ms=971609 at=IMG+0x131a2ad -> rip=IMG+0x131a2ae (flags: RTC_MARK_SKIP_ASSERT=1)
+VEH skip console assert t_ms=971609 at=IMG+0x131a2ad -> rip=IMG+0x131a2ae (flags: RTC_MARK_SKIP_ASSERT=1)
+VEH skip console assert t_ms=971609 at=IMG+0x131a2ad -> rip=IMG+0x131a2ae (flags: RTC_MARK_SKIP_ASSERT=1)
+VEH skip console assert t_ms=971625 at=IMG+0x131a2ad -> rip=IMG+0x131a2ae (flags: RTC_MARK_SKIP_ASSERT=1)
+VEH skip console assert t_ms=971625 at=IMG+0x131a2ad -> rip=IMG+0x131a2ae (flags: RTC_MARK_SKIP_ASSERT=1)
+VEH skip console assert t_ms=971640 at=IMG+0x131a2ad -> rip=IMG+0x131a2ae (flags: RTC_MARK_SKIP_ASSERT=1)
+VEH skip console assert t_ms=971640 at=IMG+0x131a2ad -> rip=IMG+0x131a2ae (flags: RTC_MARK_SKIP_ASSERT=1)
+VEH skip console assert t_ms=971640 at=IMG+0x131a2ad -> rip=IMG+0x131a2ae (flags: RTC_MARK_SKIP_ASSERT=1)
+VEH skip console assert t_ms=971640 at=IMG+0x131a2ad -> rip=IMG+0x131a2ae (flags: RTC_MARK_SKIP_ASSERT=1)
+VEH skip console assert t_ms=971640 at=IMG+0x131a2ad -> rip=IMG+0x131a2ae (flags: RTC_MARK_SKIP_ASSERT=1)
+VEH skip console assert t_ms=971640 at=IMG+0x131a2ad -> rip=IMG+0x131a2ae (flags: RTC_MARK_SKIP_ASSERT=1)
+VEH skip console assert t_ms=971656 at=IMG+0x131a2ad -> rip=IMG+0x131a2ae (flags: RTC_MARK_SKIP_ASSERT=1)
+VEH skip console assert t_ms=971656 at=IMG+0x131a2ad -> rip=IMG+0x131a2ae (flags: RTC_MARK_SKIP_ASSERT=1)
+VEH skip console assert t_ms=971656 at=IMG+0x131a2ad -> rip=IMG+0x131a2ae (flags: RTC_MARK_SKIP_ASSERT=1)
+VEH skip console assert t_ms=971656 at=IMG+0x131a2ad -> rip=IMG+0x131a2ae (flags: RTC_MARK_SKIP_ASSERT=1)
+VEH skip console assert t_ms=971656 at=IMG+0x131a2ad -> rip=IMG+0x131a2ae (flags: RTC_MARK_SKIP_ASSERT=1)
+VEH skip console assert t_ms=971656 at=IMG+0x131a2ad -> rip=IMG+0x131a2ae (flags: RTC_MARK_SKIP_ASSERT=1)
+VEH skip console assert t_ms=971671 at=IMG+0x131a2ad -> rip=IMG+0x131a2ae (flags: RTC_MARK_SKIP_ASSERT=1)
+VEH skip console assert t_ms=971671 at=IMG+0x131a2ad -> rip=IMG+0x131a2ae (flags: RTC_MARK_SKIP_ASSERT=1)
+VEH skip console assert t_ms=971671 at=IMG+0x131a2ad -> rip=IMG+0x131a2ae (flags: RTC_MARK_SKIP_ASSERT=1)
+VEH skip console assert t_ms=971687 at=IMG+0x131a2ad -> rip=IMG+0x131a2ae (flags: RTC_MARK_SKIP_ASSERT=1)
+VEH skip console assert t_ms=971687 at=IMG+0x131a2ad -> rip=IMG+0x131a2ae (flags: RTC_MARK_SKIP_ASSERT=1)
+VEH skip console assert t_ms=971703 at=IMG+0x131a2ad -> rip=IMG+0x131a2ae (flags: RTC_MARK_SKIP_ASSERT=1)
+VEH skip console assert t_ms=971734 at=IMG+0x131a2ad -> rip=IMG+0x131a2ae (flags: RTC_MARK_SKIP_ASSERT=1)
+VEH skip console assert t_ms=971734 at=IMG+0x131a2ad -> rip=IMG+0x131a2ae (flags: RTC_MARK_SKIP_ASSERT=1)
+VEH skip console assert t_ms=971734 at=IMG+0x131a2ad -> rip=IMG+0x131a2ae (flags: RTC_MARK_SKIP_ASSERT=1)
+VEH skip console assert t_ms=971734 at=IMG+0x131a2ad -> rip=IMG+0x131a2ae (flags: RTC_MARK_SKIP_ASSERT=1)
+VEH skip console assert t_ms=971750 at=IMG+0x131a2ad -> rip=IMG+0x131a2ae (flags: RTC_MARK_SKIP_ASSERT=1)
+VEH skip console assert t_ms=971750 at=IMG+0x131a2ad -> rip=IMG+0x131a2ae (flags: RTC_MARK_SKIP_ASSERT=1)
+VEH skip console assert t_ms=971750 at=IMG+0x131a2ad -> rip=IMG+0x131a2ae (flags: RTC_MARK_SKIP_ASSERT=1)
+VEH skip console assert t_ms=971750 at=IMG+0x131a2ad -> rip=IMG+0x131a2ae (flags: RTC_MARK_SKIP_ASSERT=1)
+VEH skip console assert t_ms=971750 at=IMG+0x131a2ad -> rip=IMG+0x131a2ae (flags: RTC_MARK_SKIP_ASSERT=1)
+VEH skip console assert t_ms=971765 at=IMG+0x131a2ad -> rip=IMG+0x131a2ae (flags: RTC_MARK_SKIP_ASSERT=1)
+VEH skip console assert t_ms=971765 at=IMG+0x131a2ad -> rip=IMG+0x131a2ae (flags: RTC_MARK_SKIP_ASSERT=1)
+VEH skip console assert t_ms=971765 at=IMG+0x131a2ad -> rip=IMG+0x131a2ae (flags: RTC_MARK_SKIP_ASSERT=1)
+VEH skip console assert t_ms=971765 at=IMG+0x131a2ad -> rip=IMG+0x131a2ae (flags: RTC_MARK_SKIP_ASSERT=1)
+VEH skip console assert t_ms=971765 at=IMG+0x131a2ad -> rip=IMG+0x131a2ae (flags: RTC_MARK_SKIP_ASSERT=1)
+VEH skip console assert t_ms=971765 at=IMG+0x131a2ad -> rip=IMG+0x131a2ae (flags: RTC_MARK_SKIP_ASSERT=1)
+VEH skip console assert t_ms=971781 at=IMG+0x131a2ad -> rip=IMG+0x131a2ae (flags: RTC_MARK_SKIP_ASSERT=1)
+VEH skip console assert t_ms=971781 at=IMG+0x131a2ad -> rip=IMG+0x131a2ae (flags: RTC_MARK_SKIP_ASSERT=1)
+VEH skip console assert t_ms=971781 at=IMG+0x131a2ad -> rip=IMG+0x131a2ae (flags: RTC_MARK_SKIP_ASSERT=1)
+VEH skip console assert t_ms=971781 at=IMG+0x131a2ad -> rip=IMG+0x131a2ae (flags: RTC_MARK_SKIP_ASSERT=1)
+VEH skip console assert t_ms=971781 at=IMG+0x131a2ad -> rip=IMG+0x131a2ae (flags: RTC_MARK_SKIP_ASSERT=1)
+VEH skip console assert t_ms=971796 at=IMG+0x131a2ad -> rip=IMG+0x131a2ae (flags: RTC_MARK_SKIP_ASSERT=1)
+VEH skip console assert t_ms=971796 at=IMG+0x131a2ad -> rip=IMG+0x131a2ae (flags: RTC_MARK_SKIP_ASSERT=1)
+VEH skip console assert t_ms=971796 at=IMG+0x131a2ad -> rip=IMG+0x131a2ae (flags: RTC_MARK_SKIP_ASSERT=1)
+VEH skip console assert t_ms=971812 at=IMG+0x131a2ad -> rip=IMG+0x131a2ae (flags: RTC_MARK_SKIP_ASSERT=1)
+VEH skip console assert t_ms=971828 at=IMG+0x131a2ad -> rip=IMG+0x131a2ae (flags: RTC_MARK_SKIP_ASSERT=1)
+VEH skip console assert t_ms=971828 at=IMG+0x131a2ad -> rip=IMG+0x131a2ae (flags: RTC_MARK_SKIP_ASSERT=1)
+VEH skip console assert t_ms=971843 at=IMG+0x131a2ad -> rip=IMG+0x131a2ae (flags: RTC_MARK_SKIP_ASSERT=1)
+VEH skip console assert t_ms=971843 at=IMG+0x131a2ad -> rip=IMG+0x131a2ae (flags: RTC_MARK_SKIP_ASSERT=1)
+VEH skip console assert t_ms=971843 at=IMG+0x131a2ad -> rip=IMG+0x131a2ae (flags: RTC_MARK_SKIP_ASSERT=1)
+VEH skip console assert t_ms=971859 at=IMG+0x131a2ad -> rip=IMG+0x131a2ae (flags: RTC_MARK_SKIP_ASSERT=1)
+VEH skip console assert t_ms=971859 at=IMG+0x131a2ad -> rip=IMG+0x131a2ae (flags: RTC_MARK_SKIP_ASSERT=1)
+VEH skip console assert t_ms=971859 at=IMG+0x131a2ad -> rip=IMG+0x131a2ae (flags: RTC_MARK_SKIP_ASSERT=1)
+VEH skip console assert t_ms=971859 at=IMG+0x131a2ad -> rip=IMG+0x131a2ae (flags: RTC_MARK_SKIP_ASSERT=1)
+VEH skip console assert t_ms=971875 at=IMG+0x131a2ad -> rip=IMG+0x131a2ae (flags: RTC_MARK_SKIP_ASSERT=1)
+VEH skip console assert t_ms=971875 at=IMG+0x131a2ad -> rip=IMG+0x131a2ae (flags: RTC_MARK_SKIP_ASSERT=1)
+VEH skip console assert t_ms=971875 at=IMG+0x131a2ad -> rip=IMG+0x131a2ae (flags: RTC_MARK_SKIP_ASSERT=1)
+VEH skip console assert t_ms=971890 at=IMG+0x131a2ad -> rip=IMG+0x131a2ae (flags: RTC_MARK_SKIP_ASSERT=1)
+VEH skip console assert t_ms=971906 at=IMG+0x131a2ad -> rip=IMG+0x131a2ae (flags: RTC_MARK_SKIP_ASSERT=1)
+VEH skip console assert t_ms=971906 at=IMG+0x131a2ad -> rip=IMG+0x131a2ae (flags: RTC_MARK_SKIP_ASSERT=1)
+VEH skip console assert t_ms=971906 at=IMG+0x131a2ad -> rip=IMG+0x131a2ae (flags: RTC_MARK_SKIP_ASSERT=1)
+VEH skip console assert t_ms=971921 at=IMG+0x131a2ad -> rip=IMG+0x131a2ae (flags: RTC_MARK_SKIP_ASSERT=1)
+VEH skip console assert t_ms=971921 at=IMG+0x131a2ad -> rip=IMG+0x131a2ae (flags: RTC_MARK_SKIP_ASSERT=1)
+VEH skip console assert t_ms=971921 at=IMG+0x131a2ad -> rip=IMG+0x131a2ae (flags: RTC_MARK_SKIP_ASSERT=1)
+VEH skip console assert t_ms=971937 at=IMG+0x131a2ad -> rip=IMG+0x131a2ae (flags: RTC_MARK_SKIP_ASSERT=1)
+VEH skip console assert t_ms=971937 at=IMG+0x131a2ad -> rip=IMG+0x131a2ae (flags: RTC_MARK_SKIP_ASSERT=1)
+VEH skip console assert t_ms=971937 at=IMG+0x131a2ad -> rip=IMG+0x131a2ae (flags: RTC_MARK_SKIP_ASSERT=1)
+VEH skip console assert t_ms=971937 at=IMG+0x131a2ad -> rip=IMG+0x131a2ae (flags: RTC_MARK_SKIP_ASSERT=1)
+VEH skip console assert t_ms=971953 at=IMG+0x131a2ad -> rip=IMG+0x131a2ae (flags: RTC_MARK_SKIP_ASSERT=1)
+VEH skip console assert t_ms=971953 at=IMG+0x131a2ad -> rip=IMG+0x131a2ae (flags: RTC_MARK_SKIP_ASSERT=1)
+VEH skip console assert t_ms=971953 at=IMG+0x131a2ad -> rip=IMG+0x131a2ae (flags: RTC_MARK_SKIP_ASSERT=1)
+VEH skip console assert t_ms=971953 at=IMG+0x131a2ad -> rip=IMG+0x131a2ae (flags: RTC_MARK_SKIP_ASSERT=1)
+VEH skip console assert t_ms=971953 at=IMG+0x131a2ad -> rip=IMG+0x131a2ae (flags: RTC_MARK_SKIP_ASSERT=1)
+VEH skip console assert t_ms=971953 at=IMG+0x131a2ad -> rip=IMG+0x131a2ae (flags: RTC_MARK_SKIP_ASSERT=1)
+VEH skip console assert t_ms=971968 at=IMG+0x131a2ad -> rip=IMG+0x131a2ae (flags: RTC_MARK_SKIP_ASSERT=1)
+VEH skip console assert t_ms=971968 at=IMG+0x131a2ad -> rip=IMG+0x131a2ae (flags: RTC_MARK_SKIP_ASSERT=1)
+VEH skip console assert t_ms=971968 at=IMG+0x131a2ad -> rip=IMG+0x131a2ae (flags: RTC_MARK_SKIP_ASSERT=1)
+VEH skip console assert t_ms=971984 at=IMG+0x131a2ad -> rip=IMG+0x131a2ae (flags: RTC_MARK_SKIP_ASSERT=1)
+VEH skip console assert t_ms=971984 at=IMG+0x131a2ad -> rip=IMG+0x131a2ae (flags: RTC_MARK_SKIP_ASSERT=1)
+VEH skip console assert t_ms=971984 at=IMG+0x131a2ad -> rip=IMG+0x131a2ae (flags: RTC_MARK_SKIP_ASSERT=1)
+VEH skip console assert t_ms=972000 at=IMG+0x131a2ad -> rip=IMG+0x131a2ae (flags: RTC_MARK_SKIP_ASSERT=1)
+VEH skip console assert t_ms=972015 at=IMG+0x131a2ad -> rip=IMG+0x131a2ae (flags: RTC_MARK_SKIP_ASSERT=1)
+VEH skip console assert t_ms=972015 at=IMG+0x131a2ad -> rip=IMG+0x131a2ae (flags: RTC_MARK_SKIP_ASSERT=1)
+VEH skip console assert t_ms=972015 at=IMG+0x131a2ad -> rip=IMG+0x131a2ae (flags: RTC_MARK_SKIP_ASSERT=1)
+VEH skip console assert t_ms=972015 at=IMG+0x131a2ad -> rip=IMG+0x131a2ae (flags: RTC_MARK_SKIP_ASSERT=1)
+VEH skip console assert t_ms=972031 at=IMG+0x131a2ad -> rip=IMG+0x131a2ae (flags: RTC_MARK_SKIP_ASSERT=1)
+VEH skip console assert t_ms=972031 at=IMG+0x131a2ad -> rip=IMG+0x131a2ae (flags: RTC_MARK_SKIP_ASSERT=1)
+VEH skip console assert t_ms=972031 at=IMG+0x131a2ad -> rip=IMG+0x131a2ae (flags: RTC_MARK_SKIP_ASSERT=1)
+VEH skip console assert t_ms=972046 at=IMG+0x131a2ad -> rip=IMG+0x131a2ae (flags: RTC_MARK_SKIP_ASSERT=1)
+VEH skip console assert t_ms=972046 at=IMG+0x131a2ad -> rip=IMG+0x131a2ae (flags: RTC_MARK_SKIP_ASSERT=1)
+VEH skip console assert t_ms=972046 at=IMG+0x131a2ad -> rip=IMG+0x131a2ae (flags: RTC_MARK_SKIP_ASSERT=1)
+VEH skip console assert t_ms=972062 at=IMG+0x131a2ad -> rip=IMG+0x131a2ae (flags: RTC_MARK_SKIP_ASSERT=1)
+VEH skip console assert t_ms=972062 at=IMG+0x131a2ad -> rip=IMG+0x131a2ae (flags: RTC_MARK_SKIP_ASSERT=1)
+VEH skip console assert t_ms=972078 at=IMG+0x131a2ad -> rip=IMG+0x131a2ae (flags: RTC_MARK_SKIP_ASSERT=1)
+VEH skip console assert t_ms=972078 at=IMG+0x131a2ad -> rip=IMG+0x131a2ae (flags: RTC_MARK_SKIP_ASSERT=1)
+VEH skip console assert t_ms=972093 at=IMG+0x131a2ad -> rip=IMG+0x131a2ae (flags: RTC_MARK_SKIP_ASSERT=1)
+VEH skip console assert t_ms=972093 at=IMG+0x131a2ad -> rip=IMG+0x131a2ae (flags: RTC_MARK_SKIP_ASSERT=1)
+VEH skip console assert t_ms=972109 at=IMG+0x131a2ad -> rip=IMG+0x131a2ae (flags: RTC_MARK_SKIP_ASSERT=1)
+VEH skip console assert t_ms=972109 at=IMG+0x131a2ad -> rip=IMG+0x131a2ae (flags: RTC_MARK_SKIP_ASSERT=1)
+VEH skip console assert t_ms=972125 at=IMG+0x131a2ad -> rip=IMG+0x131a2ae (flags: RTC_MARK_SKIP_ASSERT=1)
+VEH skip console assert t_ms=972125 at=IMG+0x131a2ad -> rip=IMG+0x131a2ae (flags: RTC_MARK_SKIP_ASSERT=1)
+VEH skip console assert t_ms=972125 at=IMG+0x131a2ad -> rip=IMG+0x131a2ae (flags: RTC_MARK_SKIP_ASSERT=1)
+VEH skip console assert t_ms=972125 at=IMG+0x131a2ad -> rip=IMG+0x131a2ae (flags: RTC_MARK_SKIP_ASSERT=1)
+VEH skip console assert t_ms=972140 at=IMG+0x131a2ad -> rip=IMG+0x131a2ae (flags: RTC_MARK_SKIP_ASSERT=1)
+VEH skip console assert t_ms=972140 at=IMG+0x131a2ad -> rip=IMG+0x131a2ae (flags: RTC_MARK_SKIP_ASSERT=1)
+VEH skip console assert t_ms=972140 at=IMG+0x131a2ad -> rip=IMG+0x131a2ae (flags: RTC_MARK_SKIP_ASSERT=1)
+VEH skip console assert t_ms=972140 at=IMG+0x131a2ad -> rip=IMG+0x131a2ae (flags: RTC_MARK_SKIP_ASSERT=1)
+VEH skip console assert t_ms=972156 at=IMG+0x131a2ad -> rip=IMG+0x131a2ae (flags: RTC_MARK_SKIP_ASSERT=1)
+VEH skip console assert t_ms=972171 at=IMG+0x131a2ad -> rip=IMG+0x131a2ae (flags: RTC_MARK_SKIP_ASSERT=1)
+VEH skip console assert t_ms=972171 at=IMG+0x131a2ad -> rip=IMG+0x131a2ae (flags: RTC_MARK_SKIP_ASSERT=1)
+VEH skip console assert t_ms=972171 at=IMG+0x131a2ad -> rip=IMG+0x131a2ae (flags: RTC_MARK_SKIP_ASSERT=1)
+VEH skip console assert t_ms=972187 at=IMG+0x131a2ad -> rip=IMG+0x131a2ae (flags: RTC_MARK_SKIP_ASSERT=1)
+VEH skip console assert t_ms=972187 at=IMG+0x131a2ad -> rip=IMG+0x131a2ae (flags: RTC_MARK_SKIP_ASSERT=1)
+VEH skip console assert t_ms=972187 at=IMG+0x131a2ad -> rip=IMG+0x131a2ae (flags: RTC_MARK_SKIP_ASSERT=1)
+VEH skip console assert t_ms=972187 at=IMG+0x131a2ad -> rip=IMG+0x131a2ae (flags: RTC_MARK_SKIP_ASSERT=1)
+VEH skip console assert t_ms=972203 at=IMG+0x131a2ad -> rip=IMG+0x131a2ae (flags: RTC_MARK_SKIP_ASSERT=1)
+VEH skip console assert t_ms=972203 at=IMG+0x131a2ad -> rip=IMG+0x131a2ae (flags: RTC_MARK_SKIP_ASSERT=1)
+VEH skip console assert t_ms=972203 at=IMG+0x131a2ad -> rip=IMG+0x131a2ae (flags: RTC_MARK_SKIP_ASSERT=1)
+VEH skip console assert t_ms=972203 at=IMG+0x131a2ad -> rip=IMG+0x131a2ae (flags: RTC_MARK_SKIP_ASSERT=1)
+VEH skip console assert t_ms=972218 at=IMG+0x131a2ad -> rip=IMG+0x131a2ae (flags: RTC_MARK_SKIP_ASSERT=1)
+VEH skip console assert t_ms=972218 at=IMG+0x131a2ad -> rip=IMG+0x131a2ae (flags: RTC_MARK_SKIP_ASSERT=1)
+VEH skip console assert t_ms=972218 at=IMG+0x131a2ad -> rip=IMG+0x131a2ae (flags: RTC_MARK_SKIP_ASSERT=1)
+VEH skip console assert t_ms=972234 at=IMG+0x131a2ad -> rip=IMG+0x131a2ae (flags: RTC_MARK_SKIP_ASSERT=1)
+VEH skip console assert t_ms=972234 at=IMG+0x131a2ad -> rip=IMG+0x131a2ae (flags: RTC_MARK_SKIP_ASSERT=1)
+VEH skip console assert t_ms=972250 at=IMG+0x131a2ad -> rip=IMG+0x131a2ae (flags: RTC_MARK_SKIP_ASSERT=1)
+VEH skip console assert t_ms=972250 at=IMG+0x131a2ad -> rip=IMG+0x131a2ae (flags: RTC_MARK_SKIP_ASSERT=1)
+VEH skip console assert t_ms=972250 at=IMG+0x131a2ad -> rip=IMG+0x131a2ae (flags: RTC_MARK_SKIP_ASSERT=1)
+VEH skip console assert t_ms=972265 at=IMG+0x131a2ad -> rip=IMG+0x131a2ae (flags: RTC_MARK_SKIP_ASSERT=1)
+VEH skip console assert t_ms=972265 at=IMG+0x131a2ad -> rip=IMG+0x131a2ae (flags: RTC_MARK_SKIP_ASSERT=1)
+VEH skip console assert t_ms=972265 at=IMG+0x131a2ad -> rip=IMG+0x131a2ae (flags: RTC_MARK_SKIP_ASSERT=1)
+VEH skip console assert t_ms=972281 at=IMG+0x131a2ad -> rip=IMG+0x131a2ae (flags: RTC_MARK_SKIP_ASSERT=1)
+VEH skip console assert t_ms=972281 at=IMG+0x131a2ad -> rip=IMG+0x131a2ae (flags: RTC_MARK_SKIP_ASSERT=1)
+VEH skip console assert t_ms=972296 at=IMG+0x131a2ad -> rip=IMG+0x131a2ae (flags: RTC_MARK_SKIP_ASSERT=1)
+VEH skip console assert t_ms=972296 at=IMG+0x131a2ad -> rip=IMG+0x131a2ae (flags: RTC_MARK_SKIP_ASSERT=1)
+VEH skip console assert t_ms=972296 at=IMG+0x131a2ad -> rip=IMG+0x131a2ae (flags: RTC_MARK_SKIP_ASSERT=1)
+VEH skip console assert t_ms=972296 at=IMG+0x131a2ad -> rip=IMG+0x131a2ae (flags: RTC_MARK_SKIP_ASSERT=1)
+VEH skip console assert t_ms=972312 at=IMG+0x131a2ad -> rip=IMG+0x131a2ae (flags: RTC_MARK_SKIP_ASSERT=1)
+VEH skip console assert t_ms=972343 at=IMG+0x131a2ad -> rip=IMG+0x131a2ae (flags: RTC_MARK_SKIP_ASSERT=1)
+VEH skip console assert t_ms=972359 at=IMG+0x131a2ad -> rip=IMG+0x131a2ae (flags: RTC_MARK_SKIP_ASSERT=1)
+VEH skip console assert t_ms=972375 at=IMG+0x131a2ad -> rip=IMG+0x131a2ae (flags: RTC_MARK_SKIP_ASSERT=1)
+VEH skip console assert t_ms=972390 at=IMG+0x131a2ad -> rip=IMG+0x131a2ae (flags: RTC_MARK_SKIP_ASSERT=1)
+VEH skip console assert t_ms=972406 at=IMG+0x131a2ad -> rip=IMG+0x131a2ae (flags: RTC_MARK_SKIP_ASSERT=1)
+VEH skip console assert t_ms=972406 at=IMG+0x131a2ad -> rip=IMG+0x131a2ae (flags: RTC_MARK_SKIP_ASSERT=1)
+VEH skip console assert t_ms=972406 at=IMG+0x131a2ad -> rip=IMG+0x131a2ae (flags: RTC_MARK_SKIP_ASSERT=1)
+VEH skip console assert t_ms=972421 at=IMG+0x131a2ad -> rip=IMG+0x131a2ae (flags: RTC_MARK_SKIP_ASSERT=1)
+VEH skip console assert t_ms=972421 at=IMG+0x131a2ad -> rip=IMG+0x131a2ae (flags: RTC_MARK_SKIP_ASSERT=1)
+VEH skip console assert t_ms=972421 at=IMG+0x131a2ad -> rip=IMG+0x131a2ae (flags: RTC_MARK_SKIP_ASSERT=1)
+VEH skip console assert t_ms=972421 at=IMG+0x131a2ad -> rip=IMG+0x131a2ae (flags: RTC_MARK_SKIP_ASSERT=1)
+VEH skip console assert t_ms=972437 at=IMG+0x131a2ad -> rip=IMG+0x131a2ae (flags: RTC_MARK_SKIP_ASSERT=1)
+VEH skip console assert t_ms=972453 at=IMG+0x131a2ad -> rip=IMG+0x131a2ae (flags: RTC_MARK_SKIP_ASSERT=1)
+VEH skip console assert t_ms=972468 at=IMG+0x131a2ad -> rip=IMG+0x131a2ae (flags: RTC_MARK_SKIP_ASSERT=1)
+VEH t_ms=973078 code=0xc0000005 flags=0x0 at=IMG+0x501f808 last_typed_call=none veh_owner=chad_x tid=20968 class=ACCESS_VIOLATION flag_names=[-] key=0xa31e5ffd n=1
+VEH bt[11]: PROXY+0x87fb <- NTDLL+0xc6df6 <- NTDLL+0xc6595 <- NTDLL+0x16a47e <- IMG+0x501f808 <- IMG+0x2473a01 <- IMG+0x3239287 <- IMG+0x221c29c <- IMG+0x2215eca <- KERNEL32+0x2dda7 <- NTDLL+0xc9c5c
+VEH regs rip=IMG+0x501f808 rsp=0x4ae9efbb50 rax=0x3 rcx=0x0 rdx=0x4ae9efbb98 r8=0x7ff67e0fe29c r9=0x1926 rbx=0x4ae9efbbd0 rbp=0x43 rsi=0x20867600140 rdi=0x4ae9efbb98 eflags=0x10202 [rsp]=0x20c58550000(no-module) [rsp+8]=0x1fb0000(no-module) [rsp+0x70]=0x4ae9efbc60 [rsp+0x78]=0x4ae9eff878
+VEH av kind=read target=0x0
+VEH code_bytes start=IMG+0x501f7a8 len=128 split_at_exception_address=96: f90b0f87b4feffff488d15b5ea720148630c8a4801d1ffe1c744242405000000c5f8104304c5f8294424308b4b14c4e1f22ac1c5fa11442444e97efeffff83f9030f85df000000c744242408000000e93bffffff488b4f20488d7c24484889fa | 488b01ff5050896f20806730fae9d3feffff0fb66f4b85ed0f8448feffff896c
+VEH ledger[last 12]: dll=chad_x (empty)
+VEH summary: distinct=3 dropped=0 [0x000006d9/0x7c16eb6d@0x7ffaba49569a=x1 0x80000003/0x19304a79@0x7ff678cca2ad=x517 0xc0000005/0xa31e5ffd@0x7ff67c9cf808=x1]
+VEH t_ms=973078 code=0xc0000005 flags=0x0 at=IMG+0x501f808 last_typed_call=none veh_owner=audio_x tid=20968 class=ACCESS_VIOLATION flag_names=[-] key=0x4c0c763d n=1
+VEH bt[11]: PROXY+0x9e3b <- NTDLL+0xc6df6 <- NTDLL+0xc6595 <- NTDLL+0x16a47e <- IMG+0x501f808 <- IMG+0x2473a01 <- IMG+0x3239287 <- IMG+0x221c29c <- IMG+0x2215eca <- KERNEL32+0x2dda7 <- NTDLL+0xc9c5c
+VEH regs rip=IMG+0x501f808 rsp=0x4ae9efbb50 rax=0x3 rcx=0x0 rdx=0x4ae9efbb98 r8=0x7ff67e0fe29c r9=0x1926 rbx=0x4ae9efbbd0 rbp=0x43 rsi=0x20867600140 rdi=0x4ae9efbb98 eflags=0x10202 [rsp]=0x20c58550000(no-module) [rsp+8]=0x1fb0000(no-module) [rsp+0x70]=0x4ae9efbc60 [rsp+0x78]=0x4ae9eff878
+VEH av kind=read target=0x0
+VEH code_bytes start=IMG+0x501f7a8 len=128 split_at_exception_address=96: f90b0f87b4feffff488d15b5ea720148630c8a4801d1ffe1c744242405000000c5f8104304c5f8294424308b4b14c4e1f22ac1c5fa11442444e97efeffff83f9030f85df000000c744242408000000e93bffffff488b4f20488d7c24484889fa | 488b01ff5050896f20806730fae9d3feffff0fb66f4b85ed0f8448feffff896c
+VEH ledger[last 12]: dll=audio_x (empty)
+VEH summary: distinct=3 dropped=0 [0x000006d9/0x250501ad@0x7ffaba49569a=x1 0x80000003/0xc21e60b9@0x7ff678cca2ad=x517 0xc0000005/0x4c0c763d@0x7ff67c9cf808=x1]
+VEH t_ms=973078 code=0xc0000005 flags=0x0 at=IMG+0x501f808 last_typed_call=none veh_owner=apu_x tid=20968 class=ACCESS_VIOLATION flag_names=[-] key=0x4b05ab6d n=1
+VEH bt[11]: PROXY+0xd36b <- NTDLL+0xc6df6 <- NTDLL+0xc6595 <- NTDLL+0x16a47e <- IMG+0x501f808 <- IMG+0x2473a01 <- IMG+0x3239287 <- IMG+0x221c29c <- IMG+0x2215eca <- KERNEL32+0x2dda7 <- NTDLL+0xc9c5c
+VEH regs rip=IMG+0x501f808 rsp=0x4ae9efbb50 rax=0x3 rcx=0x0 rdx=0x4ae9efbb98 r8=0x7ff67e0fe29c r9=0x1926 rbx=0x4ae9efbbd0 rbp=0x43 rsi=0x20867600140 rdi=0x4ae9efbb98 eflags=0x10202 [rsp]=0x20c58550000(no-module) [rsp+8]=0x1fb0000(no-module) [rsp+0x70]=0x4ae9efbc60 [rsp+0x78]=0x4ae9eff878
+VEH av kind=read target=0x0
+VEH code_bytes start=IMG+0x501f7a8 len=128 split_at_exception_address=96: f90b0f87b4feffff488d15b5ea720148630c8a4801d1ffe1c744242405000000c5f8104304c5f8294424308b4b14c4e1f22ac1c5fa11442444e97efeffff83f9030f85df000000c744242408000000e93bffffff488b4f20488d7c24484889fa | 488b01ff5050896f20806730fae9d3feffff0fb66f4b85ed0f8448feffff896c
+VEH ledger[last 12]: dll=apu_x (empty)
+VEH summary: distinct=3 dropped=0 [0x000006d9/0x23fe36dd@0x7ffaba49569a=x1 0x80000003/0xc11795e9@0x7ff678cca2ad=x517 0xc0000005/0x4b05ab6d@0x7ff67c9cf808=x1]
+VEH t_ms=973078 code=0xc0000005 flags=0x0 at=IMG+0x501f808 last_typed_call=XGCreateTextureComputer veh_owner=gfx_extra tid=20968 class=ACCESS_VIOLATION flag_names=[-] key=0x8ce89a3d n=1
+VEH bt[11]: PROXY+0xc23b <- NTDLL+0xc6df6 <- NTDLL+0xc6595 <- NTDLL+0x16a47e <- IMG+0x501f808 <- IMG+0x2473a01 <- IMG+0x3239287 <- IMG+0x221c29c <- IMG+0x2215eca <- KERNEL32+0x2dda7 <- NTDLL+0xc9c5c
+VEH regs rip=IMG+0x501f808 rsp=0x4ae9efbb50 rax=0x3 rcx=0x0 rdx=0x4ae9efbb98 r8=0x7ff67e0fe29c r9=0x1926 rbx=0x4ae9efbbd0 rbp=0x43 rsi=0x20867600140 rdi=0x4ae9efbb98 eflags=0x10202 [rsp]=0x20c58550000(no-module) [rsp+8]=0x1fb0000(no-module) [rsp+0x70]=0x4ae9efbc60 [rsp+0x78]=0x4ae9eff878
+VEH av kind=read target=0x0
+VEH code_bytes start=IMG+0x501f7a8 len=128 split_at_exception_address=96: f90b0f87b4feffff488d15b5ea720148630c8a4801d1ffe1c744242405000000c5f8104304c5f8294424308b4b14c4e1f22ac1c5fa11442444e97efeffff83f9030f85df000000c744242408000000e93bffffff488b4f20488d7c24484889fa | 488b01ff5050896f20806730fae9d3feffff0fb66f4b85ed0f8448feffff896c
+VEH ledger[last 12]: dll=gfx_extra #270 XGCreateTextureComputer tid=20968 t=9560088634 ret=? | #271 XGCreateTextureComputer tid=20968 t=9560769017 ret=? | #272 XGCreateTextureComputer tid=20968 t=9560773737 ret=? | #273 XGCreateTextureComputer tid=20968 t=9560982119 ret=? | #274 XGCreateTextureComputer tid=20968 t=9564342366 ret=? | #275 XGCreateTextureComputer tid=20968 t=9564414093 ret=? | #276 XGCreateTextureComputer tid=20968 t=9564515850 ret=? | #277 XGCreateTextureComputer tid=20968 t=9564550416 ret=? | #278 XGCreateTextureComputer tid=20968 t=9564588840 ret=? | #279 XGCreateTextureComputer tid=20968 t=9564702012 ret=? | #280 XGCreateTextureComputer tid=20968 t=9564754263 ret=? | #281 XGCreateTextureComputer tid=20968 t=9564804586 ret=?
+VEH summary: distinct=3 dropped=0 [0x000006d9/0x65e125ad@0x7ffaba49569a=x1 0x80000003/0x02fa84b9@0x7ff678cca2ad=x517 0xc0000005/0x8ce89a3d@0x7ff67c9cf808=x1]
+VEH t_ms=973078 code=0xc0000005 flags=0x0 at=IMG+0x501f808 last_typed_call=XMemMapPhysicalPages veh_owner=alloc_shim tid=20968 class=ACCESS_VIOLATION flag_names=[-] key=0x8403dd1d n=1
+VEH bt[11]: PROXY+0x1051b <- NTDLL+0xc6df6 <- NTDLL+0xc6595 <- NTDLL+0x16a47e <- IMG+0x501f808 <- IMG+0x2473a01 <- IMG+0x3239287 <- IMG+0x221c29c <- IMG+0x2215eca <- KERNEL32+0x2dda7 <- NTDLL+0xc9c5c
+VEH regs rip=IMG+0x501f808 rsp=0x4ae9efbb50 rax=0x3 rcx=0x0 rdx=0x4ae9efbb98 r8=0x7ff67e0fe29c r9=0x1926 rbx=0x4ae9efbbd0 rbp=0x43 rsi=0x20867600140 rdi=0x4ae9efbb98 eflags=0x10202 [rsp]=0x20c58550000(no-module) [rsp+8]=0x1fb0000(no-module) [rsp+0x70]=0x4ae9efbc60 [rsp+0x78]=0x4ae9eff878
+VEH av kind=read target=0x0
+VEH code_bytes start=IMG+0x501f7a8 len=128 split_at_exception_address=96: f90b0f87b4feffff488d15b5ea720148630c8a4801d1ffe1c744242405000000c5f8104304c5f8294424308b4b14c4e1f22ac1c5fa11442444e97efeffff83f9030f85df000000c744242408000000e93bffffff488b4f20488d7c24484889fa | 488b01ff5050896f20806730fae9d3feffff0fb66f4b85ed0f8448feffff896c
+VEH ledger[last 12]: dll=alloc_shim #54632 XMemMapPhysicalPages tid=20968 t=9724910121 ret=0x1 | #54633 XMemMapPhysicalPages tid=20968 t=9724910337 ret=0x1 | #54634 XMemMapPhysicalPages tid=20968 t=9724910551 ret=0x1 | #54635 XMemMapPhysicalPages tid=20968 t=9724910768 ret=0x1 | #54636 XMemMapPhysicalPages tid=20968 t=9724910984 ret=0x1 | #54637 XMemMapPhysicalPages tid=20968 t=9724911198 ret=0x1 | #54638 XMemMapPhysicalPages tid=20968 t=9724911413 ret=0x1 | #54639 XMemMapPhysicalPages tid=20968 t=9724911632 ret=0x1 | #54640 XMemMapPhysicalPages tid=20968 t=9724911849 ret=0x1 | #54641 XMemMapPhysicalPages tid=20968 t=9724912066 ret=0x1 | #54642 XMemMapPhysicalPages tid=20968 t=9724912281 ret=0x1 | #54643 XMemMapPhysicalPages tid=20968 t=9724912496 ret=0x1
+VEH summary: distinct=6 dropped=0 [0xe0000001/0xd2cc8031@0x7ffaba49569a=x3 0x80000003/0x6f7da650@0x7ff6796a336c=x1 0x80000003/0xf2906c46@0x7ff679e2af2d=x1 0x000006d9/0x5cfc688d@0x7ffaba49569a=x1 0x80000003/0xfa15c799@0x7ff678cca2ad=x517 0xc0000005/0x8403dd1d@0x7ff67c9cf808=x1]
+VEH t_ms=973078 code=0xc0000005 flags=0x0 at=IMG+0x501f808 last_typed_call=D3D12SerializeVersionedRootSignature veh_owner=gfx_x tid=20968 class=ACCESS_VIOLATION flag_names=[-] key=0x2414eb92 n=1
+VEH bt[11]: PROXY+0x51390 <- NTDLL+0xc6df6 <- NTDLL+0xc6595 <- NTDLL+0x16a47e <- IMG+0x501f808 <- IMG+0x2473a01 <- IMG+0x3239287 <- IMG+0x221c29c <- IMG+0x2215eca <- KERNEL32+0x2dda7 <- NTDLL+0xc9c5c
+VEH regs rip=IMG+0x501f808 rsp=0x4ae9efbb50 rax=0x3 rcx=0x0 rdx=0x4ae9efbb98 r8=0x7ff67e0fe29c r9=0x1926 rbx=0x4ae9efbbd0 rbp=0x43 rsi=0x20867600140 rdi=0x4ae9efbb98 eflags=0x10202 [rsp]=0x20c58550000(no-module) [rsp+8]=0x1fb0000(no-module) [rsp+0x70]=0x4ae9efbc60 [rsp+0x78]=0x4ae9eff878
+VEH av kind=read target=0x0
+VEH code_bytes start=IMG+0x501f7a8 len=128 split_at_exception_address=96: f90b0f87b4feffff488d15b5ea720148630c8a4801d1ffe1c744242405000000c5f8104304c5f8294424308b4b14c4e1f22ac1c5fa11442444e97efeffff83f9030f85df000000c744242408000000e93bffffff488b4f20488d7c24484889fa | 488b01ff5050896f20806730fae9d3feffff0fb66f4b85ed0f8448feffff896c
+VEH ledger[last 12]: dll=gfx_x #97 D3D12SerializeVersionedRootSignature tid=11028 t=9402878572 ret=0x0 | #98 D3D12SerializeVersionedRootSignature tid=11028 t=9402992666 ret=0x0 | #99 D3D12SerializeVersionedRootSignature tid=11028 t=9403294234 ret=0x0 | #100 D3D12SerializeVersionedRootSignature tid=11028 t=9403296895 ret=0x0 | #101 D3D12SerializeVersionedRootSignature tid=11028 t=9403299122 ret=0x0 | #102 D3D12SerializeVersionedRootSignature tid=11028 t=9403413881 ret=0x0 | #103 D3D12SerializeVersionedRootSignature tid=11028 t=9403416023 ret=0x0 | #104 D3D12SerializeVersionedRootSignature tid=11028 t=9403427429 ret=0x0 | #105 D3D12SerializeVersionedRootSignature tid=11028 t=9403430284 ret=0x0 | #106 D3D12SerializeVersionedRootSignature tid=11028 t=9403432693 ret=0x0 | #107 D3D12SerializeVersionedRootSignature tid=11028 t=9403433554 ret=0x0 | #108 D3D12SerializeVersionedRootSignature tid=11028 t=9403478248 ret=0x0
+VEH summary: distinct=3 dropped=0 [0xe0000001/0x72dd8ea6@0x7ffaba49569a=x3 0x000006d9/0xfd0d7702@0x7ffaba49569a=x1 0xc0000005/0x2414eb92@0x7ff67c9cf808=x1]
+UEF reached t_ms=973078 (no frame handler handled it) code=0xc0000005 flags=0x0 at=IMG+0x501f808 last_typed_call=none veh_owner=chad_x tid=20968
+UEF reached t_ms=973078 (no frame handler handled it) code=0xc0000005 flags=0x0 at=IMG+0x501f808 last_typed_call=none veh_owner=audio_x tid=20968
+UEF reached t_ms=973078 (no frame handler handled it) code=0xc0000005 flags=0x0 at=IMG+0x501f808 last_typed_call=none veh_owner=apu_x tid=20968
+UEF reached t_ms=973078 (no frame handler handled it) code=0xc0000005 flags=0x0 at=IMG+0x501f808 last_typed_call=XGCreateTextureComputer veh_owner=gfx_extra tid=20968

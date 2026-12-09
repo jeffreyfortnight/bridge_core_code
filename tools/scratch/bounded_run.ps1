@@ -20,6 +20,7 @@ param(
   [switch]$DiagTrace,      # per-call typed trace (DIAG-hot; default OFF = production stack)
   [switch]$DiagDred,       # J5: DRED breadcrumbs/page-fault dump at DEVLOST (pair with -DiagDevWatch)
   [switch]$ObjFree,        # S10 A/B: free wrapper boxes on final Release (default OFF)
+  [switch]$MarkRet,        # J9f: RTC_MARK_SKIP_ASSERT=2 (return without marking tail)
   [int]$SkipViews = 0,     # J8 bisect: bit0=skip PC SRV forward, bit1=skip UAV forward
   [switch]$NoFenceMonotonic,# A/B control: fence mirror writes -1 verbatim (old path; clamp is prod default since S4)
   [switch]$NoReservedOk,    # A/B: old refusal of MEM_RESERVE VAs
@@ -66,7 +67,7 @@ $env:RTC_SLOT85_LAYOUT = if ($NoSwizzle) { "standard" } else { "swizzle" }
 $env:RTC_SLOT85_MSAA="committed"
 $env:RTC_PHYS_MAP_ALIGN="reservation"; $env:RTC_DEV_ALLOC2="1"; $env:RTC_DESC_HEAP_ABI="1"
 $env:RTC_DESC_HEAP_SKIP_ASSERT="1"; $env:RTC_SLOT25_ARGS="1"; $env:RTC_DEV_COMMITTED3="1"
-$env:RTC_SPAN_SKIP_ASSERT="1"; $env:RTC_DIAG_CPP_THROW="1"; $env:RTC_DEV_COMPUTE_PSO="1"
+$env:RTC_SPAN_SKIP_ASSERT="1"; $env:RTC_MARK_SKIP_ASSERT = if ($MarkRet) { "2" } else { "1" }; $env:RTC_DIAG_CPP_THROW="1"; $env:RTC_DEV_COMPUTE_PSO="1"
 $env:RTC_DEV_COMPUTE_PSO_SUBSTITUTE="0x9568"; $env:RTC_DEV_CMDSIG_XLAT="1"
 $env:RTC_DEV_PAGE_POOL="1"; $env:RTC_DEV_SAMPLER_UNBOUNDED="1"
 $env:RTC_PROXY_FWD_GFX_X_D3D12SERIALIZEVERSIONEDROOTSIGNATURE="1"
@@ -134,6 +135,7 @@ if ($DiagResWrap) { $mode += "diag-res-wrap" }
 if ($DiagTrace) { $mode += "diag-trace" }
 if ($DiagDred) { $mode += "diag-dred" }
 if ($ObjFree) { $mode += "obj-free" }
+if ($MarkRet) { $mode += "mark-ret" }
 if ($SkipViews -ne 0) { $mode += "skipviews$SkipViews" }
 if ($NoFenceMonotonic) { $mode += "no-fence-monotonic" }
 if ($NoReservedOk) { $mode += "no-reserved-ok" }
@@ -184,7 +186,7 @@ $typed = if($pid_){Join-Path $env:TEMP "rtc-typed-$pid_.log"}else{""}
 $hang = if ($pid_) { Join-Path $env:LOCALAPPDATA "rtc/logs/hang-$pid_.log" } else { "" }
 if ($hang -and (Test-Path $hang)) { Copy-Item -Force $hang (Join-Path $evid "hang-$pid_.log") }
 # --- per-run regression guards + E1k ---
-$g=@{ "1d52fa1"=0; "555e3b1"=0; "f2cc4b"=0; "6eb888"=0; "51fbd71"=0; "344196"=0; "56b69"=0; "5707b8c"=0; "abfe1b"=0; "34c0bd"=0; "14a6390"=0; "2474606"=0 }
+$g=@{ "1d52fa1"=0; "555e3b1"=0; "f2cc4b"=0; "6eb888"=0; "51fbd71"=0; "344196"=0; "56b69"=0; "5707b8c"=0; "abfe1b"=0; "34c0bd"=0; "14a6390"=0; "2474606"=0; "131a2ad"=0 }
 $placed=0; $committed=0; $scatterOk=0; $firsttick=0; $firstMs=0; $lastMs=0; $unaligned=0; $sentinel=0; $skip=0; $reserveWindows=0
 $fatal=0
 $fatalEvents=@{}
@@ -219,7 +221,7 @@ if ($typed -and (Test-Path $typed)) {
 # Evidence keeps only the filtered extract; the raw per-call typed.log stays in %TEMP%
 # (raw logs were 28-58 MB each and bloated docs/evidence past 1 GB).
 if ($typed -and (Test-Path $typed)) {
-  $keep = 'VEH|UEF|DEVREMOVED|DEVLOST|DRED|CPPTHROW code=|RESWRAP INVALID|PCRING WALL|RESFR WALL|E1K firsttick|PSO THREAD WALL|SUBST|FALLBACK|ONESHOT'
+  $keep = 'VEH|UEF|DEVREMOVED|DEVLOST|DRED|CPPTHROW code=|RESWRAP INVALID|PCRING WALL|RESFR WALL|E1K firsttick|PSO THREAD WALL|SUBST|FALLBACK|ONESHOT|MARKOBJ'
   [System.IO.File]::ReadLines($typed) | Where-Object { $_ -match $keep } |
     Set-Content -Encoding utf8 (Join-Path $evid "typed-extract.txt")
 }
@@ -235,6 +237,6 @@ $e1k = if ($firsttick -eq 0) { "OPEN-no-firsttick" } elseif ($fatal -gt 0 -or $e
 # With the per-call trace off, create/scatter counts have no source lines: report -1 (n/a),
 # never a fake 0. Guards/firsttick/fatal come from cold trace_try lines and stay valid.
 if (-not $DiagTrace) { $placed=-1; $committed=-1; $scatterOk=-1; $reserveWindows=-1 }
-$sum = "BOUNDED pid=$pid_ mode=$modeStr exit=$exitCode timeout=$timedOut wall=$wall dur=$duration free_after=$free1 placed=$placed committed=$committed scatter_ok=$scatterOk firsttick=$firsttick survival_ms=$survivalMs fatal=$fatal e1k=$e1k skipassert=$skip sentinel=$sentinel pagenum_unaligned=$unaligned reserve_windows=$reserveWindows guards[1d52fa1=$($g['1d52fa1']) 555e3b1=$($g['555e3b1']) f2cc4b=$($g['f2cc4b']) 6eb888=$($g['6eb888']) 51fbd71=$($g['51fbd71']) 344196=$($g['344196']) 56b69=$($g['56b69']) 5707b8c=$($g['5707b8c']) abfe1b=$($g['abfe1b']) 34c0bd=$($g['34c0bd']) 14a6390=$($g['14a6390']) 2474606=$($g['2474606'])]"
+$sum = "BOUNDED pid=$pid_ mode=$modeStr exit=$exitCode timeout=$timedOut wall=$wall dur=$duration free_after=$free1 placed=$placed committed=$committed scatter_ok=$scatterOk firsttick=$firsttick survival_ms=$survivalMs fatal=$fatal e1k=$e1k skipassert=$skip sentinel=$sentinel pagenum_unaligned=$unaligned reserve_windows=$reserveWindows guards[1d52fa1=$($g['1d52fa1']) 555e3b1=$($g['555e3b1']) f2cc4b=$($g['f2cc4b']) 6eb888=$($g['6eb888']) 51fbd71=$($g['51fbd71']) 344196=$($g['344196']) 56b69=$($g['56b69']) 5707b8c=$($g['5707b8c']) abfe1b=$($g['abfe1b']) 34c0bd=$($g['34c0bd']) 14a6390=$($g['14a6390']) 2474606=$($g['2474606']) 131a2ad=$($g['131a2ad'])]"
 $sum | Add-Content -Encoding utf8 (Join-Path $evid "summary.txt")
 Write-Host $sum

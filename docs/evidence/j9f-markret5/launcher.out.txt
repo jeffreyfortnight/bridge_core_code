@@ -1,0 +1,18 @@
+IDENT sha256 e95020b2fa4a721db3df59fdecf75621730ac559d8835252f6c3b658d5a08993
+proxy ok acphal.dll (350208 bytes)
+proxy ok chad.dll (306688 bytes)
+proxy ok d3d12_xs.dll (756736 bytes)
+proxy ok xapu.dll (327680 bytes)
+proxy ok xcrdapi.dll (300032 bytes)
+proxy ok xg_xs.dll (325120 bytes)
+proxy ok xmem.dll (406016 bytes)
+PREFLIGHT free_commit=0xa33c48000 free_mb=41788 required_mb=8192
+PREFLIGHT verdict=OK
+T0 tick_ms=1711828
+target pid 15420
+image base 0x7ff6779b0000, entry point 0x7ff67d051ec8
+reached entry point after 13 ms
+RUN_TIMEOUT after 55s (no exit; terminating)
+HANG dump pid=15420 threads=80 modules=132 -> C:\Users\ItcyP\AppData\Local/rtc/logs/hang-15420.log
+RUN_TIMEOUT hang_threads=80
+EXIT unknown TIMEOUT False DURATION_SEC 55.94 FREE_AFTER 40.77

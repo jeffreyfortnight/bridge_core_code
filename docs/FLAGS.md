@@ -24,6 +24,7 @@ Defaults live in the code; the production values live in `tools/scratch/bounded_
 | RTC_SLOT25_ARGS | 1 | GetResourceAllocationInfo args |
 | RTC_DEV_COMMITTED3 | 1 | committed resource path |
 | RTC_SPAN_SKIP_ASSERT | 1 | skip console-only 2 MiB span check IMG+0x247af2d (logged every hit) |
+| RTC_MARK_SKIP_ASSERT | 1 (`2` = J9f experiment) | J9f: skip console-only marker-check assert IMG+0x131a2ad (checker false -> int3; mode 1 fallthrough is the node-mark success path, mode 2 returns without marking; logged every hit) |
 | RTC_DEV_COMPUTE_PSO | 1 | compute PSO path |
 | RTC_DEV_COMPUTE_PSO_SUBSTITUTE | 0x9568 | RT-only substitute (garbage if dispatched; DIAG-grade risk) |
 | RTC_DEV_CMDSIG_XLAT | 1 | command signature translation |
