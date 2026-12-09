@@ -192,6 +192,13 @@ if ($typed -and (Test-Path $typed)) {
     $w=[regex]::Match($line,"at=(IMG\+0x[0-9a-f]+) last_typed_call"); if ($w.Success) { $wall=$w.Groups[1].Value }
   }
 }
+# Evidence keeps only the filtered extract; the raw per-call typed.log stays in %TEMP%
+# (raw logs were 28-58 MB each and bloated docs/evidence past 1 GB).
+if ($typed -and (Test-Path $typed)) {
+  $keep = 'VEH|UEF|DEVREMOVED|DEVLOST|CPPTHROW|RESWRAP INVALID|PCRING WALL|RESFR WALL|E1K firsttick|PSO THREAD WALL|SUBST|FALLBACK|ONESHOT'
+  [System.IO.File]::ReadLines($typed) | Where-Object { $_ -match $keep } |
+    Set-Content -Encoding utf8 (Join-Path $evid "typed-extract.txt")
+}
 # E1k survival: fatal-after-firsttick => OPEN; else (lastMs-firstMs) or (duration - time-to-firsttick)
 $survivalMs = 0
 if ($firsttick -gt 0 -and $firstMs -gt 0) {

@@ -15,6 +15,9 @@ __pycache__/
 # committed gate evidence must survive the global *.log ignore
 !docs/evidence/**/*.log
 
+# raw per-call typed.log (28-58 MB/run) stays in %TEMP%; only typed-extract.txt is committed
+docs/evidence/**/typed.log
+
 # local editor / OS
 .DS_Store
 Thumbs.db

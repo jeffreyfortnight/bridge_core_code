@@ -70,7 +70,8 @@ gates that are now PRODUCTION defaults; the old paths remain reproducible with -
 ## Reproduction (MEASURED best stack == bounded_run.ps1 defaults)
 Run: `tools/scratch/bounded_run.ps1 -Tag <id>` (one launch, preflight >= 12 GiB, 60 s hard kill,
 10 s cooldown; the launcher's own timeout is 55 s so the B0 thread dump fires before the kill). It
-writes `mode.txt`, `launcher.out.txt`, `launcher.err.txt` and one `summary.txt` line with
+writes `mode.txt`, `launcher.out.txt`, `launcher.err.txt`, a filtered `typed-extract.txt`
+(the raw per-call `typed.log` stays in `%TEMP%`, never committed) and one `summary.txt` line with
 mode/exit/wall/duration/placed/committed/scatter/firsttick/survival_ms/fatal/e1k/skipassert/sentinel/
 reserve_windows/guards.
 Stack (all ON unless noted):
