@@ -4720,7 +4720,7 @@ unsafe fn committed_from_desc(
     unsafe {
         core::ptr::copy_nonoverlapping(desc as *const u8, d.as_mut_ptr() as *mut u8, RESOURCE_DESC_PC_BYTES);
     }
-    if old_layout > 3 {
+    if old_layout > 3 || commit_layout_unknown() {
         d[5] &= 0xffff_ffff;
     }
     d[6] = (d[6] & !0xffff_ffff) | (pc_flags & !RESOURCE_FLAG_ALLOW_CROSS_ADAPTER) as u64;
@@ -4835,6 +4835,16 @@ fn slot85_msaa_committed() -> bool {
     *FLAG.get_or_init(|| {
         matches!(std::env::var("RTC_SLOT85_MSAA").ok().as_deref(), Some("committed"))
     })
+}
+
+fn commit_layout_unknown() -> bool {
+    static F: OnceLock<bool> = OnceLock::new();
+    *F.get_or_init(|| std::env::var("RTC_DEV_COMMIT_LAYOUT_UNKNOWN").map(|v| v == "1").unwrap_or(false))
+}
+
+fn tex_align_on() -> bool {
+    static F: OnceLock<bool> = OnceLock::new();
+    *F.get_or_init(|| std::env::var("RTC_DEV_TEX_ALIGN").map(|v| v == "1").unwrap_or(false))
 }
 
 /// J9h A/B: pass no OptimizedClearValue to PC placed creates (see call site).
@@ -5447,6 +5457,40 @@ unsafe extern "system" fn create_placed_resource_x_impl(
         ));
         heap_offset = aligned;
     }
+    // J9h A/B (RTC_DEV_TEX_ALIGN=1): round texture heap offsets up to their
+    // allocation alignment (buffers already round to 64 KiB above).
+    if tex_align_on() && (desc_copy[0] & 0xffff_ffff) != 1 {
+        if let Some(rd) = unsafe { crate::alloc_info::ResourceDesc::read(desc as *const u8) } {
+            if let Some(info) = crate::alloc_info::for_desc(&rd) {
+                if info.alignment > 1 && heap_offset % info.alignment != 0 {
+                    heap_offset = (heap_offset + info.alignment - 1) & !(info.alignment - 1);
+                    subst_log(&format!(
+                        "0x85 #{n} texture offset -> {heap_offset:#x} (align {:#x}, A/B)",
+                        info.alignment
+                    ));
+                }
+            }
+        }
+    }
+    // J9h alignment audit: placed textures whose heap offset is not a multiple
+    // of their allocation alignment (cold, first 32 hits only).
+    {
+        static ALIGNMIS: AtomicU32 = AtomicU32::new(0);
+        let dim0 = unsafe { *(desc as *const u32) };
+        if dim0 != 1 {
+            if let Some(rd) = unsafe { crate::alloc_info::ResourceDesc::read(desc as *const u8) } {
+                if let Some(info) = crate::alloc_info::for_desc(&rd) {
+                    if info.alignment > 1 && heap_offset % info.alignment != 0 && ALIGNMIS.fetch_add(1, Relaxed) < 32 {
+                        crate::typed_common::trace_try(&format!(
+                            "ALIGNMIS n={n} va={va:#x} off={heap_offset:#x} align={align:#x} dim={dim0} t_ms={}",
+                            crate::typed_common::tick_ms(),
+                            align = info.alignment
+                        ));
+                    }
+                }
+            }
+        }
+    }
     let mut res: *mut c_void = null_mut();
     // J9h A/B (RTC_DEV_PLACED_CLEAR_DROP=1): pass no OptimizedClearValue to PC
     // placed creates. The post-J9g flip lands after placements carrying clear
@@ -5498,7 +5542,7 @@ unsafe extern "system" fn create_placed_resource_x_impl(
                     RESOURCE_DESC_PC_BYTES,
                 );
             }
-            if old_layout > 3 {
+            if old_layout > 3 || commit_layout_unknown() {
                 committed[5] &= 0xffff_ffff;
             }
 

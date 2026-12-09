@@ -546,6 +546,49 @@ unsafe fn query_state(addr: usize) -> (u32, u32) {
     (s, t)
 }
 
+unsafe fn query_region(addr: usize) -> (u32, usize, usize) {
+    let mut mbi = Mbi {
+        base: 0,
+        alloc_base: 0,
+        alloc_protect: 0,
+        partition_id: 0,
+        _pad1: 0,
+        region_size: 0,
+        state: 0,
+        protect: 0,
+        ty: 0,
+        _pad2: 0,
+    };
+    if unsafe { VirtualQuery(addr as *const c_void, &mut mbi, core::mem::size_of::<Mbi>()) } == 0 {
+        return (0, 0, 0);
+    }
+    (mbi.state, mbi.base, mbi.region_size)
+}
+
+/// J9h canonical isolate (external pack #3 Q4 + offline matrices MEASURED):
+/// VirtualFree split takes the CURRENT placeholder piece base with a prefix
+/// size — split at page_start, then split the remainder at page_end. A direct
+/// VirtualFree(target, PAGE) fails gle=487 when target is interior to a
+/// coalesced piece (not the piece base).
+unsafe fn split_isolate_page(target: usize) -> Result<(), u32> {
+    let (state, base, size) = unsafe { query_region(target) };
+    if state != MEM_RESERVE || base == 0 {
+        return Err(ERROR_INVALID_ADDRESS);
+    }
+    if target > base
+        && unsafe { VirtualFree(base as *mut c_void, target - base, MEM_RELEASE | MEM_PRESERVE_PLACEHOLDER) } == 0
+    {
+        return Err(unsafe { GetLastError() });
+    }
+    let rem = size - (target - base);
+    if rem > PAGE
+        && unsafe { VirtualFree(target as *mut c_void, PAGE, MEM_RELEASE | MEM_PRESERVE_PLACEHOLDER) } == 0
+    {
+        return Err(unsafe { GetLastError() });
+    }
+    Ok(())
+}
+
 /// P-0033: make `target` a one-page placeholder again. A plain unmap (or a `VirtualFree` that
 /// did not preserve the placeholder) leaves MEM_FREE, and `MapViewOfFile3` with
 /// `MEM_REPLACE_PLACEHOLDER` then fails with `ERROR_INVALID_ADDRESS` (MEASURED:
@@ -613,51 +656,52 @@ unsafe fn ensure_placeholder_page(target: usize) -> Result<(), u32> {
             // VirtualFree-preserve both fail (gle=487/87 MEASURED).
             let alloc_base = unsafe { query_alloc_base(target) };
             let unmap_at = if alloc_base != 0 { alloc_base } else { target };
-            let mut unmapped = false;
+            let mut preserved = false;
             if let Some(f) = unmap_view_of_file_ex() {
                 // J9d: per-page views have target==view base (Ex there works,
                 // S8 shape); merged-VAD alloc_base is NOT a view base (Ex
                 // fails gle=487 MEASURED) — try target first, then alloc_base.
                 if unsafe { f(target as *mut c_void, 0x2) } != 0 {
-                    unmapped = true;
+                    preserved = true;
                 } else if unsafe { f(unmap_at as *mut c_void, 0x2) } != 0 {
-                    unmapped = true;
+                    preserved = true;
                 }
             }
-            if !unmapped && unsafe { UnmapViewOfFile(unmap_at as *mut c_void) } == 0 {
+            if preserved {
+                // J9h canonical order (offline matrices MEASURED): after the
+                // whole-view unmap the target is an interior page of a restored
+                // placeholder; isolate it with prefix splits
+                // (split_isolate_page), never by freeing the whole region
+                // (destroys neighbour pages the title's allocator still owns —
+                // MEASURED allocator-null int3 IMG+0x2474680).
+                return unsafe { split_isolate_page(target) };
+            }
+            if unsafe { UnmapViewOfFile(unmap_at as *mut c_void) } == 0 {
                 let e = unsafe { GetLastError() };
                 crate::typed_common::trace(&format!(
                     "PHYS ensure unmap fail target={target:#x} alloc_base={alloc_base:#x} gle={e}"
                 ));
                 return Err(e);
             }
-            // J9h canonical order (offline matrix MEASURED): after the whole-view
-            // unmap the target is an interior page of a restored placeholder;
-            // MapViewOfFile3(REPLACE) there fails 487 without a VirtualFree
-            // split first. Split refused -> honest Err (caller falls back to
-            // remap-by-copy / fails as before); NEVER free the whole placeholder
-            // region here — that destroys neighbour pages the title's own
-            // allocator still owns (MEASURED allocator-null int3 IMG+0x2474680).
-            if unsafe { VirtualFree(target as *mut c_void, PAGE, MEM_RELEASE | MEM_PRESERVE_PLACEHOLDER) } != 0 {
-                return Ok(());
-            }
-            return Err(unsafe { GetLastError() });
+            // Plain unmap left a FREE hole: fall through to the rebuild below.
         }
         MEM_RESERVE => {
-            // J9h canonical split first (matrix MEASURED): a multi-page
-            // placeholder remainder does NOT map directly — MapViewOfFile3
-            // needs the exact one-page placeholder the split isolates.
-            if unsafe { VirtualFree(target as *mut c_void, PAGE, MEM_RELEASE | MEM_PRESERVE_PLACEHOLDER) } != 0 {
-                return Ok(());
-            }
-            if size > PAGE {
-                // Split refused on a multi-page remainder: honest Err (caller
-                // fallback), never free the containing region.
-                return Err(unsafe { GetLastError() });
-            }
-            // Exactly one page: keep the P-0033 rebuild (last-page split limit).
-            if unsafe { VirtualFree(target as *mut c_void, 0, MEM_RELEASE) } == 0 {
-                return Err(unsafe { GetLastError() });
+            // J9h: isolate via prefix splits; a multi-page remainder does NOT
+            // map directly (MapViewOfFile3 needs the exact one-page piece).
+            match unsafe { split_isolate_page(target) } {
+                Ok(()) => return Ok(()),
+                Err(e) => {
+                    if size > PAGE {
+                        // Split refused on a multi-page remainder: honest Err
+                        // (caller fallback), never free the containing region.
+                        return Err(e);
+                    }
+                    // Exactly one page already isolated but split refused:
+                    // free it for the clean rebuild below (P-0033 path).
+                    if unsafe { VirtualFree(target as *mut c_void, 0, MEM_RELEASE) } == 0 {
+                        return Err(unsafe { GetLastError() });
+                    }
+                }
             }
         }
         MEM_FREE => {}

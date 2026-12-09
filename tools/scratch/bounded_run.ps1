@@ -28,6 +28,8 @@ param(
   [switch]$PlacedClearDrop,# J9h: RTC_DEV_PLACED_CLEAR_DROP=1 (no clear value on placed creates)
   [switch]$Mark133Skip,    # J9h: RTC_DEV_MARK133_SKIP=1 (refuse checker-A epilogue placements)
   [switch]$NoDepthSrv,     # J9h: RTC_DEV_DEPTH_SRV=0 (verbatim depth SRVs, A/B control)
+  [switch]$TexAlign,       # J9h: RTC_DEV_TEX_ALIGN=1 (round texture placement offsets to alignment)
+  [switch]$CommitLayoutUnknown, # J9h: RTC_DEV_COMMIT_LAYOUT_UNKNOWN=1 (strip layout in committed fallbacks)
   [int]$PollMs = 200,      # J9g: RTC_DIAG_POLL_MS (devwatch poll interval for diag runs)
   [int]$SkipViews = 0,     # J8 bisect: bit0=skip PC SRV forward, bit1=skip UAV forward
   [switch]$NoFenceMonotonic,# A/B control: fence mirror writes -1 verbatim (old path; clamp is prod default since S4)
@@ -109,6 +111,8 @@ $env:RTC_DEV_BUFSRV0_SKIP = if ($BufSrv0Skip) { "1" } else { "0" }
 $env:RTC_DEV_PLACED_CLEAR_DROP = if ($PlacedClearDrop) { "1" } else { "0" }
 $env:RTC_DEV_MARK133_SKIP = if ($Mark133Skip) { "1" } else { "0" }
 $env:RTC_DEV_DEPTH_SRV = if ($NoDepthSrv) { "0" } else { "1" }
+$env:RTC_DEV_TEX_ALIGN = if ($TexAlign) { "1" } else { "0" }
+$env:RTC_DEV_COMMIT_LAYOUT_UNKNOWN = if ($CommitLayoutUnknown) { "1" } else { "0" }
 $env:RTC_DIAG_POLL_MS = "$PollMs"
 $env:RTC_DIAG_DRED = if ($DiagDred) { "1" } else { "0" }
 $env:RTC_OBJ_FREE = if ($ObjFree) { "1" } else { "0" }
@@ -159,6 +163,8 @@ if ($BufSrv0Skip) { $mode += "bufsrv0-skip" }
 if ($PlacedClearDrop) { $mode += "placed-clear-drop" }
 if ($Mark133Skip) { $mode += "mark133-skip" }
 if ($NoDepthSrv) { $mode += "no-depth-srv" }
+if ($TexAlign) { $mode += "tex-align" }
+if ($CommitLayoutUnknown) { $mode += "commit-layout-unknown" }
 if ($SkipViews -ne 0) { $mode += "skipviews$SkipViews" }
 if ($NoFenceMonotonic) { $mode += "no-fence-monotonic" }
 if ($NoReservedOk) { $mode += "no-reserved-ok" }
@@ -244,7 +250,7 @@ if ($typed -and (Test-Path $typed)) {
 # Evidence keeps only the filtered extract; the raw per-call typed.log stays in %TEMP%
 # (raw logs were 28-58 MB each and bloated docs/evidence past 1 GB).
 if ($typed -and (Test-Path $typed)) {
-  $keep = 'VEH|UEF|DEVREMOVED|DEVLOST|DRED|CPPTHROW code=|RESWRAP INVALID|PCRING WALL|RESFR WALL|E1K firsttick|PSO THREAD WALL|SUBST|FALLBACK|ONESHOT|MARKOBJ|MARKDR|SRVANOM|VIEWANOM|VIEWCAP|HEAPCAP|MARKREDIR'
+  $keep = 'VEH|UEF|DEVREMOVED|DEVLOST|DRED|CPPTHROW code=|RESWRAP INVALID|PCRING WALL|RESFR WALL|E1K firsttick|PSO THREAD WALL|SUBST|FALLBACK|ONESHOT|MARKOBJ|MARKDR|SRVANOM|VIEWANOM|VIEWCAP|HEAPCAP|MARKREDIR|ALIGNMIS|GETDEV'
   [System.IO.File]::ReadLines($typed) | Where-Object { $_ -match $keep } |
     Set-Content -Encoding utf8 (Join-Path $evid "typed-extract.txt")
 }

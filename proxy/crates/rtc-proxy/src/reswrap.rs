@@ -115,6 +115,23 @@ fn fr() -> &'static FailRing {
 }
 
 fn fr_note(kind: u32, slot: u32, ret: usize, a0: usize, a1: usize, a2: usize, a3: usize) {
+    // J9h: log-only GetDevice (slot 7) acquisition on wrapped children — a title
+    // that caches the REAL device here bypasses every wrapper ring afterwards.
+    if slot == 7 {
+        static GETDEV: std::sync::atomic::AtomicU32 = std::sync::atomic::AtomicU32::new(0);
+        if GETDEV.fetch_add(1, Relaxed) < 64 {
+            let iid = if a1 != 0 && crate::typed_common::readable_len(a1, 16) >= 16 {
+                let d = |o: usize| unsafe { core::ptr::read_unaligned((a1 + o) as *const u32) };
+                format!("{:08x}-{:04x}-{:04x}-{:08x}{:08x}", d(0), d(4) & 0xffff, d(6) & 0xffff, d(8), d(12))
+            } else {
+                "?".to_string()
+            };
+            crate::typed_common::trace_try(&format!(
+                "GETDEV kind={kind} this={a0:#x} iid={iid} ret={ret:#x} t_ms={}",
+                crate::typed_common::tick_ms()
+            ));
+        }
+    }
     let r = fr();
     let i = r.n.fetch_add(1, Relaxed) as usize % FR_LEN;
     let b = i * FR_WORDS;

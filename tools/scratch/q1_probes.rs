@@ -11,7 +11,46 @@ use std::ptr::null_mut;
 #[link(name = "d3d12")]
 unsafe extern "system" {
     fn D3D12CreateDevice(adapter: *mut c_void, min_fl: u32, iid: *const Guid, out: *mut *mut c_void) -> i32;
+    fn D3D12GetDebugInterface(iid: *const Guid, out: *mut *mut c_void) -> i32;
+    fn VirtualAlloc(base: *mut c_void, size: usize, ty: u32, prot: u32) -> *mut c_void;
     fn Sleep(ms: u32);
+}
+
+const IID_INFOQ1: Guid = Guid { d1: 0x2852_dd88, d2: 0xb484, d3: 0x4c0c, d4: [0xb6, 0xb1, 0x67, 0x16, 0x85, 0x00, 0xe6, 0x00] };
+const IID_DEVICE3: Guid = Guid { d1: 0x81da_dc15, d2: 0x2bad, d3: 0x4392, d4: [0x93, 0xc5, 0x10, 0x13, 0x45, 0xc4, 0xaa, 0x98] };
+const IID_HEAPOBJ: Guid = Guid { d1: 0x6b3b_2502, d2: 0x6e51, d3: 0x45b3, d4: [0x90, 0xee, 0x98, 0x84, 0x26, 0x5e, 0x8d, 0xf3] };
+const IID_DRED_SETTINGS1: Guid = Guid { d1: 0xdbd5_ae51, d2: 0x3317, d3: 0x4f0a, d4: [0xad, 0xf9, 0x1d, 0x7c, 0xed, 0xca, 0xae, 0x0b] };
+const IID_DRED_DATA1: Guid = Guid { d1: 0x9727_a022, d2: 0xcf1d, d3: 0x4dda, d4: [0x9e, 0xba, 0xef, 0xfa, 0x65, 0x3f, 0xc5, 0x06] };
+
+fn qi(p: *mut c_void, iid: &Guid) -> (i32, *mut c_void) {
+    unsafe {
+        let v = *(p as *const *const usize);
+        let f: unsafe extern "system" fn(*mut c_void, *const Guid, *mut *mut c_void) -> i32 =
+            core::mem::transmute(*v);
+        let mut out = null_mut();
+        let hr = f(p, iid, &mut out);
+        (hr, out)
+    }
+}
+
+fn infoq_mode(dev: *mut c_void) {
+    let (hr, ptr) = qi(dev, &IID_INFOQ1);
+    println!("QI ID3D12InfoQueue1 (no debug layer): hr={hr:#x} ptr={ptr:p}");
+    println!("reason={:#x}", reason(dev));
+}
+
+fn dred_mode() {
+    unsafe {
+        let mut settings: *mut c_void = null_mut();
+        let hr = D3D12GetDebugInterface(&IID_DRED_SETTINGS1, &mut settings);
+        println!("D3D12GetDebugInterface(Settings1): hr={hr:#x} ptr={settings:p}");
+        let dev = device();
+        let (hr2, ptr2) = qi(dev, &IID_DRED_DATA1);
+        println!("QI DeviceRemovedExtendedData1 on device: hr={hr2:#x} ptr={ptr2:p}");
+        if !settings.is_null() { release(settings); }
+        if !ptr2.is_null() { release(ptr2); }
+        release(dev);
+    }
 }
 
 #[repr(C)]
@@ -345,9 +384,169 @@ fn cast2(dev: *mut c_void, resfmt: u32, srvfmt: u32) {
     release(res); release(heap);
 }
 
+fn dred2() {
+    unsafe {
+        // Settings BEFORE device creation (documented requirement).
+        let mut settings: *mut c_void = null_mut();
+        let hr = D3D12GetDebugInterface(&IID_DRED_SETTINGS1, &mut settings);
+        println!("settings1 hr={hr:#x} ptr={settings:p}");
+        assert!(hr >= 0 && !settings.is_null());
+        let svt = *(settings as *const *const usize);
+        let set_bread: unsafe extern "system" fn(*mut c_void, u32) = core::mem::transmute(*(svt.add(3)));
+        let set_pf: unsafe extern "system" fn(*mut c_void, u32) = core::mem::transmute(*(svt.add(4)));
+        set_bread(settings, 2); // FORCED_ON
+        set_pf(settings, 2);
+        println!("dred forced on");
+        let dev = device();
+        // Invalid SRV cast to remove the device (fmt67 on R32_UINT resource).
+        let (heap, start, _inc) = make_heap(dev, 0, 8);
+        let (res, hr) = committed(dev, &tex2d(42, 1, 0), 0);
+        println!("res hr={hr:#x}");
+        let srv: ViewFn = core::mem::transmute(vt(dev, 18));
+        let mut vd = [0u32; 10]; vd[0] = 67; vd[1] = 4; vd[2] = 0x1688; vd[5] = 1;
+        srv(dev, res, vd.as_ptr(), start);
+        println!("after invalid srv reason={:#x}", reason(dev));
+        // ExtendedData1 outputs
+        let (hr2, ptr2) = qi(dev, &IID_DRED_DATA1);
+        println!("QI ExtData1 hr={hr2:#x} ptr={ptr2:p}");
+        if !ptr2.is_null() {
+            let evt = *(ptr2 as *const *const usize);
+            // GetAutoBreadcrumbsOutput1 slot5: fn(this, out:*mut usize) -> hr
+            let get_crumbs: unsafe extern "system" fn(*mut c_void, *mut usize) -> i32 =
+                core::mem::transmute(*evt.add(5));
+            let mut head: usize = 0;
+            let hrc = get_crumbs(ptr2, &mut head);
+            println!("GetAutoBreadcrumbsOutput1 hr={hrc:#x} head={head:#x}");
+            let mut node = head;
+            for i in 0..8 {
+                if node == 0 { break; }
+                let f = |off: usize| *(node as *const usize).add(off / 8);
+                let rd32 = |off: usize| *((node + off) as *const u32);
+                let name_a = f(0) as *const i8;
+                let name_q = f(16) as *const i8;
+                let n1 = if name_a.is_null() { String::new() } else { std::ffi::CStr::from_ptr(name_a).to_string_lossy().into_owned() };
+                let n2 = if name_q.is_null() { String::new() } else { std::ffi::CStr::from_ptr(name_q).to_string_lossy().into_owned() };
+                let cnt = rd32(48);
+                let hist = f(64) as *const u32;
+                let mut ops = String::new();
+                if !hist.is_null() {
+                    for k in 0..16 {
+                        ops += &format!("{} ", *hist.add(k));
+                    }
+                }
+                println!(" crumb[{i}] list={n1:?} queue={n2:?} count={cnt} hist=[{ops}]");
+                node = f(72);
+            }
+            // GetPageFaultAllocationOutput1 slot6
+            let get_pf: unsafe extern "system" fn(*mut c_void, *mut usize) -> i32 =
+                core::mem::transmute(*evt.add(6));
+            let mut pf = [0usize; 3];
+            let hrp = get_pf(ptr2, pf.as_mut_ptr());
+            println!("GetPageFaultAllocationOutput1 hr={hrp:#x} va={:#x} existing={:#x} freed={:#x}", pf[0], pf[1], pf[2]);
+            release(ptr2);
+        }
+        release(res); release(heap); release(dev);
+    }
+}
+
+fn align1(dev: *mut c_void, offset: u64, layout: u32) {
+    unsafe {
+        // Whole committed private allocation -> OpenExistingHeapFromAddress (Device3 slot 48).
+        let mem = VirtualAlloc(null_mut(), 8 << 20, 0x1000, 0x04);
+        println!("va mem={mem:p}");
+        let mut dev3: *mut c_void = null_mut();
+        let qvt = *(dev as *const *const usize);
+        let qi: unsafe extern "system" fn(*mut c_void, *const Guid, *mut *mut c_void) -> i32 =
+            core::mem::transmute(*qvt);
+        let hr = qi(dev, &IID_DEVICE3, &mut dev3);
+        println!("QI Device3 hr={hr:#x} dev3={dev3:p}");
+        if dev3.is_null() { return; }
+        let d3vt = *(dev3 as *const *const usize);
+        let open_addr: unsafe extern "system" fn(*mut c_void, *const c_void, *const Guid, *mut *mut c_void) -> i32 =
+            core::mem::transmute(*d3vt.add(48));
+        let mut heap = null_mut();
+        let hr = open_addr(dev3, mem, &IID_HEAPOBJ, &mut heap);
+        println!("OpenExistingHeapFromAddress hr={hr:#x} heap={heap:p}");
+        if heap.is_null() { return; }
+        let d = tex2d(28, 0x5, layout); // RT|UAV
+        let place: unsafe extern "system" fn(*mut c_void, *mut c_void, u64, *const ResDesc, u32, *const c_void, *const Guid, *mut *mut c_void) -> i32 =
+            core::mem::transmute(vt(dev, 29));
+        let mut res = null_mut();
+        let hr = place(dev, heap, offset, &d, 0, null_mut(), &IID_RESOURCE, &mut res);
+        println!("placed off={offset:#x} layout={layout} hr={hr:#x} res={res:p} reason={:#x}", reason(dev));
+        if hr >= 0 && !res.is_null() {
+            // SRV on the placed resource (the deferred-bind suspect)
+            let (sheap, start, _inc) = make_heap(dev, 0, 8);
+            let srv: ViewFn = core::mem::transmute(vt(dev, 18));
+            let mut vd = [0u32; 10]; vd[0] = 28; vd[1] = 4; vd[2] = 0x1688; vd[5] = 1;
+            srv(dev, res, vd.as_ptr(), start);
+            println!("srv after placed reason={:#x}", reason(dev));
+            poll_removed(dev, "align1-srv");
+            release(sheap);
+        } else {
+            poll_removed(dev, "align1-nores");
+        }
+        release(res); release(heap); release(dev3);
+    }
+}
+
+fn align2(dev: *mut c_void, offset: u64, layout: u32, fmt: u32, flags: u32) {
+    extern "system" {
+        fn CreateFileMappingW(f: *mut c_void, a: *const c_void, p: u32, hi: u32, lo: u32, n: *const u16) -> *mut c_void;
+        fn CloseHandle(h: *mut c_void) -> i32;
+    }
+    unsafe {
+        let sec = CreateFileMappingW(-1isize as *mut c_void, null_mut(), 0x04, 0, 8 << 20, null_mut());
+        println!("section={sec:p}");
+        if sec.is_null() { return; }
+        let mut dev3: *mut c_void = null_mut();
+        let qvt = *(dev as *const *const usize);
+        let qi: unsafe extern "system" fn(*mut c_void, *const Guid, *mut *mut c_void) -> i32 =
+            core::mem::transmute(*qvt);
+        let hr = qi(dev, &IID_DEVICE3, &mut dev3);
+        println!("QI Device3 hr={hr:#x}");
+        if dev3.is_null() { return; }
+        let d3vt = *(dev3 as *const *const usize);
+        let open_map: unsafe extern "system" fn(*mut c_void, *mut c_void, *const Guid, *mut *mut c_void) -> i32 =
+            core::mem::transmute(*d3vt.add(49));
+        let mut heap = null_mut();
+        let hr = open_map(dev3, sec, &IID_HEAPOBJ, &mut heap);
+        println!("OpenExistingHeapFromFileMapping hr={hr:#x} heap={heap:p}");
+        if heap.is_null() { return; }
+        let d = tex2d(fmt, flags, layout);
+        let place: unsafe extern "system" fn(*mut c_void, *mut c_void, u64, *const ResDesc, u32, *const c_void, *const Guid, *mut *mut c_void) -> i32 =
+            core::mem::transmute(vt(dev, 29));
+        let mut res = null_mut();
+        let hr = place(dev, heap, offset, &d, 0, null_mut(), &IID_RESOURCE, &mut res);
+        println!("placed off={offset:#x} layout={layout} fmt={fmt} flags={flags:#x} hr={hr:#x} res={res:p} reason={:#x}", reason(dev));
+        if hr >= 0 && !res.is_null() {
+            let (sheap, start, _inc) = make_heap(dev, 0, 8);
+            let srv: ViewFn = core::mem::transmute(vt(dev, 18));
+            let mut vd = [0u32; 10]; vd[0] = fmt; vd[1] = 4; vd[2] = 0x1688; vd[5] = 1;
+            srv(dev, res, vd.as_ptr(), start);
+            println!("srv after placed reason={:#x}", reason(dev));
+            poll_removed(dev, "align2-srv");
+            release(sheap);
+        } else {
+            poll_removed(dev, "align2-nores");
+        }
+        release(res); release(heap); release(dev3);
+        CloseHandle(sec);
+    }
+}
+
 fn main() {
     let arg = std::env::args().nth(1).unwrap_or_else(|| "heapstart".into());
     println!("candidate={arg}");
+    if arg == "dred" {
+        dred_mode();
+        println!("final reason=n/a");
+        return;
+    }
+    if arg == "dred2" {
+        dred2();
+        return;
+    }
     let dev = device();
     match arg.as_str() {
         "a" => cand_a(dev),
@@ -372,6 +571,19 @@ fn main() {
             let vf: u32 = std::env::args().nth(3).and_then(|s| s.parse().ok()).unwrap_or(40);
             dsv1(dev, rf, vf);
         }
+        "align2" => {
+            let off: u64 = std::env::args().nth(2).and_then(|s| s.parse::<u64>().ok()).unwrap_or(0);
+            let lay: u32 = std::env::args().nth(3).and_then(|s| s.parse().ok()).unwrap_or(0);
+            let fmt: u32 = std::env::args().nth(4).and_then(|s| s.parse().ok()).unwrap_or(28);
+            let fl: u32 = std::env::args().nth(5).and_then(|s| s.parse::<u32>().ok()).unwrap_or(1);
+            align2(dev, off, lay, fmt, fl);
+        }
+        "align1" => {
+            let off: u64 = std::env::args().nth(2).and_then(|s| s.parse::<u64>().ok()).unwrap_or(0);
+            let lay: u32 = std::env::args().nth(3).and_then(|s| s.parse().ok()).unwrap_or(0);
+            align1(dev, off, lay);
+        }
+        "infoq" => infoq_mode(dev),
         "cbv" => cbvtest(dev),
         "rtv" => rtvtest(dev),
         _ => heapstart(dev),
