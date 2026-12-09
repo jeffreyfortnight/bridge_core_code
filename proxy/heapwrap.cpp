@@ -121,7 +121,7 @@ std::pair<std::string, usize> module_of(usize addr) {
   return {full.empty() ? "?" : full, addr - base};
 }
 
-std::string caller_desc() {
+std::string caller_desc_impl() {
   constexpr usize kSlop = 0x100000;
   const usize own = own_module_base();
   void* frames[8]{};
@@ -159,7 +159,7 @@ usize call_slot(void* this_, usize slot, u32 console_slot) {
   return out;
 }
 
-usize heap_get_cpu_handle(void* this_) {
+usize heap_get_cpu_handle_impl(void* this_) {
   auto* w = reinterpret_cast<HeapWrap*>(this_);
   if (w->start != 0) {
     devwrap::log("HEAP GetCPUDescriptorHandleForHeapStart -> " + fmt_hex(w->start) + " (console base)");
@@ -169,7 +169,7 @@ usize heap_get_cpu_handle(void* this_) {
   devwrap::log("HEAP GetCPUDescriptorHandleForHeapStart -> " + fmt_hex(handle));
   return handle;
 }
-usize heap_get_gpu_handle(void* this_) {
+usize heap_get_gpu_handle_impl(void* this_) {
   auto* w = reinterpret_cast<HeapWrap*>(this_);
   if (w->start != 0) {
     devwrap::log("HEAP GetGPUDescriptorHandleForHeapStart -> " + fmt_hex(w->start) + " (console base)");
@@ -198,8 +198,8 @@ const std::array<usize, 160>& heap_vtbl() {
     a[6] = reinterpret_cast<usize>(&fwd_set_name);
     a[7] = reinterpret_cast<usize>(&fwd_get_device);
     a[8] = reinterpret_cast<usize>(&heap_get_desc_impl);
-    a[9] = reinterpret_cast<usize>(&heap_get_cpu_handle);
-    a[10] = reinterpret_cast<usize>(&heap_get_gpu_handle);
+    a[9] = reinterpret_cast<usize>(&heap_get_cpu_handle_impl);
+    a[10] = reinterpret_cast<usize>(&heap_get_gpu_handle_impl);
     return a;
   }();
   return table;
@@ -267,4 +267,9 @@ void* wrap_console(void* real, usize start, const std::array<u32, 4>& desc) {
 }
 
 void* wrap(void* real) { return wrap_console(real, 0, {0, 0, 0, 0}); }
+
+usize heap_get_cpu_handle(void* this_) noexcept { return heap_get_cpu_handle_impl(this_); }
+usize heap_get_gpu_handle(void* this_) noexcept { return heap_get_gpu_handle_impl(this_); }
+
+std::string caller_desc() { return caller_desc_impl(); }
 } // namespace proxy::heapwrap
