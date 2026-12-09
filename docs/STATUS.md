@@ -1,7 +1,9 @@
 # STATUS — bridge_core_2
 
-Updated: 2026-12-09 (R1 gate: the C++ launcher reproduces the Rust oracle 3/3 — same wall, same
-guards; J3a/J3b closed as verdicts; next E1k lead is a fault outside the wrapped PC queue).
+Updated: 2026-12-09 (J4: the captured D3D12Core throws are decoded offline — no throw carries
+the removal reason `0x887a0001`, throw-as-cause REFUTED; R1 gate: the C++ launcher reproduces
+the Rust oracle 3/3 — same wall, same guards; J3a/J3b closed as verdicts; next E1k lead is a
+fault outside the wrapped PC queue, first the console slot `0x23` contract).
 This file wins over every other document.
 One line per closed wall: docs/HISTORY.md. Knowledge/contracts: SKILL.md. Flag registry: docs/FLAGS.md.
 Code history: git log. Session narrative is NOT kept here (AGENTS.md §3).
@@ -47,6 +49,14 @@ J3b (MEASURED `docs/evidence/j3b/summary.md`): the `Map` failure is NOT the caus
 (`ReadFromSubresource`/`WriteToSubresource` `hr=0x80070057`; UPLOAD-heap create `0x80070057`
 474/474). No staging gate ships: a `Map` that returns `S_OK` without a commit is a fake success.
 The two textures stay a P1b/P4 correctness item (copy-queue upload, not CPU Map).
+J4 (MEASURED `docs/evidence/j4/summary.md`, offline `tools/throw_report.py` over 10 captured
+logs, no new launch): the D3D12Core-throw lead is REFUTED as the removal cause — no captured
+throw carries `0x887a0001` (distinct HRESULTs are `0x80070057`/`0x8007000e` from before
+firsttick, plus `0x887a0005` bursts that are a post-loss symptom: in `j3-exec{2,3}` all of them
+follow the `DEVREMOVED` observation with the wall unchanged); every decoded type is
+`.?AV_com_error@@`, thrown and caught inside D3D12Core/d3d12, so no SEH-shield branch either.
+The old "32 throws/run unexplained" line is superseded: 1452–1464 `CPPTHROW code=` lines/run
+across six VEH handlers (physical count bounded [253–260, total]).
 Contracts and refuted paths: SKILL.md §5. Evidence: `docs/evidence/e1..e4/`, `f1..f3/`, `g1..g3/`,
 `h1/`, `h2/`, `i1/`, `i2/`, `j1/`, `j2/summary.md`, `j2-reswrap-off1..3/`, `j2-reswrap-on1..5/`.
 
@@ -109,12 +119,16 @@ PAGENUM unaligned=0, placed>=9, committed 30/30, skipassert logged (console-only
 `0xabfe1b`, `0x34c0bd`, `0x14a6390` and `0x2474606` are counted separately: wall family, not guards.
 
 ## Next
-J3a/J3b and R1 are closed: no forwarded PC submit precedes the five measured removals
+J3a/J3b, J4 and R1 are closed: no forwarded PC submit precedes the five measured removals
 (`docs/evidence/j3/summary.md`), the `Map` failure is not causal (`docs/evidence/j3b/summary.md`),
-and the C++ launcher reproduces the oracle 3/3 (`docs/evidence/r1/gate-summary.md`). R1 was a
-foundation, not an E1k lever. The next E1k lead is a fault outside our wrapped PC queue (console
-slot `0x23` `E_NOTIMPL` / D3D12Core throws); a debugger-level instrument there is not armed yet
-(AGENTS §1: it perturbs timing). A run with no fatal after firsttick and `survival_ms >= 2000` is a
+no captured D3D12Core throw carries the removal reason (`docs/evidence/j4/summary.md`), and the
+C++ launcher reproduces the oracle 3/3 (`docs/evidence/r1/gate-summary.md`). R1 was a foundation,
+not an E1k lever. The next E1k lead is a fault outside our wrapped PC queue; the first step is
+Branch B prerequisite — MEASURE the console slot `0x23` (`ExecuteCommandLists2X`) token/flags
+contract (GDKX header + logged argument values) before any translation, since D4b refuted plain
+PC submit for losing the frame-pipeline token/`NO_SWITCH_BUFFER`/`CHAIN_SEGMENTS`. The other
+candidate is an async GPU fault; a debugger-level instrument there is not armed yet (AGENTS §1:
+it perturbs timing). A run with no fatal after firsttick and `survival_ms >= 2000` is a
 PASS-candidate; confirm 5/5 before tagging; the phase after E1k is E2 (present hook, `F` line,
 p50/p95/p99).
 
@@ -149,4 +163,6 @@ p50/p95/p99).
 - `IMG+0x25a087d` (P-0046) and the old intermittent `0xf2cc4b` (1/10 in P-0045) are alternate
   endpoints that can reappear; the guard counts keep them visible.
 - W1 (`IMG+0x1712b25`, memset of 2.19 MB to 0x217800) is NOT reached now; open and unmeasured.
-- 32x `0xE06D7363` D3D12Core throws per run are non-fatal but unexplained (Phase H).
+- The `0xE06D7363` D3D12Core `_com_error` throws are decoded (J4): `0x80070057`/`0x8007000e`
+  from before firsttick, caught inside D3D12Core, not the removal reason; what exactly
+  D3D12Core rejects-and-recovers there is a detail-level UNKNOWN, not an E1k lead.
