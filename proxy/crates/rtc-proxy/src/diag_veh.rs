@@ -349,6 +349,8 @@ static DRED_WALL_DUMPED: AtomicU32 = AtomicU32::new(0);
     static HRDR_SEQ: AtomicUsize = AtomicUsize::new(0);
     static HRDR_HR: [AtomicU32; HRDR_LEN] = [const { AtomicU32::new(0) }; HRDR_LEN];
     static HRDR_RET: [AtomicUsize; HRDR_LEN] = [const { AtomicUsize::new(0) }; HRDR_LEN];
+    static HRDR_RSI: [AtomicUsize; HRDR_LEN] = [const { AtomicUsize::new(0) }; HRDR_LEN];
+    static HRDR_DEV60: [AtomicUsize; HRDR_LEN] = [const { AtomicUsize::new(0) }; HRDR_LEN];
     static HRDR_TID: [AtomicU32; HRDR_LEN] = [const { AtomicU32::new(0) }; HRDR_LEN];
     static HRDR_T: [AtomicU64; HRDR_LEN] = [const { AtomicU64::new(0) }; HRDR_LEN];
     static HRDR_STARTED: AtomicU32 = AtomicU32::new(0);
@@ -369,11 +371,20 @@ static DRED_WALL_DUMPED: AtomicU32 = AtomicU32::new(0);
         } else {
             0
         };
+        // Caller-preserved rsi (ctx in the ba3770 family) + its +0x60 field (device ptr).
+        let rsi = unsafe { core::ptr::read_unaligned(ctx.add(0xA8) as *const u64) } as usize;
+        let dev60 = if rsi != 0 && readable_len(rsi + 0x60, 8) >= 8 {
+            unsafe { core::ptr::read_unaligned((rsi + 0x60) as *const u64) } as usize
+        } else {
+            0
+        };
         let total = HRDR_SEQ.fetch_add(1, Ordering::Relaxed);
         if total < HRDR_CAP {
             let k = total % HRDR_LEN;
             HRDR_HR[k].store(hr, Ordering::Relaxed);
             HRDR_RET[k].store(ret, Ordering::Relaxed);
+            HRDR_RSI[k].store(rsi, Ordering::Relaxed);
+            HRDR_DEV60[k].store(dev60, Ordering::Relaxed);
             HRDR_TID[k].store(current_tid(), Ordering::Relaxed);
             HRDR_T[k].store(crate::typed_common::tick_ms(), Ordering::Relaxed);
         }
@@ -391,12 +402,21 @@ static DRED_WALL_DUMPED: AtomicU32 = AtomicU32::new(0);
         let mut s = format!("HRDRRING count={total} last[{start}..{total}]:");
         for k in start..total {
             let i = k % HRDR_LEN;
+            let dev60 = HRDR_DEV60[i].load(Ordering::Relaxed);
+            let dev60vt = if dev60 != 0 && readable_len(dev60, 8) >= 8 {
+                unsafe { core::ptr::read_unaligned(dev60 as *const u64) } as usize
+            } else {
+                0
+            };
             s.push_str(&format!(
-                " [t={} tid={} hr={:#010x} ret={}]",
+                " [t={} tid={} hr={:#010x} ret={} rsi={:#x} dev60={:#x}/{}]",
                 HRDR_T[i].load(Ordering::Relaxed),
                 HRDR_TID[i].load(Ordering::Relaxed),
                 HRDR_HR[i].load(Ordering::Relaxed),
-                describe_addr(HRDR_RET[i].load(Ordering::Relaxed))
+                describe_addr(HRDR_RET[i].load(Ordering::Relaxed)),
+                HRDR_RSI[i].load(Ordering::Relaxed),
+                dev60,
+                describe_addr(dev60vt)
             ));
         }
         s
