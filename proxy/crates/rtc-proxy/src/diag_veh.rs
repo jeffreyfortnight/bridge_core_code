@@ -374,7 +374,7 @@ static DRED_WALL_DUMPED: AtomicU32 = AtomicU32::new(0);
         // Caller-preserved rsi (ctx in the ba3770 family) + its +0x60 field (device ptr).
         let rsi = unsafe { core::ptr::read_unaligned(ctx.add(0xA8) as *const u64) } as usize;
         let dev60 = if rsi != 0 && readable_len(rsi + 0x60, 8) >= 8 {
-            unsafe { core::ptr::read_unaligned((rsi + 0x60) as *const u64) } as usize
+            (unsafe { core::ptr::read_unaligned((rsi + 0x60) as *const u64) }) as usize
         } else {
             0
         };
@@ -404,7 +404,7 @@ static DRED_WALL_DUMPED: AtomicU32 = AtomicU32::new(0);
             let i = k % HRDR_LEN;
             let dev60 = HRDR_DEV60[i].load(Ordering::Relaxed);
             let dev60vt = if dev60 != 0 && readable_len(dev60, 8) >= 8 {
-                unsafe { core::ptr::read_unaligned(dev60 as *const u64) } as usize
+                (unsafe { core::ptr::read_unaligned(dev60 as *const u64) }) as usize
             } else {
                 0
             };
