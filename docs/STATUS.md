@@ -191,10 +191,9 @@ E1k gate still open: no post-J8 run has `fatal=0` (every run dies at 2474606 ~41
    heaps (lowtide-vi measured whole-section commit charge persisting past process exit on
    NVIDIA — matches our free-VA decline ~0.5-1 GiB/run, reboot-only cure); H2 cross-adapter
    layout/flag violations latched at driver finalization. Next: (a) rowmajor-layout A/B needs
-   clean-machine runs (starved: scatter/init deaths dominate at low free VA — owner reboot
-   restores ~50 GiB; free VA fell to ~8.2 GiB by 2026-12-09 evening, below the 12 GiB
-   preflight, NVIDIA FileMapping charge persistence per lowtide-vi; DO NOT run big
-   file-section probes — defer8 charged ~5 GiB persistently). POST-REBOOT ORDER:
+   clean-machine runs (owner rebooted 2026-12-09: free VA ~51 GiB restored; NVIDIA
+   FileMapping charge refills ~0.5-1 GiB/run — DO NOT run big file-section probes,
+   defer8 charged ~5 GiB persistently). POST-REBOOT ORDER:
    (1) HRDR run `-DiagHrDr -DiagDevWatch -PollMs 1` (names first DEVICE_REMOVED-class
    checked hr + caller; dump HRDRRING at DEVLOST);
    (2) rowmajor-layout A/B `-RowMajorLayout -DiagDevWatch -PollMs 1` x2;

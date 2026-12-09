@@ -39,7 +39,7 @@ RTRACK = [
 ]
 CURRENT_PHASE = "P1 E1k — first frame (P1b PSO path is next)"
 WALLS = [
-    ("IMG+0x2474606 device loss (post-J9g path)", "in progress", 50),
+    ("IMG+0x2474606 device loss (post-J9g path)", "in progress", 60),
     ("IMG+0x131a2ad marker-check assert (J9f skip)", "skip landed", 85),
     ("IMG+0x501f808 null dispatch AV (J9g section-heap reuse)", "CLOSED", 100),
     ("IMG+0xf2cc4b scatter remap", "in progress", 85),
