@@ -168,13 +168,13 @@ E1k gate still open: no post-J8 run has `fatal=0` (every run dies at 2474606 ~41
 ~49 s, or early scatter/span variance). Leads in order:
 1. IMG+0x2474606 post-J9g: the flip lands after slot-133 placements during title-internal work
    (J9h frozen ring). View-desc causes refuted: SRV dim/mip clean, RTV/DSV zero anomalies
-   (per-kind counters), NumElements=0 buffer-SRV skip A/B unchanged, null-SRV skip unchanged,
-   debug layer dies at ~2.5 s before the marker phase (dead instrument, J7 reconfirmed).
-   Next: audit marker placements (VA->section offset vs heap size, desc translation dim=3/4
-   flags 0x102/0x105) via trace-log analysis, and re-arm MARKDR to sample the few remaining
-   checker-false objects (4 MiB family). External pack filed at
-   `docs/evidence/j9h-external/summary.md` (mediated mode: outbound packs must carry repo
-   links). Owner rule: GDKX headers are extracted at `gdkx/headers/` (git-ignored).
+   (per-kind counters, header-correct offsets), NumElements=0 buffer-SRV skip A/B unchanged,
+   null-SRV skip unchanged, direct resource calls clean (RESFR), debug layer dies at ~2.5 s
+   before the marker phase (dead instrument, J7 reconfirmed). MARKDR 9/9 samples now S_OK.
+   Next: descriptor-heap capacity accounting (handles vs NumDescriptors at the flip) and
+   placement-offset audit. External packs via owner mediation (must carry repo links);
+   filed at `docs/evidence/j9h-external/summary.md`. Owner rule: GDKX headers are extracted
+   at `gdkx/headers/` (git-ignored).
 2. Watchdog stall (IMG+0x2215c35): why the main loop stalls after the marker pass (thread stacks
    at stall from the launcher hang dump; suspect an unsignalled fence/frame wait — disabling the
    title watchdog itself is not a fix).

@@ -211,6 +211,7 @@ static DRED_WALL_DUMPED: AtomicU32 = AtomicU32::new(0);
     // site, 2 at return). Armed on the marker thread from the MARKOBJ dump.
     static MARK_DR_STATE: AtomicU32 = AtomicU32::new(0);
     static MARK_DR_PP: AtomicUsize = AtomicUsize::new(0);
+    static MARK_DR_SAMPLES: AtomicU32 = AtomicU32::new(0);
     static MARK_DR_ON: OnceLock<bool> = OnceLock::new();
 
     fn mark_dr_enabled() -> bool {
@@ -299,6 +300,18 @@ static DRED_WALL_DUMPED: AtomicU32 = AtomicU32::new(0);
                     describe_addr(out),
                     crate::typed_common::tick_ms()
                 ));
+                // J9h: re-arm for up to 8 samples total (the first false family now
+                // succeeds; later families may still fail at this call).
+                if MARK_DR_SAMPLES.fetch_add(1, Ordering::SeqCst) < 8 {
+                    if let Some(base) = img_base() {
+                        unsafe {
+                            core::ptr::write_unaligned(ctx.add(0x48) as *mut u64, (base + 0x193e2d4) as u64);
+                            core::ptr::write_unaligned(ctx.add(0x68) as *mut u64, 0);
+                        }
+                        MARK_DR_STATE.store(1, Ordering::SeqCst);
+                        return Some(true);
+                    }
+                }
                 let dr7 = unsafe { core::ptr::read_unaligned(ctx.add(0x70) as *const u64) };
                 unsafe {
                     core::ptr::write_unaligned(ctx.add(0x48) as *mut u64, 0);
