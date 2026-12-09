@@ -1,8 +1,8 @@
 # STATUS — bridge_core_2
 
-Updated: 2026-12-09 (J2: direct resource/heap calls are visible; `ID3D12Resource::Map` E_INVALIDARG
-named before the loss; causal link to the device removal UNKNOWN). This file wins over every other
-document.
+Updated: 2026-12-09 (J3a: no forwarded PC submit before any of five device removals; direct
+`ID3D12Resource::Map` E_INVALIDARG still named but not proven causal; J3b Map staging and R1 next).
+This file wins over every other document.
 One line per closed wall: docs/HISTORY.md. Knowledge/contracts: SKILL.md. Flag registry: docs/FLAGS.md.
 Code history: git log. Session narrative is NOT kept here (AGENTS.md §3).
 
@@ -17,8 +17,7 @@ bounded_run reports `survival_ms`/`fatal`/`e1k`. `IDENT` and `PATCH` are confirm
 The C++ scaffold is additive and green: `cmake --preset msvc-release` + `ctest` run inside
 `tools/verify.ps1` (MEASURED `docs/evidence/r0/verify.log`; 12 unit tests incl. the MASM trampoline
 probe: GPR sampling order and XMM preservation). Production is still the Rust stack. R1 (loader)
-starts only after J2 names the invalid call that precedes the device loss, so the rewrite cannot
-confound the wall evidence.
+starts only after J3 (J3a verdict + J3b Map A/B), so the rewrite cannot confound the wall evidence.
 
 ## Current wall (MEASURED, J2 verdict)
 `IMG+0x2474606` — abort trap (`call qword [IMG+0x67939c8]; int3`), the dominant endpoint of the
@@ -30,6 +29,11 @@ forwarded PC device call before it; J2 (5/5 ON vs 3/3 OFF, guards unchanged) nam
 textures #26/#27, ~0.84-0.91 s after `firsttick` and ~20-22 s before the removal. V-DIRECT is
 therefore measured (714 direct calls per ON run), but whether this `Map` produced the device
 removal is UNKNOWN: no further HRESULT failure was logged in the gap and the HRESULT differs.
+J3a (MEASURED `docs/evidence/j3/summary.md`): the dedicated N=64 monotonic `exec_ring` dumped at
+`DEVLOST` was `(empty)` in 5/5 runs (`-DiagDevWatch -DiagResWrap`); no forwarded PC submit can be
+named and the synchronous submit gate was not added (zero events, would perturb timing). Endpoint
+and guards are unchanged; the leading candidate is a fault outside our wrapped PC queue, including
+console slot `0x23` (`E_NOTIMPL`) / D3D12Core. `Map` stays a correctness defect, not a proven cause.
 Contracts and refuted paths: SKILL.md §5. Evidence: `docs/evidence/e1..e4/`, `f1..f3/`, `g1..g3/`,
 `h1/`, `h2/`, `i1/`, `i2/`, `j1/`, `j2/summary.md`, `j2-reswrap-off1..3/`, `j2-reswrap-on1..5/`.
 
@@ -91,17 +95,15 @@ PAGENUM unaligned=0, placed>=9, committed 30/30, skipassert logged (console-only
 `0xabfe1b`, `0x34c0bd`, `0x14a6390` and `0x2474606` are counted separately: wall family, not guards.
 
 ## Next
-J2 verdict is in (`docs/evidence/j2/summary.md`): the named call is direct `ID3D12Resource::Map`,
-`hr=0x80070057`, on the two D4a committed-fallback textures; the causal link to `0x887A0001` is
-UNKNOWN, so E1k stays open and no H3/G3 gate is promoted. A separate gated fix (mappable backing
-or an honest console→PC Map translation for those textures) needs its own 5/5 A/B before E1k can
-pass. Per the R1 gate in `QWEN_OUTPUT32.md`, the C++ loader may now start, but not interleaved with
-an E1k measurement. R1 foundation is MEASURED green (config/TOML subset, SPSC log sink, 14 C++
-unit tests, `BRIDGE_ENABLE_AVX2` ON and OFF builds) but the 3/3 bounded C++ launcher gate is NOT
-met: inject/IAT/crash/proxy_bridge are not ported. A run with no fatal after firsttick and
-`survival_ms >= 2000` is a
-PASS-candidate; confirm 5/5 before tagging; the phase after E1k is E2 (present hook, `F` line,
-p50/p95/p99).
+J3a verdict is in (`docs/evidence/j3/summary.md`): no forwarded PC submit precedes any of five
+device removals, so no faulting submit is named and no H3/G3 gate is promoted. **Next is J3b**:
+gated `RTC_RES_MAP_STAGING` Map/Unmap translation for the two D4a committed-fallback textures,
+with 3/3 OFF vs 5/5 ON A/B; it is a correctness fix and a lead, not a proven E1k fix. Then R1,
+not interleaved with an E1k measurement: inject/IAT/crash/proxy_bridge and the 3/3 bounded C++
+launcher gate are still open, though the foundation is MEASURED green (config/TOML subset, SPSC
+log sink, 14 C++ unit tests, `BRIDGE_ENABLE_AVX2` ON and OFF builds). A run with no fatal after
+firsttick and `survival_ms >= 2000` is a PASS-candidate; confirm 5/5 before tagging; the phase
+after E1k is E2 (present hook, `F` line, p50/p95/p99).
 
 ## Risks (top)
 - F2/F3/G2 debt: PC `GetCompletedValue` on the title's shared fences returns `u64::MAX` in-game while

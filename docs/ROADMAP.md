@@ -42,8 +42,9 @@ firsttick/VEH/UEF, `survival_ms`/`e1k` in the runner).
 Current endpoint: `IMG+0x2474606`, an abort after an earlier PC device loss
 `DXGI_ERROR_INVALID_CALL (0x887a0001)`. J1 found no invalid forwarded call; J2 named the first
 direct call failure (`ID3D12Resource::Map`, `0x80070057`, on the D4a committed-fallback textures)
-but did not prove it caused the removal. Next measurement/fix is separate from R1 — see
-`docs/STATUS.md`.
+but did not prove it caused the removal. J3a refuted submit-level causality for the forwarded
+PC queue (`execs:[(empty)]` in 5/5 runs); the next measurement is J3b (gated Map staging), then
+R1 — see `docs/STATUS.md`.
 Rollback: drop the last flag. GATE: `E1K firsttick` + ≥ 2 s survival, all threads.
 
 ## P2 — Present (E2)

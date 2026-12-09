@@ -173,6 +173,22 @@
   ~0.84-0.91 с после `firsttick` и за ~20-22 с до `DEVREMOVED reason=0x887a0001`. canary/high/no-orig
   = 0, стена и guards не изменились (3/3 OFF vs 5/5 ON). Причинность `Map -> 0x887a0001` НЕ
   доказана (другой HRESULT и ~20 с тишины): нужен отдельный gated A/B фик мэппимого backing.
+- J3a (MEASURED, `docs/evidence/j3/summary.md`): отдельный `exec_ring` N=64 с monotonic seq
+  (`RTC_DIAG_DEV_WATCH`, default OFF) снимает вытеснение EXEC из общего 16-слотового gpu_ring.
+  В 5/5 ON-прогонах с `-DiagDevWatch -DiagResWrap` дамп `DEVLOST` содержит `execs:[(empty)]`:
+  наш PC `ExecuteCommandLists` (queue slot 0x0a) до потери не вызывался, поэтому назвать
+  forwarding-submit нельзя. Синхронный `GetDeviceRemovedReason` после submit (§1.3 ТЗ) не
+  добавлен: проверять нечего, а пертурбация запрещена без сохранения endpoint. Ведущий
+  кандидат — асинхронный fault вне обёрнутой PC-очереди, включая консольный slot 0x23
+  (`E_NOTIMPL`) и D3D12Core. Причинность device-loss измеряется на unperturbed стеке; debug
+  layer (`RTC_D3D12_DEBUG=2`) уже MEASURED уводит endpoint на `0x247af2d`/`0x87d` — включать
+  вслепую запрещено. ТЗ `QWEN_OUTPUT33.md` §1.1 ошибочно утверждало, что J2-логи содержат
+  `recent_gpu` (MEASURED: 0 совпадений в 5 логах); это REFUTED, не источник данных.
+- Map на DEFAULT-хэпе (MEASURED чтением `committed_from_desc` + J2): D4a fallback-текстуры
+  создаются с `heap_props=[1,0,0,0,0]` (GPU-only DEFAULT), а консоль мэпит unified memory;
+  PC `Map` slot 8 отвечает `0x80070057`. Корректный PC-перевод — staging + `WriteToSubresource`
+  (бит-точно, без потери качества), но применяется только под gated A/B J3b; fake `S_OK`
+  запрещён.
 - J2-ловушка (MEASURED `j2-reswrap-on0-wrapper-crash`): отдельный фейковый `ResWrap` объект,
   отданный тайтлу, уходит в PC `CreateUnorderedAccessView` и AV'ит на `IMG+0x1cf336c` до firsttick.
   Resource/heap — объекты памяти, у них нет `D3D12XboxPutBuffer` inline-области; безопасен только
