@@ -1215,6 +1215,123 @@ fn warp_probe() {
     }
 }
 
+fn defer9(dev: *mut c_void) {
+    extern "system" {
+        fn VirtualAlloc(addr: *mut c_void, size: usize, ty: u32, pr: u32) -> *mut c_void;
+        fn VirtualFree(addr: *mut c_void, size: usize, ty: u32) -> i32;
+        fn CreateFileMappingW(f: *mut c_void, a: *const c_void, p: u32, hi: u32, lo: u32, n: *const u16) -> *mut c_void;
+        fn MapViewOfFileEx(sec: *mut c_void, access: u32, off_hi: u32, off_lo: u32, size: usize, base: *mut c_void) -> *mut c_void;
+        fn GetModuleHandleA(n: *const u8) -> *mut c_void;
+        fn GetProcAddress(m: *mut c_void, n: *const u8) -> *const c_void;
+        fn UnmapViewOfFileEx(addr: *const c_void, flags: u32) -> i32;
+        fn UnmapViewOfFile(addr: *const c_void) -> i32;
+        fn GetCurrentProcess() -> *mut c_void;
+        fn CloseHandle(h: *mut c_void) -> i32;
+        fn Sleep(ms: u32);
+    }
+    unsafe {
+        let mut dev3: *mut c_void = null_mut();
+        let qvt = *(dev as *const *const usize);
+        let qi: unsafe extern "system" fn(*mut c_void, *const Guid, *mut *mut c_void) -> i32 =
+            core::mem::transmute(*qvt);
+        let _ = qi(dev, &IID_DEVICE3, &mut dev3);
+        let d3vt = *(dev3 as *const *const usize);
+        let open_addr: unsafe extern "system" fn(*mut c_void, *const c_void, *const Guid, *mut *mut c_void) -> i32 =
+            core::mem::transmute(*d3vt.add(48));
+        let open_map: unsafe extern "system" fn(*mut c_void, *const c_void, *const Guid, *mut *mut c_void) -> i32 =
+            core::mem::transmute(*d3vt.add(49));
+        let place: unsafe extern "system" fn(*mut c_void, *mut c_void, u64, *const ResDesc, u32, *const c_void, *const Guid, *mut *mut c_void) -> i32 =
+            core::mem::transmute(vt(dev, 29));
+        // A: address heap over 64MiB touched region + 500 buffers
+        let va = VirtualAlloc(null_mut(), 64 << 20, 0x3000, 0x04) as *mut u8;
+        let mut i = 0usize;
+        while i < (64 << 20) { std::ptr::write_volatile(va.add(i), 0xAB); i += 4096; }
+        let mut aheap = null_mut();
+        let hr = open_addr(dev3, va as *const c_void, &IID_HEAPOBJ, &mut aheap);
+        println!("addr heap hr={hr:#x} {aheap:p}");
+        // B: file heap over 64MiB SEC_COMMIT touched section + 500 buffers
+        let sec = CreateFileMappingW(-1isize as *mut c_void, null_mut(), 0x0800_0004, 0, 64 << 20, null_mut());
+        let sva = MapViewOfFileEx(sec, 0xF001F, 0, 0, 64 << 20, null_mut()) as *mut u8;
+        let mut i = 0usize;
+        while i < (64 << 20) { std::ptr::write_volatile(sva.add(i), 0xCD); i += 4096; }
+        let mut fheap = null_mut();
+        let hr = open_map(dev3, sec, &IID_HEAPOBJ, &mut fheap);
+        println!("file heap hr={hr:#x} {fheap:p}");
+        let mut keep: Vec<*mut c_void> = Vec::new();
+        let buf = ResDesc { dimension: 1, alignment: 0, width: 65536, height: 1, depth_or_array: 1, mip_levels: 1, format: 0, sample_count: 1, sample_quality: 0, layout: 1, flags: 0x14 };
+        for n in 0..500u64 {
+            let mut r = null_mut();
+            place(dev, aheap, n * 65536, &buf, 0, null_mut(), &IID_RESOURCE, &mut r);
+            if !r.is_null() { keep.push(r); }
+            let mut r2 = null_mut();
+            place(dev, fheap, n * 65536, &buf, 0, null_mut(), &IID_RESOURCE, &mut r2);
+            if !r2.is_null() { keep.push(r2); }
+        }
+        println!("placed total={} reason={:#x}", keep.len(), reason(dev));
+        // C: placeholder scatter churn on a separate reserved region mapping the same section
+        let pool = {
+            type Alloc2Fn = unsafe extern "system" fn(*mut c_void, *mut c_void, usize, u32, u32, *mut c_void, u32) -> *mut c_void;
+            let kb2 = GetModuleHandleA(b"kernelbase.dll\0".as_ptr());
+            let alloc2: Alloc2Fn = core::mem::transmute(GetProcAddress(kb2, b"VirtualAlloc2\0".as_ptr()));
+            alloc2(-1isize as *mut c_void, null_mut(), 4 << 20, 0x2000 | 0x0004_0000, 0x01, null_mut(), 0)
+        };
+        println!("placeholder pool={pool:p}");
+        if !pool.is_null() {
+            type Map3Fn = unsafe extern "system" fn(*mut c_void, *mut c_void, *mut c_void, u64, usize, u32, u32, *mut c_void, u32) -> *mut c_void;
+            let kb = GetModuleHandleA(b"kernelbase.dll\0".as_ptr());
+            let map3: Map3Fn = core::mem::transmute(GetProcAddress(kb, b"MapViewOfFile3\0".as_ptr()));
+            for round in 0..8u64 {
+                let off = round * (512 << 10);
+                let v = map3(sec, GetCurrentProcess(), pool.add(off as usize) as *mut c_void, off, 512 << 10, 0x4000, 0x04, null_mut(), 0);
+                if v.is_null() { println!("churn map round={round} failed"); break; }
+                std::ptr::write_volatile(v as *mut u8, 0x77);
+                let ok1 = UnmapViewOfFileEx(v, 0x2);
+                let ok2 = VirtualFree(v, 512 << 10, 0x8000 | 0x2);
+                println!("churn round={round} unmapEx={ok1} freePreserve={ok2} reason={:#x}", reason(dev));
+            }
+            VirtualFree(pool, 0, 0x8000);
+        }
+        // D: fence + queue signals x200 (sequential), no executes
+        #[repr(C)] struct QDesc { ty: u32, prio: i32, flags: u32, node: u32 }
+        let create_fence: unsafe extern "system" fn(*mut c_void, u64, u32, *const Guid, *mut *mut c_void) -> i32 =
+            core::mem::transmute(vt(dev, 36));
+        let mut fence = null_mut();
+        create_fence(dev, 0, 0, &IID_FENCE, &mut fence);
+        let qd = QDesc { ty: 0, prio: 0, flags: 0, node: 0 };
+        let create_q: unsafe extern "system" fn(*mut c_void, *const QDesc, *const Guid, *mut *mut c_void) -> i32 =
+            core::mem::transmute(vt(dev, 8));
+        let mut q = null_mut();
+        let hr = create_q(dev, &qd, &IID_QUEUE, &mut q);
+        println!("queue hr={hr:#x} reason={:#x}", reason(dev));
+        if !q.is_null() && !fence.is_null() {
+            let qvt2 = *(q as *const *const usize);
+            let signal: unsafe extern "system" fn(*mut c_void, *mut c_void, u64) -> i32 =
+                core::mem::transmute(*qvt2.add(14));
+            for v in 1..200u64 { signal(q, fence, v); }
+            println!("signaled 1..200 reason={:#x}", reason(dev));
+        }
+        // E: checkpoint-style second queue create (sync-point discriminator)
+        let mut q2 = null_mut();
+        let hr = create_q(dev, &qd, &IID_QUEUE, &mut q2);
+        println!("checkpoint queue2 hr={hr:#x} reason={:#x}", reason(dev));
+        println!("polling 180s...");
+        for s in 0..1800 {
+            let r = reason(dev);
+            if r != 0 { println!("REMOVED at +{}ms reason={r:#010x}", s * 100); return; }
+            Sleep(100);
+        }
+        println!("no removal in 180s ({} resources)", keep.len());
+        for r in keep { release(r); }
+        if !fence.is_null() { release(fence); }
+        if !q.is_null() { release(q); }
+        if !q2.is_null() { release(q2); }
+        release(aheap); release(fheap);
+        UnmapViewOfFileEx(sva as *const c_void, 0);
+        CloseHandle(sec);
+        VirtualFree(va as *mut c_void, 0, 0x8000);
+    }
+}
+
 fn main() {
     let arg = std::env::args().nth(1).unwrap_or_else(|| "heapstart".into());
     println!("candidate={arg}");
@@ -1276,6 +1393,7 @@ fn main() {
         "defer6" => defer6(dev),
         "defer7" => defer7(dev),
         "defer8" => defer8(dev),
+        "defer9" => defer9(dev),
         "infoq" => infoq_mode(dev),
         "cbv" => cbvtest(dev),
         "rtv" => rtvtest(dev),
