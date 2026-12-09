@@ -1,0 +1,1 @@
+﻿MODE xg-full+mixed+alloc-exact+cmdlist-console+diag-dev-watch+diag-pc-ring TIMEOUT 60 FREE_BEFORE 21.12 FRAMES 960

@@ -113,6 +113,11 @@ Stack (all ON unless noted):
     # J6: committed creates retry once without OptimizedClearValue on E_INVALIDARG
     # (PC rejects many console clears; kill-switch RTC_DEV_CLEAR_RETRY=0).
     RTC_DEV_CLEAR_RETRY=1
+    # J8: slot19 UAV creation NOT forwarded to PC (console counter-before-desc
+    # arg order removed the device; even corrected forwarding crashes init —
+    # descriptors stay title-zeroed until P1b staging; kill-switch RTC_DEV_UAV_ARGS=0
+    # restores verbatim forwarding).
+    RTC_DEV_UAV_ARGS=1
     # console-only assert skips (ABI translation, logged on every hit as `VEH skip console assert`):
     RTC_DESC_HEAP_SKIP_ASSERT=1 RTC_SPAN_SKIP_ASSERT=1
     # DIAG-cold (fire only on fault/init, no per-call hot trace):

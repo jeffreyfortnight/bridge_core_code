@@ -20,6 +20,7 @@ param(
   [switch]$DiagTrace,      # per-call typed trace (DIAG-hot; default OFF = production stack)
   [switch]$DiagDred,       # J5: DRED breadcrumbs/page-fault dump at DEVLOST (pair with -DiagDevWatch)
   [switch]$ObjFree,        # S10 A/B: free wrapper boxes on final Release (default OFF)
+  [int]$SkipViews = 0,     # J8 bisect: bit0=skip PC SRV forward, bit1=skip UAV forward
   [switch]$NoFenceMonotonic,# A/B control: fence mirror writes -1 verbatim (old path; clamp is prod default since S4)
   [switch]$NoReservedOk,    # A/B: old refusal of MEM_RESERVE VAs
   [switch]$NoReserveCommit, # A/B: no 64 KiB window before the PC heap open
@@ -76,6 +77,7 @@ $env:RTC_APU_BRIDGE_FRAMES="$Frames"
 $env:RTC_DIAG_FAULT_CTX="1"; $env:RTC_DIAG_PAGE_LEDGER="1"; $env:RTC_DIAG_BREAKCTX="1"
 $env:RTC_SLOT85_HEAP_CACHE="1"
 $env:RTC_DEV_CLEAR_RETRY="1"
+$env:RTC_DEV_UAV_ARGS="1"
 $env:RTC_XG_COMPUTER = if ($LegacyXg) { "tiling" } else { "full" }
 $env:RTC_XMEM_SCATTER_MIXED = if ($NoMixed) { "0" } else { "1" }
 $env:RTC_ALLOC_INFO_FORMAT_EXACT = if ($NoAllocExact) { "0" } else { "1" }
@@ -92,6 +94,7 @@ $env:RTC_DIAG_RES_WRAP = if ($DiagResWrap) { "1" } else { "0" }
 $env:RTC_DIAG_TRACE = if ($DiagTrace) { "1" } else { "0" }
 $env:RTC_DIAG_DRED = if ($DiagDred) { "1" } else { "0" }
 $env:RTC_OBJ_FREE = if ($ObjFree) { "1" } else { "0" }
+$env:RTC_DIAG_SKIPVIEWS = "$SkipViews"
 $env:RTC_DEV_COMPUTE_PSO = if ($NoComputePso) { "0" } else { "1" }
 $env:RTC_FENCE_MIRROR_MONOTONIC = if ($NoFenceMonotonic) { "0" } else { "1" }
 # C3: proven B3 contract fixes are PRODUCTION defaults; the -No* switches keep the old path.
@@ -130,6 +133,7 @@ if ($DiagResWrap) { $mode += "diag-res-wrap" }
 if ($DiagTrace) { $mode += "diag-trace" }
 if ($DiagDred) { $mode += "diag-dred" }
 if ($ObjFree) { $mode += "obj-free" }
+if ($SkipViews -ne 0) { $mode += "skipviews$SkipViews" }
 if ($NoFenceMonotonic) { $mode += "no-fence-monotonic" }
 if ($NoReservedOk) { $mode += "no-reserved-ok" }
 if ($NoReserveCommit) { $mode += "no-reserve-commit" }

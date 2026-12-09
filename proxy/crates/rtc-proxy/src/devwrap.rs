@@ -8,7 +8,7 @@ use crate::objwrap::{self, Kind};
 use crate::stop_ring::StopRing;
 use crate::typed_common::hex;
 use std::sync::{Mutex, Once, OnceLock};
-use std::sync::atomic::{AtomicU32, AtomicU8, AtomicUsize, Ordering::Relaxed};
+use std::sync::atomic::{AtomicU32, AtomicU64, AtomicU8, AtomicUsize, Ordering::Relaxed};
 
 const S_OK: i32 = 0;
 const E_NOTIMPL: i32 = 0x8000_4001u32 as i32;
@@ -724,10 +724,140 @@ fn pc_ring_fill_ret(k: usize, hr: i32) {
 
 /// Returns the create-ring index for `pc_ring_fill_ret`, or `usize::MAX` when
 /// the ring is off / the slot is not a desc-carrying create.
+/// J8: buffer-SRV views ending past ~4 GiB remove the device on the inbox
+/// runtime (reference byteviews.rs MEASURED; our ds2048/byteview probes
+/// confirmed the boundary end<=0xFFFFFFC0 on this machine). Capture-only
+/// here: count + last-hit snapshot, dumped with the create ring.
+static UAV_BUF_COUNT: AtomicUsize = AtomicUsize::new(0);
+static SRVBUF_RING: [AtomicU32; 32 * 8] = [const { AtomicU32::new(0) }; 32 * 8];
+static SRVBUF_RING_SEQ: AtomicUsize = AtomicUsize::new(0);
+static SRV_BUF_NUM0_BIGSIZE: AtomicU64 = AtomicU64::new(0);
+static SRV_BUF_NUM0: AtomicUsize = AtomicUsize::new(0);
+static SRV_BUF_NUM0_MAXFE: AtomicU64 = AtomicU64::new(0);
+static SRV_BUF_COUNT: AtomicUsize = AtomicUsize::new(0);
+static SRV_TEX_COUNT: AtomicUsize = AtomicUsize::new(0);
+static SRV4G_COUNT: AtomicUsize = AtomicUsize::new(0);
+static SRV4G_MAX_END: AtomicU64 = AtomicU64::new(0);
+static SRV4G_LAST: [AtomicU32; 10] = [const { AtomicU32::new(0) }; 10];
+
+static UAVDESC_SEEN: AtomicUsize = AtomicUsize::new(0);
+static UAVDESC_READFAIL: AtomicUsize = AtomicUsize::new(0);
+static UAVDESC_RING: [AtomicU32; 32 * 13] = [const { AtomicU32::new(0) }; 32 * 13];
+static UAVDESC_SEQ: AtomicUsize = AtomicUsize::new(0);
+
+fn srv4g_note(slot: u32, a1: usize, a2: usize) {
+    if slot != 0x13 && slot != 0x12 {
+        return;
+    }
+    if slot == 0x13 {
+        UAVDESC_SEEN.fetch_add(1, Relaxed);
+        if a2 == 0 || !readable(a2, 48) {
+            UAVDESC_READFAIL.fetch_add(1, Relaxed);
+        }
+    }
+    if slot == 0x13 && a2 != 0 && readable(a2, 48) {
+        let k = UAVDESC_SEQ.fetch_add(1, Relaxed) % 32;
+        let b = k * 13;
+        for i in 0..12 {
+            UAVDESC_RING[b + i].store(unsafe { *((a2 + i * 4) as *const u32) }, Relaxed);
+        }
+        UAVDESC_RING[b + 12].store(crate::typed_common::tick_ms() as u32, Relaxed);
+    }
+    let need = if slot == 0x13 { 44 } else { 40 };
+    if a2 == 0 || !readable(a2, need) {
+        return;
+    }
+    let w = |off: usize| unsafe { *((a2 + off) as *const u32) };
+    let (fmt, dim) = (w(0), w(4));
+    if dim == 1 {
+        if slot == 0x13 {
+            UAV_BUF_COUNT.fetch_add(1, Relaxed);
+        } else {
+            SRV_BUF_COUNT.fetch_add(1, Relaxed);
+        }
+    } else {
+        if slot == 0x12 {
+            SRV_TEX_COUNT.fetch_add(1, Relaxed);
+        }
+        return;
+    }
+    let fe = unsafe { *((a2 + 16) as *const u64) };
+    let (num, stride) = (w(24), w(28));
+    if slot == 0x12 {
+        // J8: ring of the last 32 buffer-SRV descs (fmt, fe_lo, fe_hi, num, stride, flags, t).
+        let k = SRVBUF_RING_SEQ.fetch_add(1, Relaxed) % 32;
+        let b = k * 8;
+        SRVBUF_RING[b].store(fmt, Relaxed);
+        SRVBUF_RING[b + 1].store(fe as u32, Relaxed);
+        SRVBUF_RING[b + 2].store((fe >> 32) as u32, Relaxed);
+        SRVBUF_RING[b + 3].store(num, Relaxed);
+        SRVBUF_RING[b + 4].store(stride, Relaxed);
+        SRVBUF_RING[b + 5].store(w(32), Relaxed);
+        SRVBUF_RING[b + 6].store(crate::typed_common::tick_ms() as u32, Relaxed);
+        SRVBUF_RING[b + 7].store(a1 as u32, Relaxed);
+    }
+    let elem: u64 = if stride != 0 {
+        stride as u64
+    } else {
+        match crate::alloc_info::texel_block_ex(fmt, true) {
+            Some((b, bw, bh)) if bw * bh > 0 => b / (bw * bh),
+            _ => return,
+        }
+    };
+    if elem == 0 {
+        return;
+    }
+    if num == 0 {
+        // NumElements=0 means "to end of buffer" — effective end is the
+        // resource size, which a view past 4 GiB would exceed on big buffers.
+        SRV_BUF_NUM0.fetch_add(1, Relaxed);
+        SRV_BUF_NUM0_MAXFE.fetch_max(fe, Relaxed);
+        crate::typed_common::trace_try(&format!(
+            "SRVBUF0 fmt={fmt} stride={stride} fe={fe} res={a1:#x} t_ms={}",
+            crate::typed_common::tick_ms()
+        ));
+        // Resource size via PC GetDesc (slot 10, repo-measured core numbering:
+        // Map=8, Unmap=9, GetDesc=10, GetGPUVA=11). Width @16 = byte size.
+        if a1 != 0 && readable(a1, 8) {
+            let vt = unsafe { *(a1 as *const *const usize) };
+            if !vt.is_null() && readable(vt as usize, 11 * 8) {
+                let gd: unsafe extern "system" fn(*mut c_void, *mut u8) =
+                    unsafe { core::mem::transmute(*vt.add(10)) };
+                let mut dbuf = [0u8; 56];
+                unsafe { gd(a1 as *mut c_void, dbuf.as_mut_ptr()) };
+                let size = u64::from_le_bytes(dbuf[16..24].try_into().unwrap());
+                crate::typed_common::trace_try(&format!(
+                    "SRVBUF0 fmt={fmt} stride={stride} fe={fe} size={size:#x} res={a1:#x} t_ms={}",
+                    crate::typed_common::tick_ms()
+                ));
+                if size > 0xFFFF_FFC0 {
+                    SRV4G_COUNT.fetch_add(1, Relaxed);
+                    SRV4G_MAX_END.fetch_max(size, Relaxed);
+                    for i in 0..10 {
+                        SRV4G_LAST[i].store(w(i * 4), Relaxed);
+                    }
+                    SRV_BUF_NUM0_BIGSIZE.store(size, Relaxed);
+                }
+            }
+        }
+        return;
+    }
+    let end = (fe as u128 + num as u128) * elem as u128;
+    if end > 0xFFFF_FFC0 {
+        SRV4G_COUNT.fetch_add(1, Relaxed);
+        let e = end.min(u64::MAX as u128) as u64;
+        SRV4G_MAX_END.fetch_max(e, Relaxed);
+        for i in 0..10 {
+            SRV4G_LAST[i].store(w(i * 4), Relaxed);
+        }
+    }
+}
+
 pub fn pc_ring_note(slot: u32, a0: usize, a1: usize, a2: usize, a3: usize) -> usize {
     if !pc_ring_enabled() {
         return usize::MAX;
     }
+    srv4g_note(slot, a1, a2);
     pc_ring_write(pc_ring(), PC_RING_LEN, slot, a0, a1, a2, a3);
     // A view flood (0x12/0x13) pushes 1000+ entries within one millisecond and can evict
     // every resource create from the 1024 ring. Keep creates in their own small ring.
@@ -759,6 +889,8 @@ fn pc_ring_desc_at(slot: usize) -> Option<(usize, usize)> {
         0x1c => Some((1, 20)),        // CreateHeap
         0x0e => Some((1, 24)),        // CreateDescriptorHeap
         0x85 => Some((2, 56)),        // CreatePlacedResourceX1
+        0x12 => Some((2, 40)),        // CreateShaderResourceView (J8: snapshot for 4GiB-rule diagnosis)
+        0x13 => Some((2, 48)),        // CreateUnorderedAccessView (J8: snapshot)
         _ => None,
     }
 }
@@ -836,10 +968,55 @@ pub fn pc_create_ring_dump() -> String {
             s.push_str(&format!(" desc={}", hex(&bytes)));
         }
     }
+    {
+        // J8: last buffer-SRV descs (fmt, fe, num, stride, flags, t) oldest first.
+        let total = SRVBUF_RING_SEQ.load(Relaxed);
+        let start = total.saturating_sub(32);
+        let mut entries: Vec<String> = Vec::new();
+        for k in start..total {
+            let b = (k % 32) * 8;
+            let g = |i: usize| SRVBUF_RING[b + i].load(Relaxed);
+            let fe = g(1) as u64 | ((g(2) as u64) << 32);
+            entries.push(format!(
+                "(fmt={} fe={} num={} stride={} flags={:#x} t={})",
+                g(0),
+                fe,
+                g(3),
+                g(4),
+                g(5),
+                g(6)
+            ));
+        }
+        s.push_str(&format!(" srvbuf_last=[{}]", entries.join(" ")));
+    }
+    {
+        let total = UAVDESC_SEQ.load(Relaxed);
+        let start = total.saturating_sub(32);
+        let mut entries: Vec<String> = Vec::new();
+        for k in start..total {
+            let b = (k % 32) * 13;
+            let words: Vec<String> = (0..12).map(|i| format!("{:x}", UAVDESC_RING[b + i].load(Relaxed))).collect();
+            entries.push(format!("{}@{}", words.join(","), UAVDESC_RING[b + 12].load(Relaxed)));
+        }
+        s.push_str(&format!(
+            " uavdescs=[{}] uav_seen={} uav_readfail={}",
+            entries.join(" "),
+            UAVDESC_SEEN.load(Relaxed),
+            UAVDESC_READFAIL.load(Relaxed)
+        ));
+    }
     s.push_str(&format!(
-        " ledger_ok_count={} ledger_ok_bytes={:#x}",
+        " ledger_ok_count={} ledger_ok_bytes={:#x} srv_buf={} srv_tex={} uav_buf={} srv_buf_num0={} srv_buf_num0_bigsize={:#x} srv4g_count={} srv4g_max_end={:#x} srv4g_last_desc={:x?}",
         LEDGER_OK_COUNT.load(Relaxed),
-        LEDGER_OK_BYTES.load(Relaxed)
+        LEDGER_OK_BYTES.load(Relaxed),
+        SRV_BUF_COUNT.load(Relaxed),
+        SRV_TEX_COUNT.load(Relaxed),
+        UAV_BUF_COUNT.load(Relaxed),
+        SRV_BUF_NUM0.load(Relaxed),
+        SRV_BUF_NUM0_BIGSIZE.load(Relaxed),
+        SRV4G_COUNT.load(Relaxed),
+        SRV4G_MAX_END.load(Relaxed),
+        SRV4G_LAST.iter().map(|a| a.load(Relaxed)).collect::<Vec<_>>()
     ));
     s
 }
@@ -3043,10 +3220,17 @@ pub fn dev_watch_start() {
     if !gpu_ring::on() || STARTED.swap(1, SeqCst) != 0 {
         return;
     }
-    let _ = std::thread::Builder::new().name("rtc-devwatch".into()).spawn(|| {
+    // J8: poll interval tunable for diag runs (default 200 ms prod; 1 ms narrows
+    // the removal transition to ~1 ms against pc_ring entry timestamps).
+    let poll_ms: u64 = std::env::var("RTC_DIAG_POLL_MS")
+        .ok()
+        .and_then(|v| v.trim().parse().ok())
+        .unwrap_or(200)
+        .clamp(1, 1000);
+    let _ = std::thread::Builder::new().name("rtc-devwatch".into()).spawn(move || {
         let mut last = 0i32;
         loop {
-            std::thread::sleep(std::time::Duration::from_millis(200));
+            std::thread::sleep(std::time::Duration::from_millis(poll_ms));
             let dev = unsafe { real_device_for_diag() };
             if !dev.is_null() {
                 unsafe { drain_infoq_errors(dev) };
@@ -3436,6 +3620,45 @@ unsafe fn cbv_arena_new(real: *mut c_void, cap: usize) -> Option<CbvArena> {
     })
 }
 
+fn uav_args_enabled() -> bool {
+    static F: OnceLock<bool> = OnceLock::new();
+    *F.get_or_init(|| {
+        std::env::var("RTC_DEV_UAV_ARGS").ok().as_deref().map(str::trim) != Some("0")
+    })
+}
+
+/// J8: console slot 19 `CreateUnorderedAccessView` arg order is
+/// (device, resource, counterResource, desc, handle) — GDKX `d3d12_xs.h` —
+/// while PC is (this, resource, desc, counterResource, handle). The old
+/// same-index forward fed the counter pointer as desc and the desc stack
+/// address as counterResource: MEASURED (skip-UAV A/B 2/2: wall gone,
+/// +8 s survival; offline signature diff) as the `0x2474606` device-loss
+/// cause (DXGI_ERROR_INVALID_CALL). Even order-corrected forwarding crashes
+/// init (PC-encoded descriptors fail title readback), so the call is
+/// skipped entirely below; verbatim forward remains via RTC_DEV_UAV_ARGS=0.
+unsafe extern "system" fn create_uav_x(
+    this: *mut c_void,
+    resource: *mut c_void,
+    counter_resource: *mut c_void,
+    desc: *const c_void,
+    handle: usize,
+) {
+    pc_ring_note(19, this as usize, resource as usize, desc as usize, counter_resource as usize);
+    // J8 verdict: forwarding UAV creation to the PC driver is what removes
+    // the device (DXGI_ERROR_INVALID_CALL): console arg order differs (see
+    // above), and even order-corrected calls crash init at the title's
+    // descriptor-heap assert because PC-encoded descriptors in title heap
+    // slots fail the title's CPU-side readback (MEASURED j8-uavfix1..6 vs
+    // verbatim/skip A/Bs). Nothing executes on PC today, so skip the call:
+    // the slot stays as the title left it (zeroed). P1b descriptor staging
+    // (reference descriptor/host.rs pattern) replaces this.
+    static SKIPPED: AtomicU32 = AtomicU32::new(0);
+    if SKIPPED.fetch_add(1, Relaxed) == 0 {
+        subst_log("UAV forwarding skipped (J8): PC descriptors not written; P1b staging debt");
+    }
+    let _ = (this, resource, counter_resource, desc, handle);
+}
+
 unsafe extern "system" fn create_constant_buffer_view_x(
     this: *mut c_void,
     desc: *const CbvDesc,
@@ -3735,8 +3958,30 @@ fn memory_line() -> String {
     }
 }
 
+/// J8 bisect: skip forwarding SRV (slot 18, bit0) / UAV (slot 19, bit1) to
+/// the PC device (descriptor slots stay as the title left them; nothing
+/// executes on PC today, so only the driver-visible call disappears).
+unsafe extern "system" fn skip_view(
+    _this: *mut c_void,
+    _res: *mut c_void,
+    _desc: *const c_void,
+    _a: usize,
+    _b: usize,
+) {
+}
+
 pub fn install_overrides() {
     dump_effective_flags();
+    let skip_views: u32 = std::env::var("RTC_DIAG_SKIPVIEWS")
+        .ok()
+        .and_then(|v| v.trim().parse().ok())
+        .unwrap_or(0);
+    if skip_views & 1 != 0 {
+        set_override(18, skip_view as usize);
+    }
+    if skip_views & 2 != 0 {
+        set_override(19, skip_view as usize);
+    }
     if env_flag(&["RTC_VT_AUDIT"]) {
         crate::vt_audit::enable();
     }
@@ -3760,6 +4005,9 @@ pub fn install_overrides() {
         set_override(16, create_root_signature_x as usize);
     }
     set_override(15, get_descriptor_increment_x as usize);
+    if uav_args_enabled() {
+        set_override(19, create_uav_x as usize);
+    }
     set_override(28, create_heap_x as usize);
     set_override(27, create_committed_resource_x as usize);
     if page_pool_enabled() {
