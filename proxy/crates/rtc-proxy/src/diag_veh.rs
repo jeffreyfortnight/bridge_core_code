@@ -923,6 +923,14 @@ static DRED_WALL_DUMPED: AtomicU32 = AtomicU32::new(0);
     }
 
     static THROW_COUNT: AtomicU64 = AtomicU64::new(0);
+    static MEMSET_GUARD_HITS: AtomicU32 = AtomicU32::new(0);
+
+    fn memset_guard_enabled() -> bool {
+        static F: OnceLock<bool> = OnceLock::new();
+        *F.get_or_init(|| {
+            std::env::var("RTC_DIAG_MEMSET_GUARD").ok().as_deref().map(str::trim) != Some("0")
+        })
+    }
 
     fn throw_full_enabled() -> bool {
         static F: OnceLock<bool> = OnceLock::new();
@@ -1007,6 +1015,39 @@ static DRED_WALL_DUMPED: AtomicU32 = AtomicU32::new(0);
             return 0;
         }
         let (code, flags, address) = unsafe { ((*rec).code, (*rec).flags, (*rec).address as usize) };
+        // J9: title memset-to-null/low-VA guard (narrow). MEASURED: AV write
+        // inside VCRUNTIME140 memset (rep stosb) called from the title's
+        // buffer-zeroing block (IMG+0x5ebea10) with dst = null global or raw
+        // console VA (0x217800, FAULTCTX j8-next/j9-guard runs). Skipping the
+        // call is semantically zeroing a nonexistent buffer. Kill-switch:
+        // RTC_DIAG_MEMSET_GUARD=0.
+        if code == 0xC000_0005 && memset_guard_enabled() {
+            let np = unsafe { (*rec).num_params };
+            if np >= 2 && unsafe { (*rec).info[0] } == 1 && unsafe { (*rec).info[1] } < 0x100_0000 {
+                let ctx = unsafe { (*info).context } as *mut u8;
+                if !ctx.is_null() && module_basename(address).eq_ignore_ascii_case("VCRUNTIME140.dll") {
+                    let rsp = unsafe { *((ctx.add(0x98)) as *const usize) };
+                    if readable_len(rsp, 8) >= 8 {
+                        let ret = unsafe { *(rsp as *const usize) };
+                        let img = unsafe { GetModuleHandleW(core::ptr::null()) } as usize;
+                        if ret >= img && ret < img + 0x2000_0000 {
+                            let dst = unsafe { *((ctx.add(0x80)) as *const usize) };
+                            unsafe {
+                                *((ctx.add(0xF8)) as *mut usize) = ret;
+                                *((ctx.add(0x98)) as *mut usize) = rsp + 8;
+                                *((ctx.add(0x78)) as *mut usize) = dst;
+                            }
+                            MEMSET_GUARD_HITS.fetch_add(1, Ordering::Relaxed);
+                            trace_try(&format!(
+                                "VEH memset-null guard: skipped VCRUNTIME memset(dst={:#x}) call",
+                                unsafe { (*rec).info[1] }
+                            ));
+                            return -1;
+                        }
+                    }
+                }
+            }
+        }
         // P-0038: a hardware breakpoint of our own DR trace. Claimed only when DR6 shows one of
         // the four local breakpoints, so an unrelated single-step still takes the normal path.
         #[cfg(rtc_module = "gfx_x")]
