@@ -60,6 +60,7 @@ Defaults live in the code; the production values live in `tools/scratch/bounded_
 | RTC_DIAG_FENCE_TRACE | 0 | F2: log only a `u64::MAX` write into a fence mirror (poller or signal); DIAG-cold, default OFF (-DiagFenceTrace) |
 | RTC_DIAG_VERIFY_CTX | 0 | G2: ONE cold exec DR0 at `IMG+0x4fb0e24`, armed only from the verifier call to our fence wrapper; captures `rdx`/`rdi`/`[rdi]` before the abort reporter. Default OFF (-DiagVerifyCtx) |
 | RTC_DIAG_DEV_WATCH | 0 | H2/I1: one 200 ms cold poller logs the first PC device-loss transition with the last 16 GPU events (EXEC/SIG/WAIT/FALLBACK/SUBST). With `RTC_D3D12_DEBUG=2` it also drains the PC info queue and logs `INFOQ sev<=1` text before `DEVLOST`. Default OFF (-DiagDevWatch) |
+| RTC_DIAG_DRED | 0 | J5: force-enable DRED auto-breadcrumbs + page-fault reporting on the real PC device; cold dump (`DRED crumbs`/`DRED pagefault` via trace_try) at the DEVLOST transition. Pair with -DiagDevWatch. Default OFF (-DiagDred) |
 | RTC_COMMIT_TRACE | 0 | P-0037: launcher-only, after the target has exited — samples free commit at +8/+30/+120 s to separate the kernel-teardown artifact from real drift. No per-call cost; default OFF |
 
 ## A/B gates (default OFF; the old path stays reproducible)

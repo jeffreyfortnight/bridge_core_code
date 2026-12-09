@@ -121,6 +121,7 @@ Stack (all ON unless noted):
     # RTC_DIAG_APU_ONESHOT, RTC_DIAG_VERIFY_CTX (G2 cold DR; enable only with -DiagVerifyCtx),
     # RTC_FENCE_MIRROR_MONOTONIC=0 (S4 prod default is 1; -NoFenceMonotonic A/B control),
     # RTC_DIAG_DEV_WATCH (H2 cold watchdog; enable only with -DiagDevWatch),
+    # RTC_DIAG_DRED (J5 DRED breadcrumbs/page-fault dump at DEVLOST; enable only with -DiagDred -DiagDevWatch),
     # RTC_DIAG_PC_RING (J1 atomics-only PC-call ring; enable only with -DiagPcRing)
     # RTC_DIAG_RES_WRAP (J2 vtable-hook on resource/heap out-params; enable only with -DiagResWrap)
     # RTC_DIAG_TRACE (per-call typed trace in typed_common::trace/devwrap emit+subst_log/runtime WriteFile;
@@ -151,8 +152,13 @@ C++ launcher reproduces the oracle 3/3 (`docs/evidence/r1/gate-summary.md`). R1 
 not an E1k lever. The next E1k lead is a fault outside our wrapped PC queue — with the console
 slot `0x23` now measured and its PC translation refuted 5/5 even with token/flags emulation
 (`docs/evidence/b2-ecl2x/summary.md`), the remaining candidate is an async GPU fault (and, for
-any future submit path, the P1b console-list-content translation); a debugger-level instrument
-there is not armed yet (AGENTS §1: it perturbs timing). A run with no fatal after firsttick and
+any future submit path, the P1b console-list-content translation). J5 (S6,
+`docs/evidence/j5/summary.md`): DRED is unavailable on this runtime/driver
+(Settings QI `E_NOINTERFACE`, crumbs `NOT_CURRENTLY_AVAILABLE` — measured by offline
+probe + 4 game runs); GetDevice/QI real-object leak hypotheses refuted; J1 reproduced
+on the current stack. Next instrument: HRESULT-capturing create ring, then a
+debug-layer A/B re-run on the trace-gated stack. No debugger-level instrument is
+armed (AGENTS §1: it perturbs timing). A run with no fatal after firsttick and
 `survival_ms >= 2000` is a
 PASS-candidate; confirm 5/5 before tagging; the phase after E1k is E2 (present hook, `F` line,
 p50/p95/p99).

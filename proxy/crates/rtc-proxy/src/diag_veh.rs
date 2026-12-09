@@ -204,6 +204,7 @@ mod win {
     static FULL_TABLE_LOGGED: AtomicU32 = AtomicU32::new(0);
     // H1: cold, once-per-process real device-removal reason at the abort wall.
     static DEVREASON_LOGGED: AtomicU32 = AtomicU32::new(0);
+static DRED_WALL_DUMPED: AtomicU32 = AtomicU32::new(0);
     static KEYS: Mutex<KeyTable> = Mutex::new(KeyTable::new());
 
     fn wide(s: &str) -> Vec<u16> {
@@ -1028,6 +1029,12 @@ mod win {
                                 crate::reswrap::fr_dump()
                             ));
                         }
+                        // J5: cold DRED dump at the wall as well (the devwatch
+                        // poller may miss fast-abort runs like 0x14a6390).
+                        crate::devwrap::dump_dred();
+                    }
+                    if rva == 0x14a6390 && DRED_WALL_DUMPED.fetch_add(1, Ordering::SeqCst) == 0 {
+                        crate::devwrap::dump_dred();
                     }
                     // E2: cold, read-only dump of the title's deferred-release ring/bucket and
                     // the slot-12 result in rdi. Never calls slot 12 and never writes memory.

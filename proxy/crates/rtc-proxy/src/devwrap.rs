@@ -1718,6 +1718,7 @@ pub unsafe extern "system" fn d3d12_xbox_create_device(
         clear_debug_breaks(real);
         subst_log("debug layer on; CORRUPTION/ERROR breaks cleared");
     }
+    dred_enable(real);
 
     let w = Box::into_raw(Box::new(DevWrap {
         vtbl: vtbl_ptr(),
@@ -2751,6 +2752,193 @@ unsafe fn real_device_for_diag() -> *mut c_void {
 /// The GPU ring gives the work immediately before the loss; no per-call log is ever emitted.
 /// With `RTC_D3D12_DEBUG=2`, the info queue is drained BEFORE the reason check so the
 /// ERROR/CORRUPTION text is logged before `DEVLOST`. One final drain follows the loss.
+// ---- J5: DRED (device-removed extended data) ----------------------------------
+// SDK d3d12.h: ID3D12DeviceRemovedExtendedDataSettings (slots 3/4 =
+// SetAutoBreadcrumbsEnablement/SetPageFaultEnablement), ID3D12DeviceRemoved-
+// ExtendedData (slots 3/4 = GetAutoBreadcrumbsOutput/GetPageFaultAllocation-
+// Output). Cold only: enable at device create, dump once at DEVLOST.
+const IID_DRED_SETTINGS: Guid = Guid {
+    d1: 0x82BC_481C,
+    d2: 0x6B9B,
+    d3: 0x4030,
+    d4: [0xAE, 0xDB, 0x7E, 0xE3, 0xD1, 0xDF, 0x1E, 0x63],
+};
+const IID_DRED_EXTDATA: Guid = Guid {
+    d1: 0x9893_1D33,
+    d2: 0x5AE8,
+    d3: 0x4791,
+    d4: [0xAA, 0x3C, 0x1A, 0x73, 0xA2, 0x93, 0x4E, 0x71],
+};
+
+fn dred_enabled() -> bool {
+    static F: OnceLock<bool> = OnceLock::new();
+    *F.get_or_init(|| {
+        std::env::var("RTC_DIAG_DRED").ok().as_deref().map(str::trim) == Some("1")
+    })
+}
+
+unsafe fn com_qi(obj: *mut c_void, iid: &Guid, out: *mut *mut c_void) -> i32 {
+    if obj.is_null() {
+        return E_POINTER;
+    }
+    let vt = unsafe { *(obj as *const *const usize) };
+    let f: unsafe extern "system" fn(*mut c_void, *const Guid, *mut *mut c_void) -> i32 =
+        unsafe { core::mem::transmute(*vt.add(0)) };
+    unsafe { f(obj, iid, out) }
+}
+
+pub fn dred_enable(real: *mut c_void) {
+    if !dred_enabled() || real.is_null() {
+        return;
+    }
+    unsafe {
+        let mut settings: *mut c_void = null_mut();
+        let hr = com_qi(real, &IID_DRED_SETTINGS, &mut settings);
+        if hr < 0 || settings.is_null() {
+            crate::typed_common::trace_try(&format!("DRED settings QI hr={hr:#x} (enable skipped)"));
+            return;
+        }
+        let vt = *(settings as *const *const usize);
+        for slot in [3usize, 4] {
+            let f: unsafe extern "system" fn(*mut c_void, u32) =
+                core::mem::transmute(*vt.add(slot));
+            f(settings, 2); // D3D12_DRED_ENABLEMENT_FORCED_ON
+        }
+        release_com(settings);
+        subst_log("DRED enabled: auto-breadcrumbs + page-fault reporting FORCED_ON");
+    }
+}
+
+#[repr(C)]
+struct DredCrumbNode {
+    list_name_a: *const u8,
+    list_name_w: *const u16,
+    queue_name_a: *const u8,
+    queue_name_w: *const u16,
+    list: *mut c_void,
+    queue: *mut c_void,
+    count: u32,
+    last_value: *const u32,
+    history: *const c_void,
+    next: *const DredCrumbNode,
+}
+
+#[repr(C)]
+struct DredAllocNode {
+    name_a: *const u8,
+    name_w: *const u16,
+    alloc_type: u32,
+    next: *const DredAllocNode,
+}
+
+fn dred_cstr(p: *const u8) -> String {
+    if p.is_null() || !readable(p as usize, 1) {
+        return "?".to_string();
+    }
+    let mut s = String::new();
+    for i in 0..128usize {
+        let a = p as usize + i;
+        if !readable(a, 1) {
+            break;
+        }
+        let c = unsafe { *(a as *const u8) };
+        if c == 0 {
+            break;
+        }
+        s.push(c as char);
+    }
+    s
+}
+
+fn dred_alloc_chain(head: *const DredAllocNode, cap: usize) -> String {
+    let mut out = String::new();
+    let mut it = head;
+    let mut n = 0usize;
+    while !it.is_null() && n < cap && readable(it as usize, core::mem::size_of::<DredAllocNode>()) {
+        let node = unsafe { &*it };
+        if n > 0 {
+            out.push_str(", ");
+        }
+        out.push_str(&format!("{}:{}", dred_cstr(node.name_a), node.alloc_type));
+        it = node.next;
+        n += 1;
+    }
+    if n == 0 { "-".to_string() } else { out }
+}
+
+/// Cold dump at DEVLOST (devwatch poller). Answers: did any host submission
+/// exist (breadcrumb nodes), how far did it get (count/last), and which
+/// allocation the page fault named (if any). Returns true when breadcrumb
+/// data was available (the poller stops retrying; driver finalization can
+/// lag the first removed-reason observation by a few polls).
+pub fn dump_dred() -> bool {
+    if !dred_enabled() {
+        return true;
+    }
+    let dev = unsafe { real_device_for_diag() };
+    if dev.is_null() {
+        crate::typed_common::trace_try("DRED dump: no real device");
+        return true;
+    }
+    unsafe {
+        let mut ext: *mut c_void = null_mut();
+        let hr = com_qi(dev, &IID_DRED_EXTDATA, &mut ext);
+        if hr < 0 || ext.is_null() {
+            crate::typed_common::trace_try(&format!("DRED extdata QI hr={hr:#x}"));
+            return true;
+        }
+        let vt = *(ext as *const *const usize);
+        let get_crumbs: unsafe extern "system" fn(*mut c_void, *mut *const DredCrumbNode) -> i32 =
+            core::mem::transmute(*vt.add(3));
+        let mut head: *const DredCrumbNode = core::ptr::null();
+        let hr = get_crumbs(ext, &mut head);
+        let crumbs_ok = hr == 0;
+        let mut parts: Vec<String> = Vec::new();
+        let mut it = head;
+        let mut n = 0usize;
+        while !it.is_null() && n < 64 && readable(it as usize, core::mem::size_of::<DredCrumbNode>()) {
+            let node = &*it;
+            let last = if !node.last_value.is_null() && readable(node.last_value as usize, 4) {
+                *node.last_value
+            } else {
+                0
+            };
+            parts.push(format!(
+                "list={} queue_ptr={:p} count={} last={}",
+                dred_cstr(node.list_name_a),
+                node.queue,
+                node.count,
+                last
+            ));
+            it = node.next;
+            n += 1;
+        }
+        crate::typed_common::trace_try(&format!(
+            "DRED crumbs hr={hr:#x} nodes={} [{}]",
+            parts.len(),
+            parts.join("; ")
+        ));
+        #[repr(C)]
+        struct PfOut {
+            va: u64,
+            existing: *const DredAllocNode,
+            freed: *const DredAllocNode,
+        }
+        let get_pf: unsafe extern "system" fn(*mut c_void, *mut PfOut) -> i32 =
+            core::mem::transmute(*vt.add(4));
+        let mut pf = PfOut { va: 0, existing: core::ptr::null(), freed: core::ptr::null() };
+        let hr = get_pf(ext, &mut pf);
+        crate::typed_common::trace_try(&format!(
+            "DRED pagefault hr={hr:#x} va={:#x} existing:[{}] freed:[{}]",
+            pf.va,
+            dred_alloc_chain(pf.existing, 8),
+            dred_alloc_chain(pf.freed, 8)
+        ));
+        release_com(ext);
+        crumbs_ok
+    }
+}
+
 pub fn dev_watch_start() {
     use std::sync::atomic::{AtomicU32, Ordering::SeqCst};
     static STARTED: AtomicU32 = AtomicU32::new(0);
@@ -2793,6 +2981,14 @@ pub fn dev_watch_start() {
                 // tagged by their own t_ms and must not be confused with a pre-loss ERROR.
                 if !dev.is_null() {
                     unsafe { drain_infoq_errors(dev) };
+                }
+                // J5: DRED data finalizes a few polls after the reason flips;
+                // retry coldly (this thread's only job now is the dump).
+                for _ in 0..5 {
+                    if dump_dred() {
+                        break;
+                    }
+                    std::thread::sleep(std::time::Duration::from_millis(200));
                 }
                 break;
             }

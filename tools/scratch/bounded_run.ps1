@@ -18,6 +18,7 @@ param(
   [switch]$DiagPcRing,     # J1: atomics-only ring of last 1024 PC calls, dumped at DEVLOST/wall
   [switch]$DiagResWrap,    # J2: wrap ID3D12Resource/ID3D12Heap outs, fail ring dumped at DEVLOST/wall
   [switch]$DiagTrace,      # per-call typed trace (DIAG-hot; default OFF = production stack)
+  [switch]$DiagDred,       # J5: DRED breadcrumbs/page-fault dump at DEVLOST (pair with -DiagDevWatch)
   [switch]$NoFenceMonotonic,# A/B control: fence mirror writes -1 verbatim (old path; clamp is prod default since S4)
   [switch]$NoReservedOk,    # A/B: old refusal of MEM_RESERVE VAs
   [switch]$NoReserveCommit, # A/B: no 64 KiB window before the PC heap open
@@ -87,6 +88,7 @@ $env:RTC_DIAG_DEV_WATCH = if ($DiagDevWatch) { "1" } else { "0" }
 $env:RTC_DIAG_PC_RING = if ($DiagPcRing) { "1" } else { "0" }
 $env:RTC_DIAG_RES_WRAP = if ($DiagResWrap) { "1" } else { "0" }
 $env:RTC_DIAG_TRACE = if ($DiagTrace) { "1" } else { "0" }
+$env:RTC_DIAG_DRED = if ($DiagDred) { "1" } else { "0" }
 $env:RTC_DEV_COMPUTE_PSO = if ($NoComputePso) { "0" } else { "1" }
 $env:RTC_FENCE_MIRROR_MONOTONIC = if ($NoFenceMonotonic) { "0" } else { "1" }
 # C3: proven B3 contract fixes are PRODUCTION defaults; the -No* switches keep the old path.
@@ -123,6 +125,7 @@ if ($DiagDevWatch) { $mode += "diag-dev-watch" }
 if ($DiagPcRing) { $mode += "diag-pc-ring" }
 if ($DiagResWrap) { $mode += "diag-res-wrap" }
 if ($DiagTrace) { $mode += "diag-trace" }
+if ($DiagDred) { $mode += "diag-dred" }
 if ($NoFenceMonotonic) { $mode += "no-fence-monotonic" }
 if ($NoReservedOk) { $mode += "no-reserved-ok" }
 if ($NoReserveCommit) { $mode += "no-reserve-commit" }
@@ -198,7 +201,7 @@ if ($typed -and (Test-Path $typed)) {
 # Evidence keeps only the filtered extract; the raw per-call typed.log stays in %TEMP%
 # (raw logs were 28-58 MB each and bloated docs/evidence past 1 GB).
 if ($typed -and (Test-Path $typed)) {
-  $keep = 'VEH|UEF|DEVREMOVED|DEVLOST|CPPTHROW code=|RESWRAP INVALID|PCRING WALL|RESFR WALL|E1K firsttick|PSO THREAD WALL|SUBST|FALLBACK|ONESHOT'
+  $keep = 'VEH|UEF|DEVREMOVED|DEVLOST|DRED|CPPTHROW code=|RESWRAP INVALID|PCRING WALL|RESFR WALL|E1K firsttick|PSO THREAD WALL|SUBST|FALLBACK|ONESHOT'
   [System.IO.File]::ReadLines($typed) | Where-Object { $_ -match $keep } |
     Set-Content -Encoding utf8 (Join-Path $evid "typed-extract.txt")
 }
