@@ -69,6 +69,8 @@ Defaults live in the code; the production values live in `tools/scratch/bounded_
 | RTC_DIAG_MEMSET_GUARD | 1 (default; `0` = A/B kill-switch) | J9: VEH skips VCRUNTIME memset-to-null calls from the title image (dst global null); narrow gates (write-to-null + VCRUNTIME140 + return into title image) |
 | RTC_DIAG_MARK_DR | 0 | J9g: one-shot DR0 on the marker thread at checker-A epilogue IMG+0x193e2d4; dumps target object/vtable module then HRESULT (MARKDR lines). DIAG-cold, default OFF (-DiagMarkDr) |
 | RTC_DEV_VIEW_SKIP | 0 | J9g A/B: do not forward slot 20/21 (RTV/DSV) creates to PC (UAV-skip precedent, J8). Discriminator for the post-J9g 0x887A0001 wall. Default OFF (-ViewSkip) |
+| RTC_DEV_NULLSRV_SKIP | 0 | J9g A/B: do not forward null-resource SRV creates (slot 18 override; skipped call leaves a zero descriptor = PC null SRV). REFUTED as the J9g remover (nsrv1: same wall/timing). Default OFF (-NullSrvSkip) |
+| RTC_DEV_BUFSRV0_SKIP | 0 | J9h A/B: do not forward BUFFER SRVs with NumElements==0 (all VIEWANOM SRV hits share NumElements=0 on UNKNOWN-format buffers). Default OFF (-BufSrv0Skip) |
 | RTC_COMMIT_TRACE | 0 | P-0037: launcher-only, after the target has exited — samples free commit at +8/+30/+120 s to separate the kernel-teardown artifact from real drift. No per-call cost; default OFF |
 
 ## A/B gates (default OFF; the old path stays reproducible)

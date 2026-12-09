@@ -1,0 +1,56 @@
+# J9h external research pack — claims + local verdicts (2026-12-09)
+
+Source: external research answer relayed by the owner (mediated mode; every outbound
+pack must carry repo/source links or the external side does not browse). Footnote URLs
+in the forwarded text did not survive relay ([[208]] style markers only) — treat all
+claims below as REPORTED until a local command confirms them. Repos referenced:
+https://github.com/jeffreyfortnight/bridge_core_code (ours),
+https://github.com/larpcity/larpcity-neo (reference, read-only contracts only).
+
+## Claims to test locally
+
+Q1 device loss 0x887A0001:
+- Public measured case (VIctory #3795, via search snippets): CreateShaderResourceView
+  with invalid format cast (R9G9B9E5_SHAREDEXP SRV on R32_UINT texture) removes the
+  device with INVALID_CALL on a real driver without debug layer. Void view creates
+  escalate invalid desc -> device removal instead of an HRESULT.
+- Null-resource views still validate Format/ViewDimension on the driver.
+- Main unchecked suspect named: DSV(21) console-vs-PC desc layout.
+- Local tests: VIEWANOM checker (SRV/RTV/DSV dim/mip/format-compat vs resource
+  GetDesc), runs j9g-view*. Null-SRV skip A/B already refuted as remover (nsrv1).
+
+Q2 heap-from-file-mapping exhaustion:
+- Claim: each open wraps the entire region; leak/commit growth per open on the
+  FileMapping path (third-party measured reports). Our J9g one-heap-per-section
+  reuse already avoids repeated opens; alternative MapView+FromAddress noted.
+
+Q3 checker G semantics:
+- Claim: clamps are pool reservation [base, base+size); slot-133 epilogue gate is
+  likely a VA-equality check (GetGPUVirtualAddress == requested VA). Local test:
+  MARKDR re-arm sampling remaining false objects (their slot-133 eax/out already
+  change the picture: first false family now S_OK).
+
+Q4 watchdog:
+- Claim: larp disables the title watchdog via a per-build quit flag byte set every
+  500 ms (not a code patch), and feeds the heartbeat during PSO-compile waits;
+  external measured failure mode is an unsignalled inter-queue fence barrier.
+  Local relevance: only after the device-loss wall; stall cause still UNKNOWN.
+
+Q5 placeholder remap:
+- Documented: MEM_REPLACE_PLACEHOLDER and coalesce require exact base+size match;
+  UnmapViewOfFileEx requires the exact MapViewOfFile base. Suggested robust
+  sequence: VirtualQuery state split -> unmap only at view base -> VirtualFree
+  split for placeholder pages -> rebuild single-page placeholder on split failure
+  -> MapViewOfFile3 replace. Local test: scatter trace-on capture of a failing run
+  (phys_map ensure path), compare against probe placeholder_probe2 sequences.
+
+Q6 descriptor model:
+- Reference larp-gpu descriptor.rs confirms console increments 32/16/128 and that
+  titles copy/read descriptors as data (RDNA2 V#), hence PC-encoded UAV descriptors
+  break readback and UAV forwarding is skipped (our J8). No local action.
+
+## Local verdicts so far
+
+- Null-resource SRV skip: REFUTED as remover (j9g-nsrv1 same wall/timing).
+- SRV dimension/mip anomalies: none with header-correct offsets (j9g-srv3).
+- Pending: VIEWANOM format-compat + RTV/DSV dim/mip (j9g-view*), scatter trace capture.

@@ -1524,6 +1524,16 @@ fn vtbl_ptr() -> *const usize {
 // ring is armed these thin wrappers forward with the SAME arguments (the forward stub does not
 // translate them either) and note the slot; the production vtable keeps the naked stub, so an
 // ordinary run pays nothing. Console slot numbers == PC slot numbers for 17/18/19 (d3d12.h).
+fn nullsrv_skip() -> bool {
+    static F: OnceLock<bool> = OnceLock::new();
+    *F.get_or_init(|| std::env::var("RTC_DEV_NULLSRV_SKIP").map(|v| v == "1").unwrap_or(false))
+}
+
+fn bufsrv0_skip() -> bool {
+    static F: OnceLock<bool> = OnceLock::new();
+    *F.get_or_init(|| std::env::var("RTC_DEV_BUFSRV0_SKIP").map(|v| v == "1").unwrap_or(false))
+}
+
 /// J9g A/B (RTC_DEV_VIEW_SKIP=1): do not forward RTV/DSV creation to PC.
 /// Discriminator for the post-J9g device loss: if the burst of forwarded
 /// view creates is what removes the device, skipping them moves the wall.
@@ -1567,14 +1577,75 @@ unsafe extern "system" fn dev_create_cbv(this: *mut c_void, desc: *const c_void,
 /// The post-J9g 0x887A0001 flip lands in an SRV-create phase (frozen ring);
 /// forwarded verbatim, a mismatched desc is the prime suspect.
 static SRV_ANOM: AtomicU32 = AtomicU32::new(0);
+static RTV_ANOM: AtomicU32 = AtomicU32::new(0);
+static DSV_ANOM: AtomicU32 = AtomicU32::new(0);
 
-unsafe fn srv_anomaly_check(res: *mut c_void, desc: *const c_void, dest: usize) {
-    if res.is_null() || desc.is_null() || !readable(desc as usize, 32) {
+fn anom_counter(kind: &str) -> &AtomicU32 {
+    match kind {
+        "RTV" => &RTV_ANOM,
+        "DSV" => &DSV_ANOM,
+        _ => &SRV_ANOM,
+    }
+}
+
+/// DXGI typeless groups (SDK dxgiformat.h): view format and resource format are
+/// compatible when equal, when the view format is UNKNOWN (0), or when both sit
+/// in the same typeless group (incl. UNORM/SRGB pairs).
+fn fmt_compat(view: u32, res: u32) -> bool {
+    if view == 0 || view == res {
+        return true;
+    }
+    const GROUPS: &[&[u32]] = &[
+        &[1, 2, 3, 4],
+        &[5, 6, 7, 8],
+        &[9, 10, 11, 12, 13, 14],
+        &[15, 16, 17, 18],
+        &[19, 20, 21, 22],
+        &[23, 24, 25],
+        &[27, 28, 29, 30, 31, 32],
+        &[33, 34, 35, 36, 37, 38],
+        &[39, 40, 41, 42, 43],
+        &[44, 45, 46, 47],
+        &[48, 49, 50, 51, 52],
+        &[53, 54, 55, 56, 57, 58, 59],
+        &[60, 61, 62, 63, 64],
+        &[70, 71, 72],
+        &[73, 74, 75],
+        &[76, 77, 78],
+        &[79, 80, 81],
+        &[82, 83, 84],
+        &[90, 87, 91],
+        &[92, 88, 93],
+        &[94, 95, 96],
+        &[97, 98, 99],
+    ];
+    GROUPS.iter().any(|g| g.contains(&view) && g.contains(&res))
+}
+
+/// J9h: generalized view-desc anomaly check (SRV/RTV/DSV overrides, diag runs
+/// only): dimension, mip-slice and format compatibility vs the resource desc.
+unsafe fn view_anomaly_check(kind: &str, res: *mut c_void, desc: *const c_void, dest: usize, mip_off: usize) {
+    if desc.is_null() || !readable(desc as usize, 32) {
+        return;
+    }
+    if res.is_null() {
+        // J9h: null-resource SRV desc dump (kept from the J9g null-SRV hunt; the
+        // skip A/B refuted null SRVs as the remover, the dump stays diagnostic).
+        if kind == "SRV" && SRV_ANOM.fetch_add(1, Relaxed) < 16 && readable(desc as usize, 48) {
+            let mut hex = String::new();
+            for i in 0..12 {
+                let q = unsafe { core::ptr::read_unaligned((desc as usize + i * 4) as *const u32) };
+                hex += &format!(" {q:#x}");
+            }
+            crate::typed_common::trace_try(&format!(
+                "SRVANOM nullres dest={dest:#x} desc=[{hex} ] t_ms={}",
+                crate::typed_common::tick_ms()
+            ));
+        }
         return;
     }
     let dw = |o: usize| unsafe { core::ptr::read_unaligned((desc as usize + o) as *const u32) };
-    // SRV desc: Format, ViewDimension, Shader4ComponentMapping, union{MipSlice,...}
-    let (fmt, dim, mip) = (dw(0), dw(4), dw(12));
+    let (fmt, dim, mip) = (dw(0), dw(4), dw(mip_off));
     if dim == 0 {
         return; // UNKNOWN: inherits the resource
     }
@@ -1588,19 +1659,25 @@ unsafe fn srv_anomaly_check(res: *mut c_void, desc: *const c_void, dest: usize) 
     unsafe { get_desc(res, rd.as_mut_ptr()) };
     let ru32 = |o: usize| u32::from_le_bytes(rd[o..o + 4].try_into().unwrap());
     // RESOURCE_DESC: Dimension, Alignment u64, Width u64, Height, Depth u16, MipLevels u16, Format
-    let (rdim, rmips, rfmt) = (ru32(0), (ru32(28) >> 16) & 0xffff, ru32(32));
-    let dim_ok = match dim {
-        1 => rdim == 1,
-        2 | 3 => rdim == 2,
-        4..=7 | 9 | 10 => rdim == 3,
-        8 => rdim == 4,
+    let (rdim, rmips, rfmt, rflags) = (ru32(0), (ru32(28) >> 16) & 0xffff, ru32(32), ru32(48));
+    // SRV/RTV dims: BUFFER1 1D2 1DARR3 2D4 2DARR5 2DMS6 2DMSARR7 3D8 CUBE9 CUBEARR10.
+    // DSV dims: TEXTURE1D1 1DARRAY2 TEXTURE2D3 2DARRAY4 2DMS5 2DMSARRAY6 (no BUFFER).
+    let dim_ok = match (kind, dim) {
+        (_, 1) => rdim == 1,
+        (_, 2) => rdim == 2,
+        ("DSV", 3) => rdim == 3,
+        (_, 3) => rdim == 2,
+        (_, 4..=7) => rdim == 3,
+        (_, 8) => rdim == 4,
+        (_, 9 | 10) => kind != "DSV" && rdim == 3,
         _ => false,
     };
-    let mip_ok = dim < 2 || mip < (rmips & 0xffff);
-    if dim_ok && mip_ok {
+    let mip_ok = dim < 2 || rdim < 2 || mip < rmips;
+    let fmt_ok = fmt_compat(fmt, rfmt);
+    if dim_ok && mip_ok && fmt_ok {
         return;
     }
-    if SRV_ANOM.fetch_add(1, Relaxed) >= 16 {
+    if anom_counter(kind).fetch_add(1, Relaxed) >= 16 {
         return;
     }
     let mut hex = String::new();
@@ -1611,7 +1688,7 @@ unsafe fn srv_anomaly_check(res: *mut c_void, desc: *const c_void, dest: usize) 
         }
     }
     crate::typed_common::trace_try(&format!(
-        "SRVANOM res={res:p} dest={dest:#x} srvfmt={fmt:#x} srvdim={dim} mip={mip} rdim={rdim} rmips={rmips} rfmt={rfmt:#x} desc32=[{hex} ] t_ms={}",
+        "VIEWANOM kind={kind} res={res:p} dest={dest:#x} vfmt={fmt:#x} vdim={dim} mip={mip} rdim={rdim} rmips={rmips} rfmt={rfmt:#x} rflags={rflags:#x} dim_ok={dim_ok} mip_ok={mip_ok} fmt_ok={fmt_ok} desc=[{hex} ] t_ms={}",
         crate::typed_common::tick_ms()
     ));
 }
@@ -1626,12 +1703,72 @@ unsafe extern "system" fn dev_create_srv(
     if w.real.is_null() {
         return;
     }
-    unsafe { srv_anomaly_check(res, desc, dest) };
+    unsafe { view_anomaly_check("SRV", res, desc, dest, 12) };
+    // J9g A/B (RTC_DEV_NULLSRV_SKIP=1): do not forward null-resource SRV creates.
+    // The 0x887A0001 flip lands in the same ms as a run of null SRVs (depth-class
+    // formats 115/119/120 captured); a skipped null SRV leaves a zero descriptor,
+    // which is the PC form of a null SRV.
+    if nullsrv_skip() && res.is_null() {
+        pso_thread::note(18, S_OK, dest as u64);
+        return;
+    }
+    // J9h A/B (RTC_DEV_BUFSRV0_SKIP=1): do not forward BUFFER SRVs with
+    // NumElements==0 (all VIEWANOM SRV hits share it; console accepts it as
+    // whole-buffer, PC validity is the question under test).
+    if bufsrv0_skip()
+        && !res.is_null()
+        && !desc.is_null()
+        && readable(desc as usize, 24)
+    {
+        let dim = unsafe { core::ptr::read_unaligned((desc as usize + 4) as *const u32) };
+        let num = unsafe { core::ptr::read_unaligned((desc as usize + 20) as *const u32) };
+        if dim == 1 && num == 0 {
+            pso_thread::note(18, S_OK, dest as u64);
+            return;
+        }
+    }
     let vt = unsafe { *(w.real as *const *const usize) };
     let f: unsafe extern "system" fn(*mut c_void, *mut c_void, *const c_void, usize) =
         unsafe { core::mem::transmute(*vt.add(18)) };
     unsafe { f(w.real, res, desc, dest) };
     pso_thread::note(18, S_OK, dest as u64);
+}
+
+unsafe extern "system" fn dev_create_rtv(
+    this: *mut c_void,
+    res: *mut c_void,
+    desc: *const c_void,
+    dest: usize,
+) {
+    let w = unsafe { &*(this as *const DevWrap) };
+    if w.real.is_null() {
+        return;
+    }
+    unsafe { view_anomaly_check("RTV", res, desc, dest, 8) };
+    let vt = unsafe { *(w.real as *const *const usize) };
+    let f: unsafe extern "system" fn(*mut c_void, *mut c_void, *const c_void, usize) =
+        unsafe { core::mem::transmute(*vt.add(20)) };
+    unsafe { f(w.real, res, desc, dest) };
+    pso_thread::note(20, S_OK, dest as u64);
+}
+
+unsafe extern "system" fn dev_create_dsv(
+    this: *mut c_void,
+    res: *mut c_void,
+    desc: *const c_void,
+    dest: usize,
+) {
+    let w = unsafe { &*(this as *const DevWrap) };
+    if w.real.is_null() {
+        return;
+    }
+    // DSV desc: Format, ViewDimension, Flags, union{MipSlice@12,...}
+    unsafe { view_anomaly_check("DSV", res, desc, dest, 12) };
+    let vt = unsafe { *(w.real as *const *const usize) };
+    let f: unsafe extern "system" fn(*mut c_void, *mut c_void, *const c_void, usize) =
+        unsafe { core::mem::transmute(*vt.add(21)) };
+    unsafe { f(w.real, res, desc, dest) };
+    pso_thread::note(21, S_OK, dest as u64);
 }
 
 unsafe extern "system" fn dev_create_uav(
@@ -1662,10 +1799,12 @@ fn ensure_vtbl() {
                 25 => STUB_SRET[0] as usize,
                 26 => STUB_SRET[1] as usize,
                 17 if pso_thread::enabled() => dev_create_cbv as usize,
-                18 if pso_thread::enabled() => dev_create_srv as usize,
+                18 if pso_thread::enabled() || nullsrv_skip() || bufsrv0_skip() => dev_create_srv as usize,
                 19 if pso_thread::enabled() => dev_create_uav as usize,
                 20 if view_skip() => dev_create_rtv_skip as usize,
                 21 if view_skip() => dev_create_dsv_skip as usize,
+                20 if pso_thread::enabled() => dev_create_rtv as usize,
+                21 if pso_thread::enabled() => dev_create_dsv as usize,
                 i if i < PC_SLOTS => STUB_LO[i] as usize,
                 i => STUB_HI[i - PC_SLOTS] as usize,
             };
