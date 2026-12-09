@@ -31,6 +31,7 @@ param(
   [switch]$TexAlign,       # J9h: RTC_DEV_TEX_ALIGN=1 (round texture placement offsets to alignment)
   [switch]$DiagGetDevLog,  # J9h: RTC_DIAG_GETDEV_LOG=1 (log GetDevice on wrapped children)
   [switch]$DiagSigNoFwd,   # J9h: RTC_DIAG_SIG_NOFWD=1 (do not forward fence Signals to PC)
+  [switch]$DiagWatchdogQuit, # J9h: RTC_DIAG_WATCHDOG_QUIT=1 (set title watchdog quit byte every 500ms)
   [switch]$CommitLayoutUnknown, # J9h: RTC_DEV_COMMIT_LAYOUT_UNKNOWN=1 (strip layout in committed fallbacks)
   [int]$PollMs = 200,      # J9g: RTC_DIAG_POLL_MS (devwatch poll interval for diag runs)
   [int]$SkipViews = 0,     # J8 bisect: bit0=skip PC SRV forward, bit1=skip UAV forward
@@ -116,6 +117,7 @@ $env:RTC_DEV_DEPTH_SRV = if ($NoDepthSrv) { "0" } else { "1" }
 $env:RTC_DEV_TEX_ALIGN = if ($TexAlign) { "1" } else { "0" }
 $env:RTC_DIAG_GETDEV_LOG = if ($DiagGetDevLog) { "1" } else { "0" }
 $env:RTC_DIAG_SIG_NOFWD = if ($DiagSigNoFwd) { "1" } else { "0" }
+$env:RTC_DIAG_WATCHDOG_QUIT = if ($DiagWatchdogQuit) { "1" } else { "0" }
 $env:RTC_DEV_COMMIT_LAYOUT_UNKNOWN = if ($CommitLayoutUnknown) { "1" } else { "0" }
 $env:RTC_DIAG_POLL_MS = "$PollMs"
 $env:RTC_DIAG_DRED = if ($DiagDred) { "1" } else { "0" }
@@ -170,6 +172,7 @@ if ($NoDepthSrv) { $mode += "no-depth-srv" }
 if ($TexAlign) { $mode += "tex-align" }
 if ($DiagGetDevLog) { $mode += "diag-getdevlog" }
 if ($DiagSigNoFwd) { $mode += "diag-signofwd" }
+if ($DiagWatchdogQuit) { $mode += "diag-wdquit" }
 if ($CommitLayoutUnknown) { $mode += "commit-layout-unknown" }
 if ($SkipViews -ne 0) { $mode += "skipviews$SkipViews" }
 if ($NoFenceMonotonic) { $mode += "no-fence-monotonic" }
@@ -256,7 +259,7 @@ if ($typed -and (Test-Path $typed)) {
 # Evidence keeps only the filtered extract; the raw per-call typed.log stays in %TEMP%
 # (raw logs were 28-58 MB each and bloated docs/evidence past 1 GB).
 if ($typed -and (Test-Path $typed)) {
-  $keep = 'VEH|UEF|DEVREMOVED|DEVLOST|DRED|CPPTHROW code=|RESWRAP INVALID|PCRING WALL|RESFR WALL|E1K firsttick|PSO THREAD WALL|SUBST|FALLBACK|ONESHOT|MARKOBJ|MARKDR|SRVANOM|VIEWANOM|VIEWCAP|HEAPCAP|MARKREDIR|ALIGNMIS|GETDEV'
+  $keep = 'VEH|UEF|DEVREMOVED|DEVLOST|DRED|CPPTHROW code=|RESWRAP INVALID|PCRING WALL|RESFR WALL|E1K firsttick|PSO THREAD WALL|SUBST|FALLBACK|ONESHOT|MARKOBJ|MARKDR|SRVANOM|VIEWANOM|VIEWCAP|HEAPCAP|MARKREDIR|ALIGNMIS|GETDEV|PHYSFAIL'
   [System.IO.File]::ReadLines($typed) | Where-Object { $_ -match $keep } |
     Set-Content -Encoding utf8 (Join-Path $evid "typed-extract.txt")
 }

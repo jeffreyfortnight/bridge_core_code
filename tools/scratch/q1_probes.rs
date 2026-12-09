@@ -496,7 +496,7 @@ fn align2(dev: *mut c_void, offset: u64, layout: u32, fmt: u32, flags: u32) {
         fn CloseHandle(h: *mut c_void) -> i32;
     }
     unsafe {
-        let sec = CreateFileMappingW(-1isize as *mut c_void, null_mut(), 0x04, 0, 8 << 20, null_mut());
+        let sec = CreateFileMappingW(-1isize as *mut c_void, null_mut(), 0x0800_0004, 0, 8 << 20, null_mut()); // PAGE_READWRITE|SEC_COMMIT
         println!("section={sec:p}");
         if sec.is_null() { return; }
         let mut dev3: *mut c_void = null_mut();
@@ -555,7 +555,7 @@ fn defer1(dev: *mut c_void) {
         fn CloseHandle(h: *mut c_void) -> i32;
     }
     unsafe {
-        let sec = CreateFileMappingW(-1isize as *mut c_void, null_mut(), 0x04, 0, 8 << 20, null_mut());
+        let sec = CreateFileMappingW(-1isize as *mut c_void, null_mut(), 0x0800_0004, 0, 8 << 20, null_mut()); // PAGE_READWRITE|SEC_COMMIT
         println!("section={sec:p}");
         let mut dev3: *mut c_void = null_mut();
         let qvt = *(dev as *const *const usize);

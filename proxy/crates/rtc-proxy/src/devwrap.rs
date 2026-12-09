@@ -3628,7 +3628,32 @@ pub fn dump_dred() -> bool {
     }
 }
 
+/// J9h DIAG (RTC_DIAG_WATCHDOG_QUIT=1): larp-style quit-flag setter — every
+/// 500 ms set the title watchdog quit byte (IMG+0x71b6340, this build; SKILL
+/// watchdog entry). Diagnostic only: lets a stalled title hang until the
+/// launcher timeout/hang dump instead of dying at the 30 s watchdog, so the
+/// stall wait stack can be read. Never a fix (stall cause stays open).
+fn watchdog_quit_start() {
+    use std::sync::atomic::{AtomicU32, Ordering::SeqCst};
+    static ON: OnceLock<bool> = OnceLock::new();
+    static STARTED: AtomicU32 = AtomicU32::new(0);
+    let on = *ON.get_or_init(|| std::env::var("RTC_DIAG_WATCHDOG_QUIT").map(|v| v == "1").unwrap_or(false));
+    if !on || STARTED.swap(1, SeqCst) != 0 {
+        return;
+    }
+    let _ = std::thread::Builder::new().name("rtc-wdquit".into()).spawn(move || loop {
+        std::thread::sleep(std::time::Duration::from_millis(500));
+        unsafe {
+            let base = GetModuleHandleW(core::ptr::null()) as *mut u8;
+            if !base.is_null() {
+                core::ptr::write_volatile(base.add(0x71b6340), 1u8);
+            }
+        }
+    });
+}
+
 pub fn dev_watch_start() {
+    watchdog_quit_start();
     use std::sync::atomic::{AtomicU32, Ordering::SeqCst};
     static STARTED: AtomicU32 = AtomicU32::new(0);
     if !gpu_ring::on() || STARTED.swap(1, SeqCst) != 0 {

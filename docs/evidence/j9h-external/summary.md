@@ -75,4 +75,11 @@ Q6 descriptor model:
   depth SRVs + nulls; not yet verdict-clean (low-commit machine variance).
 - Watchdog globals (static, this build): heartbeat IMG+0x71b6338, quit byte
   IMG+0x71b6340, kill callback IMG+0x71b6348; trap sites 0x2215c35/0x2215da9.
-- Pending: flip cause after slot-133 placements; watchdog stall cause.
+- Marker placements section-vs-committed redirect (engaged, MARKREDIR x16):
+  REFUTED (j9h-m2d1 same wall). Texture offset alignment rounding (engaged,
+  ALIGNMIS->0): REFUTED (j9h-taln1/2). Committed layout strip: REFUTED
+  (j9h-clu1/2). GetDevice acquisition on wrapped children: ZERO calls
+  (j9h-gdobj1/2). SIG-nofwd: invalid discriminator (title stalls pre-phase).
+- Pending: flip cause (post-placement, SIG gap ~2.9 s); watchdog stall cause.
+  Elevated ETW capture script filed at docs/evidence/j9h-etw1/run_capture.ps1
+  (agent shell is not elevated).
