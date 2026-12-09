@@ -169,6 +169,8 @@ PAGENUM unaligned=0, placed>=9, committed 30/30, skipassert logged (console-only
 `0xabfe1b`, `0x34c0bd`, `0x14a6390` and `0x2474606` are counted separately: wall family, not guards.
 
 ## Next
+Owner standing directive 2026-12-09 (AGENTS.md §0a): work continuously until E1k honestly
+passes; proof of done is a screenshot of the real main menu (blank screen does not count).
 E1k gate still open: no post-J8 run has `fatal=0` (every run dies at 2474606 ~41 s, the watchdog
 ~49 s, or early scatter/span variance). Leads in order:
 1. IMG+0x2474606 post-J9g: the flip lands after slot-133 placements during title-internal work

@@ -12,6 +12,20 @@ money. His goal: the game runs on his PC at the best resolution, best picture, b
 Honesty over agreement: report what was measured, not what pleases. Never reduce picture or sound
 quality as a fix — a lower-quality workaround is not a closed wall.
 
+## 0a. Owner standing directive (2026-12-09, overnight autonomy)
+The owner went to sleep and ordered: work continuously until E1k is honestly broken (gate in
+STATUS: ≥5/5 clean production runs living past firsttick), without waiting for prompts. He
+explicitly permits breaking project rules below when that is what it takes to finish the task —
+except the hard limits that protect his machine and data: never write to the target image files
+on disk, never commit secrets/keys/personal paths, keep launches bounded and one at a time
+unless a specific experiment truly requires otherwise and is labeled DIAG. When stuck on a
+problem for a long stretch, send research agents to the internet (deep research with cited
+sources; outbound texts MUST carry repo/source links), and check the local GDKX headers
+(`gdkx/headers/`, git-ignored) and the reference (https://github.com/larpcity/larpcity-neo,
+contracts only) before guessing. Honest completion proof is a screenshot of the real game
+main menu (a white/blank screen does not count); poking input to go deeper into menus is
+welcome. Report measured state when he returns; walls that did not close stay open.
+
 ## 1. Never
 - Write to the target image: READ ONLY (no copies, renames, attribute or ACL changes). Ask before any
   write outside this repository root.
