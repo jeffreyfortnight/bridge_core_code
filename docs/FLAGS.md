@@ -38,7 +38,7 @@ Defaults live in the code; the production values live in `tools/scratch/bounded_
 | RTC_APU_ACP_XAPU_BRIDGE | 1 | ACP->XApu result linkage |
 | RTC_APU_BRIDGE_FRAMES | 960 | bridge write size (0 = write nothing) |
 | RTC_APU_BRIDGE_CHANNELS | 1 (default) | channel count of the synthetic result tail |
-| RTC_SLOT85_HEAP_CACHE | 1 | one PC heap per allocation base (P-0039/42) |
+| RTC_SLOT85_HEAP_CACHE | 1 | one PC heap per allocation base (P-0039/42); J9g: section heaps also reused per section (per-call opens exhausted the driver at 125 on one section -> E_OUTOFMEMORY on every marker-phase slot-133 call) |
 | RTC_XG_COMPUTER | full | 14-slot XG computer, header-correct (P-0051 fix) |
 | RTC_XMEM_SCATTER_MIXED | 1 | mixed page arrays per-element (P-0051 fix) |
 | RTC_ALLOC_INFO_FORMAT_EXACT | 1 | factual format bytes 113/114/116..120/189..191 (P-0054 fix) |
@@ -67,6 +67,7 @@ Defaults live in the code; the production values live in `tools/scratch/bounded_
 | RTC_DIAG_DRED | 0 | J5: force-enable DRED auto-breadcrumbs + page-fault reporting on the real PC device; cold dump (`DRED crumbs`/`DRED pagefault` via trace_try) at the DEVLOST transition. Pair with -DiagDevWatch. Default OFF (-DiagDred) |
 | RTC_OBJ_FREE | 0 | S10 A/B: free ObjWrap/ListObj/HeapWrap boxes on final Release (leak fix under test; fence mirror box never freed). Default OFF (-ObjFree) |
 | RTC_DIAG_MEMSET_GUARD | 1 (default; `0` = A/B kill-switch) | J9: VEH skips VCRUNTIME memset-to-null calls from the title image (dst global null); narrow gates (write-to-null + VCRUNTIME140 + return into title image) |
+| RTC_DIAG_MARK_DR | 0 | J9g: one-shot DR0 on the marker thread at checker-A epilogue IMG+0x193e2d4; dumps target object/vtable module then HRESULT (MARKDR lines). DIAG-cold, default OFF (-DiagMarkDr) |
 | RTC_COMMIT_TRACE | 0 | P-0037: launcher-only, after the target has exited — samples free commit at +8/+30/+120 s to separate the kernel-teardown artifact from real drift. No per-call cost; default OFF |
 
 ## A/B gates (default OFF; the old path stays reproducible)

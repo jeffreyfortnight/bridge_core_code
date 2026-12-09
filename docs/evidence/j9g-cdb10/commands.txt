@@ -1,0 +1,9 @@
+sxd c0000005
+bp game_scarlett_master+0x1cf336c "r rip=rip+1; gc"
+bp game_scarlett_master+0x247af2d "r rip=rip+1; gc"
+bp game_scarlett_master+0x131a2ad "r rip=rip+1; gc"
+bp game_scarlett_master+0x193de10 "r rcx; dq rcx L3; dq rdx L5; gc"
+bp game_scarlett_master+0x193e2d4 "r rcx; dq rcx L1; ln r10; gc"
+bp game_scarlett_master+0x193e2db "r eax; bc*; g"
+bp game_scarlett_master+0x6dc20 "r rcx; dq rcx L3; gc"
+g

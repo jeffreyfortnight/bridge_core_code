@@ -4808,6 +4808,8 @@ unsafe extern "system" fn create_placed_resource_x_impl(
     // cache's only reference and leave a dangling pointer (MEASURED P-0041/P-0042: the object was
     // recycled and the next call crashed reading its vtable).
     let mut from_cache = false;
+    // J9g: section-heap cache key (handle | top bit, disjoint from VA alloc bases).
+    let mut section_key: usize = 0;
 
     if matches!(std::env::var("RTC_SLOT85_HEAP").ok().as_deref(), Some("section")) {
         match section_lookup() {
@@ -4818,29 +4820,50 @@ unsafe extern "system" fn create_placed_resource_x_impl(
                     "0x85 #{n} section lookup found={found} section={section:#x} off={section_offset:#x}"
                 ));
                 if found == 1 && section != 0 {
-                    let open_section: OpenHeapFn =
-                        core::mem::transmute(*d3vt.add(PC_OPEN_EXISTING_HEAP_FROM_FILE_MAPPING));
-                    let hr_section = open_section(
-                        dev3,
-                        section as *const c_void,
-                        &IID_PC_HEAP,
-                        &mut heap,
-                    );
-                    dlog!(
-                        "DEV slot=0x85 (#{}) OpenExistingHeapFromFileMapping section={:#x} off={:#x} hr={:#x} heap={:p}",
-                        n, section, section_offset, hr_section as u32, heap
-                    );
-                    subst_log(&format!(
-                        "0x85 #{n} OpenExistingHeapFromFileMapping hr={:#x} heap={heap:p}",
-                        hr_section as u32
-                    ));
-                    if hr_section >= 0 && !heap.is_null() {
-                        heap_offset = section_offset as u64;
-                        opened = true;
-                    } else {
-
-                        release_com(dev3);
-                        return if hr_section < 0 { hr_section } else { E_FAIL };
+                    // J9g: reuse one heap per section. MEASURED (j9g-trlong1): opening a
+                    // fresh heap per call exhausts the driver (125 successes on section
+                    // 0x24f4, then OpenExistingHeapFromFileMapping = E_OUTOFMEMORY on every
+                    // marker-phase call; checker A then fails and obj+0x240 stays null).
+                    section_key = section | (1usize << 63);
+                    if slot85_heap_cache() {
+                        if let Some((cached, _sz)) = heap_cache_get(section_key) {
+                            heap = cached as *mut c_void;
+                            heap_offset = section_offset as u64;
+                            opened = true;
+                            from_cache = true;
+                            dlog!(
+                                "DEV slot=0x85 (#{}) section heap cache hit section={section:#x} off={section_offset:#x}",
+                                n
+                            );
+                            subst_log(&format!(
+                                "0x85 #{n} section heap cache hit section={section:#x} heap={heap:p}"
+                            ));
+                        }
+                    }
+                    if !opened {
+                        let open_section: OpenHeapFn =
+                            core::mem::transmute(*d3vt.add(PC_OPEN_EXISTING_HEAP_FROM_FILE_MAPPING));
+                        let hr_section = open_section(
+                            dev3,
+                            section as *const c_void,
+                            &IID_PC_HEAP,
+                            &mut heap,
+                        );
+                        dlog!(
+                            "DEV slot=0x85 (#{}) OpenExistingHeapFromFileMapping section={:#x} off={:#x} hr={:#x} heap={:p}",
+                            n, section, section_offset, hr_section as u32, heap
+                        );
+                        subst_log(&format!(
+                            "0x85 #{n} OpenExistingHeapFromFileMapping hr={:#x} heap={heap:p}",
+                            hr_section as u32
+                        ));
+                        if hr_section >= 0 && !heap.is_null() {
+                            heap_offset = section_offset as u64;
+                            opened = true;
+                        } else {
+                            release_com(dev3);
+                            return if hr_section < 0 { hr_section } else { E_FAIL };
+                        }
                     }
                 } else {
                     dlog!("DEV slot=0x85 (#{}) no section for va={:#x} (found={}); falling back to the address heap", n, va, found);
@@ -4921,7 +4944,10 @@ unsafe extern "system" fn create_placed_resource_x_impl(
         "miss"
     };
     if slot85_heap_cache() && !heap.is_null() {
-        heap_cache_put(mbi.allocation_base, heap, heap_words[0]);
+        // J9g: section-opened heaps cache under the section key (one per section);
+        // address-opened heaps keep the per-allocation-base key.
+        let key = if section_key != 0 { section_key } else { mbi.allocation_base };
+        heap_cache_put(key, heap, heap_words[0]);
     }
     if matches!(std::env::var("RTC_SLOT85_DIAG").ok().as_deref(), Some("1")) {
         dlog!(

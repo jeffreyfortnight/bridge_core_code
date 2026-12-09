@@ -1,8 +1,7 @@
 # STATUS — bridge_core_2
 
-Updated: 2026-12-09 (J9f: marker-check int3 IMG+0x131a2ad skipped — 603 hits/run, marking-tail
-A/B refuted; dominant wall now the downstream AV IMG+0x501f808 at ~34 s; the old
-0x2474606 device loss was closed by J8 — see Current wall).
+Updated: 2026-12-09 (J9g: slot-133 section heaps reused per section — checker A now succeeds
+(S_OK), 501f808 closed; device loss 0x2474606/0x887A0001 returns on the new path at ~41 s).
 This file wins over every other document.
 One line per closed wall: docs/HISTORY.md. Knowledge/contracts: SKILL.md. Flag registry: docs/FLAGS.md.
 Code history: git log. Session narrative is NOT kept here (AGENTS.md §3).
@@ -39,20 +38,22 @@ oracle (review decision 2026-12-09). Clean-HEAD C++ build fixed in b79fd69 (it p
 failed: `reswrap.cpp` called an undeclared `heapwrap::caller_desc`). The R2 gate (refdiff +
 `check` 0 missing + 3/3 guards) closes only when the C++ DLLs run the full stack.
 
-## Current wall (MEASURED, J9f)
-`IMG+0x501f808` — AV, read of a null vtable: `mov rcx,[rdi+0x20]; mov rax,[rcx]; call [rax+0x50]`
-with `[rdi+0x20]=0`, caller `IMG+0x2473a01` (MEASURED j9f-mark2/dump3/dump4/markret4/markret6:
-survival ~33.9-34.1 s, deterministic in marker-passing runs). It is reached only after J9f
-(`RTC_MARK_SKIP_ASSERT=1`) skips the marker-check int3 `IMG+0x131a2ad` (603 hits/run; the
-mode-2 return-without-marking A/B dies at the same 501f808 — the marking tail is REFUTED as
-cause, evidence `docs/evidence/j9f-markret*`). One run instead hit the title 30 s hang
-watchdog `IMG+0x2215c35` (j9f-mark1, survival 49.5 s; reference troubleshooting: the watchdog
-fires when the main loop stalls — stall cause UNKNOWN, separate wall). Scatter `IMG+0xf2cc4b`
-still kills roughly 1/3 of runs in the first seconds (J9c-e fixes landed; intermittent and
-address-layout sensitive — cause UNKNOWN). No post-J8 run has `fatal=0` yet.
-The old dominant `IMG+0x2474606` device loss (`0x887A0001`) is CLOSED by J8 (commit 120d65b:
-slot-19 UAV argument order; 0 hits in all post-J8 runs). Closed-lead record for that wall
-(why the J2-J4 instruments found nothing — do not resurrect):
+## Current wall (MEASURED, J9g)
+`IMG+0x2474606` device loss again (`0x887A0001`), on the new path: J9g reuses one section heap
+per section in slot 133 (`CreatePlacedResourceX1`), so checker A's epilogue call now returns
+S_OK (MARKDR `eax=0`, out written; evidence `docs/evidence/j9g-sect*`), the marker int3 drops
+603 -> ~28 guard lines, and the downstream AV `IMG+0x501f808` is CLOSED (it was the null
+out-slot left by the old per-call heap opens: 125 successes on section 0x24f4, then
+`OpenExistingHeapFromFileMapping` = E_OUTOFMEMORY on every marker call — measured in
+`docs/evidence/j9g-trlong1`). The title now gets ~2.6 s past the marker pass (survival ~41 s)
+and the device is removed (`DEVREMOVED reason=0x887a0001`), aborting at the same trap as
+pre-J8. Whether the removal is caused by the newly-created marker resources (placement offset
+in the reused section heap, desc translation) or by a pre-existing invalid call the title only
+now reaches is UNKNOWN — next instrument is the PcRing/devwatch capture (see Next).
+Watchdog `IMG+0x2215c35` (title 30 s hang watchdog; stall cause UNKNOWN) and scatter
+`IMG+0xf2cc4b` early deaths (~1/3 of runs) remain open as before. No post-J8 run has
+`fatal=0` yet. Closed-lead record for the original 2474606 wall (J8: slot-19 UAV argument
+order, commit 120d65b — do not resurrect the J2-J4 instruments):
 J3a (MEASURED `docs/evidence/j3/summary.md`): the dedicated N=64 monotonic `exec_ring` dumped at
 `DEVLOST` was `(empty)` in 5/5 runs (`-DiagDevWatch -DiagResWrap`); no forwarded PC submit can be
 named and the synchronous submit gate was not added (zero events, would perturb timing). Endpoint
@@ -160,11 +161,12 @@ PAGENUM unaligned=0, placed>=9, committed 30/30, skipassert logged (console-only
 `0xabfe1b`, `0x34c0bd`, `0x14a6390` and `0x2474606` are counted separately: wall family, not guards.
 
 ## Next
-E1k gate still open: no post-J8 run has `fatal=0` (every run dies at 501f808 ~34 s, the watchdog
+E1k gate still open: no post-J8 run has `fatal=0` (every run dies at 2474606 ~41 s, the watchdog
 ~49 s, or early scatter/span variance). Leads in order:
-1. IMG+0x501f808: identify the caller context at IMG+0x2473a01 and the struct whose +0x20 field
-   is null (cold dump at the AV: [rdi] fields, who owns the slot, why null). Owner rule: check
-   GDKX + reference first (RVA greps were empty at J9f time; recheck for the dispatch contract).
+1. IMG+0x2474606 post-J9g: capture the last PC calls before removal (`-DiagPcRing -DiagDevWatch`
+   runs; PCRING WALL + DEVLOST lines) and check marker-resource placements (section offsets,
+   desc translation for dim=3/flags 0x102) against the failing call. Owner rule: GDKX headers
+   are extracted at `gdkx/headers/` (git-ignored); check there + reference before guessing.
 2. Watchdog stall (IMG+0x2215c35): why the main loop stalls after the marker pass (thread stacks
    at stall from the launcher hang dump; suspect an unsignalled fence/frame wait — disabling the
    title watchdog itself is not a fix).
@@ -214,9 +216,10 @@ debugger-level instrument is armed (AGENTS §1: it perturbs timing).
   no DXIL via ReadFile/inflate (the hooks were removed in A2). The clean-room path is a GFX10 ISA
   translator (larp precedent, GPL, multi-session). Do not promise a frame before it.
 - Three console-only asserts are skipped (DESC_HEAP/SPAN/MARK); each hit is logged and counted.
-  MARK: the checker at IMG+0x131a270 returns false via a failing vtable call (A epilogue:
-  slot +0x428 HRESULT < 0) — why it fails on PC is UNKNOWN (J9f dump: w10=0x981, aux a10!=0,
-  a20=0); fallthrough marking proven innocent by the markret A/B.
+  MARK: the checker at IMG+0x131a270 failed via slot 133 returning E_OUTOFMEMORY (per-call
+  section-heap opens exhausted the driver; J9g reuse fixes the 0x981 family — MARKDR S_OK).
+  Remaining false hits are other object types, cause UNKNOWN; fallthrough marking proven
+  innocent by the markret A/B.
 - `IMG+0x25a087d` (P-0046) and the intermittent `0xf2cc4b` (~1/3 of J9f-series runs) are alternate
   endpoints that can reappear; the guard counts keep them visible.
 - W1 (`IMG+0x1712b25`, memset of 2.19 MB to 0x217800) is NOT reached now; open and unmeasured.

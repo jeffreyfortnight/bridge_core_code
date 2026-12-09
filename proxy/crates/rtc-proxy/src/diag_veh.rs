@@ -207,6 +207,110 @@ mod win {
 static DRED_WALL_DUMPED: AtomicU32 = AtomicU32::new(0);
     // J9f: once-per-process cold dump at the first IMG+0x131a2ad hit.
     static MARK_DUMPED: AtomicU32 = AtomicU32::new(0);
+    // J9g DIAG: DR0 state machine for the marker-check epilogue (0 idle, 1 at call
+    // site, 2 at return). Armed on the marker thread from the MARKOBJ dump.
+    static MARK_DR_STATE: AtomicU32 = AtomicU32::new(0);
+    static MARK_DR_PP: AtomicUsize = AtomicUsize::new(0);
+    static MARK_DR_ON: OnceLock<bool> = OnceLock::new();
+
+    fn mark_dr_enabled() -> bool {
+        *MARK_DR_ON.get_or_init(|| std::env::var("RTC_DIAG_MARK_DR").map(|v| v == "1").unwrap_or(false))
+    }
+
+    fn img_base() -> Option<usize> {
+        let b = unsafe { GetModuleHandleW(core::ptr::null()) } as usize;
+        if b != 0 {
+            Some(b)
+        } else {
+            None
+        }
+    }
+
+    // J9g: single-step landing for our DR0 at the checker-A epilogue vcall
+    // (IMG+0x193e2d4 call site, then IMG+0x193e2db return). Dumps the target
+    // object/vtable module at the site and the HRESULT (eax) at the return.
+    unsafe fn mark_dr_step(info: *mut ExceptionPointers) -> Option<bool> {
+        let ctx = unsafe { (*info).context } as *mut u8;
+        if ctx.is_null() {
+            return None;
+        }
+        let dr6 = unsafe { core::ptr::read_unaligned(ctx.add(0x68) as *const u64) };
+        if dr6 & 1 == 0 {
+            return None;
+        }
+        let reg = |off: usize| (unsafe { core::ptr::read_unaligned(ctx.add(off) as *const u64) }) as usize;
+        match MARK_DR_STATE.load(Ordering::SeqCst) {
+            1 => {
+                let rcx = reg(0x80);
+                let rdx = reg(0x88);
+                let r8 = reg(0xB8);
+                let r9 = reg(0xC0);
+                let rsp = reg(0x98);
+                let r10 = reg(0xC8);
+                let vt = if rcx != 0 && readable_len(rcx, 8) >= 8 {
+                    (unsafe { core::ptr::read_unaligned(rcx as *const u64) }) as usize
+                } else {
+                    0
+                };
+                let mut s = format!(
+                    "MARKDR site rcx={rcx:#x} vt={vt:#x} vtmod={} r10mod={} va={rdx:#x} va_read={:#x} desc={r8:#x} r9layout={r9:#x}",
+                    describe_addr(vt),
+                    describe_addr(r10),
+                    readable_len(rdx, 0x1000)
+                );
+                if rsp != 0 && readable_len(rsp, 0x38) >= 0x38 {
+                    let at = |o: usize| unsafe { core::ptr::read_unaligned((rsp + o) as *const u64) } as usize;
+                    let (stk20, stk28, stk30) = (at(0x20), at(0x28), at(0x30));
+                    MARK_DR_PP.store(stk30, Ordering::SeqCst);
+                    s += &format!(" clear={stk20:#x} riid={stk28:#x} pp={stk30:#x}");
+                    if stk20 != 0 && readable_len(stk20, 16) >= 16 {
+                        let c0 = unsafe { core::ptr::read_unaligned(stk20 as *const u64) };
+                        let c1 = unsafe { core::ptr::read_unaligned((stk20 + 8) as *const u64) };
+                        s += &format!(" clear_q=({c0:#x},{c1:#x})");
+                    }
+                }
+                if r8 != 0 && readable_len(r8, 72) >= 72 {
+                    let mut d = String::new();
+                    for i in 0..9 {
+                        let q = unsafe { core::ptr::read_unaligned((r8 + i * 8) as *const u64) };
+                        d += &format!(" {q:#x}");
+                    }
+                    s += &format!(" desc_q=[{d} ]");
+                }
+                s += &format!(" t_ms={}", crate::typed_common::tick_ms());
+                trace_try(&s);
+                if let Some(base) = img_base() {
+                    unsafe { core::ptr::write_unaligned(ctx.add(0x48) as *mut u64, (base + 0x193e2db) as u64) };
+                }
+                unsafe { core::ptr::write_unaligned(ctx.add(0x68) as *mut u64, 0) };
+                MARK_DR_STATE.store(2, Ordering::SeqCst);
+                Some(true)
+            }
+            2 => {
+                let eax = reg(0x78) as u32;
+                let pp = MARK_DR_PP.load(Ordering::SeqCst);
+                let out = if pp != 0 && readable_len(pp, 8) >= 8 {
+                    (unsafe { core::ptr::read_unaligned(pp as *const u64) }) as usize
+                } else {
+                    0
+                };
+                trace_try(&format!(
+                    "MARKDR ret eax={eax:#010x} pp={pp:#x} out={out:#x} outmod={} t_ms={}",
+                    describe_addr(out),
+                    crate::typed_common::tick_ms()
+                ));
+                let dr7 = unsafe { core::ptr::read_unaligned(ctx.add(0x70) as *const u64) };
+                unsafe {
+                    core::ptr::write_unaligned(ctx.add(0x48) as *mut u64, 0);
+                    core::ptr::write_unaligned(ctx.add(0x70) as *mut u64, dr7 & !0xF0003u64);
+                    core::ptr::write_unaligned(ctx.add(0x68) as *mut u64, 0);
+                }
+                MARK_DR_STATE.store(0, Ordering::SeqCst);
+                Some(true)
+            }
+            _ => None,
+        }
+    }
     static KEYS: Mutex<KeyTable> = Mutex::new(KeyTable::new());
 
     fn wide(s: &str) -> Vec<u16> {
@@ -1100,6 +1204,12 @@ static DRED_WALL_DUMPED: AtomicU32 = AtomicU32::new(0);
                 }
             }
         }
+        // J9g: our DR0 at the marker-checker epilogue (armed in the MARKOBJ dump below).
+        if code == 0x8000_0004 && mark_dr_enabled() {
+            if let Some(true) = unsafe { mark_dr_step(info) } {
+                return -1;
+            }
+        }
         // P-0038: a hardware breakpoint of our own DR trace. Claimed only when DR6 shows one of
         // the four local breakpoints, so an unrelated single-step still takes the normal path.
         #[cfg(rtc_module = "gfx_x")]
@@ -1233,6 +1343,22 @@ static DRED_WALL_DUMPED: AtomicU32 = AtomicU32::new(0);
                     );
                 }
                 trace_try(&s);
+                // J9g: arm DR0 on this (marker) thread at the checker-A epilogue call
+                // site; mark_dr_step dumps object/vtable, then the HRESULT there.
+                if mark_dr_enabled() && MARK_DR_STATE.load(Ordering::SeqCst) == 0 {
+                    let ctxm = ctx as *mut u8;
+                    if !ctxm.is_null() {
+                        if let Some(base) = img_base() {
+                            let dr7 = unsafe { core::ptr::read_unaligned(ctxm.add(0x70) as *const u64) };
+                            let dr7 = (dr7 & !0xF0003u64) | 0x1;
+                            unsafe {
+                                core::ptr::write_unaligned(ctxm.add(0x48) as *mut u64, (base + 0x193e2d4) as u64);
+                                core::ptr::write_unaligned(ctxm.add(0x70) as *mut u64, dr7);
+                            }
+                            MARK_DR_STATE.store(1, Ordering::SeqCst);
+                        }
+                    }
+                }
             }
             if rq5_policy().break_ctx {
                 unsafe { break_ctx(info, address) };
