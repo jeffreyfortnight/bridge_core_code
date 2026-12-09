@@ -1034,6 +1034,14 @@ static DRED_WALL_DUMPED: AtomicU32 = AtomicU32::new(0);
                         crate::devwrap::dump_dred();
                     }
                     if rva == 0x14a6390 && DRED_WALL_DUMPED.fetch_add(1, Ordering::SeqCst) == 0 {
+                        // J6: the 14a6390 endpoint aborts before DEVLOST is ever
+                        // observed, so dump the create ledger here too.
+                        if crate::devwrap::pc_ring_enabled() {
+                            trace_try(&format!(
+                                "PCRING WALL rva={rva:#x} create:[{}]",
+                                crate::devwrap::pc_create_ring_dump()
+                            ));
+                        }
                         crate::devwrap::dump_dred();
                     }
                     // E2: cold, read-only dump of the title's deferred-release ring/bucket and

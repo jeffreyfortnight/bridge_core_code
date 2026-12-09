@@ -628,7 +628,8 @@ pub fn pc_ring_enabled() -> bool {
 const PC_RING_LEN: usize = 1024;
 const PC_CREATE_RING_LEN: usize = 64;
 const PC_DESC_BYTES: usize = 64;
-const PC_WORDS: usize = 6; // encoded slot, a0, a1, a2, a3, t_ms
+const PC_WORDS: usize = 7; // encoded slot, a0, a1, a2, a3, t_ms, ret (J6: HRESULT, sentinel = pending)
+const PC_RET_PENDING: usize = 0xFFFF_FFFF;
 const OBJ_SLOT_FLAG: usize = 0x8000_0000;
 
 struct PcRing {
@@ -684,16 +685,48 @@ fn pc_ring_label(raw: usize) -> String {
 fn pc_ring_write(r: &PcRing, len: usize, slot: u32, a0: usize, a1: usize, a2: usize, a3: usize) -> usize {
     let k = r.seq.fetch_add(1, Relaxed) % len;
     let b = k * PC_WORDS;
-    let words = [slot as usize, a0, a1, a2, a3, crate::typed_common::tick_ms() as usize];
+    let words = [slot as usize, a0, a1, a2, a3, crate::typed_common::tick_ms() as usize, PC_RET_PENDING];
     for (i, w) in words.iter().enumerate() {
         r.words[b + i].store(*w, Relaxed);
     }
     k
 }
 
-pub fn pc_ring_note(slot: u32, a0: usize, a1: usize, a2: usize, a3: usize) {
+/// J6 checked-create ledger (reference §4.5 analogue): successful resource
+/// creates add their `alloc_info` size here; dumped with the create ring at
+/// DEVLOST. Gated by the same pc_ring flag — zero cost when the ring is off.
+static LEDGER_OK_BYTES: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
+static LEDGER_OK_COUNT: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
+
+fn ledger_note_success(desc: *const u8) {
     if !pc_ring_enabled() {
         return;
+    }
+    if let Some(d) = unsafe { crate::alloc_info::ResourceDesc::read(desc) } {
+        if let Some(info) = crate::alloc_info::for_desc(&d) {
+            if info.size != crate::alloc_info::FAILED.size {
+                LEDGER_OK_BYTES.fetch_add(info.size, Relaxed);
+                LEDGER_OK_COUNT.fetch_add(1, Relaxed);
+            }
+        }
+    }
+}
+
+/// Fill the HRESULT word of a create-ring entry (override wrappers, J6).
+fn pc_ring_fill_ret(k: usize, hr: i32) {
+    if k == usize::MAX {
+        return;
+    }
+    if let Some(r) = PC_CREATE_RING.get() {
+        r.words[k * PC_WORDS + 6].store(hr as u32 as usize, Relaxed);
+    }
+}
+
+/// Returns the create-ring index for `pc_ring_fill_ret`, or `usize::MAX` when
+/// the ring is off / the slot is not a desc-carrying create.
+pub fn pc_ring_note(slot: u32, a0: usize, a1: usize, a2: usize, a3: usize) -> usize {
+    if !pc_ring_enabled() {
+        return usize::MAX;
     }
     pc_ring_write(pc_ring(), PC_RING_LEN, slot, a0, a1, a2, a3);
     // A view flood (0x12/0x13) pushes 1000+ entries within one millisecond and can evict
@@ -714,7 +747,9 @@ pub fn pc_ring_note(slot: u32, a0: usize, a1: usize, a2: usize, a3: usize) {
             };
             snap[base + j].store(v, Relaxed);
         }
+        return k;
     }
+    usize::MAX
 }
 
 /// Known desc pointer positions in the four forwarded registers (MEASURED slot contracts).
@@ -784,9 +819,15 @@ pub fn pc_create_ring_dump() -> String {
             r.words[b + 4].load(Relaxed),
         ];
         let t = r.words[b + 5].load(Relaxed);
+        let ret = r.words[b + 6].load(Relaxed);
+        let ret_s = if ret == PC_RET_PENDING {
+            "pending".to_string()
+        } else {
+            format!("{ret:#x}")
+        };
         s.push_str(&format!(
-            " [{} a0={:#x} a1={:#x} a2={:#x} a3={:#x} t={}]",
-            pc_ring_label(raw), w[0], w[1], w[2], w[3], t
+            " [{} a0={:#x} a1={:#x} a2={:#x} a3={:#x} t={} ret={}]",
+            pc_ring_label(raw), w[0], w[1], w[2], w[3], t, ret_s
         ));
         if let Some((_, len)) = pc_ring_desc_at(slot) {
             let snap = pc_create_desc();
@@ -795,12 +836,34 @@ pub fn pc_create_ring_dump() -> String {
             s.push_str(&format!(" desc={}", hex(&bytes)));
         }
     }
+    s.push_str(&format!(
+        " ledger_ok_count={} ledger_ok_bytes={:#x}",
+        LEDGER_OK_COUNT.load(Relaxed),
+        LEDGER_OK_BYTES.load(Relaxed)
+    ));
     s
 }
 
 #[cfg(test)]
 mod pc_ring_tests {
-    use super::{pc_ring_desc_at, pc_ring_label, pc_ring_obj_slot, OBJ_SLOT_FLAG};
+    use super::{
+        pc_create_ring, pc_ring_desc_at, pc_ring_fill_ret, pc_ring_label, pc_ring_new, pc_ring_obj_slot,
+        pc_ring_write, PC_CREATE_RING_LEN, PC_RET_PENDING, PC_WORDS, OBJ_SLOT_FLAG,
+    };
+
+    #[test]
+    fn create_ring_ret_starts_pending_and_fills() {
+        let r = pc_create_ring();
+        let k = pc_ring_write(r, PC_CREATE_RING_LEN, 0x85, 1, 2, 3, 4);
+        assert_eq!(r.words[k * PC_WORDS + 6].load(std::sync::atomic::Ordering::Relaxed), PC_RET_PENDING);
+        pc_ring_fill_ret(k, 0x8007_0057u32 as i32);
+        assert_eq!(
+            r.words[k * PC_WORDS + 6].load(std::sync::atomic::Ordering::Relaxed),
+            0x8007_0057usize
+        );
+        pc_ring_fill_ret(usize::MAX, 0); // no-op, must not panic
+        let _ = pc_ring_new(4);
+    }
 
     #[test]
     fn object_slots_are_distinguished_from_device_slots() {
@@ -2381,7 +2444,33 @@ unsafe extern "system" fn create_committed3_x(
     iid: *const Guid,
     out: *mut *mut c_void,
 ) -> i32 {
-    pc_ring_note(0x7f, this as usize, heap as usize, heap_flags as usize, desc as usize);
+    // J6: wrapper owns the ledger note/fill (impl used to note itself).
+    let seq = pc_ring_note(0x7f, this as usize, heap as usize, heap_flags as usize, desc as usize);
+    let hr = unsafe {
+        create_committed3_x_impl(
+            this, heap, heap_flags, desc, layout, clear, protected, castable_count, _castable, iid, out,
+        )
+    };
+    pc_ring_fill_ret(seq, hr);
+    if hr >= 0 {
+        ledger_note_success(desc);
+    }
+    hr
+}
+
+unsafe extern "system" fn create_committed3_x_impl(
+    this: *mut c_void,
+    heap: *const u32,
+    heap_flags: u32,
+    desc: *const u8,
+    layout: u32,
+    clear: *const c_void,
+    protected: *mut c_void,
+    castable_count: u32,
+    _castable: *const u32,
+    iid: *const Guid,
+    out: *mut *mut c_void,
+) -> i32 {
     subst_log("0x3f8 enter (CreateCommittedResource3)");
     if out.is_null() {
         return E_POINTER;
@@ -3057,7 +3146,25 @@ unsafe extern "system" fn create_committed_resource_x(
     iid: *const Guid,
     out: *mut *mut c_void,
 ) -> i32 {
-    pc_ring_note(27, this as usize, heap as usize, heap_flags as usize, desc as usize);
+    let seq = pc_ring_note(27, this as usize, heap as usize, heap_flags as usize, desc as usize);
+    let hr = unsafe { create_committed_resource_x_impl(this, heap, heap_flags, desc, state, clear, iid, out) };
+    pc_ring_fill_ret(seq, hr);
+    if hr >= 0 {
+        ledger_note_success(desc);
+    }
+    hr
+}
+
+unsafe extern "system" fn create_committed_resource_x_impl(
+    this: *mut c_void,
+    heap: *const u8,
+    heap_flags: u32,
+    desc: *const u8,
+    state: u32,
+    clear: *const c_void,
+    iid: *const Guid,
+    out: *mut *mut c_void,
+) -> i32 {
     let w = &*(this as *const DevWrap);
     let vt = *(w.real as *const *const usize);
     let f: unsafe extern "system" fn(
@@ -4282,7 +4389,24 @@ unsafe extern "system" fn create_placed_resource_x(
     iid: *const Guid,
     out: *mut *mut c_void,
 ) -> i32 {
-    pc_ring_note(0x85, this as usize, va, desc as usize, state as usize);
+    let seq = pc_ring_note(0x85, this as usize, va, desc as usize, state as usize);
+    let hr = unsafe { create_placed_resource_x_impl(this, va, desc, state, clear, iid, out) };
+    pc_ring_fill_ret(seq, hr);
+    if hr >= 0 {
+        ledger_note_success(desc as *const u8);
+    }
+    hr
+}
+
+unsafe extern "system" fn create_placed_resource_x_impl(
+    this: *mut c_void,
+    va: usize,
+    desc: *const c_void,
+    state: u32,
+    clear: *const c_void,
+    iid: *const Guid,
+    out: *mut *mut c_void,
+) -> i32 {
     let n = SLOT85_CALLS.fetch_add(1, Relaxed) + 1;
     subst_log(&format!("0x85 enter #{n} va={va:#x}"));
 
