@@ -5133,15 +5133,6 @@ unsafe extern "system" fn create_placed_resource_x_impl(
     }
     *out = null_mut();
 
-    if mark133_skip()
-        && n > 4000
-        && unsafe { crate::heapwrap::caller_desc() }.ends_with("+0x193e2db")
-    {
-        dlog!("DEV slot=0x85 (#{n}) marker-epilogue caller -> E_OUTOFMEMORY (RTC_DEV_MARK133_SKIP=1 A/B)");
-        pso_thread::note(133, E_OUTOFMEMORY, 0);
-        return E_OUTOFMEMORY;
-    }
-
     let asked = unsafe { guid_at(iid as usize) };
     let guard = crate::diag_veh::guard_state()
         .map(|(b, o)| format!("{b}/{o:#x}"))
@@ -5175,6 +5166,29 @@ unsafe extern "system" fn create_placed_resource_x_impl(
         let w = core::slice::from_raw_parts(desc as *const u32, RESOURCE_DESC_PC_BYTES / 4);
         dlog!("DEV slot=0x85 (#{}) desc words={:x?}", n, w);
         subst_log(&format!("0x85 #{n} desc words={:x?}", w));
+    }
+
+    // J9h A/B v2 (RTC_DEV_MARK133_SKIP=1): marker-epilogue placements go to the
+    // committed path instead of the section heap (out still written, so no
+    // null-out dispatch confound). Flip gone -> section placements implicated;
+    // flip unchanged -> placements innocent.
+    if mark133_skip()
+        && n > 4000
+        && unsafe { crate::heapwrap::caller_desc() }.ends_with("+0x193e2db")
+    {
+        let w = unsafe { &*(this as *const DevWrap) };
+        if !w.real.is_null() {
+            static MARKREDIR: AtomicU32 = AtomicU32::new(0);
+            if MARKREDIR.fetch_add(1, Relaxed) < 16 {
+                crate::typed_common::trace_try(&format!(
+                    "MARKREDIR n={n} va={va:#x} t_ms={}",
+                    crate::typed_common::tick_ms()
+                ));
+            }
+            subst_log(&format!("0x85 #{n} marker-epilogue placement -> committed redirect (A/B)"));
+            let rvt = unsafe { *(w.real as *const *const usize) };
+            return unsafe { committed_from_desc(w.real, rvt, desc, state, clear, iid, out, n) };
+        }
     }
 
     let mut mbi = MemoryBasicInformation::default();
