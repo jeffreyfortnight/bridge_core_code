@@ -2190,12 +2190,12 @@ enum Alloc2Mode {
 fn alloc2_mode() -> Alloc2Mode {
     static MODE: OnceLock<Alloc2Mode> = OnceLock::new();
     *MODE.get_or_init(|| {
-        if !env_flag(&["RTC_DEV_ALLOC2"]) {
-            return Alloc2Mode::Off;
-        }
+        // S9: parse "model" FIRST — env_flag("1")-first made the Model arm
+        // unreachable (RTC_DEV_ALLOC2=model silently meant Off).
         match std::env::var("RTC_DEV_ALLOC2") {
             Ok(v) if v.eq_ignore_ascii_case("model") => Alloc2Mode::Model,
-            _ => Alloc2Mode::Pc,
+            Ok(v) if flag_is_on(Some(&v)) => Alloc2Mode::Pc,
+            _ => Alloc2Mode::Off,
         }
     })
 }
@@ -2291,10 +2291,13 @@ unsafe extern "system" fn get_resource_allocation_info2_x(
 
     let raw = hex(unsafe { core::slice::from_raw_parts(descs, 64) });
 
-    let mut pc_descs = [[0u8; 64]; MAX_DESCS];
+    // S9: PC D3D12_RESOURCE_DESC1 stride is 72, not 64 — with count>=2 the PC
+    // read descs[1] from garbage offset and its answer was forwarded verbatim
+    // unless poisoned (latent: measured evidence is all count=1 so far).
+    let mut pc_descs = [[0u8; 72]; MAX_DESCS];
     for i in 0..count as usize {
         let src: &[u8; 64] = unsafe { &*(descs.add(i * 64) as *const [u8; 64]) };
-        pc_descs[i] = xbox_desc_to_pc(src);
+        pc_descs[i][..64].copy_from_slice(&xbox_desc_to_pc(src));
     }
     let pc_descs_ptr = pc_descs.as_ptr() as *const u8;
 
@@ -2336,7 +2339,7 @@ unsafe extern "system" fn get_resource_allocation_info2_x(
     let zero = crate::alloc_info::ResourceDesc1::from_bytes(&[0; 64]);
     let mut parsed = [zero; MAX_DESCS];
     for i in 0..n {
-        match unsafe { crate::alloc_info::ResourceDesc1::read(pc_descs_ptr.add(i * 64)) } {
+        match unsafe { crate::alloc_info::ResourceDesc1::read(pc_descs_ptr.add(i * 72)) } {
             Some(d) => parsed[i] = d,
             None => {
                 unsafe { out.write([u64::MAX, 0]) };
