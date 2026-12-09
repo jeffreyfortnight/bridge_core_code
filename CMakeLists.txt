@@ -62,6 +62,7 @@ add_executable(bridge_tests
   tests/test_config_log.cpp
   tests/test_core.cpp
   tests/test_crash.cpp
+  tests/test_abi_pages.cpp
   tests/test_apu.cpp
   tests/test_audio.cpp
   tests/test_chad.cpp
@@ -70,12 +71,17 @@ add_executable(bridge_tests
   tests/test_gfx_extra.cpp
   tests/test_inflate.cpp
   tests/test_inject.cpp
+  tests/test_page_ledger.cpp
+  tests/test_page_pool.cpp
+  tests/test_phys_map.cpp
   tests/test_proxy_bridge.cpp
   tests/test_refdiff.cpp
   tests/test_runtime.cpp
   tests/test_sha256.cpp
   tests/test_tramp.cpp
+  tests/test_typed_alloc_xmem.cpp
   tests/test_typed_common.cpp
+  tests/test_xmem_phys.cpp
   tests/clobber.asm)
 target_include_directories(bridge_tests PRIVATE ${CMAKE_SOURCE_DIR})
 target_link_libraries(bridge_tests PRIVATE loader core)
@@ -129,6 +135,13 @@ foreach(mod ${BRIDGE_PROXY_MODULES})
   target_include_directories(bridge_proxy_${mod} PRIVATE ${CMAKE_SOURCE_DIR} ${BRIDGE_PROXY_GEN_DIR})
   target_compile_definitions(bridge_proxy_${mod} PRIVATE
     BRIDGE_PROXY_MODULE="${mod}" BRIDGE_PROXY_ALIAS="${mod}")
+  if(mod STREQUAL "alloc_shim")
+    target_sources(bridge_proxy_${mod} PRIVATE
+      proxy/abi_pages.cpp proxy/page_ledger.cpp proxy/page_pool.cpp proxy/phys_map.cpp
+      proxy/typed_alloc_xmem.cpp proxy/typed_xmem_phys.cpp proxy/handlers/diag_hooks_alloc.cpp)
+  else()
+    target_sources(bridge_proxy_${mod} PRIVATE proxy/diag_hooks.cpp)
+  endif()
   target_link_options(bridge_proxy_${mod} PRIVATE "/DEF:${BRIDGE_PROXY_GEN_DIR}/${mod}.def")
   target_link_libraries(bridge_proxy_${mod} PRIVATE ntdll)
   set_target_properties(bridge_proxy_${mod} PROPERTIES
@@ -154,6 +167,14 @@ target_sources(bridge_tests PRIVATE
   proxy/handlers/audio_x.cpp
   proxy/handlers/apu_x.cpp
   proxy/handlers/gfx_extra.cpp
+  proxy/handlers/alloc_shim.cpp
+  proxy/abi_pages.cpp
+  proxy/page_ledger.cpp
+  proxy/page_pool.cpp
+  proxy/phys_map.cpp
+  proxy/typed_alloc_xmem.cpp
+  proxy/typed_xmem_phys.cpp
+  proxy/diag_hooks.cpp
   ${BRIDGE_PROXY_GEN_DIR}/gfx_x_generated.cpp)
 target_include_directories(bridge_tests PRIVATE ${BRIDGE_PROXY_GEN_DIR})
 target_link_libraries(bridge_tests PRIVATE ntdll)

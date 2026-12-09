@@ -1007,5 +1007,6 @@ std::string diag_dump_pso_ring() { return ""; }
 void null_ring_dump_last(const char*) {}
 bool reswrap_enabled() noexcept { return false; }
 std::string resfr_dump() { return ""; }
-void page_ledger_dump_covering(usize, u64) noexcept {}
+// page_ledger_dump_covering is provided per-module (proxy/diag_hooks.cpp
+// default, handlers/diag_hooks_alloc.cpp override for alloc_shim).
 } // namespace proxy::diaghooks
