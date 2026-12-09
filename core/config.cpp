@@ -70,4 +70,13 @@ bool Config::get_bool(std::string_view section, std::string_view key, bool fallb
   if (!value) return fallback;
   return *value == "1" || *value == "true";
 }
+
+std::vector<std::pair<std::string, std::string>> Config::section(std::string_view name) const noexcept {
+  std::vector<std::pair<std::string, std::string>> out;
+  const auto* sec = sections_.find(std::string(name));
+  if (sec == nullptr) return out;
+  out.reserve(sec->size());
+  for (const auto& entry : *sec) out.emplace_back(entry.first, entry.second);
+  return out;
+}
 } // namespace core

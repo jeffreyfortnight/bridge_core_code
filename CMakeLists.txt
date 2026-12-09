@@ -41,17 +41,29 @@ add_library(core STATIC
 target_include_directories(core PUBLIC ${CMAKE_SOURCE_DIR})
 bridge_defaults(core)
 
-# R1 fills this tree out (iat/inject/crash/...). R0 proves the MASM trampolines.
+# R1: the loader is the C++ port of rtc-launcher + rtc-layer's crash/proxy_bridge.
 add_library(loader STATIC
+  loader/crash.cpp
+  loader/inject.cpp
+  loader/proxy_bridge.cpp
   loader/tramp.cpp
   loader/tramp.asm)
-target_link_libraries(loader PUBLIC core)
+target_link_libraries(loader PUBLIC core ntdll)
 bridge_defaults(loader)
+
+# R1 gate: same bounded-run contract as rtc-launcher (entry spin, child env,
+# identity, TARGET/COMMIT lines). Selected by bounded_run.ps1 -CppLauncher.
+add_executable(bridge_launcher loader/launcher_main.cpp)
+target_link_libraries(bridge_launcher PRIVATE loader)
+bridge_defaults(bridge_launcher)
 
 add_executable(bridge_tests
   tests/main.cpp
   tests/test_config_log.cpp
   tests/test_core.cpp
+  tests/test_crash.cpp
+  tests/test_inject.cpp
+  tests/test_proxy_bridge.cpp
   tests/test_sha256.cpp
   tests/test_tramp.cpp
   tests/clobber.asm)

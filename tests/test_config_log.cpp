@@ -27,6 +27,8 @@ TEST(config_toml_subset_and_defaults) {
     CHECK(!config->get("missing", "x"));
     CHECK(!config->get_u64("target", "exe"));
     CHECK(config->get_u64("empty", "x") == 1u);
+    CHECK(config->section("target").size() == 3);
+    CHECK(config->section("missing").empty());
   }
   std::error_code ec;
   fs::remove(path, ec);

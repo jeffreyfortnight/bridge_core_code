@@ -1,7 +1,7 @@
 # STATUS — bridge_core_2
 
-Updated: 2026-12-09 (J3b verdict: Map neutralisation does not move the wall 9/9, both honest
-upload routes rejected by the PC API — Map is NOT causal and no staging gate ships; R1 next).
+Updated: 2026-12-09 (R1 gate: the C++ launcher reproduces the Rust oracle 3/3 — same wall, same
+guards; J3a/J3b closed as verdicts; next E1k lead is a fault outside the wrapped PC queue).
 This file wins over every other document.
 One line per closed wall: docs/HISTORY.md. Knowledge/contracts: SKILL.md. Flag registry: docs/FLAGS.md.
 Code history: git log. Session narrative is NOT kept here (AGENTS.md §3).
@@ -13,11 +13,18 @@ E1k — the image must live past its first tick. Exit criterion: the process liv
 bounded_run reports `survival_ms`/`fatal`/`e1k`. `IDENT` and `PATCH` are confirmed. Per-export
 `PFIRST` is NOT the gate.
 
-## Migration track (R0)
-The C++ scaffold is additive and green: `cmake --preset msvc-release` + `ctest` run inside
-`tools/verify.ps1` (MEASURED `docs/evidence/r0/verify.log`; 12 unit tests incl. the MASM trampoline
-probe: GPR sampling order and XMM preservation). Production is still the Rust stack. R1 (loader)
-starts only after J3 (J3a verdict + J3b Map A/B), so the rewrite cannot confound the wall evidence.
+## Migration track (R1 gate MEASURED)
+R0 is the additive scaffold (CMake/Ninja/MSVC, `core/`, MASM trampoline probe). R1 now lands the
+loader: `loader/inject.cpp` (sha256/size identity, preflight commit, proxy x64-PE preflight, child
+env block with `proxy_dir` on PATH + `RTC_PROXY_DIR`, CreateProcess(SUSPENDED), entry-spin, remote
+`LoadLibraryW` + `rtc_layer_bootstrap`, run timeout + hang dump, `TARGET`/`COMMIT` lines),
+`loader/crash.cpp` (VEH + UEF, `IMG+off` describe, GPR sampling), `loader/proxy_bridge.cpp`
+(`PROXY`/`PFIRST`/`PT` from `rtc_proxy_info`) and the `bridge_launcher` exe.
+Gate: 3/3 bounded runs via `bounded_run.ps1 -CppLauncher` are identical to the Rust oracle — wall
+`IMG+0x2474606`, all 11 guards 0, `placed=226`, `committed=473`, exit `0x80000003`
+(MEASURED `docs/evidence/r1/gate-summary.md`, `r1-cpp{1,2,3}`). `tools/verify.ps1` ALL PASS incl.
+ctest (22 C++ unit tests); log `docs/evidence/r1/verify-gate.log`. Production is still the Rust
+stack until the R4 flip.
 
 ## Current wall (MEASURED, J2 verdict)
 `IMG+0x2474606` — abort trap (`call qword [IMG+0x67939c8]; int3`), the dominant endpoint of the
@@ -89,6 +96,7 @@ A/B controls: -LegacyXg -NoMixed -NoAllocExact -NoCmdList -NoBridge -Frames N -A
 -Slot25Trace -DiagPsoCreate -DiagPsoThread -NoReservedOk -NoReserveCommit -NoAlloc2NoPoison
 -NoSwizzle -NoDepthUavXlat -NoHeapFallback -DiagDrainCtx -DiagFenceTrace -DiagVerifyCtx
 -FenceMonotonic -DiagDevWatch -DiagPcRing -DiagResWrap -DebugLayer -InfoQ -NoComputePso
+-CppLauncher (R1: run the C++ `bridge_launcher` instead of the Rust oracle).
 (DIAG/A-B; no fix based on them).
     # -InfoQ = debug layer mode 2 (breaks cleared) + continuous info-queue drain in -DiagDevWatch.
     # -NoComputePso = I2 A/B control: RTC_DEV_COMPUTE_PSO=0 (never reaches firsttick).
@@ -101,16 +109,14 @@ PAGENUM unaligned=0, placed>=9, committed 30/30, skipassert logged (console-only
 `0xabfe1b`, `0x34c0bd`, `0x14a6390` and `0x2474606` are counted separately: wall family, not guards.
 
 ## Next
-Both J3 questions are closed as verdicts: J3a (`docs/evidence/j3/summary.md`) — no forwarded PC
-submit precedes any of five removals; J3b (`docs/evidence/j3b/summary.md`) — the `Map` failure is
-not causal and no Map translation can ship. **Next is R1**: port the launcher loader
-(`inject`/entry-spin, env block, `crash`, `proxy_bridge`) to C++ and pass the 3/3 bounded
-C++-launcher gate with guards identical to the Rust oracle and the same wall. R1 is a foundation,
-not an E1k lever, and is not interleaved with a wall measurement. The next E1k lead after R1 is a
-fault outside our wrapped PC queue (console slot `0x23` `E_NOTIMPL` / D3D12Core throws); a
-debugger-level instrument there is not armed yet (AGENTS §1: it perturbs timing). A run with no
-fatal after firsttick and `survival_ms >= 2000` is a PASS-candidate; confirm 5/5 before tagging;
-the phase after E1k is E2 (present hook, `F` line, p50/p95/p99).
+J3a/J3b and R1 are closed: no forwarded PC submit precedes the five measured removals
+(`docs/evidence/j3/summary.md`), the `Map` failure is not causal (`docs/evidence/j3b/summary.md`),
+and the C++ launcher reproduces the oracle 3/3 (`docs/evidence/r1/gate-summary.md`). R1 was a
+foundation, not an E1k lever. The next E1k lead is a fault outside our wrapped PC queue (console
+slot `0x23` `E_NOTIMPL` / D3D12Core throws); a debugger-level instrument there is not armed yet
+(AGENTS §1: it perturbs timing). A run with no fatal after firsttick and `survival_ms >= 2000` is a
+PASS-candidate; confirm 5/5 before tagging; the phase after E1k is E2 (present hook, `F` line,
+p50/p95/p99).
 
 ## Risks (top)
 - F2/F3/G2 debt: PC `GetCompletedValue` on the title's shared fences returns `u64::MAX` in-game while

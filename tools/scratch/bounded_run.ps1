@@ -26,6 +26,7 @@ param(
   [switch]$NoComputePso,    # I2: RTC_DEV_COMPUTE_PSO=0 (no substitute compute PSO translation)
   [switch]$NoSwizzle,       # RTC_SLOT85_LAYOUT=standard instead of swizzle
   [switch]$DebugLayer,      # RTC_D3D12_DEBUG=1 (DIAG-cold; validation messages only)
+  [switch]$CppLauncher,     # R1: run build/msvc-release/bridge_launcher.exe instead of the Rust oracle
   [switch]$InfoQ,           # I1: RTC_D3D12_DEBUG=2 (breaks cleared); pair with -DiagDevWatch to drain info queue
   [switch]$Audit,           # RTC_VT_AUDIT=1
   [switch]$Oneshot,         # RTC_DIAG_APU_ONESHOT=1
@@ -46,8 +47,13 @@ function FreeCommitGiB {
 }
 $free0 = FreeCommitGiB
 if ($free0 -lt $MinCommitGiB) { Write-Host "PREFLIGHT REFUSE free=$free0 GiB min=$MinCommitGiB"; exit 3 }
-$stale = @(Get-Process -Name rtc-launcher,game_scarlett_master -ErrorAction SilentlyContinue)
+$stale = @(Get-Process -Name rtc-launcher,bridge_launcher,game_scarlett_master -ErrorAction SilentlyContinue)
 if ($stale.Count -gt 0) { Write-Host "PREFLIGHT REFUSE stale: $($stale.Id -join ',')"; exit 4 }
+# The proxy typed log is per-pid and append-only; a recycled PID inherits a previous run's
+# counters and doubles the census (MEASURED r1-cpp4: placed 452 instead of 226). One bounded
+# run at a time means every existing rtc-typed log belongs to a dead run: clear them.
+Get-ChildItem -Path $env:TEMP -Filter 'rtc-typed-*.log' -ErrorAction SilentlyContinue |
+  Remove-Item -Force -ErrorAction SilentlyContinue
 
 # --- production stack (keep in sync with docs/STATUS.md "Reproduction") ---
 $env:RTC_FRAMEPACE_X="1"; $env:RTC_GFX_DEVICE="real"; $env:RTC_GFX_VM="precedent"
@@ -126,11 +132,13 @@ if ($InfoQ) { $mode += "infoq-debug2" } elseif ($DebugLayer) { $mode += "debug-l
 if ($Audit) { $mode += "vt-audit" }
 if ($Oneshot) { $mode += "oneshot" }
 if ($NoBridge) { $mode += "no-bridge" }
+if ($CppLauncher) { $mode += "cpp-launcher" }
 $modeStr = $mode -join "+"
 foreach ($n in @("https_proxy","HTTPS_PROXY","http_proxy","HTTP_PROXY","no_proxy","NO_PROXY")) {
   [Environment]::SetEnvironmentVariable($n,$null)
 }
-$launcher = Join-Path $root "rtc/target/x86_64-pc-windows-msvc/release/rtc-launcher.exe"
+$launcher = if ($CppLauncher) { Join-Path $root "build/msvc-release/bridge_launcher.exe" } else { Join-Path $root "rtc/target/x86_64-pc-windows-msvc/release/rtc-launcher.exe" }
+if ($CppLauncher -and -not (Test-Path $launcher)) { Write-Host "CPP LAUNCHER MISSING $launcher"; exit 6 }
 $cfg = Join-Path $root "rtc/config/layer.toml"
 $out = Join-Path $evid "launcher.out.txt"; $err = Join-Path $evid "launcher.err.txt"
 # MODE goes to its OWN file so Start-Process redirection cannot clobber it
