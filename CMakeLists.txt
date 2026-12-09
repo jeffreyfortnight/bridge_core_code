@@ -62,6 +62,8 @@ add_executable(bridge_tests
   tests/test_config_log.cpp
   tests/test_core.cpp
   tests/test_crash.cpp
+  tests/test_cred.cpp
+  tests/test_inflate.cpp
   tests/test_inject.cpp
   tests/test_proxy_bridge.cpp
   tests/test_refdiff.cpp
@@ -117,7 +119,8 @@ foreach(mod ${BRIDGE_PROXY_MODULES})
     proxy/handlers/${mod}.cpp
     proxy/runtime.cpp
     proxy/typed_common.cpp
-    proxy/diag_veh.cpp)
+    proxy/diag_veh.cpp
+    proxy/inflate.cpp)
   target_include_directories(bridge_proxy_${mod} PRIVATE ${CMAKE_SOURCE_DIR} ${BRIDGE_PROXY_GEN_DIR})
   target_compile_definitions(bridge_proxy_${mod} PRIVATE
     BRIDGE_PROXY_MODULE="${mod}" BRIDGE_PROXY_ALIAS="${mod}")
@@ -140,6 +143,8 @@ target_sources(bridge_tests PRIVATE
   proxy/runtime.cpp
   proxy/typed_common.cpp
   proxy/diag_veh.cpp
+  proxy/inflate.cpp
+  proxy/handlers/cred_x.cpp
   ${BRIDGE_PROXY_GEN_DIR}/gfx_x_generated.cpp)
 target_include_directories(bridge_tests PRIVATE ${BRIDGE_PROXY_GEN_DIR})
 target_link_libraries(bridge_tests PRIVATE ntdll)
