@@ -27,6 +27,12 @@ Gate: 3/3 bounded runs via `bounded_run.ps1 -CppLauncher` are identical to the R
 (MEASURED `docs/evidence/r1/gate-summary.md`, `r1-cpp{1,2,3}`). `tools/verify.ps1` ALL PASS incl.
 ctest (22 C++ unit tests); log `docs/evidence/r1/verify-gate.log`. Production is still the Rust
 stack until the R4 flip.
+R2 foundation (MEASURED ctest refdiff, 41 tests): `proxy/codegen_main.cpp` (port of the Rust
+`build.rs` generation), `proxy/runtime.*` + `proxy/typed_common.*` ports, and all 7 proxy DLLs
+building to `build/proxy-cpp/` with scaffold handler bodies — export tables and slot dispatch
+metadata are identical to the Rust oracle DLLs (incl. the cross-DLL
+`rtc_xmem_section_for_va` export). Handler bodies are ported module by module; the R2 gate
+(refdiff + `check` 0 missing + 3/3 guards) closes only when the C++ DLLs run the full stack.
 
 ## Current wall (MEASURED, J2 verdict)
 `IMG+0x2474606` — abort trap (`call qword [IMG+0x67939c8]; int3`), the dominant endpoint of the

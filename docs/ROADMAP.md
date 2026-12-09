@@ -25,7 +25,7 @@ P1b/P3/P4/P5 are implemented in R5, on C++.
 |---|---|---|---|
 | R0 Scaffold | CMake/Ninja/MSVC, `core/`, `tests/check.h`, MASM trampolines, CI job, gate step | `tools/verify.ps1` ALL PASS incl. ctest | 100% (12 tests; `docs/evidence/r0/verify.log`) |
 | R1 Loader | `loader/` (inject, crash, proxy_bridge, sha256 identity); IAT dispatch stays in R2 | 3/3 bounded runs, guards identical to the oracle | 100% (MEASURED `docs/evidence/r1/gate-summary.md`: wall `IMG+0x2474606`, 11/11 guards 0, `placed=226`, `committed=473`; `bridge_launcher` + `-CppLauncher`; 22 C++ tests, verify ALL PASS `docs/evidence/r1/verify-gate.log`) |
-| R2 Proxy | abi/runtime/codegen + 7 DLLs | refdiff dispatch parity, `check` 0 missing, 3/3 guards | 0% |
+| R2 Proxy | abi/runtime/codegen + 7 DLLs | refdiff dispatch parity, `check` 0 missing, 3/3 guards | foundation (MEASURED ctest refdiff: export tables + slot metadata identical to the Rust oracle on 7/7 modules; `proxy/codegen_main.cpp` mirrors `build.rs`, `proxy/runtime.*`+`proxy/typed_common.*` ported, handler bodies still scaffold stubs pending per-module ports) |
 | R3 HLE/GPU | xmem/audio/dstorage/device/heap/fence contracts | 3/3 guards + wall identical, contract tests green | 0% |
 | R4 Flip | C++ production default, Rust oracle removed | 5/5 C++ production runs, guards stable | 0% |
 | R5 GPU/shader/formats | GFX10→IR→DXIL, bcpack/xma; E1k/J2 continue on C++ | wall movement, first frame | 0% |

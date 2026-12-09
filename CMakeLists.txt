@@ -64,8 +64,11 @@ add_executable(bridge_tests
   tests/test_crash.cpp
   tests/test_inject.cpp
   tests/test_proxy_bridge.cpp
+  tests/test_refdiff.cpp
+  tests/test_runtime.cpp
   tests/test_sha256.cpp
   tests/test_tramp.cpp
+  tests/test_typed_common.cpp
   tests/clobber.asm)
 target_include_directories(bridge_tests PRIVATE ${CMAKE_SOURCE_DIR})
 target_link_libraries(bridge_tests PRIVATE loader core)
@@ -73,3 +76,70 @@ bridge_defaults(bridge_tests)
 
 enable_testing()
 add_test(NAME bridge_tests COMMAND bridge_tests)
+
+# ---- R2: C++ proxy (abi/runtime/codegen + 7 DLLs) ----
+# Host codegen tool: emits per-module dispatch tables from proxy/exports/*.txt
+# (port of the Rust build.rs generation; see proxy/codegen_main.cpp).
+add_executable(bridge_proxy_codegen proxy/codegen_main.cpp)
+bridge_defaults(bridge_proxy_codegen)
+
+set(BRIDGE_PROXY_GEN_DIR ${CMAKE_BINARY_DIR}/proxy-gen)
+set(BRIDGE_PROXY_MODULES alloc_shim gfx_x apu_x audio_x chad_x gfx_extra cred_x)
+foreach(mod ${BRIDGE_PROXY_MODULES})
+  add_custom_command(
+    OUTPUT ${BRIDGE_PROXY_GEN_DIR}/${mod}_generated.cpp
+           ${BRIDGE_PROXY_GEN_DIR}/${mod}_generated.h
+           ${BRIDGE_PROXY_GEN_DIR}/${mod}.def
+    COMMAND bridge_proxy_codegen
+            ${CMAKE_SOURCE_DIR}/proxy/exports/${mod}.txt
+            ${BRIDGE_PROXY_GEN_DIR}/${mod}_generated.cpp
+            ${BRIDGE_PROXY_GEN_DIR}/${mod}_generated.h
+            ${BRIDGE_PROXY_GEN_DIR}/${mod}.def
+            ${mod}
+    DEPENDS bridge_proxy_codegen ${CMAKE_SOURCE_DIR}/proxy/exports/${mod}.txt
+    COMMENT "codegen proxy ${mod}")
+endforeach()
+
+# DLL file names mirror proxy/modules.toml.
+set(BRIDGE_PROXY_DLL_alloc_shim xmem)
+set(BRIDGE_PROXY_DLL_gfx_x d3d12_xs)
+set(BRIDGE_PROXY_DLL_apu_x acphal)
+set(BRIDGE_PROXY_DLL_audio_x xapu)
+set(BRIDGE_PROXY_DLL_chad_x chad)
+set(BRIDGE_PROXY_DLL_gfx_extra xg_xs)
+set(BRIDGE_PROXY_DLL_cred_x xcrdapi)
+
+foreach(mod ${BRIDGE_PROXY_MODULES})
+  # The runtime sources compile into every DLL with that module's alias,
+  # mirroring the single Rust crate built once per RTC_PROXY_MODULE.
+  add_library(bridge_proxy_${mod} SHARED
+    ${BRIDGE_PROXY_GEN_DIR}/${mod}_generated.cpp
+    proxy/handlers/${mod}.cpp
+    proxy/runtime.cpp
+    proxy/typed_common.cpp
+    proxy/diag_veh.cpp)
+  target_include_directories(bridge_proxy_${mod} PRIVATE ${CMAKE_SOURCE_DIR} ${BRIDGE_PROXY_GEN_DIR})
+  target_compile_definitions(bridge_proxy_${mod} PRIVATE
+    BRIDGE_PROXY_MODULE="${mod}" BRIDGE_PROXY_ALIAS="${mod}")
+  target_link_options(bridge_proxy_${mod} PRIVATE "/DEF:${BRIDGE_PROXY_GEN_DIR}/${mod}.def")
+  target_link_libraries(bridge_proxy_${mod} PRIVATE ntdll)
+  set_target_properties(bridge_proxy_${mod} PROPERTIES
+    OUTPUT_NAME ${BRIDGE_PROXY_DLL_${mod}}
+    RUNTIME_OUTPUT_DIRECTORY ${CMAKE_BINARY_DIR}/proxy-cpp
+    RUNTIME_OUTPUT_DIRECTORY_DEBUG ${CMAKE_BINARY_DIR}/proxy-cpp
+    RUNTIME_OUTPUT_DIRECTORY_RELEASE ${CMAKE_BINARY_DIR}/proxy-cpp)
+  bridge_defaults(bridge_proxy_${mod})
+endforeach()
+
+# Refdiff (R2 gate): C++ tests compare C++ DLL dispatch against the Rust oracle.
+target_compile_definitions(bridge_tests PRIVATE
+  BRIDGE_RUST_PROXY_OUT="${CMAKE_SOURCE_DIR}/proxy-out"
+  BRIDGE_CPP_PROXY_OUT="${CMAKE_BINARY_DIR}/proxy-cpp"
+  BRIDGE_PROXY_MODULE="gfx_x" BRIDGE_PROXY_ALIAS="gfx_x")
+target_sources(bridge_tests PRIVATE
+  proxy/runtime.cpp
+  proxy/typed_common.cpp
+  proxy/diag_veh.cpp
+  ${BRIDGE_PROXY_GEN_DIR}/gfx_x_generated.cpp)
+target_include_directories(bridge_tests PRIVATE ${BRIDGE_PROXY_GEN_DIR})
+target_link_libraries(bridge_tests PRIVATE ntdll)
