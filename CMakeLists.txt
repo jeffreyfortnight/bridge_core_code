@@ -66,6 +66,7 @@ add_executable(bridge_tests
   tests/test_audio.cpp
   tests/test_chad.cpp
   tests/test_cred.cpp
+  tests/test_diag_veh.cpp
   tests/test_gfx_extra.cpp
   tests/test_inflate.cpp
   tests/test_inject.cpp
