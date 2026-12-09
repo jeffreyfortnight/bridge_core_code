@@ -71,6 +71,12 @@ Defaults live in the code; the production values live in `tools/scratch/bounded_
 | RTC_DIAG_MEMSET_GUARD | 1 (default; `0` = A/B kill-switch) | J9: VEH skips VCRUNTIME memset-to-null calls from the title image (dst global null); narrow gates (write-to-null + VCRUNTIME140 + return into title image) |
 | RTC_DEV_BURST_COMMIT | 0 | J9h A/B: redirect slot-133 placements with call number > RTC_DEV_BURST_FROM (default 3900) to committed creates. Tests the deterministic 642-call burst ending ~0.62 s before every flip. Default OFF (-BurstCommit) |
 | RTC_DEV_ALL_COMMITTED | 0 | J9h decisive A/B: every slot-133 placement committed, zero heap opens. Tests external H1/H3 (section-heap finalization / scatter-under-heap). Default OFF (-AllCommitted) |
+| RTC_DEV_PSO_SKIP | 0 | J9h A/B: fail compute-PSO creates without forwarding (2742/run). Tests PSO/root-sig deferred validation as latch source. Default OFF (-PsoSkip) |
+| RTC_DEV_SIG_CLAMP | 0 | J9h A/B: forward Signal values clamped to the fence mirror max (no PC-side regressions). Default OFF (-SigClamp) |
+| RTC_DEV_CMDSIG_SKIP | 0 | J9h A/B: fail CreateCommandSignature without forwarding. Tests translated cmdsig descs as deferred-latch source. Default OFF (-NoCmdSig) |
+| RTC_DIAG_HRDR4 | 0 | J9h DIAG: DR0 on D3D12Core CreateCommandQueue impl (any device object); ring of this+caller, per-thread budget 64. Default OFF (-DiagHrDr4) |
+| RTC_DIAG_QCREATE_SINK_AFTER | -1 (off) | J9h DIAG: in the real-device CreateCommandQueue trampoline, fail creates after N with E_FAIL without forwarding. Sync-point vs timer latch discriminator. Default OFF (-DiagQCreateSink = 6) |
+| RTC_DIAG_HRDR3 | 0 | J9h DIAG: cold DR0 on d3d12.dll!D3D12CreateDevice; logs every in-process device creation (adapter, caller). Default OFF (-DiagHrDr3) |
 | RTC_DIAG_HRDR2 | 0 | J9h DIAG: cold DR0 at IMG+0xba37b1 (checkpoint queue-create call); logs object/vtable/slot8-fn module. Default OFF (-DiagHrDr2) |
 | RTC_DIAG_HRDR | 0 | J9h DIAG: DR0 on title HR-check wrapper IMG+0x4e9b660 (all threads); atomics ring of (hr, caller) dumped at DEVLOST. Names the failing checked call. Default OFF (-DiagHrDr) |
 | RTC_DIAG_WARP | 0 | J9h DIAG: create real device on WARP software adapter (EnumWarpAdapter). NVIDIA-vs-runtime differential for the deferred INVALID_CALL latch. Default OFF (-DiagWarp) |

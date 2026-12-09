@@ -53,6 +53,12 @@ param(
   [switch]$NoFramePace,     # J9h: RTC_FRAMEPACE_X=0 (framepace A/B control)
   [switch]$DiagHrDr,        # J9h: RTC_DIAG_HRDR=1 (DR0 ring on title HR-check wrapper)
   [switch]$DiagHrDr2,       # J9h: RTC_DIAG_HRDR2=1 (cold DR0 at checkpoint queue-create call)
+  [switch]$DiagHrDr3,       # J9h: RTC_DIAG_HRDR3=1 (cold DR0 on d3d12.dll D3D12CreateDevice)
+  [switch]$DiagQCreateSink, # J9h: RTC_DIAG_QCREATE_SINK_AFTER=6 (sink late real-device queue creates)
+  [switch]$DiagHrDr4,       # J9h: RTC_DIAG_HRDR4=1 (DR0 on D3D12Core CreateCommandQueue impl)
+  [switch]$NoCmdSig,        # J9h: RTC_DEV_CMDSIG_SKIP=1 (fail command-signature creates, no forward)
+  [switch]$SigClamp,        # J9h: RTC_DEV_SIG_CLAMP=1 (forward monotonic-clamped Signal values)
+  [switch]$PsoSkip,         # J9h: RTC_DEV_PSO_SKIP=1 (fail compute-PSO creates, no forward)
   [switch]$PoolDemand,      # J9h: RTC_POOL_COMMIT=demand (SEC_RESERVE pool sections; low-commit survival test)
   [switch]$DebugLayer,      # RTC_D3D12_DEBUG=1 (DIAG-cold; validation messages only)
   [switch]$CppLauncher,     # R1: run build/msvc-release/bridge_launcher.exe instead of the Rust oracle
@@ -138,6 +144,12 @@ $env:RTC_DEV_ALL_COMMITTED = if ($AllCommitted) { "1" } else { "0" }
 $env:RTC_DIAG_WARP = if ($DiagWarp) { "1" } else { "0" }
 $env:RTC_DIAG_HRDR = if ($DiagHrDr) { "1" } else { "0" }
 $env:RTC_DIAG_HRDR2 = if ($DiagHrDr2) { "1" } else { "0" }
+$env:RTC_DIAG_HRDR3 = if ($DiagHrDr3) { "1" } else { "0" }
+$env:RTC_DIAG_QCREATE_SINK_AFTER = if ($DiagQCreateSink) { "6" } else { "-1" }
+$env:RTC_DIAG_HRDR4 = if ($DiagHrDr4) { "1" } else { "0" }
+$env:RTC_DEV_CMDSIG_SKIP = if ($NoCmdSig) { "1" } else { "0" }
+$env:RTC_DEV_SIG_CLAMP = if ($SigClamp) { "1" } else { "0" }
+$env:RTC_DEV_PSO_SKIP = if ($PsoSkip) { "1" } else { "0" }
 $env:RTC_DIAG_POLL_MS = "$PollMs"
 $env:RTC_DIAG_DRED = if ($DiagDred) { "1" } else { "0" }
 $env:RTC_OBJ_FREE = if ($ObjFree) { "1" } else { "0" }
@@ -211,6 +223,12 @@ if ($DiagWarp) { $mode += "diag-warp" }
 if ($NoFramePace) { $mode += "no-framepace" }
 if ($DiagHrDr) { $mode += "diag-hrdr" }
 if ($DiagHrDr2) { $mode += "diag-hrdr2" }
+if ($DiagHrDr3) { $mode += "diag-hrdr3" }
+if ($DiagQCreateSink) { $mode += "diag-qcreatesink" }
+if ($DiagHrDr4) { $mode += "diag-hrdr4" }
+if ($NoCmdSig) { $mode += "no-cmdsig" }
+if ($SigClamp) { $mode += "sig-clamp" }
+if ($PsoSkip) { $mode += "pso-skip" }
 if ($PoolDemand) { $mode += "pool-demand" }
 if ($InfoQ) { $mode += "infoq-debug2" } elseif ($DebugLayer) { $mode += "debug-layer" }
 if ($Audit) { $mode += "vt-audit" }
@@ -288,7 +306,7 @@ if ($typed -and (Test-Path $typed)) {
 # Evidence keeps only the filtered extract; the raw per-call typed.log stays in %TEMP%
 # (raw logs were 28-58 MB each and bloated docs/evidence past 1 GB).
 if ($typed -and (Test-Path $typed)) {
-  $keep = 'VEH|UEF|DEVREMOVED|DEVLOST|DRED|CPPTHROW code=|RESWRAP INVALID|PCRING WALL|RESFR WALL|E1K firsttick|PSO THREAD WALL|SUBST|FALLBACK|ONESHOT|MARKOBJ|MARKDR|SRVANOM|VIEWANOM|VIEWCAP|HEAPCAP|MARKREDIR|ALIGNMIS|GETDEV|PHYSFAIL|FLIPTHR|BURSTREDIR|REALDEV|PHYSRING|PHYSRINGCHK|INFOQ|ALLCOMMIT|WARP|HRDR'
+  $keep = 'VEH|UEF|DEVREMOVED|DEVLOST|DRED|CPPTHROW code=|RESWRAP INVALID|PCRING WALL|RESFR WALL|E1K firsttick|PSO THREAD WALL|SUBST|FALLBACK|ONESHOT|MARKOBJ|MARKDR|SRVANOM|VIEWANOM|VIEWCAP|HEAPCAP|MARKREDIR|ALIGNMIS|GETDEV|PHYSFAIL|FLIPTHR|BURSTREDIR|REALDEV|PHYSRING|PHYSRINGCHK|INFOQ|ALLCOMMIT|WARP|HRDR|HRDR3DEV|HRDR4RING|CMDSIGSKIP|REALDEVCOUNTS'
   [System.IO.File]::ReadLines($typed) | Where-Object { $_ -match $keep } |
     Set-Content -Encoding utf8 (Join-Path $evid "typed-extract.txt")
 }

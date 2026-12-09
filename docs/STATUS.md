@@ -194,11 +194,16 @@ E1k gate still open: no post-J8 run has `fatal=0` (every run dies at 2474606 ~41
    clean-machine runs (owner rebooted 2026-12-09: free VA ~51 GiB restored; NVIDIA
    FileMapping charge refills ~0.5-1 GiB/run — DO NOT run big file-section probes,
    defer8 charged ~5 GiB persistently). POST-REBOOT ORDER:
-   (1) HRDR run `-DiagHrDr -DiagDevWatch -PollMs 1` (names first DEVICE_REMOVED-class
-   checked hr + caller; dump HRDRRING at DEVLOST);
-   (2) rowmajor-layout A/B `-RowMajorLayout -DiagDevWatch -PollMs 1` x2;
-   (3) WARP differential `-DiagWarp -DiagDevWatch -PollMs 1` (vendor-0x1414 enum ready);
-   (4) no-framepace A/B `-NoFramePace -DiagDevWatch -PollMs 1` x2;
+   (1) HRDR done: entry ring budget-burned by spam caller IMG+0x193e2e4 (exact-tid
+   budget now); HRDR2 identified checkpoint object = real D3D12Core device via DXGI
+   GetDevice (retry loop x VEH tax — instrument retired);
+   (2) rowmajor-layout A/B REFUTED (rowmajB5 flip unchanged — all 3 layout forms flip);
+   (3) WARP differential CONFOUNDED (deterministic init death at span assert on WARP);
+   (4) no-framepace CONFOUNDED (init death IMG+0x2478dee — framepace hooks load-bearing);
+   (5) all-committed zero-opens REFUTED H1/H3 (allcB2 flip with zero heap opens);
+   (6) SRV-skip, SIG-clamp REFUTED; cmdsig family empty (5 creates/run);
+   (7) PENDING clean machine: PSO-skip gate (2742 compute PSO creates/run, censusB)
+   — 5/5 starved at 20-23 GiB before first PSO create; rerun after reboot.
    (b) elevated ETW capture script filed at
    `docs/evidence/j9h-etw1/run_capture.ps1`; (c) WARP differential. Pack filed at
    `docs/evidence/j9h-external/summary.md`. Owner rule: GDKX headers at `gdkx/headers/`.

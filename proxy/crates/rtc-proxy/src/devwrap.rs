@@ -2306,6 +2306,11 @@ pub unsafe fn drain_infoq_errors(device: *mut c_void) {
     release_com(q);
 }
 
+#[allow(dead_code)]
+pub(crate) fn real_create_addr() -> Option<usize> {
+    unsafe { real_create() }.map(|f| f as usize)
+}
+
 unsafe fn real_create() -> Option<CreateFn> {
     let c = REAL_CREATE.load(Relaxed);
     if c != 0 {
@@ -2339,7 +2344,7 @@ fn realdev_hook_enabled() -> bool {
     *F.get_or_init(|| std::env::var("RTC_DIAG_REALDEV_HOOK").map(|v| v == "1").unwrap_or(false))
 }
 
-const REALDEV_RING_LEN: usize = 1024;
+const REALDEV_RING_LEN: usize = 16384;
 static REALDEV_SEQ: AtomicUsize = AtomicUsize::new(0);
 static REALDEV_KIND: [AtomicU32; REALDEV_RING_LEN] = [const { AtomicU32::new(0) }; REALDEV_RING_LEN];
 static REALDEV_T: [AtomicU64; REALDEV_RING_LEN] = [const { AtomicU64::new(0) }; REALDEV_RING_LEN];
@@ -2350,9 +2355,14 @@ static REALDEV_HR: [AtomicU64; REALDEV_RING_LEN] = [const { AtomicU64::new(0) };
 static REALDEV_ORIG_DEV_VTBL: AtomicUsize = AtomicUsize::new(0);
 static REALDEV_ORIG_Q_VTBL: AtomicUsize = AtomicUsize::new(0);
 
+static REALDEV_KINDCOUNT: [AtomicU32; 256] = [const { AtomicU32::new(0) }; 256];
+
 pub(crate) fn realdev_note(kind: u32, a: u64, b: u64, hr: i32) {
-    if !realdev_hook_enabled() {
+    if !realdev_hook_enabled() || PC_RING_FROZEN.load(Relaxed) {
         return;
+    }
+    if (kind as usize) < 256 {
+        REALDEV_KINDCOUNT[kind as usize].fetch_add(1, Relaxed);
     }
     let k = REALDEV_SEQ.fetch_add(1, Relaxed) % REALDEV_RING_LEN;
     REALDEV_KIND[k].store(kind, Relaxed);
@@ -2361,6 +2371,17 @@ pub(crate) fn realdev_note(kind: u32, a: u64, b: u64, hr: i32) {
     REALDEV_A[k].store(a, Relaxed);
     REALDEV_B[k].store(b, Relaxed);
     REALDEV_HR[k].store(hr as u32 as u64, Relaxed);
+}
+
+fn realdev_kind_counts() -> String {
+    let mut s = String::from("REALDEVCOUNTS");
+    for (k, c) in REALDEV_KINDCOUNT.iter().enumerate() {
+        let v = c.load(Relaxed);
+        if v != 0 {
+            s.push_str(&format!(" k{k}={v}"));
+        }
+    }
+    s
 }
 
 fn realdev_ring_dump() -> String {
@@ -2383,7 +2404,7 @@ fn realdev_ring_dump() -> String {
     s
 }
 
-const RECTALDEV_RING_N: usize = 512;
+const RECTALDEV_RING_N: usize = 8192;
 
 unsafe extern "system" fn realdev_reason_tramp(this: *mut c_void) -> i32 {
     let orig_vtbl = REALDEV_ORIG_DEV_VTBL.load(Relaxed);
@@ -2400,6 +2421,23 @@ unsafe extern "system" fn realdev_create_queue_tramp(
     iid: *const Guid,
     out: *mut *mut c_void,
 ) -> i32 {
+    // J9h DIAG sink (RTC_DIAG_QCREATE_SINK_AFTER=N): after N genuine creates,
+    // fail further ones with E_FAIL (non-fatal class) WITHOUT forwarding.
+    // Discriminates latch-at-sync (checkpoint create finalizes deferred
+    // INVALID_CALL) from timer latch; also proves/disproves clone traversal.
+    static QCOUNT: AtomicU32 = AtomicU32::new(0);
+    static SINK_AFTER: OnceLock<i64> = OnceLock::new();
+    let sink_after = *SINK_AFTER.get_or_init(|| {
+        std::env::var("RTC_DIAG_QCREATE_SINK_AFTER")
+            .ok()
+            .and_then(|v| v.parse().ok())
+            .unwrap_or(-1)
+    });
+    let n = QCOUNT.fetch_add(1, Relaxed);
+    if sink_after >= 0 && (n as i64) > sink_after {
+        realdev_note(2, 0, desc as u64, E_FAIL);
+        return E_FAIL;
+    }
     let orig_vtbl = REALDEV_ORIG_DEV_VTBL.load(Relaxed);
     let f: unsafe extern "system" fn(*mut c_void, *const c_void, *const Guid, *mut *mut c_void) -> i32 =
         unsafe { core::mem::transmute(*(orig_vtbl as *const usize).add(8)) };
@@ -2464,6 +2502,129 @@ unsafe extern "system" fn realdev_wait_tramp(this: *mut c_void, fence: *mut c_vo
     hr
 }
 
+macro_rules! realdev_gen {
+    ($name:ident, $slot:expr) => {
+        unsafe extern "system" fn $name(
+            this: *mut c_void,
+            a1: usize,
+            a2: usize,
+            a3: usize,
+            a4: usize,
+            a5: usize,
+            a6: usize,
+            a7: usize,
+        ) -> usize {
+            let orig_vtbl = REALDEV_ORIG_DEV_VTBL.load(Relaxed);
+            let f: unsafe extern "system" fn(*mut c_void, usize, usize, usize, usize, usize, usize, usize) -> usize =
+                unsafe { core::mem::transmute(*(orig_vtbl as *const usize).add($slot)) };
+            let r = unsafe { f(this, a1, a2, a3, a4, a5, a6, a7) };
+            realdev_note(100 + $slot as u32, a1 as u64, a2 as u64, r as i32);
+            r
+        }
+    };
+}
+realdev_gen!(realdev_gen9, 9);
+realdev_gen!(realdev_gen10, 10);
+realdev_gen!(realdev_gen11, 11);
+realdev_gen!(realdev_gen12, 12);
+realdev_gen!(realdev_gen13, 13);
+realdev_gen!(realdev_gen14, 14);
+realdev_gen!(realdev_gen15, 15);
+realdev_gen!(realdev_gen16, 16);
+realdev_gen!(realdev_gen17, 17);
+/// Slot 18 (CreateShaderResourceView) on the real device: capture desc
+/// format/dimension into the ring hr field (fmt | dim<<16) — the title's
+/// PC-backend creates views directly on the real device, bypassing the
+/// wrapper depth-SRV gate (MEASURED rdallA: k118 dominates the tail).
+unsafe extern "system" fn realdev_gen18(
+    this: *mut c_void,
+    a1: usize,
+    a2: usize,
+    a3: usize,
+    a4: usize,
+    a5: usize,
+    a6: usize,
+    a7: usize,
+) -> usize {
+    let orig_vtbl = REALDEV_ORIG_DEV_VTBL.load(Relaxed);
+    let f: unsafe extern "system" fn(*mut c_void, usize, usize, usize, usize, usize, usize, usize) -> usize =
+        unsafe { core::mem::transmute(*(orig_vtbl as *const usize).add(18)) };
+    let r = unsafe { f(this, a1, a2, a3, a4, a5, a6, a7) };
+    let (fmt, dim) = if a2 != 0 && readable(a2, 8) {
+        (
+            unsafe { *(a2 as *const u32) },
+            unsafe { *((a2 + 4) as *const u32) },
+        )
+    } else {
+        (0, 0)
+    };
+    realdev_note(118, a1 as u64, a2 as u64, (fmt | (dim << 16)) as i32);
+    r
+}
+realdev_gen!(realdev_gen19, 19);
+realdev_gen!(realdev_gen20, 20);
+realdev_gen!(realdev_gen21, 21);
+realdev_gen!(realdev_gen22, 22);
+realdev_gen!(realdev_gen23, 23);
+realdev_gen!(realdev_gen24, 24);
+realdev_gen!(realdev_gen25, 25);
+realdev_gen!(realdev_gen26, 26);
+realdev_gen!(realdev_gen27, 27);
+realdev_gen!(realdev_gen28, 28);
+realdev_gen!(realdev_gen29, 29);
+realdev_gen!(realdev_gen30, 30);
+realdev_gen!(realdev_gen31, 31);
+realdev_gen!(realdev_gen32, 32);
+realdev_gen!(realdev_gen33, 33);
+realdev_gen!(realdev_gen34, 34);
+realdev_gen!(realdev_gen35, 35);
+realdev_gen!(realdev_gen36, 36);
+realdev_gen!(realdev_gen37, 37);
+realdev_gen!(realdev_gen38, 38);
+realdev_gen!(realdev_gen39, 39);
+realdev_gen!(realdev_gen40, 40);
+realdev_gen!(realdev_gen41, 41);
+realdev_gen!(realdev_gen42, 42);
+realdev_gen!(realdev_gen43, 43);
+realdev_gen!(realdev_gen44, 44);
+
+fn realdev_gen_fns() -> [usize; 36] {
+    [
+        realdev_gen9 as usize, realdev_gen10 as usize, realdev_gen11 as usize, realdev_gen12 as usize,
+        realdev_gen13 as usize, realdev_gen14 as usize, realdev_gen15 as usize, realdev_gen16 as usize,
+        realdev_gen17 as usize, realdev_gen18 as usize, realdev_gen19 as usize, realdev_gen20 as usize,
+        realdev_gen21 as usize, realdev_gen22 as usize, realdev_gen23 as usize, realdev_gen24 as usize,
+        realdev_gen25 as usize, realdev_gen26 as usize, realdev_gen27 as usize, realdev_gen28 as usize,
+        realdev_gen29 as usize, realdev_gen30 as usize, realdev_gen31 as usize, realdev_gen32 as usize,
+        realdev_gen33 as usize, realdev_gen34 as usize, realdev_gen35 as usize, realdev_gen36 as usize,
+        realdev_gen37 as usize, realdev_gen38 as usize, realdev_gen39 as usize, realdev_gen40 as usize,
+        realdev_gen41 as usize, realdev_gen42 as usize, realdev_gen43 as usize, realdev_gen44 as usize,
+    ]
+}
+
+pub(crate) fn realdev_orig_slot8() -> Option<usize> {
+    // Wait briefly for the hook install (orig vtbl recorded there); also
+    // accept the unhooked object vtbl if hook is off.
+    for _ in 0..200 {
+        let v = REALDEV_ORIG_DEV_VTBL.load(Relaxed);
+        if v != 0 {
+            return Some(unsafe { *(v as *const usize).add(8) });
+        }
+        let w = WRAPPER.load(Relaxed);
+        if w != 0 {
+            let real = unsafe { (*(w as *const DevWrap)).real };
+            if !real.is_null() {
+                let vt = unsafe { *(real as *const usize) };
+                if vt != 0 {
+                    return Some(unsafe { *(vt as *const usize).add(8) });
+                }
+            }
+        }
+        std::thread::sleep(std::time::Duration::from_millis(10));
+    }
+    None
+}
+
 fn realdev_hook_install(real: *mut c_void) {
     if !realdev_hook_enabled() || real.is_null() {
         return;
@@ -2478,6 +2639,11 @@ fn realdev_hook_install(real: *mut c_void) {
         core::ptr::copy_nonoverlapping(cur as *const usize, clone.as_mut_ptr(), 256);
         clone[7] = realdev_reason_tramp as usize;
         clone[8] = realdev_create_queue_tramp as usize;
+        // J9h: generic log-only trampolines for all other device slots 9..44
+        // (title PC-backend may call the real device directly — invisible before).
+        for (i, f) in realdev_gen_fns().iter().enumerate() {
+            clone[9 + i] = *f;
+        }
         let ptr = Box::into_raw(clone) as *mut usize;
         *(real as *mut *mut usize) = ptr;
         crate::typed_common::trace_try(&format!(
@@ -3550,6 +3716,19 @@ unsafe extern "system" fn create_command_signature_x(
     static CALLS: AtomicU32 = AtomicU32::new(0);
     let n = CALLS.fetch_add(1, Relaxed) + 1;
     pc_ring_note(41, this as usize, desc as usize, root as usize, out as usize);
+    // J9h A/B (RTC_DEV_CMDSIG_SKIP=1): fail cmdsig creates without forwarding.
+    // Discriminator for the deferred INVALID_CALL latch (translated descs sync-
+    // accepted by the driver, possibly latched at finalization).
+    static CMDSIG_SKIP: OnceLock<bool> = OnceLock::new();
+    if *CMDSIG_SKIP.get_or_init(|| crate::devwrap::env_flag(&["RTC_DEV_CMDSIG_SKIP"])) {
+        if n <= 16 {
+            crate::typed_common::trace_try(&format!("CMDSIGSKIP n={n} t_ms={}", crate::typed_common::tick_ms()));
+        }
+        if !out.is_null() {
+            unsafe { *out = null_mut() };
+        }
+        return E_FAIL;
+    }
     let dump = cmdsig_dump_enabled();
     let xlat = cmdsig_xlat_enabled();
     let mut owned: Vec<u8> = Vec::new();
@@ -4041,6 +4220,8 @@ pub fn dev_watch_start() {
     watchdog_quit_start();
     crate::diag_veh::hrdr_start();
     crate::diag_veh::hrdr2_start();
+    crate::diag_veh::hrdr3_start();
+    crate::diag_veh::hrdr4_start();
     use std::sync::atomic::{AtomicU32, Ordering::SeqCst};
     static STARTED: AtomicU32 = AtomicU32::new(0);
     if !gpu_ring::on() || STARTED.swap(1, SeqCst) != 0 {
@@ -4069,6 +4250,7 @@ pub fn dev_watch_start() {
                 }
                 if realdev_hook_enabled() {
                     crate::typed_common::trace_try(&realdev_ring_dump());
+                    crate::typed_common::trace_try(&realdev_kind_counts());
                 }
                 if crate::diag_veh::hrdr_enabled() {
                     crate::typed_common::trace_try(&crate::diag_veh::hrdr_dump());
@@ -4608,6 +4790,18 @@ unsafe extern "system" fn create_compute_pso_x(
     pc_ring_note(0x3e, this as usize, desc as usize, ext_count as usize, ext as usize);
     static CALLS: AtomicU32 = AtomicU32::new(0);
     let n = CALLS.fetch_add(1, Relaxed) + 1;
+    // J9h A/B (RTC_DEV_PSO_SKIP=1): fail compute-PSO creates without forwarding
+    // (2742 creates/run, censusB; debug layer names root-sig mismatches on them).
+    static PSO_SKIP: OnceLock<bool> = OnceLock::new();
+    if *PSO_SKIP.get_or_init(|| crate::devwrap::env_flag(&["RTC_DEV_PSO_SKIP"])) {
+        if n <= 16 {
+            crate::typed_common::trace_try(&format!("PSOSKIP n={n} t_ms={}", crate::typed_common::tick_ms()));
+        }
+        if !out.is_null() {
+            unsafe { *out = null_mut() };
+        }
+        return E_FAIL;
+    }
     if out.is_null() {
         return E_POINTER;
     }
