@@ -1028,13 +1028,29 @@ static DRED_WALL_DUMPED: AtomicU32 = AtomicU32::new(0);
                 if !ctx.is_null() && module_basename(address).eq_ignore_ascii_case("VCRUNTIME140.dll") {
                     let rsp = unsafe { *((ctx.add(0x98)) as *const usize) };
                     if readable_len(rsp, 8) >= 8 {
-                        let ret = unsafe { *(rsp as *const usize) };
+                        // [rsp] is not the return address inside memset (saved
+                        // regs first) — scan upward for the first title-image
+                        // return address (unwind-lite, MEASURED needed).
                         let img = unsafe { GetModuleHandleW(core::ptr::null()) } as usize;
-                        if ret >= img && ret < img + 0x2000_0000 {
+                        let mut found: Option<(usize, usize)> = None;
+                        let mut off = 0usize;
+                        while off <= 0xF8 {
+                            let at = rsp + off;
+                            if readable_len(at, 8) < 8 {
+                                break;
+                            }
+                            let v = unsafe { *(at as *const usize) };
+                            if v >= img && v < img + 0x2000_0000 {
+                                found = Some((off, v));
+                                break;
+                            }
+                            off += 8;
+                        }
+                        if let Some((off, ret)) = found {
                             let dst = unsafe { *((ctx.add(0x80)) as *const usize) };
                             unsafe {
                                 *((ctx.add(0xF8)) as *mut usize) = ret;
-                                *((ctx.add(0x98)) as *mut usize) = rsp + 8;
+                                *((ctx.add(0x98)) as *mut usize) = rsp + off + 8;
                                 *((ctx.add(0x78)) as *mut usize) = dst;
                             }
                             MEMSET_GUARD_HITS.fetch_add(1, Ordering::Relaxed);

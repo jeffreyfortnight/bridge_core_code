@@ -398,6 +398,18 @@ pub fn map_contiguous(base: *mut c_void, pages: &[usize]) -> Result<usize, u32> 
                     match unsafe { ensure_placeholder_page(target as usize) } {
                         Ok(()) => split = 1,
                         Err(e) => {
+                            // J9: remap-by-copy fallback — a committed interior
+                            // page cannot be split/unmapped individually
+                            // (gle=487/87 MEASURED); copying the desired pool
+                            // page into the existing view preserves VA+content
+                            // semantics for CPU and GPU readers.
+                            if unsafe { remap_by_copy(target, *section, *index) } {
+                                crate::typed_common::trace(&format!(
+                                    "PHYS remap-by-copy ok i={i} va={:#x} (ensure gle={e})",
+                                    target as usize
+                                ));
+                                continue;
+                            }
                             let (st, ty) = unsafe { query_state(target as usize) };
                             crate::typed_common::trace(&format!(
                                 "PHYS placeholder fail i={i} va={:#x} gle={e} vq_state={st:#x} vq_type={ty:#x}",
@@ -531,6 +543,34 @@ unsafe fn query_state(addr: usize) -> (u32, u32) {
 /// did not preserve the placeholder) leaves MEM_FREE, and `MapViewOfFile3` with
 /// `MEM_REPLACE_PLACEHOLDER` then fails with `ERROR_INVALID_ADDRESS` (MEASURED:
 /// `split=0 ... vq_state=0x10000` at `IMG+0xf2cc4b`). Re-reserving one page restores the form.
+/// J9: remap fallback for a committed interior page: copy the desired pool
+/// page's contents into the existing view. Only when target is currently a
+/// committed writable region (placeholder pages must go through MapViewOfFile3).
+unsafe fn remap_by_copy(target: *mut c_void, section: usize, index: usize) -> bool {
+    let (st, _ty, _) = unsafe { query_state_full(target as usize) };
+    if st != MEM_COMMIT {
+        return false;
+    }
+    let src = unsafe {
+        MapViewOfFileEx(
+            section as *mut c_void,
+            FILE_MAP_ALL_ACCESS,
+            0,
+            (index * PAGE) as u32,
+            PAGE,
+            core::ptr::null_mut(),
+        )
+    };
+    if src.is_null() {
+        return false;
+    }
+    unsafe {
+        core::ptr::copy_nonoverlapping(src as *const u8, target as *mut u8, PAGE);
+        UnmapViewOfFile(src);
+    }
+    true
+}
+
 unsafe fn ensure_placeholder_page(target: usize) -> Result<(), u32> {
     let (state, _ty, size) = unsafe { query_state_full(target) };
     match state {
