@@ -63,6 +63,7 @@ add_executable(bridge_tests
   tests/test_core.cpp
   tests/test_crash.cpp
   tests/test_abi_pages.cpp
+  tests/test_alloc_info.cpp
   tests/test_apu.cpp
   tests/test_audio.cpp
   tests/test_chad.cpp
@@ -180,6 +181,7 @@ target_sources(bridge_tests PRIVATE
   proxy/devwrap_log.cpp
   proxy/framepace.cpp
   proxy/typed_root_sig.cpp
+  proxy/alloc_info.cpp
   ${BRIDGE_PROXY_GEN_DIR}/gfx_x_generated.cpp)
 target_include_directories(bridge_tests PRIVATE ${BRIDGE_PROXY_GEN_DIR})
 target_link_libraries(bridge_tests PRIVATE ntdll)
