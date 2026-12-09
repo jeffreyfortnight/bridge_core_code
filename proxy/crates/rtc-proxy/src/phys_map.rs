@@ -11,6 +11,7 @@ const MEM_COMMIT: u32 = 0x1000;
 const MEM_FREE: u32 = 0x1_0000;
 const MEM_RESERVE: u32 = 0x2000;
 const MEM_PRIVATE: u32 = 0x2_0000;
+const MEM_DECOMMIT: u32 = 0x4000;
 const MEM_RESERVE_PLACEHOLDER: u32 = 0x0004_0000;
 const PAGE_NOACCESS: u32 = 0x01;
 const PAGE_READWRITE: u32 = 0x04;
@@ -129,6 +130,7 @@ unsafe extern "system" {
     ) -> *mut c_void;
     fn VirtualFree(base: *mut c_void, size: usize, free_type: u32) -> i32;
     fn VirtualAlloc(addr: *mut c_void, size: usize, alloc_type: u32, protect: u32) -> *mut c_void;
+    fn VirtualProtect(addr: *mut c_void, size: usize, new_protect: u32, old_protect: *mut u32) -> i32;
     fn UnmapViewOfFile(base: *mut c_void) -> i32;
     fn VirtualQuery(addr: *const c_void, out: *mut Mbi, len: usize) -> usize;
     fn GetLastError() -> u32;
@@ -656,7 +658,15 @@ unsafe fn remap_by_copy(target: *mut c_void, section: usize, index: usize) -> bo
     // mapped VA range AVs mid-copy — MEASURED memcpy_repmovs fault in
     // j9-e1k1). Region must cover the whole page from target.
     let (st, _ty, _) = unsafe { query_state_full(target as usize) };
-    if st != MEM_COMMIT {
+    // J9h: a MEM_RESERVE page (title recommitted pool windows privately at low
+    // commit) — commit this one page so the copy can land (MEASURED rowmaj10:
+    // placeholder fail vq_state=0x2000 with copy fallback refusing RESERVE).
+    if st == MEM_RESERVE {
+        let c = unsafe { VirtualAlloc(target, PAGE, MEM_COMMIT, PAGE_READWRITE) };
+        if c.is_null() {
+            return false;
+        }
+    } else if st != MEM_COMMIT {
         return false;
     }
     {
@@ -673,8 +683,14 @@ unsafe fn remap_by_copy(target: *mut c_void, section: usize, index: usize) -> bo
             _pad2: 0,
         };
         let got = unsafe { VirtualQuery(target, &mut mbi, core::mem::size_of::<Mbi>()) };
-        if got == 0 || mbi.protect & 0xFF != PAGE_READWRITE || mbi.base + mbi.region_size < target as usize + PAGE {
+        if got == 0 || mbi.base + mbi.region_size < target as usize + PAGE {
             return false;
+        }
+        if mbi.protect & 0xFF != PAGE_READWRITE {
+            let mut old = 0u32;
+            if unsafe { VirtualProtect(target, PAGE, PAGE_READWRITE, &mut old) } == 0 {
+                return false;
+            }
         }
     }
     let src = unsafe {
@@ -749,6 +765,12 @@ unsafe fn ensure_placeholder_page(target: usize) -> Result<(), u32> {
                     ring_note(9, target as u64, 0, 0);
                     // freed: fall through to rebuild
                 } else {
+                    // Interior private page: MEM_RELEASE fails gle=487 (MEASURED
+                    // rowmaj9). MEM_DECOMMIT works interior; the caller's
+                    // remap-by-copy then re-commits + copies into the RESERVE page.
+                    if _ty == MEM_PRIVATE {
+                        unsafe { VirtualFree(target as *mut c_void, PAGE, MEM_DECOMMIT) };
+                    }
                     return Err(e);
                 }
             }
