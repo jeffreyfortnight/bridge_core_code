@@ -5,9 +5,12 @@ copyrightable expression; no line of code from the reference is copied or adapte
 
 ## Reference under study
 
-- `github.com/larpcity/larpcity-neo` — REPORTED by the owner's specification (`QWEN_OUTPUT31.md`):
-  C++23, GPL-3.0-or-later, hybrid (GPU/shader still Rust at the referenced commit). **Not cloned into
-  this workspace and never executed here.** Nothing in this repository was derived from its files.
+- `github.com/larpcity/larpcity-neo` — REPORTED by the owner's specification: C++23,
+  GPL-3.0-or-later, hybrid (GPU/shader still Rust at the referenced commit). Cloned 2026-12-09
+  into the git-ignored quarantine `quarantine/larpcity-neo-2026-12-09/` at fixed commit
+  `f266312` (submodule `third_party/larp` at `06c7b857`) for a read-only review; **never built
+  or executed here**, and the submodule's foreign `AGENTS.md` was neutralized on ingest (renamed
+  to `AGENTS.md.neutralized`). Nothing in this repository was derived from its files.
 - The reference actually read earlier by this project: `gamingwithhomie/larp` @ `84241f6`
   (GPL-3.0-or-later, read-only), per `SKILL.md` §1. Contracts and patterns only.
 - Facts taken (not expression): the measured ABI contracts already recorded in `SKILL.md`/evidence

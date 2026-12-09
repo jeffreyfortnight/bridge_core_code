@@ -195,7 +195,7 @@ if ($typed -and (Test-Path $typed)) {
 # Evidence keeps only the filtered extract; the raw per-call typed.log stays in %TEMP%
 # (raw logs were 28-58 MB each and bloated docs/evidence past 1 GB).
 if ($typed -and (Test-Path $typed)) {
-  $keep = 'VEH|UEF|DEVREMOVED|DEVLOST|CPPTHROW|RESWRAP INVALID|PCRING WALL|RESFR WALL|E1K firsttick|PSO THREAD WALL|SUBST|FALLBACK|ONESHOT'
+  $keep = 'VEH|UEF|DEVREMOVED|DEVLOST|CPPTHROW code=|RESWRAP INVALID|PCRING WALL|RESFR WALL|E1K firsttick|PSO THREAD WALL|SUBST|FALLBACK|ONESHOT'
   [System.IO.File]::ReadLines($typed) | Where-Object { $_ -match $keep } |
     Set-Content -Encoding utf8 (Join-Path $evid "typed-extract.txt")
 }

@@ -58,11 +58,11 @@
   не даёт. На стене `0xabfe1b` ring заканчивается слотом `0x6c out=0xffffffffffffffff`.
 - Слот 108 `GetResourceAllocationInfo2` (B3, MEASURED): PC отдаёт `SizeInBytes = u64::MAX` через
   SRET; тайтл проверяет `cmp dword [size+4],0` и ассертит. Контракт-перевод — НЕ.forward poison,
-  а layer-модель; gated `RTC_ALLOC2_NO_POISON`, default OFF.
+  а layer-модель; gated `RTC_ALLOC2_NO_POISON` (позже промоутнут в PROD-стек, см. FLAGS.md/STATUS; `-NoAlloc2NoPoison` — A/B-контроль старого пути).
 - Слот 133 `CreatePlacedResourceX1` (B4, MEASURED): консоль резервирует VA (`MEM_RESERVE`,
   protect=0) и мапит страницы позже. Принимать reserve можно, но PC `OpenExistingHeapFromAddress`
   требует доступных страниц: одно 64 KiB `MEM_COMMIT/PAGE_READWRITE` окно по VA
-  (`RTC_SLOT85_RESERVE_COMMIT`) снимает отказ. Оба gate default OFF; в ON-прогонах старые стены = 0,
+  (`RTC_SLOT85_RESERVE_COMMIT`) снимает отказ. Оба gate позже промоутнуты в PROD-стек (FLAGS.md/STATUS); в ON-прогонах старые стены = 0,
   новая стена `IMG+0x14a6390` (PC отклоняет committed 3D-текстуру, точное поле UNKNOWN).
 - Анти-паттерн (B4, MEASURED): debug layer уводит ассерт на `IMG+0x247af2d` и не даёт вердикта;
   снятие UAV или DS у 3D-текстуры либо не меняет стену, либо ломает игру до первого тика.
@@ -70,7 +70,7 @@
 - C1 (MEASURED, локальный PC-проб без тайтла): точный вердикт для 3D 768x768x6 R16_TYPELESS —
   PC отвергает DS|UAV (0x6) при любом initial state; DS-only (0x2) отвергает state 0x8 и
   принимает 0 / 0x10 / 0x400. Перевод (C2): снимать UAV ТОЛЬКО у DS-ресурса и легализовать
-  committed state 0x8 -> 0x10; гейт `RTC_SLOT85_DEPTH_UAV_XLAT`, default OFF до промоута.
+  committed state 0x8 -> 0x10; гейт `RTC_SLOT85_DEPTH_UAV_XLAT` (промоутнут в PROD-стек; `-NoDepthUavXlat` — A/B).
   Локальный проб — предварительный шаг для desc-вердиктов: sanity-контроли обязаны дать S_OK,
   иначе чини калибровку (слот 27, IID_ID3D12Resource, node masks 1/1, ROW_MAJOR для буферов).
 - PRECEDENT larp `twin_texture` (GPL, только контракт): для flags==6 нужен UAV-only colour twin
@@ -190,8 +190,8 @@
   кандидат — асинхронный fault вне обёрнутой PC-очереди, включая консольный slot 0x23
   (`E_NOTIMPL`) и D3D12Core. Причинность device-loss измеряется на unperturbed стеке; debug
   layer (`RTC_D3D12_DEBUG=2`) уже MEASURED уводит endpoint на `0x247af2d`/`0x87d` — включать
-  вслепую запрещено. ТЗ `QWEN_OUTPUT33.md` §1.1 ошибочно утверждало, что J2-логи содержат
-  `recent_gpu` (MEASURED: 0 совпадений в 5 логах); это REFUTED, не источник данных.
+  вслепую запрещено. Утверждение, что J2-логи содержат `recent_gpu`, REFUTED
+  (MEASURED: 0 совпадений в 5 логах); не источник данных.
 - Map на DEFAULT-хэпе (MEASURED чтением `committed_from_desc` + J2): D4a fallback-текстуры
   создаются с `heap_props=[1,0,0,0,0]` (GPU-only DEFAULT), а консоль мэпит unified memory;
   PC `Map` slot 8 отвечает `0x80070057`. Корректный PC-перевод — staging + `WriteToSubresource`
@@ -202,7 +202,7 @@
   Resource/heap — объекты памяти, у них нет `D3D12XboxPutBuffer` inline-области; безопасен только
   in-place hook реального vtbl. Для command-list объектов требование полной inline-области (P-0059)
   остаётся в силе.
-- Объект командного списка (`d3d12_xs.h`, MEASURED P-0059): `m_pFunction` +0x00, bits +0x08, `m_RefCount` +0x0C, `m_Type` +0x10, `m_Putter` +0x18 (5×u64), `m_Reserved2[64]` +0x40, `m_cpuState` +0x140, `m_GraphicsRootPacketHeader[128]` +0x144, `m_ComputeRootPacketHeader[128]` +0x344, `m_GraphicsPSOShadow[8]` +0x544. Наша книга — ЗА консольной областью (+0x968); `RTC_DEV_CMDLIST_LAYOUT=1` (default OFF).
+- Объект командного списка (`d3d12_xs.h`, MEASURED P-0059): `m_pFunction` +0x00, bits +0x08, `m_RefCount` +0x0C, `m_Type` +0x10, `m_Putter` +0x18 (5×u64), `m_Reserved2[64]` +0x40, `m_cpuState` +0x140, `m_GraphicsRootPacketHeader[128]` +0x144, `m_ComputeRootPacketHeader[128]` +0x344, `m_GraphicsPSOShadow[8]` +0x544. Наша книга — ЗА консольной областью (+0x968); `RTC_DEV_CMDLIST_LAYOUT=1` (промоутнут в PROD-стек; `-NoCmdList` — A/B на старую 0x38-обёртку).
 
 Дескрипторные кучи и память:
 - Дескрипторная куча тайтла = его собственная обнулённая память; расширенный desc: за 16-байтным desc следует `Placement{address,size}`, распознавание строго `size == count*32` (первая CBV_SRV_UAV-куча; у остальных хвост — мусор стека). CPU=GPU=обычный адрес начала (PRECEDENT larp descriptor.rs; MEASURED у нас). Инкременты консоли: views=32, samplers=16; форвард PC-инкремента — неверный контракт.
@@ -243,7 +243,7 @@ XG-компьютер (`xg_xs.h`, доверенный):
 - Не чинить горячий путь без измеренной причинности.
 - Обёртка меньше публичной inline-области консольного объекта — порча кучи (P-0059: 0x38-байтный `ObjWrap` под `List` дал `IMG+0x56b69`). Для resource/heap inline-области нет, но фейковый указатель всё равно unsafe (J2 AV на `IMG+0x1cf336c`): хукай реальный vtbl in-place.
 - `Map` на DEFAULT (GPU-only) ресурсе = `E_INVALIDARG` (J3b, MEASURED). CPU-перевод невозможен на этих текстурах: `ReadFromSubresource`/`WriteToSubresource` дают `0x80070057` при верном footprint, а `CreateCommittedResource` на UPLOAD-heap отвергается 474/474 (`0x80070057`). Честный путь — copy-queue upload (UPLOAD-buffer + `CopyTextureRegion` + fence), а не CPU `Map`; `S_OK` без реального коммита запрещён (AGENTS §1).
-- Device loss не привязан ни к одному форварднутому submit (J3a: `exec_ring` пуст 5/5) и не к `Map` (J3b: PC `Map` не выдавался, стена та же 9/9). Следующий кандидат — fault вне нашего wrapped PC queue (слот `0x23` `E_NOTIMPL`); инструмент там пертурбирует, поэтому только с сохранением endpoint.
+- Device loss не привязан ни к одному форварднутому submit (J3a: `exec_ring` пуст 5/5) и не к `Map` (J3b: PC `Map` не выдавался, стена та же 9/9). Слот `0x23` как кандидат ОПРОВЕРГНУТ (J4b/B2: верный PC-перевод с токеном всё равно оживляет guard; блокер — содержимое списков, P1b). Остаётся async fault вне wrapped PC queue; инструмент там пертурбирует, поэтому только с сохранением endpoint.
 - J4 (MEASURED, `docs/evidence/j4/summary.md`): `cpp_throw_trace` уже декодирует `obj_plus8` (u64; low32 = HRESULT `_com_error`, high32 — следующее поле, не часть HRESULT), `type0` и bt — анализировать офлайн (`tools/throw_report.py`), не считать «unexplained» и не плодить кольца. Факт: 1452–1464 `CPPTHROW code=` линий/прогон на 6 VEH-хендлеров (физических в границах [253–260, всего], не 32); единственный тип `.?AV_com_error@@`, бросается и ловится внутри D3D12Core/d3d12; `0x887a0001` отсутствует, `0x887a0005` — пост-loss симптом (в `j3-exec{2,3}` все после `DEVREMOVED`). Throw-причина опровергнута без нового запуска; SEH-щит (ветка C) не обоснован.
 - Debug layer именует невалидные вызовы, но сдвигает endpoint (I1/I2, `IMG+0x247af2d`). Не включать вслепую: сначала доказать, что endpoint сохранён, иначе вердикт невалиден.
 
@@ -267,5 +267,5 @@ XG-компьютер (`xg_xs.h`, доверенный):
 - `on_call` не тянет слой: инициализация — через `on_call_extra` (R1 заменит на `ensure_initialized`); тест подменяет его XMM-клоббером — так проверяется сохранение xmm0..3.
 - Zero-alloc гейт: guarded global `operator new` (`core/alloc_guard.cpp`) + `core::NoAllocScope`; счётчик per-thread, `allocs_under_guard()`; тест обязан падать на любой аллокации под guard. `std::vector`/`std::string` ловятся без правки call-site.
 - ABI-входы: `extern "C"` + `noexcept`; исключение не пересекает границу. D3D12Core бросает C++ exception — не звать Direct3D из proxy формой аргументов, не возвращавшей HRESULT.
-- R1-фундамент (MEASURED `docs/evidence/r1/`): `core/config.cpp` — TOML-подмножество для лаунчера, `core/log.cpp` — SPSC-лог с потоком-сливом и `shutdown()`. Оба покрыты unit-тестами; C++-тестов = 14. `vcvars.ps1` больше не зовёт `vcvars64.bat`: тот дёргает `reg.exe`, который может быть заблокирован, и оставляет кривой `INCLUDE` (`stddef.h` not found). Пути MSVC/SDK выводятся из `vswhere` + каталогов; `rc.exe` лежит в `Bin\<ver>\x64`, не в `Bin\x64`.
+- R1-фундамент (MEASURED `docs/evidence/r1/`): `core/config.cpp` — TOML-подмножество для лаунчера, `core/log.cpp` — SPSC-лог с потоком-сливом и `shutdown()`. Оба покрыты unit-тестами; C++-тестов = 201 (MEASURED: запуск `bridge_tests.exe` 2026-12-09 — «201 tests, 0 failures»). `vcvars.ps1` больше не зовёт `vcvars64.bat`: тот дёргает `reg.exe`, который может быть заблокирован, и оставляет кривой `INCLUDE` (`stddef.h` not found). Пути MSVC/SDK выводятся из `vswhere` + каталогов; `rc.exe` лежит в `Bin\<ver>\x64`, не в `Bin\x64`.
 - Clean-room: GPL-референс даёт только факты/контракты; выражение — своё; provenance — `docs/PROVENANCE.md`.

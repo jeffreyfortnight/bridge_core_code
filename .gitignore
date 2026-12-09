@@ -24,3 +24,8 @@ Thumbs.db
 
 # untrusted reference repos (quarantine, never executed)
 /quarantine/
+
+# foreign-agent/session junk, never part of the repo
+/.workbuddy-ai/
+/QWEN_OUTPUT*.md
+/r1-log-test/

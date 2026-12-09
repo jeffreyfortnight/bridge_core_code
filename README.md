@@ -15,7 +15,7 @@ picture quality or sound; every shim is an ABI translation or a diagnostic, defa
     CMakePresets.json      msvc-release preset (Ninja + MSVC, build/ in-repo)
     build/                 C++ build tree (git-ignored)
     core/                  C++ foundation: base, arena/zero-alloc gate, ring, maps, sha256
-    loader/                C++ loader track (R1): MASM IAT trampolines first
+    loader/                C++ loader track (R1): inject/crash/proxy_bridge + MASM IAT trampolines
     tests/                 C++ check harness (check.h, unit tests, trampoline probe)
     SKILL.md               accumulated method/contracts/knowledge (not status)
     docs/STATUS.md         single source of truth: phase, current wall, reproduction, next

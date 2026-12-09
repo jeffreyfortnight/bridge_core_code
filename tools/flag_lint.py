@@ -14,16 +14,30 @@ INFRA = {
 PREFIX = ("RTC_PROXY_FWD_", "RTC_PROXY_RET_")
 
 
+def _scan(path):
+    return set(re.findall(
+        r'"(RTC_[A-Z0-9_]+)"',
+        open(path, encoding="utf-8", errors="replace").read(),
+    ))
+
+
 def code_flags():
     s = set()
     for sub in ("proxy/crates", "rtc/crates"):
         for dp, _, fns in os.walk(os.path.join(ROOT, sub)):
             for fn in fns:
                 if fn.endswith(".rs"):
-                    s |= set(re.findall(
-                        r'"(RTC_[A-Z0-9_]+)"',
-                        open(os.path.join(dp, fn), encoding="utf-8", errors="replace").read(),
-                    ))
+                    s |= _scan(os.path.join(dp, fn))
+    # C++ tree (R-track): same quoted-literal scan over production sources.
+    # tests/ excluded on purpose: test-only names (e.g. RTC_R1_TEST) are not flags.
+    for sub in ("proxy", "core", "loader"):
+        for dp, dirs, fns in os.walk(os.path.join(ROOT, sub)):
+            if "crates" in dirs:
+                dirs.remove("crates")  # Rust already scanned above
+            dirs[:] = [d for d in dirs if d not in ("target",)]
+            for fn in fns:
+                if fn.endswith((".cpp", ".h")):
+                    s |= _scan(os.path.join(dp, fn))
     return s
 
 

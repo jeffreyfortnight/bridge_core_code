@@ -27,12 +27,16 @@ Gate: 3/3 bounded runs via `bounded_run.ps1 -CppLauncher` are identical to the R
 (MEASURED `docs/evidence/r1/gate-summary.md`, `r1-cpp{1,2,3}`). `tools/verify.ps1` ALL PASS incl.
 ctest (22 C++ unit tests); log `docs/evidence/r1/verify-gate.log`. Production is still the Rust
 stack until the R4 flip.
-R2 foundation (MEASURED ctest refdiff, 41 tests): `proxy/codegen_main.cpp` (port of the Rust
-`build.rs` generation), `proxy/runtime.*` + `proxy/typed_common.*` ports, and all 7 proxy DLLs
-building to `build/proxy-cpp/` with scaffold handler bodies — export tables and slot dispatch
-metadata are identical to the Rust oracle DLLs (incl. the cross-DLL
-`rtc_xmem_section_for_va` export). Handler bodies are ported module by module; the R2 gate
-(refdiff + `check` 0 missing + 3/3 guards) closes only when the C++ DLLs run the full stack.
+R2 ports (MEASURED: `bridge_tests.exe` 201 tests, 0 failures, 2026-12-09; refdiff export tables +
+slot metadata identical to the Rust oracle on 7/7 modules): handler bodies ported for cred_x,
+chad_x, audio_x, apu_x, gfx_extra, alloc_shim (+ diag_veh, heapwrap, reswrap, verify_ctx,
+alloc_info, typed_root_sig, typed_gfx pure parts, objwrap). Still scaffold in the shipped
+`d3d12_xs.dll`: the three gfx_x typed entries return slot defaults (`handlers/gfx_x.cpp`) —
+the real bodies are linked only into `bridge_tests`. The devwrap port is PARKED on branch
+`wip/r2-devwrap` (d8bc1ee, not in CMake): R2 hands are frozen until E1k passes on the Rust
+oracle (review decision 2026-12-09). Clean-HEAD C++ build fixed in b79fd69 (it previously
+failed: `reswrap.cpp` called an undeclared `heapwrap::caller_desc`). The R2 gate (refdiff +
+`check` 0 missing + 3/3 guards) closes only when the C++ DLLs run the full stack.
 
 ## Current wall (MEASURED, J2 verdict)
 `IMG+0x2474606` — abort trap (`call qword [IMG+0x67939c8]; int3`), the dominant endpoint of the
@@ -70,7 +74,8 @@ is REFUTED 5/5 ON vs 3/3 OFF — guard `IMG+0x1d52fa1` revives and `placed` coll
 exactly like D4b. The breakage is PC execution of console-recorded list contents (P1b-class),
 not token/flags. Gate code and flags were deleted in the same step; nothing shipped.
 Contracts and refuted paths: SKILL.md §5. Evidence: `docs/evidence/e1..e4/`, `f1..f3/`, `g1..g3/`,
-`h1/`, `h2/`, `i1/`, `i2/`, `j1/`, `j2/summary.md`, `j2-reswrap-off1..3/`, `j2-reswrap-on1..5/`.
+`h1/`, `h2/`, `i1/`, `i2/`, `j1/`, `j2/summary.md`, `j2-reswrap-off1..3/`, `j2-reswrap-on1..5/`,
+`j3/`, `j3b/`, `j4/`, `b2-ecl2x/`, `r0/`, `r1/`.
 
 ## Closed walls (see HISTORY.md)
 rip=0 (P-0027) / 0x555e3b1 (P-0028), 0x1d52fa1 (P-0032), 0xf2cc4b (P-0034), 0x6eb888 (P-0042),

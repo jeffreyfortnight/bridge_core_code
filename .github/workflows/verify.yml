@@ -1,17 +1,8 @@
 name: verify
 on: [push, pull_request]
 jobs:
-  cpp-scaffold:
-    runs-on: windows-latest
-    steps:
-      - uses: actions/checkout@v4
-      - name: scaffold (configure, build, ctest)
-        shell: pwsh
-        run: |
-          . ./tools/vcvars.ps1
-          cmake --preset msvc-release -DBRIDGE_ENABLE_AVX2=OFF
-          cmake --build --preset msvc-release
-          ctest --preset msvc-release
+  # verify.ps1 already runs the C++ configure/build/ctest steps; a separate
+  # scaffold job only duplicated them on every push (removed 2026-12-09).
   build-test:
     runs-on: windows-latest
     steps:

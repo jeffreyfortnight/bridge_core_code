@@ -25,7 +25,7 @@ P1b/P3/P4/P5 are implemented in R5, on C++.
 |---|---|---|---|
 | R0 Scaffold | CMake/Ninja/MSVC, `core/`, `tests/check.h`, MASM trampolines, CI job, gate step | `tools/verify.ps1` ALL PASS incl. ctest | 100% (12 tests; `docs/evidence/r0/verify.log`) |
 | R1 Loader | `loader/` (inject, crash, proxy_bridge, sha256 identity); IAT dispatch stays in R2 | 3/3 bounded runs, guards identical to the oracle | 100% (MEASURED `docs/evidence/r1/gate-summary.md`: wall `IMG+0x2474606`, 11/11 guards 0, `placed=226`, `committed=473`; `bridge_launcher` + `-CppLauncher`; 22 C++ tests, verify ALL PASS `docs/evidence/r1/verify-gate.log`) |
-| R2 Proxy | abi/runtime/codegen + 7 DLLs | refdiff dispatch parity, `check` 0 missing, 3/3 guards | foundation (MEASURED ctest refdiff: export tables + slot metadata identical to the Rust oracle on 7/7 modules; `proxy/codegen_main.cpp` mirrors `build.rs`, `proxy/runtime.*`+`proxy/typed_common.*` ported, handler bodies still scaffold stubs pending per-module ports) |
+| R2 Proxy | abi/runtime/codegen + 7 DLLs | refdiff dispatch parity, `check` 0 missing, 3/3 guards | handlers ported module by module (MEASURED 201 ctest checks 2026-12-09; refdiff parity 7/7); gfx_x DLL typed entries still scaffold, devwrap port parked on `wip/r2-devwrap` — R2 frozen until E1k passes on Rust (2026-12-09) |
 | R3 HLE/GPU | xmem/audio/dstorage/device/heap/fence contracts | 3/3 guards + wall identical, contract tests green | 0% |
 | R4 Flip | C++ production default, Rust oracle removed | 5/5 C++ production runs, guards stable | 0% |
 | R5 GPU/shader/formats | GFX10→IR→DXIL, bcpack/xma; E1k/J2 continue on C++ | wall movement, first frame | 0% |
@@ -40,12 +40,10 @@ Thirteen walls are closed on the way (one line each in HISTORY.md; P-0027..P-005
 their gates are production defaults since C3/C5/D4a. The gate is measurable since A1 (`t_ms` on
 firsttick/VEH/UEF, `survival_ms`/`e1k` in the runner).
 Current endpoint: `IMG+0x2474606`, an abort after an earlier PC device loss
-`DXGI_ERROR_INVALID_CALL (0x887a0001)`. J1 found no invalid forwarded call; J2 named the first
-direct call failure (`ID3D12Resource::Map`, `0x80070057`, on the D4a committed-fallback textures)
-but did not prove it caused the removal. J3a refuted submit-level causality for the forwarded
-PC queue (`execs:[(empty)]` in 5/5 runs); the next measurement is J3b (gated Map staging), then
-R1 — see `docs/STATUS.md`.
-Rollback: drop the last flag. GATE: `E1K firsttick` + ≥ 2 s survival, all threads.
+`DXGI_ERROR_INVALID_CALL (0x887a0001)`. J1–J4/J4b are closed verdicts (no invalid forwarded
+call; the `Map` failure is not causal; no captured throw carries the removal reason; the
+slot `0x23` PC translation is refuted). The next step is STATUS.md §Next — do not re-run
+J3b. Rollback: drop the last flag. GATE: `E1K firsttick` + ≥ 2 s survival, all threads.
 
 ## P2 — Present (E2)
 Present hook and honest frame metrics (p50/p95/p99). GATE: a frame log with the three buckets.
