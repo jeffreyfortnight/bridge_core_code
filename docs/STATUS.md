@@ -1,7 +1,7 @@
 # STATUS — bridge_core_2
 
-Updated: 2026-12-09 (J3a: no forwarded PC submit before any of five device removals; direct
-`ID3D12Resource::Map` E_INVALIDARG still named but not proven causal; J3b Map staging and R1 next).
+Updated: 2026-12-09 (J3b verdict: Map neutralisation does not move the wall 9/9, both honest
+upload routes rejected by the PC API — Map is NOT causal and no staging gate ships; R1 next).
 This file wins over every other document.
 One line per closed wall: docs/HISTORY.md. Knowledge/contracts: SKILL.md. Flag registry: docs/FLAGS.md.
 Code history: git log. Session narrative is NOT kept here (AGENTS.md §3).
@@ -34,6 +34,12 @@ J3a (MEASURED `docs/evidence/j3/summary.md`): the dedicated N=64 monotonic `exec
 named and the synchronous submit gate was not added (zero events, would perturb timing). Endpoint
 and guards are unchanged; the leading candidate is a fault outside our wrapped PC queue, including
 console slot `0x23` (`E_NOTIMPL`) / D3D12Core. `Map` stays a correctness defect, not a proven cause.
+J3b (MEASURED `docs/evidence/j3b/summary.md`): the `Map` failure is NOT the cause — with the PC
+`Map` never issued the wall is identical in 9/9 runs (guards unchanged, `placed=226`,
+`committed=473..474`), and both honest translations are rejected by the PC API on these textures
+(`ReadFromSubresource`/`WriteToSubresource` `hr=0x80070057`; UPLOAD-heap create `0x80070057`
+474/474). No staging gate ships: a `Map` that returns `S_OK` without a commit is a fake success.
+The two textures stay a P1b/P4 correctness item (copy-queue upload, not CPU Map).
 Contracts and refuted paths: SKILL.md §5. Evidence: `docs/evidence/e1..e4/`, `f1..f3/`, `g1..g3/`,
 `h1/`, `h2/`, `i1/`, `i2/`, `j1/`, `j2/summary.md`, `j2-reswrap-off1..3/`, `j2-reswrap-on1..5/`.
 
@@ -95,15 +101,16 @@ PAGENUM unaligned=0, placed>=9, committed 30/30, skipassert logged (console-only
 `0xabfe1b`, `0x34c0bd`, `0x14a6390` and `0x2474606` are counted separately: wall family, not guards.
 
 ## Next
-J3a verdict is in (`docs/evidence/j3/summary.md`): no forwarded PC submit precedes any of five
-device removals, so no faulting submit is named and no H3/G3 gate is promoted. **Next is J3b**:
-gated `RTC_RES_MAP_STAGING` Map/Unmap translation for the two D4a committed-fallback textures,
-with 3/3 OFF vs 5/5 ON A/B; it is a correctness fix and a lead, not a proven E1k fix. Then R1,
-not interleaved with an E1k measurement: inject/IAT/crash/proxy_bridge and the 3/3 bounded C++
-launcher gate are still open, though the foundation is MEASURED green (config/TOML subset, SPSC
-log sink, 14 C++ unit tests, `BRIDGE_ENABLE_AVX2` ON and OFF builds). A run with no fatal after
-firsttick and `survival_ms >= 2000` is a PASS-candidate; confirm 5/5 before tagging; the phase
-after E1k is E2 (present hook, `F` line, p50/p95/p99).
+Both J3 questions are closed as verdicts: J3a (`docs/evidence/j3/summary.md`) — no forwarded PC
+submit precedes any of five removals; J3b (`docs/evidence/j3b/summary.md`) — the `Map` failure is
+not causal and no Map translation can ship. **Next is R1**: port the launcher loader
+(`inject`/entry-spin, env block, `crash`, `proxy_bridge`) to C++ and pass the 3/3 bounded
+C++-launcher gate with guards identical to the Rust oracle and the same wall. R1 is a foundation,
+not an E1k lever, and is not interleaved with a wall measurement. The next E1k lead after R1 is a
+fault outside our wrapped PC queue (console slot `0x23` `E_NOTIMPL` / D3D12Core throws); a
+debugger-level instrument there is not armed yet (AGENTS §1: it perturbs timing). A run with no
+fatal after firsttick and `survival_ms >= 2000` is a PASS-candidate; confirm 5/5 before tagging;
+the phase after E1k is E2 (present hook, `F` line, p50/p95/p99).
 
 ## Risks (top)
 - F2/F3/G2 debt: PC `GetCompletedValue` on the title's shared fences returns `u64::MAX` in-game while

@@ -1,0 +1,1 @@
+﻿MODE xg-full+mixed+alloc-exact+cmdlist-console+diag-res-wrap+res-map-staging TIMEOUT 60 FREE_BEFORE 24.81 FRAMES 960

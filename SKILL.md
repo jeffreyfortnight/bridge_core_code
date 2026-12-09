@@ -234,6 +234,9 @@ XG-компьютер (`xg_xs.h`, доверенный):
 - «Возврат 0» не считать фейлом без проверки потребления возврата.
 - Не чинить горячий путь без измеренной причинности.
 - Обёртка меньше публичной inline-области консольного объекта — порча кучи (P-0059: 0x38-байтный `ObjWrap` под `List` дал `IMG+0x56b69`). Для resource/heap inline-области нет, но фейковый указатель всё равно unsafe (J2 AV на `IMG+0x1cf336c`): хукай реальный vtbl in-place.
+- `Map` на DEFAULT (GPU-only) ресурсе = `E_INVALIDARG` (J3b, MEASURED). CPU-перевод невозможен на этих текстурах: `ReadFromSubresource`/`WriteToSubresource` дают `0x80070057` при верном footprint, а `CreateCommittedResource` на UPLOAD-heap отвергается 474/474 (`0x80070057`). Честный путь — copy-queue upload (UPLOAD-buffer + `CopyTextureRegion` + fence), а не CPU `Map`; `S_OK` без реального коммита запрещён (AGENTS §1).
+- Device loss не привязан ни к одному форварднутому submit (J3a: `exec_ring` пуст 5/5) и не к `Map` (J3b: PC `Map` не выдавался, стена та же 9/9). Следующий кандидат — fault вне нашего wrapped PC queue (слот `0x23` `E_NOTIMPL` / D3D12Core throw); инструмент там пертурбирует, поэтому только с сохранением endpoint.
+- Debug layer именует невалидные вызовы, но сдвигает endpoint (I1/I2, `IMG+0x247af2d`). Не включать вслепую: сначала доказать, что endpoint сохранён, иначе вердикт невалиден.
 
 ## 7. Флаги и repro
 
