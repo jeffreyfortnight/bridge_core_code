@@ -149,7 +149,12 @@ static MAPPINGS: std::sync::Mutex<Vec<(usize, usize, usize)>> = std::sync::Mutex
 
 fn record_mapping(base: usize, first_page: usize, count: usize) {
     if let Ok(mut g) = MAPPINGS.lock() {
-        g.push((base, first_page, count));
+        // S5: dedup exact triples so repeated scatter batches cannot grow the
+        // table without bound (a remap of the same VA records a new triple;
+        // section_for_va resolves newest-first below).
+        if !g.contains(&(base, first_page, count)) {
+            g.push((base, first_page, count));
+        }
     }
 }
 
@@ -172,7 +177,9 @@ pub fn page_index_in(base: usize, count: usize, va: usize) -> Option<usize> {
 
 pub fn section_for_va(va: usize) -> Option<(usize, usize)> {
     let g = MAPPINGS.lock().ok()?;
-    for &(base, first, count) in g.iter() {
+    // S5: newest mapping wins — a scatter remap of the same VA must not resolve
+    // to the stale first-recorded section.
+    for &(base, first, count) in g.iter().rev() {
         let Some(i) = page_index_in(base, count, va) else { continue };
         let (section, index) = page_pool::lookup(first.checked_add(i)?)?;
         let offset = index.checked_mul(PAGE)? + (va - base) % PAGE;

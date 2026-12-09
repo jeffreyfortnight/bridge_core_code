@@ -2551,7 +2551,7 @@ fn compute_pso_substitute_sizes() -> &'static [usize] {
     })
 }
 
-static LAST_COMPILED: std::sync::Mutex<Option<(usize, &'static [u8])>> =
+static LAST_COMPILED: std::sync::Mutex<Option<(usize, Vec<u8>)>> =
     std::sync::Mutex::new(None);
 
 pub(crate) fn diag_line(msg: &str) {
@@ -3151,7 +3151,11 @@ unsafe extern "system" fn create_constant_buffer_view_x(
                     arenas.push(a);
                 }
             }
-            if let Some(a) = arenas.last_mut() {
+            // S5: only copy into an arena that actually fits. Previously a failed
+            // arena creation fell through and copied past `cap` of the last arena.
+            let fits = arenas.last().map_or(false, |a| a.used + bytes <= a.cap);
+            if fits {
+                let a = arenas.last_mut().expect("fits checked above");
                 let off = a.used;
                 let src = d.size as usize;
                 core::ptr::copy_nonoverlapping(
@@ -3171,6 +3175,19 @@ unsafe extern "system" fn create_constant_buffer_view_x(
                 subst_log(&format!(
                     "cbv #{n} loc={:#x} size={:#x} -> gpu={:#x} size={:#x}",
                     d.location, d.size, nd.location, nd.size
+                ));
+            } else if let Some(a0) = arenas.first() {
+                // S5: no fitting arena (creation failed/full). Point at arena 0's
+                // valid GPU VA instead of forwarding the console CPU address as a
+                // GPU VA (bogus VA risks a GPU fault; wrong constants only corrupt
+                // this CBV's data). Data is NOT copied — logged honestly.
+                let mut nd = d;
+                nd.location = a0.gpu;
+                nd.size = bytes as u32;
+                rewritten = Some(nd);
+                subst_log(&format!(
+                    "cbv #{n} loc={:#x} size={:#x} arena exhausted -> arena0 gpu={:#x} (NOT copied)",
+                    d.location, d.size, a0.gpu
                 ));
             } else {
                 subst_log(&format!(
@@ -3251,7 +3268,10 @@ unsafe extern "system" fn create_compute_pso_x(
     dump_compute_container(n, head);
 
     if compute_pso_substitute_sizes().contains(&head.size) {
-        let cached = LAST_COMPILED.lock().ok().and_then(|g| *g);
+        let cached = LAST_COMPILED
+            .lock()
+            .ok()
+            .and_then(|g| g.as_ref().map(|(r, b)| (*r, b.clone())));
         let w = &*(this as *const DevWrap);
         let vt = *(w.real as *const *const usize);
         let f: CreateComputePsoFn = core::mem::transmute(*vt.add(11));
@@ -3320,8 +3340,10 @@ unsafe extern "system" fn create_compute_pso_x(
 
     if hr >= 0 && !(*out).is_null() && !compute_pso_substitute_sizes().is_empty() && head.size <= 0x1_0000
     {
-        let bytes: &'static [u8] =
-            Box::leak(unsafe { core::slice::from_raw_parts(head.code, head.size) }.to_vec().into_boxed_slice());
+        // S5: owned Vec in the mutex (was Box::leak per compile — the old buffer
+        // leaked every time LAST_COMPILED was overwritten).
+        let bytes: Vec<u8> =
+            unsafe { core::slice::from_raw_parts(head.code, head.size) }.to_vec();
         if let Ok(mut g) = LAST_COMPILED.lock() {
             *g = Some((head.root as usize, bytes));
         }
@@ -3836,17 +3858,24 @@ fn heap_cache_put(base: usize, heap: *mut c_void, size: u64) {
     match heap_cache_store(base, 0, size, true) {
         CacheOp::Store => {
             unsafe { add_ref_com(heap) };
-            heap_cache_store(base, heap as usize, size, false);
-            dlog!("HEAP_CACHE open base={base:#x} heap={heap:p} size={size:#x} live={}", heap_cache_len());
+            // S5: if a concurrent insert won the race, our extra AddRef must not leak.
+            if heap_cache_store(base, heap as usize, size, false) != CacheOp::Store {
+                unsafe { release_com(heap) };
+            } else {
+                dlog!("HEAP_CACHE open base={base:#x} heap={heap:p} size={size:#x} live={}", heap_cache_len());
+            }
         }
         CacheOp::Replace(_) => {
             unsafe { add_ref_com(heap) };
-            if let CacheOp::Replace(old) = heap_cache_store(base, heap as usize, size, false) {
-                unsafe { release_com(old as *mut c_void) };
-                dlog!(
-                    "HEAP_CACHE close base={base:#x} heap={old:#x} -> open heap={heap:p} size={size:#x} live={}",
-                    heap_cache_len()
-                );
+            match heap_cache_store(base, heap as usize, size, false) {
+                CacheOp::Replace(old) => {
+                    unsafe { release_com(old as *mut c_void) };
+                    dlog!(
+                        "HEAP_CACHE close base={base:#x} heap={old:#x} -> open heap={heap:p} size={size:#x} live={}",
+                        heap_cache_len()
+                    );
+                }
+                _ => unsafe { release_com(heap) },
             }
         }
         CacheOp::Keep | CacheOp::Full => {}
@@ -4465,6 +4494,12 @@ unsafe extern "system" fn create_placed_resource_x(
         return if hr < 0 { hr } else { E_FAIL };
     }
 
+    // S5: the caller's Open ref must be dropped on the success path too (all
+    // failure/fallback paths already did); the resource holds its own heap ref
+    // and the cache holds its AddRef, so this cannot free a live heap.
+    if !from_cache {
+        release_com(heap);
+    }
     pso_thread::note(133, S_OK, res as usize as u64);
     *out = res;
     unsafe { crate::reswrap::wrap_out(out, crate::reswrap::KIND_RESOURCE) };

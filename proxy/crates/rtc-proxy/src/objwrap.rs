@@ -447,13 +447,33 @@ unsafe extern "system" fn bop64_entry() {
     );
 }
 
+/// S5: deferred BOP writes drain only in the slot-0x0a submit path, which the
+/// title does not use today (it submits via 0x23) — unbounded growth was a pure
+/// leak. Cap + count drops; revisit the flush path at P1b/E2.
+const BOP_CAP: usize = 4096;
+static BOP_DROPPED: AtomicUsize = AtomicUsize::new(0);
+
+fn bop_push(ent: (usize, u64, bool)) {
+    let mut g = PENDING_BOP.lock().unwrap_or_else(|e| e.into_inner());
+    if g.len() >= BOP_CAP {
+        drop(g);
+        if BOP_DROPPED.fetch_add(1, Relaxed) == 0 {
+            crate::devwrap::diag_line(
+                "list BOP pending cap reached; dropping further deferred writes (drain is the 0x0a submit path)",
+            );
+        }
+        return;
+    }
+    g.push(ent);
+}
+
 unsafe extern "system" fn list_write32_bop(_this: *mut c_void, dst: u64, value: u32, flush: u32) -> i32 {
     if flush != 0 {
         crate::devwrap::diag_line(&format!("list Write32BOP flush={flush:#x} -> E_NOTIMPL (unmeasured)"));
         return E_NOTIMPL;
     }
     let init = if crate::devwrap::writable(dst as usize, 8) { unsafe { *(dst as *const u64) } } else { 0 };
-    PENDING_BOP.lock().unwrap_or_else(|e| e.into_inner()).push((dst as usize, value as u64, false));
+    bop_push((dst as usize, value as u64, false));
     crate::devwrap::diag_line(&format!(
         "list Write32BOP dst={dst:#x} v={value:#x} init={init:#x} -> deferred S_OK ret={:#x}",
         LAST_BOP_RET.load(Relaxed)));
@@ -466,7 +486,7 @@ unsafe extern "system" fn list_write64_bop(_this: *mut c_void, dst: u64, value: 
         return E_NOTIMPL;
     }
     let init = if crate::devwrap::writable(dst as usize, 8) { unsafe { *(dst as *const u64) } } else { 0 };
-    PENDING_BOP.lock().unwrap_or_else(|e| e.into_inner()).push((dst as usize, value, true));
+    bop_push((dst as usize, value, true));
     crate::devwrap::diag_line(&format!(
         "list Write64BOP dst={dst:#x} v={value:#x} init={init:#x} -> deferred S_OK ret={:#x}",
         LAST_BOP_RET.load(Relaxed)));
