@@ -1557,6 +1557,11 @@ fn mark133_skip() -> bool {
     *F.get_or_init(|| std::env::var("RTC_DEV_MARK133_SKIP").map(|v| v == "1").unwrap_or(false))
 }
 
+fn all_committed_on() -> bool {
+    static F: OnceLock<bool> = OnceLock::new();
+    *F.get_or_init(|| crate::devwrap::env_flag(&["RTC_DEV_ALL_COMMITTED"]))
+}
+
 /// J9h A/B (RTC_DEV_BURST_COMMIT=1, RTC_DEV_BURST_FROM=<n>): redirect slot-133
 /// placements with call number > FROM to the committed path. PcRing MEASURED:
 /// a deterministic burst of exactly 642 slot-133 calls ends 610-625 ms before
@@ -5545,6 +5550,25 @@ unsafe extern "system" fn create_placed_resource_x_impl(
                 ));
             }
             subst_log(&format!("0x85 #{n} marker-epilogue placement -> committed redirect (A/B)"));
+            let rvt = unsafe { *(w.real as *const *const usize) };
+            return unsafe { committed_from_desc(w.real, rvt, desc, state, clear, iid, out, n) };
+        }
+    }
+
+    // J9h decisive A/B (RTC_DEV_ALL_COMMITTED=1): EVERY slot-133 placement goes
+    // committed; zero OpenExistingHeap* calls. External research H1/H3: if the
+    // flip persists with no section/address heap opens at all, heap-open
+    // finalization/scatter-under-heap mechanisms are dead.
+    if all_committed_on() {
+        let w = unsafe { &*(this as *const DevWrap) };
+        if !w.real.is_null() {
+            static ALLCOMMIT: AtomicU32 = AtomicU32::new(0);
+            if ALLCOMMIT.fetch_add(1, Relaxed) < 16 {
+                crate::typed_common::trace_try(&format!(
+                    "ALLCOMMIT n={n} va={va:#x} t_ms={}",
+                    crate::typed_common::tick_ms()
+                ));
+            }
             let rvt = unsafe { *(w.real as *const *const usize) };
             return unsafe { committed_from_desc(w.real, rvt, desc, state, clear, iid, out, n) };
         }

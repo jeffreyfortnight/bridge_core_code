@@ -173,28 +173,38 @@ Owner standing directive 2026-12-09 (AGENTS.md §0a): work continuously until E1
 passes; proof of done is a screenshot of the real main menu (blank screen does not count).
 E1k gate still open: no post-J8 run has `fatal=0` (every run dies at 2474606 ~41 s, the watchdog
 ~49 s, or early scatter/span variance). Leads in order:
-1. IMG+0x2474606 post-J9g: the flip lands after slot-133 placements during title-internal work
-   (J9h frozen ring; last fence Signal ~2.9 s before the flip in 5/5). Refuted by A/B:
-   view descs (SRV/RTV/DSV dim/mip/fmt/array, header-correct offsets), null-SRV skip,
-   NumElements=0 buffer-SRV skip, placed-clear drop, depth-SRV translate/skip,
-   descriptor-heap capacity (VIEWCAP clean), direct resource calls (RESFR clean),
-   GetDevice acquisition on wrapped children (zero calls), marker placements
-   (section-vs-committed redirect engaged, MARKREDIR x16), texture offset alignment
-   (rounding engaged, ALIGNMIS then 0), committed-fallback layout strip. Debug layer
-   dies at ~2.5 s (dead instrument, J7 reconfirmed); DRED empty for INVALID_CALL
-   (offline probe, correct entry points — J5 verdict corrected: Settings via
-   D3D12GetDebugInterface works). Next: name the flip call via elevated ETW capture
-   (script filed at `docs/evidence/j9h-etw1/run_capture.ps1`; agent shell is not
-   elevated) or PIX; external packs via owner mediation (must carry repo links),
-   filed at `docs/evidence/j9h-external/summary.md` + tools/scratch/external_questions_j9h{,2,3,4}.md.
-   Owner rule: GDKX headers are extracted at `gdkx/headers/` (git-ignored).
+1. IMG+0x2474606 post-J9g: DXGI_ERROR_INVALID_CALL (0x887A0001) latches ~610-625 ms after the
+   last device call AND last scatter map of the loading burst, in a window with ZERO calls on
+   every instrumented channel (complete PcRing incl. all overrides, REALDEV vtable hook on the
+   real device/queues, phys scatter ring; title threads all waiting per FLIPTHR). Refuted by
+   A/B: view descs, null/NumElements/depth SRV handling, placed-clear drop, descriptor-heap
+   capacity, direct resource calls, GetDevice on wrapped children, marker placements redirect,
+   texture alignment rounding, committed-layout strip, burst placements -> committed (gate
+   engaged from call #3901, flip unchanged), no-swizzle placed layout (flip unchanged),
+   all-committed zero-opens (confounded: dies at allocator-null IMG+0x2474680 first).
+   Title does use the real device (6 queue creates + 46 signals at init, zero executes).
+   Debug-layer INFOQ names placed-layout violations (ids 0x257/0x27e/0x2d4) but perturbs the
+   title to a ~2.5 s exit. DRED is structurally blind (no submits). Offline: burst desc classes
+   on committed/DEFAULT-placed clean 120 s; 3000 placed buffers on address heap clean 180 s;
+   VirtualFree inside live address heap refused gle=87 by NVIDIA too. External research
+   (2026-12-09, cited): H1 NVIDIA deferred finalization of OpenExistingHeapFromFileMapping
+   heaps (lowtide-vi measured whole-section commit charge persisting past process exit on
+   NVIDIA — matches our free-VA decline ~0.5-1 GiB/run, reboot-only cure); H2 cross-adapter
+   layout/flag violations latched at driver finalization. Next: (a) rowmajor-layout A/B needs
+   clean-machine runs (8/8 starved at 17-18 GiB free: scatter deaths dominate — owner reboot
+   restores ~50 GiB); (b) elevated ETW capture script filed at
+   `docs/evidence/j9h-etw1/run_capture.ps1`; (c) WARP differential. Pack filed at
+   `docs/evidence/j9h-external/summary.md`. Owner rule: GDKX headers at `gdkx/headers/`.
 2. Watchdog stall (IMG+0x2215c35): why the main loop stalls after the marker pass (thread stacks
    at stall from the launcher hang dump; suspect an unsignalled fence/frame wait — disabling the
    title watchdog itself is not a fix).
 3. Scatter IMG+0xf2cc4b intermittence (~1/3 early deaths, worse at low free commit): canonical
    split order implemented in ensure (unmap whole view -> prefix splits -> replace; offline
    matrices gle-logged in tools/scratch/placeholder_matrix{,2}.rs); needs a clean-machine
-   sample series at high free commit to verdict.
+   sample series at high free commit to verdict. Machine free VA declining ~0.5-1 GiB/run
+   (17-18 GiB at last check 2026-12-09): external precedent (lowtide-vi, NVIDIA) attributes
+   persistent whole-section commit charge to OpenExistingHeapFromFileMapping — reboot-only
+   cure; every verdict series is confounded until then.
 A run with no fatal after firsttick and `survival_ms >= 2000` is a PASS-candidate; confirm 5/5
 before tagging; the phase after E1k is E2 (present hook, `F` line, p50/p95/p99). No
 debugger-level instrument is armed (AGENTS §1: it perturbs timing).

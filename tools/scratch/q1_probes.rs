@@ -782,6 +782,273 @@ fn defer3(dev: *mut c_void) {
     }
 }
 
+fn defer4(dev: *mut c_void) {
+    extern "system" {
+        fn VirtualAlloc(addr: *mut c_void, size: usize, ty: u32, prot: u32) -> *mut c_void;
+        fn VirtualFree(addr: *mut c_void, size: usize, ty: u32) -> i32;
+    }
+    unsafe {
+        let va = VirtualAlloc(null_mut(), 8 << 20, 0x3000, 0x04);
+        println!("va={va:p}");
+        if va.is_null() { return; }
+        let mut dev3: *mut c_void = null_mut();
+        let qvt = *(dev as *const *const usize);
+        let qi: unsafe extern "system" fn(*mut c_void, *const Guid, *mut *mut c_void) -> i32 =
+            core::mem::transmute(*qvt);
+        let hr = qi(dev, &IID_DEVICE3, &mut dev3);
+        println!("QI Device3 hr={hr:#x}");
+        let d3vt = *(dev3 as *const *const usize);
+        let open_addr: unsafe extern "system" fn(*mut c_void, *const c_void, *const Guid, *mut *mut c_void) -> i32 =
+            core::mem::transmute(*d3vt.add(48));
+        let mut heap = null_mut();
+        let hr = open_addr(dev3, va, &IID_HEAPOBJ, &mut heap);
+        println!("heap-from-address(VirtualAlloc) hr={hr:#x} heap={heap:p}");
+        if heap.is_null() { return; }
+        {
+            let hvt = *(heap as *const *const usize);
+            let get_desc: unsafe extern "system" fn(*mut c_void, *mut u8) =
+                core::mem::transmute(*hvt.add(8));
+            let mut hw = [0u64; 6];
+            get_desc(heap, hw.as_mut_ptr() as *mut u8);
+            println!("heap desc size={:#x} align={:#x} flags={:#x}", hw[0], hw[4], hw[5] as u32);
+        }
+        let place: unsafe extern "system" fn(*mut c_void, *mut c_void, u64, *const ResDesc, u32, *const c_void, *const Guid, *mut *mut c_void) -> i32 =
+            core::mem::transmute(vt(dev, 29));
+        let mut keep: Vec<*mut c_void> = Vec::new();
+        let mut off: u64 = 0;
+        for (tag, d) in [
+            ("buf-l1", ResDesc { dimension: 1, alignment: 0, width: 65536, height: 1, depth_or_array: 1, mip_levels: 1, format: 0, sample_count: 1, sample_quality: 0, layout: 1, flags: 4 }),
+            ("tex28-l0-rt", ResDesc { dimension: 3, alignment: 0, width: 256, height: 256, depth_or_array: 1, mip_levels: 1, format: 28, sample_count: 1, sample_quality: 0, layout: 0, flags: 1 }),
+            ("tex28-l1-rt", ResDesc { dimension: 3, alignment: 0, width: 256, height: 256, depth_or_array: 1, mip_levels: 1, format: 28, sample_count: 1, sample_quality: 0, layout: 1, flags: 1 }),
+            ("tex28-l3-rt", ResDesc { dimension: 3, alignment: 0, width: 256, height: 256, depth_or_array: 1, mip_levels: 1, format: 28, sample_count: 1, sample_quality: 0, layout: 3, flags: 1 }),
+            ("tex39-l3-ds", ResDesc { dimension: 3, alignment: 0, width: 256, height: 256, depth_or_array: 1, mip_levels: 1, format: 39, sample_count: 1, sample_quality: 0, layout: 3, flags: 2 }),
+            ("tex28-l3-rt4x", ResDesc { dimension: 3, alignment: 0, width: 256, height: 256, depth_or_array: 1, mip_levels: 1, format: 28, sample_count: 4, sample_quality: 0, layout: 3, flags: 1 }),
+        ] {
+            let mut r = null_mut();
+            let hr = place(dev, heap, off, &d, 0, null_mut(), &IID_RESOURCE, &mut r);
+            println!("placed {tag}@{off:#x} hr={hr:#x} res={r:p} reason={:#x}", reason(dev));
+            if !r.is_null() { keep.push(r); }
+            off += 1 << 20;
+        }
+        println!("polling 120s...");
+        for s in 0..1200 {
+            let r = reason(dev);
+            if r != 0 { println!("REMOVED at +{}ms reason={r:#010x}", s * 100); return; }
+            Sleep(100);
+        }
+        println!("no removal in 120s");
+        for r in keep { release(r); }
+        release(heap);
+        VirtualFree(va, 0, 0x8000);
+    }
+}
+
+fn defer5_cell(dev: *mut c_void, tag: &str, prot: u32) {
+    extern "system" {
+        fn CreateFileMappingW(f: *mut c_void, a: *const c_void, p: u32, hi: u32, lo: u32, n: *const u16) -> *mut c_void;
+        fn MapViewOfFileEx(sec: *mut c_void, access: u32, off_hi: u32, off_lo: u32, size: usize, base: *mut c_void) -> *mut c_void;
+        fn UnmapViewOfFileEx(addr: *const c_void, flags: u32) -> i32;
+        fn VirtualAlloc(addr: *mut c_void, size: usize, ty: u32, pr: u32) -> *mut c_void;
+        fn CloseHandle(h: *mut c_void) -> i32;
+    }
+    unsafe {
+        let sec = CreateFileMappingW(-1isize as *mut c_void, null_mut(), prot, 0, 16 << 20, null_mut());
+        println!("[{tag}] sec={sec:p} prot={prot:#x}");
+        if sec.is_null() || sec as isize == -1 { return; }
+        let va = MapViewOfFileEx(sec, 0xF001F, 0, 0, 16 << 20, null_mut());
+        println!("[{tag}] cpu view={va:p}");
+        if va.is_null() { CloseHandle(sec); return; }
+        if prot & 0x0400_0000 != 0 {
+            // SEC_RESERVE: commit per-view via VirtualAlloc MEM_COMMIT on the view
+            let c = VirtualAlloc(va, 16 << 20, 0x1000, 0x04);
+            println!("[{tag}] view commit={c:p}");
+        } else {
+            // touch every page (demand-zero fault-in)
+            let p = va as *mut u8;
+            let mut i = 0usize;
+            while i < (16 << 20) { std::ptr::write_volatile(p.add(i), 0xAB); i += 4096; }
+            println!("[{tag}] touched all pages");
+        }
+        let mut dev3: *mut c_void = null_mut();
+        let qvt = *(dev as *const *const usize);
+        let qi: unsafe extern "system" fn(*mut c_void, *const Guid, *mut *mut c_void) -> i32 =
+            core::mem::transmute(*qvt);
+        let hr = qi(dev, &IID_DEVICE3, &mut dev3);
+        let d3vt = *(dev3 as *const *const usize);
+        let open_map: unsafe extern "system" fn(*mut c_void, *const c_void, *const Guid, *mut *mut c_void) -> i32 =
+            core::mem::transmute(*d3vt.add(49));
+        let mut heap = null_mut();
+        let hr = open_map(dev3, sec, &IID_HEAPOBJ, &mut heap);
+        println!("[{tag}] heap-from-mapping hr={hr:#x} heap={heap:p}");
+        if heap.is_null() { UnmapViewOfFileEx(va, 0); CloseHandle(sec); return; }
+        let place: unsafe extern "system" fn(*mut c_void, *mut c_void, u64, *const ResDesc, u32, *const c_void, *const Guid, *mut *mut c_void) -> i32 =
+            core::mem::transmute(vt(dev, 29));
+        let mut keep: Vec<*mut c_void> = Vec::new();
+        let mut off: u64 = 0;
+        for (t2, d) in [
+            ("buf-l1-ca", ResDesc { dimension: 1, alignment: 0, width: 65536, height: 1, depth_or_array: 1, mip_levels: 1, format: 0, sample_count: 1, sample_quality: 0, layout: 1, flags: 0x14 }),
+            ("buf-l1", ResDesc { dimension: 1, alignment: 0, width: 65536, height: 1, depth_or_array: 1, mip_levels: 1, format: 0, sample_count: 1, sample_quality: 0, layout: 1, flags: 4 }),
+            ("tex28-l1-rt-ca", ResDesc { dimension: 3, alignment: 0, width: 256, height: 256, depth_or_array: 1, mip_levels: 1, format: 28, sample_count: 1, sample_quality: 0, layout: 1, flags: 0x11 }),
+            ("tex28-l0-rt-ca", ResDesc { dimension: 3, alignment: 0, width: 256, height: 256, depth_or_array: 1, mip_levels: 1, format: 28, sample_count: 1, sample_quality: 0, layout: 0, flags: 0x11 }),
+            ("tex28-l3-rt-ca", ResDesc { dimension: 3, alignment: 0, width: 256, height: 256, depth_or_array: 1, mip_levels: 1, format: 28, sample_count: 1, sample_quality: 0, layout: 3, flags: 0x11 }),
+            ("tex28-l0-uav-ca", ResDesc { dimension: 3, alignment: 0, width: 256, height: 256, depth_or_array: 1, mip_levels: 1, format: 28, sample_count: 1, sample_quality: 0, layout: 0, flags: 0x15 }),
+        ] {
+            let mut r = null_mut();
+            let hr = place(dev, heap, off, &d, 0, null_mut(), &IID_RESOURCE, &mut r);
+            println!("[{tag}] placed {t2}@{off:#x} hr={hr:#x} reason={:#x}", reason(dev));
+            if !r.is_null() { keep.push(r); }
+            off += 1 << 20;
+            if reason(dev) != 0 { println!("[{tag}] REMOVED after {t2}"); return; }
+        }
+        // scatter churn: unmap cpu view, remap same section at different offset, write, unmap
+        UnmapViewOfFileEx(va, 0);
+        let va2 = MapViewOfFileEx(sec, 0xF001F, 0, 1 << 20, 4 << 20, null_mut());
+        println!("[{tag}] churn remap va2={va2:p} reason={:#x}", reason(dev));
+        if !va2.is_null() {
+            let p = va2 as *mut u8;
+            let mut i = 0usize;
+            while i < (4 << 20) { std::ptr::write_volatile(p.add(i), 0xCD); i += 4096; }
+            UnmapViewOfFileEx(va2, 0);
+        }
+        println!("[{tag}] polling 120s ({} resources kept)...", keep.len());
+        for s in 0..1200 {
+            let r = reason(dev);
+            if r != 0 { println!("[{tag}] REMOVED at +{}ms reason={r:#010x}", s * 100); return; }
+            Sleep(100);
+        }
+        println!("[{tag}] no removal in 120s");
+        for r in keep { release(r); }
+        release(heap);
+        CloseHandle(sec);
+    }
+}
+
+fn defer5(dev: *mut c_void) {
+    println!("=== cell SEC_COMMIT ===");
+    defer5_cell(dev, "seccommit", 0x0800_0004);
+    if reason(dev) != 0 { println!("device removed after seccommit cell"); return; }
+    println!("=== cell SEC_RESERVE ===");
+    defer5_cell(dev, "secreserve", 0x0400_0004);
+}
+
+fn defer6(dev: *mut c_void) {
+    extern "system" {
+        fn VirtualAlloc(addr: *mut c_void, size: usize, ty: u32, pr: u32) -> *mut c_void;
+        fn VirtualFree(addr: *mut c_void, size: usize, ty: u32) -> i32;
+    }
+    unsafe {
+        // 256 MiB committed region, touched (mirrors in-game address heap over title pool)
+        let va = VirtualAlloc(null_mut(), 256 << 20, 0x3000, 0x04);
+        println!("va={va:p}");
+        if va.is_null() { return; }
+        let p = va as *mut u8;
+        let mut i = 0usize;
+        while i < (256 << 20) { std::ptr::write_volatile(p.add(i), 0xAB); i += 4096; }
+        println!("touched 256MiB");
+        let mut dev3: *mut c_void = null_mut();
+        let qvt = *(dev as *const *const usize);
+        let qi: unsafe extern "system" fn(*mut c_void, *const Guid, *mut *mut c_void) -> i32 =
+            core::mem::transmute(*qvt);
+        let _ = qi(dev, &IID_DEVICE3, &mut dev3);
+        let d3vt = *(dev3 as *const *const usize);
+        let open_addr: unsafe extern "system" fn(*mut c_void, *const c_void, *const Guid, *mut *mut c_void) -> i32 =
+            core::mem::transmute(*d3vt.add(48));
+        let mut heap = null_mut();
+        let hr = open_addr(dev3, va, &IID_HEAPOBJ, &mut heap);
+        println!("heap-from-address hr={hr:#x} heap={heap:p}");
+        if heap.is_null() { return; }
+        let place: unsafe extern "system" fn(*mut c_void, *mut c_void, u64, *const ResDesc, u32, *const c_void, *const Guid, *mut *mut c_void) -> i32 =
+            core::mem::transmute(vt(dev, 29));
+        let mut keep: Vec<*mut c_void> = Vec::new();
+        let mut fails = 0u32;
+        // 3000 buffers of 64 KiB at 64 KiB-aligned offsets, alternating flags like in-game
+        for n in 0..3000u64 {
+            let flags = [0x14u32, 4 | 0x10, 0x10, 0x14 | 4][(n % 4) as usize];
+            let d = ResDesc { dimension: 1, alignment: 0, width: 65536, height: 1, depth_or_array: 1, mip_levels: 1, format: 0, sample_count: 1, sample_quality: 0, layout: 1, flags };
+            let mut r = null_mut();
+            let hr = place(dev, heap, n * 65536, &d, 0, null_mut(), &IID_RESOURCE, &mut r);
+            if hr < 0 || r.is_null() {
+                fails += 1;
+                if fails <= 3 { println!("n={n} hr={hr:#x} flags={flags:#x} reason={:#x}", reason(dev)); }
+            } else { keep.push(r); }
+            if n % 500 == 499 {
+                println!("n={} ok={} fails={} reason={:#x}", n + 1, keep.len(), fails, reason(dev));
+                if reason(dev) != 0 { println!("REMOVED during creates at n={}", n + 1); return; }
+            }
+        }
+        println!("created ok={} fails={} polling 180s...", keep.len(), fails);
+        for s in 0..1800 {
+            let r = reason(dev);
+            if r != 0 { println!("REMOVED at +{}ms reason={r:#010x}", s * 100); return; }
+            Sleep(100);
+        }
+        println!("no removal in 180s");
+        for r in keep { release(r); }
+        release(heap);
+        VirtualFree(va, 0, 0x8000);
+    }
+}
+
+fn defer7(dev: *mut c_void) {
+    extern "system" {
+        fn VirtualAlloc(addr: *mut c_void, size: usize, ty: u32, pr: u32) -> *mut c_void;
+        fn VirtualFree(addr: *mut c_void, size: usize, ty: u32) -> i32;
+        fn GetLastError() -> u32;
+        fn UnmapViewOfFileEx(addr: *const c_void, flags: u32) -> i32;
+    }
+    unsafe {
+        let va = VirtualAlloc(null_mut(), 64 << 20, 0x3000, 0x04) as *mut u8;
+        println!("va={va:p}");
+        if va.is_null() { return; }
+        let mut i = 0usize;
+        while i < (64 << 20) { std::ptr::write_volatile(va.add(i), 0xAB); i += 4096; }
+        let mut dev3: *mut c_void = null_mut();
+        let qvt = *(dev as *const *const usize);
+        let qi: unsafe extern "system" fn(*mut c_void, *const Guid, *mut *mut c_void) -> i32 =
+            core::mem::transmute(*qvt);
+        let _ = qi(dev, &IID_DEVICE3, &mut dev3);
+        let d3vt = *(dev3 as *const *const usize);
+        let open_addr: unsafe extern "system" fn(*mut c_void, *const c_void, *const Guid, *mut *mut c_void) -> i32 =
+            core::mem::transmute(*d3vt.add(48));
+        let mut heap = null_mut();
+        let hr = open_addr(dev3, va as *const c_void, &IID_HEAPOBJ, &mut heap);
+        println!("heap-from-address hr={hr:#x} heap={heap:p}");
+        if heap.is_null() { return; }
+        let place: unsafe extern "system" fn(*mut c_void, *mut c_void, u64, *const ResDesc, u32, *const c_void, *const Guid, *mut *mut c_void) -> i32 =
+            core::mem::transmute(vt(dev, 29));
+        let mut keep: Vec<*mut c_void> = Vec::new();
+        for n in 0..64u64 {
+            let d = ResDesc { dimension: 1, alignment: 0, width: 65536, height: 1, depth_or_array: 1, mip_levels: 1, format: 0, sample_count: 1, sample_quality: 0, layout: 1, flags: 0x14 };
+            let mut r = null_mut();
+            let hr = place(dev, heap, n * 65536, &d, 0, null_mut(), &IID_RESOURCE, &mut r);
+            if !r.is_null() { keep.push(r); } else { println!("n={n} hr={hr:#x}"); }
+        }
+        println!("placed {} buffers, reason={:#x}", keep.len(), reason(dev));
+        // scatter-style interference INSIDE the live address-heap VA range:
+        // 1) VirtualFree one page in the middle (private-page release analog)
+        let victim = va.add(32 << 20);
+        let ok = VirtualFree(victim as *mut c_void, 4096, 0x8000);
+        println!("VirtualFree(page@32MiB) ok={ok} gle={} reason={:#x}", GetLastError(), reason(dev));
+        poll6(dev, "defer7-after-vfree");
+        // 2) decommit a range via VirtualFree MEM_DECOMMIT
+        let ok2 = VirtualFree(va.add(16 << 20) as *mut c_void, 65536, 0x4000);
+        println!("VirtualFree(MEM_DECOMMIT 64K@16MiB) ok={ok2} gle={} reason={:#x}", GetLastError(), reason(dev));
+        poll6(dev, "defer7-after-decommit");
+        // 3) re-commit and write again
+        let c = VirtualAlloc(va.add(32 << 20) as *mut c_void, 4096, 0x1000, 0x04);
+        println!("recommit={c:p} reason={:#x}", reason(dev));
+        if !c.is_null() { std::ptr::write_volatile(va.add(32 << 20), 0x77); }
+        for s in 0..600 {
+            let r = reason(dev);
+            if r != 0 { println!("REMOVED at +{}ms reason={r:#010x}", s * 100); return; }
+            Sleep(100);
+        }
+        println!("no removal in 60s");
+        for r in keep { release(r); }
+        release(heap);
+    }
+}
+
 fn main() {
     let arg = std::env::args().nth(1).unwrap_or_else(|| "heapstart".into());
     println!("candidate={arg}");
@@ -833,6 +1100,10 @@ fn main() {
         "defer1" => defer1(dev),
         "defer2" => defer2(dev),
         "defer3" => defer3(dev),
+        "defer4" => defer4(dev),
+        "defer5" => defer5(dev),
+        "defer6" => defer6(dev),
+        "defer7" => defer7(dev),
         "infoq" => infoq_mode(dev),
         "cbv" => cbvtest(dev),
         "rtv" => rtvtest(dev),
