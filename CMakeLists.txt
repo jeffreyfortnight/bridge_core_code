@@ -66,6 +66,7 @@ add_executable(bridge_tests
   tests/test_audio.cpp
   tests/test_chad.cpp
   tests/test_cred.cpp
+  tests/test_gfx_extra.cpp
   tests/test_inflate.cpp
   tests/test_inject.cpp
   tests/test_proxy_bridge.cpp
@@ -151,6 +152,7 @@ target_sources(bridge_tests PRIVATE
   proxy/handlers/chad_x.cpp
   proxy/handlers/audio_x.cpp
   proxy/handlers/apu_x.cpp
+  proxy/handlers/gfx_extra.cpp
   ${BRIDGE_PROXY_GEN_DIR}/gfx_x_generated.cpp)
 target_include_directories(bridge_tests PRIVATE ${BRIDGE_PROXY_GEN_DIR})
 target_link_libraries(bridge_tests PRIVATE ntdll)
