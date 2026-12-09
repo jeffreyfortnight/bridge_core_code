@@ -57,6 +57,12 @@ follow the `DEVREMOVED` observation with the wall unchanged); every decoded type
 `.?AV_com_error@@`, thrown and caught inside D3D12Core/d3d12, so no SEH-shield branch either.
 The old "32 throws/run unexplained" line is superseded: 1452–1464 `CPPTHROW code=` lines/run
 across six VEH handlers (physical count bounded [253–260, total]).
+J4 Branch B (MEASURED `docs/evidence/b2-ecl2x/summary.md`): the console slot `0x23` contract is
+now measured (count ∈ {1,2}, flags ∈ {0, NO_SWITCH_BUFFER|CHAIN_SEGMENTS}, token monotonic
+1→276 in pairs; GDKX `d3d12_xs.h`), and a faithful gated translation (PC submit + token fence)
+is REFUTED 5/5 ON vs 3/3 OFF — guard `IMG+0x1d52fa1` revives and `placed` collapses 226→3,
+exactly like D4b. The breakage is PC execution of console-recorded list contents (P1b-class),
+not token/flags. Gate code and flags were deleted in the same step; nothing shipped.
 Contracts and refuted paths: SKILL.md §5. Evidence: `docs/evidence/e1..e4/`, `f1..f3/`, `g1..g3/`,
 `h1/`, `h2/`, `i1/`, `i2/`, `j1/`, `j2/summary.md`, `j2-reswrap-off1..3/`, `j2-reswrap-on1..5/`.
 
@@ -124,12 +130,12 @@ J3a/J3b, J4 and R1 are closed: no forwarded PC submit precedes the five measured
 (`docs/evidence/j3/summary.md`), the `Map` failure is not causal (`docs/evidence/j3b/summary.md`),
 no captured D3D12Core throw carries the removal reason (`docs/evidence/j4/summary.md`), and the
 C++ launcher reproduces the oracle 3/3 (`docs/evidence/r1/gate-summary.md`). R1 was a foundation,
-not an E1k lever. The next E1k lead is a fault outside our wrapped PC queue; the first step is
-Branch B prerequisite — MEASURE the console slot `0x23` (`ExecuteCommandLists2X`) token/flags
-contract (GDKX header + logged argument values) before any translation, since D4b refuted plain
-PC submit for losing the frame-pipeline token/`NO_SWITCH_BUFFER`/`CHAIN_SEGMENTS`. The other
-candidate is an async GPU fault; a debugger-level instrument there is not armed yet (AGENTS §1:
-it perturbs timing). A run with no fatal after firsttick and `survival_ms >= 2000` is a
+not an E1k lever. The next E1k lead is a fault outside our wrapped PC queue — with the console
+slot `0x23` now measured and its PC translation refuted 5/5 even with token/flags emulation
+(`docs/evidence/b2-ecl2x/summary.md`), the remaining candidate is an async GPU fault (and, for
+any future submit path, the P1b console-list-content translation); a debugger-level instrument
+there is not armed yet (AGENTS §1: it perturbs timing). A run with no fatal after firsttick and
+`survival_ms >= 2000` is a
 PASS-candidate; confirm 5/5 before tagging; the phase after E1k is E2 (present hook, `F` line,
 p50/p95/p99).
 
@@ -140,9 +146,11 @@ p50/p95/p99).
   sentinel suppression did NOT close the wall and that gate was deleted; do not resurrect it as a
   fix without a new A/B verdict. G3's monotonic clamp removes branch A but exposes
   `DXGI_ERROR_DEVICE_REMOVED` at `IMG+0x4e9b68d`; that HRESULT's source is UNKNOWN.
-- Refuted D4b gate: plain PC `ExecuteCommandLists` for console `ExecuteCommandLists2X` drops the
-  frame-pipeline token and the `NO_SWITCH_BUFFER`/`CHAIN_SEGMENTS` flags; 3/3 clean ON runs revived
-  `IMG+0x1d52fa1` and only 3 resources were placed. Do not resurrect it as a "cheap fix".
+- Refuted D4b/B2 gates: PC `ExecuteCommandLists` for console `ExecuteCommandLists2X` revives
+  `IMG+0x1d52fa1` and collapses `placed` 226→3 (D4b 3/3 plain; B2 5/5 with the measured
+  token/flags contract emulated via PC submit + token fence, `docs/evidence/b2-ecl2x/`). The
+  blocker is console-recorded list contents on PC (P1b), not token/flags. Do not resurrect it
+  as a "cheap fix".
 - D4a debt: a committed fallback resource has a DIFFERENT GPU VA than the console ResourceLocation.
   It is enough for E1k create/survival, not for a finished frame; full VA mapping is P1b/E2 work.
   Only ON runs that actually meet a fresh reserved region exercise the branch (1/5 in the A/B set).

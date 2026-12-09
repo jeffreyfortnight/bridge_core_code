@@ -244,6 +244,7 @@ pub fn cmdlist_layout() -> bool {
     *ON.get_or_init(|| std::env::var("RTC_DEV_CMDLIST_LAYOUT").map(|v| v.trim() == "1").unwrap_or(false))
 }
 
+
 extern "system" fn log_call(slot: u32, a0: usize, a1: usize, a2: usize, a3: usize, kind: u32) {
     // J1: same DIAG ring as the device path, with the object kind encoded in the slot word.
     crate::devwrap::pc_ring_note(crate::devwrap::pc_ring_obj_slot(kind, slot), a0, a1, a2, a3);

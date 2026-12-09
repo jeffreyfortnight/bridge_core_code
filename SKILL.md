@@ -98,6 +98,14 @@
   чистых ON вернул закрытый guard `IMG+0x1d52fa1` (placed 3 вместо 226). Код и флаг удалены,
   «на всякий случай default OFF» не оставлять. Причинный триггер abort'а остаётся V-C
   (docs/evidence/d4b/).
+- B2/J4b (MEASURED, ОПРОВЕРГНУТО повторно, `docs/evidence/b2-ecl2x/`): контракт `0x23` измерен
+  (GDKX `d3d12_xs.h`: Token=u64, Flags NONE=0/NO_SWITCH_BUFFER=1/CHAIN_SEGMENTS=2; факт:
+  count∈{1,2}, flags∈{0,3}, token монотонный парами 1→276). Верный перевод (unwrap → PC
+  slot 10 + fence Signal(token)) всё равно в 5/5 ON оживляет `0x1d52fa1` и роняет placed
+  226→3 (OFF 3/3 — стена та же, guards 0): блокер — исполнение консольного содержимого списков
+  на PC (P1b), не token/flags. Гейт, флаги `RTC_DEV_ECL2X`/`RTC_DIAG_ECL2X_ARGS` и свитчи
+  раннера удалены тем же шагом. Queue-слоты по заголовку: `0x1f`=CopyPageMappingsBatchX,
+  `0x20`=PresentX, `0x22`=Signal2X, `0x23`=ExecuteCommandLists2X.
 - D3 (MEASURED): `RTC_DIAG_PSO_THREAD` — DIAG-hot per-thread ring; на стене печатает
   `PSO THREAD WALL ... ring:[...]`. Слот 133/0x85, 0x6c, queue 0x12/0x13 и view-слоты
   17/18/19 видны в ring; failing 0x85 теперь тоже note-ится. Стены семейства heap/create
