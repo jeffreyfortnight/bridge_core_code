@@ -10,6 +10,7 @@ const ERROR_INVALID_PARAMETER: u32 = 87;
 const MEM_COMMIT: u32 = 0x1000;
 const MEM_FREE: u32 = 0x1_0000;
 const MEM_RESERVE: u32 = 0x2000;
+const MEM_PRIVATE: u32 = 0x2_0000;
 const MEM_RESERVE_PLACEHOLDER: u32 = 0x0004_0000;
 const PAGE_NOACCESS: u32 = 0x01;
 const PAGE_READWRITE: u32 = 0x04;
@@ -418,8 +419,8 @@ pub fn map_contiguous(base: *mut c_void, pages: &[usize]) -> Result<usize, u32> 
                                 continue;
                             }
                             let (st, ty) = unsafe { query_state(target as usize) };
-                            crate::typed_common::trace(&format!(
-                                "PHYS placeholder fail i={i} va={:#x} gle={e} vq_state={st:#x} vq_type={ty:#x}",
+                            crate::typed_common::trace_try(&format!(
+                                "PHYSFAIL placeholder i={i} va={:#x} gle={e} vq_state={st:#x} vq_type={ty:#x}",
                                 target as usize
                             ));
                             return Err(e);
@@ -443,8 +444,8 @@ pub fn map_contiguous(base: *mut c_void, pages: &[usize]) -> Result<usize, u32> 
                     let err = unsafe { GetLastError() };
                     // P-0033: name the step that failed, not just the call.
                     let (st, ty) = unsafe { query_state(target as usize) };
-                    crate::typed_common::trace(&format!(
-                        "PHYS map3 fail i={i} va={:#x} off={:#x} split={split} gle={err} \
+                    crate::typed_common::trace_try(&format!(
+                        "PHYSFAIL map3 i={i} va={:#x} off={:#x} split={split} gle={err} \
                          vq_state={st:#x} vq_type={ty:#x}",
                         target as usize,
                         index * PAGE
@@ -678,10 +679,22 @@ unsafe fn ensure_placeholder_page(target: usize) -> Result<(), u32> {
             }
             if unsafe { UnmapViewOfFile(unmap_at as *mut c_void) } == 0 {
                 let e = unsafe { GetLastError() };
-                crate::typed_common::trace(&format!(
-                    "PHYS ensure unmap fail target={target:#x} alloc_base={alloc_base:#x} gle={e}"
-                ));
-                return Err(e);
+                static UNMAPFAIL: std::sync::atomic::AtomicU32 = std::sync::atomic::AtomicU32::new(0);
+                if UNMAPFAIL.fetch_add(1, std::sync::atomic::Ordering::Relaxed) < 16 {
+                    crate::typed_common::trace_try(&format!(
+                        "PHYSFAIL ensure-unmap target={target:#x} alloc_base={alloc_base:#x} gle={e} ty={_ty:#x}"
+                    ));
+                }
+                // J9h: a MEM_PRIVATE committed page (never a placeholder view —
+                // e.g. a title-recommitted page) cannot be unmapped; release it
+                // plainly and let the rebuild below re-reserve the placeholder.
+                if _ty == MEM_PRIVATE
+                    && unsafe { VirtualFree(target as *mut c_void, PAGE, MEM_RELEASE) } != 0
+                {
+                    // freed: fall through to rebuild
+                } else {
+                    return Err(e);
+                }
             }
             // Plain unmap left a FREE hole: fall through to the rebuild below.
         }
