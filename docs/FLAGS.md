@@ -53,7 +53,8 @@ Defaults live in the code; the production values live in `tools/scratch/bounded_
 ## DIAG-cold (ON in the stack; fire only on fault/init; no per-call hot trace)
 | Flag | Value | Role |
 |---|---|---|
-| RTC_DIAG_CPP_THROW | 1 | decode 0xE06D7363 throws at the fault |
+| RTC_DIAG_CPP_THROW | 1 | decode 0xE06D7363 throws at the fault (light path since J9: obj_plus8 store + counter only, no backtrace/allocs during dispatch) |
+| RTC_DIAG_CPP_THROW_FULL | 0 | J9: full throw trace (backtrace + module queries + bt lines) for offline `tools/throw_report.py` runs; default OFF (heavy work during C++ unwinding is reentrancy-prone) |
 | RTC_DIAG_ROOT_SIG | 1 | log root-sig creates (infrequent) |
 | RTC_DIAG_FAULT_CTX | 1 | one-shot fault context dump |
 | RTC_DIAG_PAGE_LEDGER | 1 | static page-array ring; dump only on fault |

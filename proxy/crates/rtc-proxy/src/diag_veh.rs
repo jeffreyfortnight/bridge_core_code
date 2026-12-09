@@ -291,6 +291,10 @@ static DRED_WALL_DUMPED: AtomicU32 = AtomicU32::new(0);
             "KERNELBASE".to_string()
         } else if base == KERNEL32_BASE.load(Ordering::Relaxed) {
             "KERNEL32".to_string()
+        } else if base >= 0x7ff0_0000_0000 {
+            // Unknown system/proxy module: name it (was MOD@base, which hid
+            // faulting-module identity in AV backtraces — J8 next-wall hunt).
+            module_basename(addr)
         } else {
             format!("MOD@{base:#x}")
         };
@@ -918,11 +922,31 @@ static DRED_WALL_DUMPED: AtomicU32 = AtomicU32::new(0);
         }
     }
 
+    static THROW_COUNT: AtomicU64 = AtomicU64::new(0);
+
+    fn throw_full_enabled() -> bool {
+        static F: OnceLock<bool> = OnceLock::new();
+        *F.get_or_init(|| {
+            std::env::var("RTC_DIAG_CPP_THROW_FULL").ok().as_deref().map(str::trim) == Some("1")
+        })
+    }
+
     unsafe fn cpp_throw_trace(rec: *mut ExceptionRecord, address: usize) {
         let np = (unsafe { (*rec).num_params } as usize).min(15);
         let info = unsafe { &(*rec).info };
         let param = |i: usize| -> usize { if i < np { info[i] } else { 0 } };
         let (magic, object, throw_info, image_base) = (param(0), param(1), param(2), param(3));
+        // J9 light path (prod default): atomics only during C++ dispatch.
+        // The full trace below (backtrace capture, module queries, string
+        // allocs x1450/run) runs inside exception unwinding on title threads
+        // — MEASURED AV in VCRUNTIME exception handling at ~25 s (j8-next1/2,
+        // FAULTCTX write-to-null at _CxxFrameHandler region). Full trace
+        // remains available via RTC_DIAG_CPP_THROW_FULL=1 for offline runs.
+        if !throw_full_enabled() {
+            LAST_THROW_PLUS8.store(unsafe { read_u64(object.wrapping_add(8)).unwrap_or(0) }, Ordering::SeqCst);
+            THROW_COUNT.fetch_add(1, Ordering::Relaxed);
+            return;
+        }
 
         let mut frames: [*mut c_void; 32] = [core::ptr::null_mut(); 32];
         let mut hash: u32 = 0;
