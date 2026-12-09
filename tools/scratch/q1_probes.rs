@@ -122,6 +122,27 @@ fn make_heap(dev: *mut c_void, ty: u32, num: u32) -> (*mut c_void, usize, usize)
         (heap, start as usize, inc)
     }
 }
+fn make_heap2(dev: *mut c_void, ty: u32, num: u32) -> (*mut c_void, usize, usize) {
+    // PC order: NumDescriptors, Type, Flags, NodeMask
+    unsafe {
+        let hd: [u32; 4] = [num, ty, if ty <= 1 { 1 } else { 0 }, 1];
+        let f: CallDev = core::mem::transmute(vt(dev, 14));
+        let mut heap = null_mut();
+        let hr = f(dev, hd.as_ptr(), &IID_HEAP, &mut heap);
+        println!("heap2 ty={ty} num={num} hr={hr:#x}");
+        assert!(hr >= 0 && !heap.is_null());
+        let get_inc: unsafe extern "system" fn(*mut c_void, u32) -> u32 = core::mem::transmute(vt(dev, 15));
+        let inc = get_inc(dev, ty) as usize;
+        let hvt = *(heap as *const *const usize);
+        let get_cpu: unsafe extern "system" fn(*mut c_void, *mut u64) -> *mut c_void =
+            core::mem::transmute(*hvt.add(9));
+        let mut start: u64 = 0;
+        get_cpu(heap, &mut start);
+        println!("heap2 cpu start={start:#x} inc={inc}");
+        (heap, start as usize, inc)
+    }
+}
+
 fn tex2d(fmt: u32, flags: u32, layout: u32) -> ResDesc {
     ResDesc { dimension: 3, alignment: 0, width: 256, height: 256, depth_or_array: 1,
         mip_levels: 1, format: fmt, sample_count: 1, sample_quality: 0, layout, flags }
@@ -1332,6 +1353,126 @@ fn defer9(dev: *mut c_void) {
     }
 }
 
+fn defer10(dev: *mut c_void) {
+    #[repr(C)]
+    struct HeapPropsPc { ty: u32, dimension: u32, min_lod: u32, creation_node: u32, visible_node: u32 }
+    #[repr(C)]
+    struct HeapDescPc { size: u64, props: [u32; 5], alignment: u64, flags: u32 }
+    unsafe {
+        let hp = HeapPropsPc { ty: 1, dimension: 0, min_lod: 0, creation_node: 1, visible_node: 1 };
+        let create_committed: unsafe extern "system" fn(*mut c_void, *const HeapPropsPc, u32, *const ResDesc, u32, *const c_void, *const Guid, *mut *mut c_void) -> i32 =
+            core::mem::transmute(vt(dev, 27));
+        let create_heap: unsafe extern "system" fn(*mut c_void, *const HeapDescPc, *const Guid, *mut *mut c_void) -> i32 =
+            core::mem::transmute(vt(dev, 28));
+        let mut keep: Vec<*mut c_void> = Vec::new();
+        let mut mkres = |d: &ResDesc, keep: &mut Vec<*mut c_void>| -> *mut c_void {
+            let mut r = null_mut();
+            let hr = create_committed(dev, &hp, 0, d, 0, null_mut(), &IID_RESOURCE, &mut r);
+            if hr < 0 || r.is_null() { return null_mut(); }
+            keep.push(r);
+            r
+        };
+        // descriptor heaps via probe-proven make_heap (correct slot-9 ABI)
+        let (srv_heap, srv_start, srv_inc) = make_heap(dev, 0, 8192);
+        let (rtv_heap, rtv_start, rtv_inc) = make_heap(dev, 2, 8192);
+        let mut sheaps: Vec<*mut c_void> = vec![srv_heap, rtv_heap];
+        // SCALE: 1500 committed textures (256x256 fmt28 RT+UAV) + SRV/RTV on each via CPU handles (bump alloc from 0, inc 32)
+        let srv_fn: ViewFn = core::mem::transmute(vt(dev, 18));
+        let rtv_fn: ViewFn = core::mem::transmute(vt(dev, 20));
+        let tex = ResDesc { dimension: 3, alignment: 0, width: 256, height: 256, depth_or_array: 1, mip_levels: 1, format: 28, sample_count: 1, sample_quality: 0, layout: 0, flags: 5 };
+        let mut srv_next: usize = srv_start;
+        let mut rtv_next: usize = rtv_start;
+        for n in 0..1500u64 {
+            let r = mkres(&tex, &mut keep);
+            if r.is_null() { println!("tex n={n} create failed reason={:#x}", reason(dev)); break; }
+            let rvd: [u32; 4] = [28, 4, 0, 0];
+            rtv_fn(dev, r, rvd.as_ptr(), rtv_next);
+            rtv_next += rtv_inc;
+            if n % 250 == 249 {
+                println!("n={} reason={:#x}", n + 1, reason(dev));
+                if reason(dev) != 0 { println!("REMOVED at tex n={}", n + 1); return; }
+            }
+        }
+        println!("textures+views done reason={:#x}", reason(dev));
+        // depth resources + translated SRV (R32F) like prod gate
+        let dtex = ResDesc { dimension: 3, alignment: 0, width: 512, height: 512, depth_or_array: 1, mip_levels: 1, format: 40, sample_count: 1, sample_quality: 0, layout: 0, flags: 2 };
+        let dsv_fn: ViewFn = core::mem::transmute(vt(dev, 21));
+        for n in 0..200u64 {
+            let r = mkres(&dtex, &mut keep);
+            if r.is_null() { println!("dtex n={n} failed reason={:#x}", reason(dev)); break; }
+            let dvd: [u32; 4] = [40, 3, 0, 0];
+            dsv_fn(dev, r, dvd.as_ptr(), rtv_next);
+            rtv_next += rtv_inc;
+            if n % 50 == 49 && reason(dev) != 0 { println!("REMOVED at dtex n={}", n + 1); return; }
+        }
+        println!("depth done reason={:#x}; polling 180s...", reason(dev));
+        for s in 0..1800 {
+            let r = reason(dev);
+            if r != 0 { println!("REMOVED at +{}ms reason={r:#010x}", s * 100); return; }
+            Sleep(100);
+        }
+        println!("no removal in 180s; releasing {}", keep.len());
+        for r in keep { release(r); }
+        for h in sheaps { release(h); }
+    }
+}
+
+fn defer11(dev: *mut c_void) {
+    #[repr(C)]
+    struct HeapPropsPc { ty: u32, dimension: u32, min_lod: u32, creation_node: u32, visible_node: u32 }
+    unsafe {
+        let hp = HeapPropsPc { ty: 1, dimension: 0, min_lod: 0, creation_node: 1, visible_node: 1 };
+        let create_committed: unsafe extern "system" fn(*mut c_void, *const HeapPropsPc, u32, *const ResDesc, u32, *const c_void, *const Guid, *mut *mut c_void) -> i32 =
+            core::mem::transmute(vt(dev, 27));
+        let (srv_heap, srv_start, srv_inc) = make_heap(dev, 0, 64);
+        let (rtv_heap, rtv_start, rtv_inc) = make_heap(dev, 2, 64);
+        let srv_fn: ViewFn = core::mem::transmute(vt(dev, 18));
+        let rtv_fn: ViewFn = core::mem::transmute(vt(dev, 20));
+        let tex = ResDesc { dimension: 3, alignment: 0, width: 256, height: 256, depth_or_array: 1, mip_levels: 1, format: 28, sample_count: 1, sample_quality: 0, layout: 0, flags: 5 };
+        let mut r = null_mut();
+        let hr = create_committed(dev, &hp, 0, &tex, 0, null_mut(), &IID_RESOURCE, &mut r);
+        println!("tex hr={hr:#x} r={r:p} reason={:#x}", reason(dev));
+        if r.is_null() { return; }
+        let mode = std::env::args().nth(2).unwrap_or_else(|| "srv".into());
+        if mode == "srv" {
+            let svd: [u32; 10] = [28, 4, 0, 0, 0, 1, 0, 0, 0, 0];
+            srv_fn(dev, r, svd.as_ptr(), srv_start);
+            println!("after SRV@start reason={:#x}", reason(dev));
+            poll6(dev, "defer11-srv");
+        } else if mode == "rtv" {
+            let rvd: [u32; 4] = [28, 4, 0, 0];
+            rtv_fn(dev, r, rvd.as_ptr(), rtv_start);
+            println!("after RTV@start reason={:#x}", reason(dev));
+            poll6(dev, "defer11-rtv");
+        } else if mode == "srv0" {
+            let svd: [u32; 10] = [28, 4, 0x1688, 0, 0, 1, 0, 0, 0, 0];
+            srv_fn(dev, r, svd.as_ptr(), srv_start);
+            println!("after SRV(mip0,levels1) reason={:#x}", reason(dev));
+            poll6(dev, "defer11-srv0");
+        } else if mode == "ctl-depth" {
+            let svd: [u32; 10] = [41, 4, 0x1688, 0, 0, 1, 0, 0, 0, 0];
+            srv_fn(dev, r, svd.as_ptr(), srv_start);
+            println!("after SRV R32F on depth40 reason={:#x}", reason(dev));
+            poll6(dev, "defer11-ctl-depth");
+        } else if mode == "srv-f1" {
+            let svd: [u32; 10] = [28, 4, 0x1688, 0, 0, 1, 0, 0, 0, 0];
+            srv_fn(dev, r, svd.as_ptr(), srv_start);
+            println!("after SRV fmt28 mip0lvl1 flags1 reason={:#x}", reason(dev));
+            poll6(dev, "defer11-srv-f1");
+        } else if mode == "both" {
+            let svd: [u32; 10] = [28, 4, 0, 0, 0, 1, 0, 0, 0, 0];
+            srv_fn(dev, r, svd.as_ptr(), srv_start);
+            println!("after SRV reason={:#x}", reason(dev));
+            poll6(dev, "defer11-both-srv");
+            let rvd: [u32; 4] = [28, 4, 0, 0];
+            rtv_fn(dev, r, rvd.as_ptr(), rtv_start);
+            println!("after RTV reason={:#x}", reason(dev));
+            poll6(dev, "defer11-both-rtv");
+        }
+        let _ = (srv_heap, rtv_heap, srv_inc, rtv_inc);
+    }
+}
+
 fn main() {
     let arg = std::env::args().nth(1).unwrap_or_else(|| "heapstart".into());
     println!("candidate={arg}");
@@ -1394,6 +1535,8 @@ fn main() {
         "defer7" => defer7(dev),
         "defer8" => defer8(dev),
         "defer9" => defer9(dev),
+        "defer10" => defer10(dev),
+        "defer11" => defer11(dev),
         "infoq" => infoq_mode(dev),
         "cbv" => cbvtest(dev),
         "rtv" => rtvtest(dev),
