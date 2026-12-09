@@ -393,6 +393,13 @@ pub fn map_contiguous(base: *mut c_void, pages: &[usize]) -> Result<usize, u32> 
                 let target = unsafe { base.add(i * PAGE) };
                 let mut split = unsafe { VirtualFree(target, PAGE, MEM_RELEASE | MEM_PRESERVE_PLACEHOLDER) };
                 if split == 0 {
+                    crate::typed_common::trace(&format!(
+                        "PHYS split fail i={i} va={:#x} gle={}",
+                        target as usize,
+                        unsafe { GetLastError() }
+                    ));
+                }
+                if split == 0 {
                     // The page is not a placeholder any more (a previous clear freed it).
                     // Rebuild a one-page placeholder instead of failing the whole batch.
                     match unsafe { ensure_placeholder_page(target as usize) } {
@@ -547,9 +554,30 @@ unsafe fn query_state(addr: usize) -> (u32, u32) {
 /// page's contents into the existing view. Only when target is currently a
 /// committed writable region (placeholder pages must go through MapViewOfFile3).
 unsafe fn remap_by_copy(target: *mut c_void, section: usize, index: usize) -> bool {
+    // J9 safety: copy only into a fully committed+writable page (a partially
+    // mapped VA range AVs mid-copy — MEASURED memcpy_repmovs fault in
+    // j9-e1k1). Region must cover the whole page from target.
     let (st, _ty, _) = unsafe { query_state_full(target as usize) };
     if st != MEM_COMMIT {
         return false;
+    }
+    {
+        let mut mbi = Mbi {
+            base: 0,
+            alloc_base: 0,
+            alloc_protect: 0,
+            partition_id: 0,
+            _pad1: 0,
+            region_size: 0,
+            state: 0,
+            protect: 0,
+            ty: 0,
+            _pad2: 0,
+        };
+        let got = unsafe { VirtualQuery(target, &mut mbi, core::mem::size_of::<Mbi>()) };
+        if got == 0 || mbi.protect & 0xFF != PAGE_READWRITE || mbi.base + mbi.region_size < target as usize + PAGE {
+            return false;
+        }
     }
     let src = unsafe {
         MapViewOfFileEx(

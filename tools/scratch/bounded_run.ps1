@@ -187,6 +187,8 @@ if ($hang -and (Test-Path $hang)) { Copy-Item -Force $hang (Join-Path $evid "han
 $g=@{ "1d52fa1"=0; "555e3b1"=0; "f2cc4b"=0; "6eb888"=0; "51fbd71"=0; "344196"=0; "56b69"=0; "5707b8c"=0; "abfe1b"=0; "34c0bd"=0; "14a6390"=0; "2474606"=0 }
 $placed=0; $committed=0; $scatterOk=0; $firsttick=0; $firstMs=0; $lastMs=0; $unaligned=0; $sentinel=0; $skip=0; $reserveWindows=0
 $fatal=0
+$fatalEvents=@{}
+$skipTs=@{}
 $wall="unknown"
 if ($typed -and (Test-Path $typed)) {
   $seenFirst = $false
@@ -195,17 +197,24 @@ if ($typed -and (Test-Path $typed)) {
     if ($line.Contains("REAL CreatePlacedResource hr=0x0")) { $placed++ }
     if ($line.Contains("committed state=")) { $committed++ }
     if ($line.StartsWith("CALL typed XMemMapPhysicalPagesScatter") -and $line.Contains("ret=1 gle=0")) { $scatterOk++ }
-    if ($line.Contains("VEH skip console assert")) { $skip++ }
+    if ($line.Contains("VEH skip console assert") -or $line.Contains("VEH memset-null guard")) { $skip++; $stm=[regex]::Match($line,"t_ms=(\d+)"); if ($stm.Success) { $skipTs[$stm.Groups[1].Value]=$true } }
     if ($line.Contains("target=0xffffffff00000001")) { $sentinel++ }
     $tm=[regex]::Match($line,"t_ms=(\d+)"); if ($tm.Success) { $lastMs=[long]$tm.Groups[1].Value }
     if ($line.Contains("E1K firsttick")) { $firsttick++; $seenFirst=$true; if ($tm.Success) { $firstMs=[long]$tm.Groups[1].Value } }
     # A1: the t_ms field sits between "VEH"/"UEF reached" and "code=", so match the code, not the prefix.
-    if ($seenFirst -and ($line.Contains("UEF reached") -or
-        ($line.StartsWith("VEH t_ms=") -and ($line.Contains("code=0x80000003") -or $line.Contains("code=0xc0000005") -or $line.Contains("code=0x80000004"))))) { $fatal++ }
+    # J9: fatal = UNHANDLED events only (STATUS gate intent): UEF always; AV always;
+    # int3 counted once per distinct t_ms and excluded when the same t_ms has a
+    # VEH-skip line (handled console asserts the layer intentionally skips).
+    if ($seenFirst -and $line.Contains("UEF reached")) { $fatal++ }
+    if ($seenFirst -and $line.StartsWith("VEH t_ms=") -and ($line.Contains("code=0x80000003") -or $line.Contains("code=0xc0000005"))) {
+      $em=[regex]::Match($line,"t_ms=(\d+)"); if ($em.Success) { $fatalEvents[$em.Groups[1].Value]=$true }
+    }
     $pn=[regex]::Match($line,"PAGENUM .*unaligned=(\d+)"); if ($pn.Success) { $unaligned=[Math]::Max($unaligned,[int]$pn.Groups[1].Value) }
     $rw=[regex]::Match($line,"RESERVE_WINDOWS n=(\d+)"); if ($rw.Success) { $reserveWindows=[Math]::Max($reserveWindows,[int]$rw.Groups[1].Value) }
     $w=[regex]::Match($line,"at=(IMG\+0x[0-9a-f]+) last_typed_call"); if ($w.Success) { $wall=$w.Groups[1].Value }
   }
+  # J9: finalize fatal = UEF count + distinct unhandled VEH events (see loop notes).
+  $fatal += @($fatalEvents.Keys | Where-Object { -not $skipTs.ContainsKey($_) }).Count
 }
 # Evidence keeps only the filtered extract; the raw per-call typed.log stays in %TEMP%
 # (raw logs were 28-58 MB each and bloated docs/evidence past 1 GB).

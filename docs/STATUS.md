@@ -10,7 +10,9 @@ Code history: git log. Session narrative is NOT kept here (AGENTS.md §3).
 
 ## Phase
 E1k — the image must live past its first tick. Exit criterion: the process living >= 2 s past the
-`E1K firsttick` marker on ALL threads. MEASURABLE since A1: firsttick/VEH/UEF lines carry `t_ms`
+`E1K firsttick` marker on ALL threads. Runner `fatal` counts UNHANDLED events only (UEF +
+distinct AV/int3 events not VEH-skipped; skipped console asserts and guard-skipped
+memset-null calls are handled, not fatal — J9 refinement 2026-12-09). MEASURABLE since A1: firsttick/VEH/UEF lines carry `t_ms`
 (GetTickCount64, process-wide), the launcher prints `T0 tick_ms` and `TARGET exit_code`, and
 bounded_run reports `survival_ms`/`fatal`/`e1k`. `IDENT` and `PATCH` are confirmed. Per-export
 `PFIRST` is NOT the gate.

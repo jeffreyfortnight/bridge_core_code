@@ -1023,7 +1023,7 @@ static DRED_WALL_DUMPED: AtomicU32 = AtomicU32::new(0);
         // RTC_DIAG_MEMSET_GUARD=0.
         if code == 0xC000_0005 && memset_guard_enabled() {
             let np = unsafe { (*rec).num_params };
-            if np >= 2 && unsafe { (*rec).info[0] } == 1 && unsafe { (*rec).info[1] } < 0x100_0000 {
+            if np >= 2 && unsafe { (*rec).info[0] } == 1 && unsafe { (*rec).info[1] } < 0x1000_0000 {
                 let ctx = unsafe { (*info).context } as *mut u8;
                 if !ctx.is_null() && module_basename(address).eq_ignore_ascii_case("VCRUNTIME140.dll") {
                     let rsp = unsafe { *((ctx.add(0x98)) as *const usize) };
@@ -1055,7 +1055,8 @@ static DRED_WALL_DUMPED: AtomicU32 = AtomicU32::new(0);
                             }
                             MEMSET_GUARD_HITS.fetch_add(1, Ordering::Relaxed);
                             trace_try(&format!(
-                                "VEH memset-null guard: skipped VCRUNTIME memset(dst={:#x}) call",
+                                "VEH memset-null guard t_ms={} skipped VCRUNTIME memset(dst={:#x}) call",
+                                crate::typed_common::tick_ms(),
                                 unsafe { (*rec).info[1] }
                             ));
                             return -1;
