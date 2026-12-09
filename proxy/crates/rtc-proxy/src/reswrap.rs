@@ -97,7 +97,7 @@ unsafe fn orig_of(this: *mut c_void) -> *const usize {
 }
 
 // ---- J2 failure ring: (kind,slot,ret,a0..a3,t_ms), atomics only, dumped once at DEVLOST/wall ----
-const FR_LEN: usize = 256;
+const FR_LEN: usize = 8192;
 const FR_WORDS: usize = 7;
 
 struct FailRing {

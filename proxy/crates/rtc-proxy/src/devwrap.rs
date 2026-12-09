@@ -1761,7 +1761,16 @@ unsafe fn view_anomaly_check(kind: &str, res: *mut c_void, desc: *const c_void, 
     };
     let mip_ok = dim < 2 || rdim < 2 || mip < rmips;
     let fmt_ok = fmt_compat(fmt, rfmt);
-    if dim_ok && mip_ok && fmt_ok {
+    // J9h: array-slice bounds (FirstArraySlice/FirstWSlice + count vs resource depth).
+    let rdepth = ru32(28) & 0xffff;
+    let (first, count) = match (kind, dim) {
+        ("SRV", 3) | ("SRV", 5) | ("SRV", 8) | ("SRV", 10) => (dw(20), dw(24)),
+        ("RTV", 3) | ("RTV", 5) | ("RTV", 8) => (dw(12), dw(16)),
+        ("DSV", 2) | ("DSV", 4) => (dw(16), dw(20)),
+        _ => (0, 1),
+    };
+    let arr_ok = count == 0 || first.saturating_add(count) <= rdepth.max(1);
+    if dim_ok && mip_ok && fmt_ok && arr_ok {
         return;
     }
     // J9h: format-only mismatches get their own budget so the NumElements=0
@@ -1781,7 +1790,7 @@ unsafe fn view_anomaly_check(kind: &str, res: *mut c_void, desc: *const c_void, 
         }
     }
     crate::typed_common::trace_try(&format!(
-        "VIEWANOM kind={kind} res={res:p} dest={dest:#x} vfmt={fmt:#x} vdim={dim} mip={mip} rdim={rdim} rmips={rmips} rfmt={rfmt:#x} rflags={rflags:#x} dim_ok={dim_ok} mip_ok={mip_ok} fmt_ok={fmt_ok} desc=[{hex} ] t_ms={}",
+        "VIEWANOM kind={kind} res={res:p} dest={dest:#x} vfmt={fmt:#x} vdim={dim} mip={mip} rdim={rdim} rmips={rmips} rfmt={rfmt:#x} rflags={rflags:#x} rdepth={rdepth} arr_first={first} arr_count={count} dim_ok={dim_ok} mip_ok={mip_ok} fmt_ok={fmt_ok} arr_ok={arr_ok} desc=[{hex} ] t_ms={}",
         crate::typed_common::tick_ms()
     ));
 }
