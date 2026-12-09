@@ -1529,6 +1529,20 @@ fn nullsrv_skip() -> bool {
     *F.get_or_init(|| std::env::var("RTC_DEV_NULLSRV_SKIP").map(|v| v == "1").unwrap_or(false))
 }
 
+/// J9h: depth-format SRV translation is the production default (kill-switch =0).
+/// MEASURED offline (tools/scratch/q1_probes.rs): CreateShaderResourceView with a
+/// depth format {40,45,55,118,119,120,121} or typeless-depth {39,19,44} removes
+/// the device instantly on this NVIDIA driver (null or real resource, any cast),
+/// while the same desc rewritten to R32_FLOAT (41) is accepted on typeless and
+/// typed depth resources. Null-resource depth SRVs are not forwarded (a zero
+/// descriptor is the PC null SRV).
+fn depth_srv_on() -> bool {
+    static F: OnceLock<bool> = OnceLock::new();
+    *F.get_or_init(|| std::env::var("RTC_DEV_DEPTH_SRV").map(|v| v.trim() != "0").unwrap_or(true))
+}
+
+const DEPTH_SRV_FMTS: &[u32] = &[40, 45, 55, 118, 119, 120, 121, 39, 19, 44];
+
 fn bufsrv0_skip() -> bool {
     static F: OnceLock<bool> = OnceLock::new();
     *F.get_or_init(|| std::env::var("RTC_DEV_BUFSRV0_SKIP").map(|v| v == "1").unwrap_or(false))
@@ -1764,7 +1778,7 @@ unsafe fn view_anomaly_check(kind: &str, res: *mut c_void, desc: *const c_void, 
     // J9h: array-slice bounds (FirstArraySlice/FirstWSlice + count vs resource depth).
     let rdepth = ru32(28) & 0xffff;
     let (first, count) = match (kind, dim) {
-        ("SRV", 3) | ("SRV", 5) | ("SRV", 8) | ("SRV", 10) => (dw(20), dw(24)),
+        ("SRV", 3) | ("SRV", 5) | ("SRV", 8) | ("SRV", 10) => (dw(24), dw(28)),
         ("RTV", 3) | ("RTV", 5) | ("RTV", 8) => (dw(12), dw(16)),
         ("DSV", 2) | ("DSV", 4) => (dw(16), dw(20)),
         _ => (0, 1),
@@ -1805,7 +1819,8 @@ unsafe extern "system" fn dev_create_srv(
     if w.real.is_null() {
         return;
     }
-    unsafe { view_anomaly_check("SRV", res, desc, dest, 12) };
+    // SRV union is 8-aligned (BUFFER_SRV.FirstElement is UINT64): mip fields @16+
+    unsafe { view_anomaly_check("SRV", res, desc, dest, 16) };
     viewcap_check("SRV", dest);
     // J9g A/B (RTC_DEV_NULLSRV_SKIP=1): do not forward null-resource SRV creates.
     // The 0x887A0001 flip lands in the same ms as a run of null SRVs (depth-class
@@ -1830,10 +1845,51 @@ unsafe extern "system" fn dev_create_srv(
             return;
         }
     }
+    // J9h: depth-format SRVs remove the device on this driver (measured offline:
+    // every depth fmt incl. typed-on-typed and typeless). Rewrite to R32_FLOAT
+    // only on 32-bit depth resources (fmt 39/40, probe-safe); skip forwarding
+    // for other depth resources and for null-resource depth SRVs (zero
+    // descriptor = PC null SRV).
+    let mut desc_copy: [u32; 10] = [0; 10];
+    let mut use_desc = desc;
+    if depth_srv_on() && !desc.is_null() && readable(desc as usize, 40) {
+        let srvfmt = unsafe { core::ptr::read_unaligned(desc as *const u32) };
+        if DEPTH_SRV_FMTS.contains(&srvfmt) {
+            if res.is_null() {
+                pso_thread::note(18, S_OK, dest as u64);
+                return;
+            }
+            let rfmt = unsafe {
+                let rvt = *(res as *const *const usize);
+                if rvt.is_null() {
+                    0
+                } else {
+                    let get_desc: unsafe extern "system" fn(*mut c_void, *mut u8) =
+                        core::mem::transmute(*rvt.add(10));
+                    let mut rd = [0u8; 72];
+                    get_desc(res, rd.as_mut_ptr());
+                    (rd[32] as u32)
+                        | ((rd[33] as u32) << 8)
+                        | ((rd[34] as u32) << 16)
+                        | ((rd[35] as u32) << 24)
+                }
+            };
+            if rfmt == 39 || rfmt == 40 {
+                unsafe { core::ptr::copy_nonoverlapping(desc as *const u32, desc_copy.as_mut_ptr(), 10) };
+                desc_copy[0] = 41; // R32_FLOAT
+                use_desc = desc_copy.as_ptr() as *const c_void;
+                subst_log(&format!("depth SRV fmt={srvfmt} res={rfmt} -> R32_FLOAT dest={dest:#x}"));
+            } else {
+                subst_log(&format!("depth SRV fmt={srvfmt} res={rfmt} -> skipped (driver removal class)"));
+                pso_thread::note(18, S_OK, dest as u64);
+                return;
+            }
+        }
+    }
     let vt = unsafe { *(w.real as *const *const usize) };
     let f: unsafe extern "system" fn(*mut c_void, *mut c_void, *const c_void, usize) =
         unsafe { core::mem::transmute(*vt.add(18)) };
-    unsafe { f(w.real, res, desc, dest) };
+    unsafe { f(w.real, res, use_desc, dest) };
     pso_thread::note(18, S_OK, dest as u64);
 }
 
@@ -1905,7 +1961,7 @@ fn ensure_vtbl() {
                 26 => STUB_SRET[1] as usize,
                 14 if pso_thread::enabled() => dev_create_desc_heap as usize,
                 17 if pso_thread::enabled() => dev_create_cbv as usize,
-                18 if pso_thread::enabled() || nullsrv_skip() || bufsrv0_skip() => dev_create_srv as usize,
+                18 if pso_thread::enabled() || nullsrv_skip() || bufsrv0_skip() || depth_srv_on() => dev_create_srv as usize,
                 19 if pso_thread::enabled() => dev_create_uav as usize,
                 20 if view_skip() => dev_create_rtv_skip as usize,
                 21 if view_skip() => dev_create_dsv_skip as usize,

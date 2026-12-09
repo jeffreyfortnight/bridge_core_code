@@ -331,7 +331,7 @@ static DRED_WALL_DUMPED: AtomicU32 = AtomicU32::new(0);
         s.encode_utf16().chain(core::iter::once(0)).collect()
     }
 
-    const ASSERT_SKIPS: [(&str, &[u8]); 4] = [
+    const ASSERT_SKIPS: [(&str, &[u8]); 5] = [
         (
             "RTC_DESC_HEAP_SKIP_ASSERT",
             &[0x48, 0x85, 0xdb, 0x74, 0x06, 0x49, 0x39, 0xde, 0x74, 0x01],
@@ -343,10 +343,13 @@ static DRED_WALL_DUMPED: AtomicU32 = AtomicU32::new(0);
         // (0x193de10 for 0x980, 0x6dc20 via thunk otherwise); false -> int3, and the byte
         // after the int3 jumps back to the success path (node-mark tail at +0x131a2c0).
         ("RTC_MARK_SKIP_ASSERT", &[0xe8, 0x45, 0xb2, 0xba, 0x03, 0xeb, 0xe0]),
+        // J9h chunk-allocator assert IMG+0x2474680: allocator call returns NULL ->
+        // je int3; fallthrough jmp is the normal ret path (rax ignored by caller F).
+        ("RTC_ALLOC_SKIP_ASSERT", &[0xe8, 0x6a, 0xb6, 0xac, 0x03, 0x48, 0x85, 0xc0, 0x74, 0x05]),
     ];
 
     static SKIP_ON: [OnceLock<bool>; ASSERT_SKIPS.len()] =
-        [OnceLock::new(), OnceLock::new(), OnceLock::new(), OnceLock::new()];
+        [OnceLock::new(), OnceLock::new(), OnceLock::new(), OnceLock::new(), OnceLock::new()];
 
     // J9f experiment (RTC_MARK_SKIP_ASSERT=2): at the 0x131a2ad int3, emulate a plain
     // return from the marker function (restore rsi, pop its frame) WITHOUT running the

@@ -201,7 +201,7 @@ fn cand_nullsrv(dev: *mut c_void) {
     let srv: ViewFn = unsafe { core::mem::transmute(vt(dev, 18)) };
     let mut slot = 0usize;
     for dim in [2u32, 4, 9, 8, 1] {
-        let mut vd = [0u32; 8]; vd[0] = 42; vd[1] = dim; vd[2] = 0x1688;
+        let mut vd = [0u32; 10]; vd[0] = 42; vd[1] = dim; vd[2] = 0x1688; if dim >= 2 { vd[5] = 1; }
         unsafe { srv(dev, null_mut(), vd.as_ptr(), start + slot * inc) };
         println!("early fmt42 dim={dim} reason={:#x}", reason(dev));
         slot += 1;
@@ -223,7 +223,7 @@ fn cand_cast(dev: *mut c_void) {
     let (res, hr) = committed(dev, &tex2d(42, 0, 0), 0);
     println!("res42 hr={hr:#x}");
     let srv: ViewFn = unsafe { core::mem::transmute(vt(dev, 18)) };
-    let mut vd = [0u32; 8]; vd[0] = 67; vd[1] = 4; vd[2] = 0x1688;
+    let mut vd = [0u32; 10]; vd[0] = 67; vd[1] = 4; vd[2] = 0x1688; vd[5] = 1;
     unsafe { srv(dev, res, vd.as_ptr(), start) };
     println!("srv fmt67 on res42 done reason={:#x}", reason(dev));
     poll_removed(dev, "cast67-on-42");
@@ -242,7 +242,7 @@ fn srvbuf(dev: *mut c_void) {
     if res.is_null() { return; }
     let srv: ViewFn = unsafe { core::mem::transmute(vt(dev, 18)) };
     // BUFFER SRV: fmt=42(R32_UINT), dim=1, sh4=0x1688, FirstElement=0(u64), NumElements=16, Stride=4, Flags=0
-    let vd: [u32; 8] = [42, 1, 0x1688, 0, 0, 16, 4, 0];
+    let vd: [u32; 9] = [42, 1, 0x1688, 0, 0, 0, 1024, 0, 0]; // pad@12, FirstElement u64@16, Num@24=16, Stride@28=4
     unsafe { srv(dev, res, vd.as_ptr(), start) };
     println!("srv buffer done reason={:#x}", reason(dev));
     poll_removed(dev, "srvbuf");
@@ -283,6 +283,21 @@ fn rtvtest(dev: *mut c_void) {
     release(res); release(heap);
 }
 
+fn dsv1(dev: *mut c_void, resfmt: u32, viewfmt: u32) {
+    // depth resource needs ALLOW_DEPTH_STENCIL (flags=2), heap type DSV=3
+    let (heap, start, _inc) = make_heap(dev, 3, 8);
+    let (res, hr) = committed(dev, &tex2d(resfmt, 2, 0), 0);
+    println!("res fmt={resfmt} hr={hr:#x}");
+    if res.is_null() { return; }
+    let dsv: ViewFn = unsafe { core::mem::transmute(vt(dev, 21)) };
+    // DSV desc: Format@0, ViewDimension@4 (TEXTURE2D=3), Flags@8=0, MipSlice@12=0
+    let vd: [u32; 4] = [viewfmt, 3, 0, 0];
+    unsafe { dsv(dev, res, vd.as_ptr(), start) };
+    println!("dsv fmt={viewfmt} on res fmt={resfmt} reason={:#x}", reason(dev));
+    poll_removed(dev, "dsv1");
+    release(res); release(heap);
+}
+
 fn heapstart(dev: *mut c_void) {
     let _ = make_heap(dev, 0, 8);
     println!("heapstart ok reason={:#x}", reason(dev));
@@ -291,7 +306,7 @@ fn heapstart(dev: *mut c_void) {
 fn null1(dev: *mut c_void, fmt: u32, dim: u32) {
     let (heap, start, _inc) = make_heap(dev, 0, 8);
     let srv: ViewFn = unsafe { core::mem::transmute(vt(dev, 18)) };
-    let mut vd = [0u32; 8]; vd[0] = fmt; vd[1] = dim; vd[2] = 0x1688;
+    let mut vd = [0u32; 10]; vd[0] = fmt; vd[1] = dim; vd[2] = 0x1688; if dim >= 2 { vd[5] = 1; }
     unsafe { srv(dev, null_mut(), vd.as_ptr(), start) };
     println!("nullsrv fmt={fmt} dim={dim} reason={:#x}", reason(dev));
     poll_removed(dev, "null1");
@@ -300,7 +315,8 @@ fn null1(dev: *mut c_void, fmt: u32, dim: u32) {
 
 fn cast2(dev: *mut c_void, resfmt: u32, srvfmt: u32) {
     let (heap, start, _inc) = make_heap(dev, 0, 8);
-    let (res, hr) = committed(dev, &tex2d(resfmt, 1, 0), 0);
+    let rflags = if [40u32,45,55,118,119,120,121,39,19,21,44,46].contains(&resfmt) { 2 } else { 1 };
+    let (res, hr) = committed(dev, &tex2d(resfmt, rflags, 0), 0);
     println!("res fmt={resfmt} hr={hr:#x}");
     if res.is_null() { return; }
     // GetDesc on the resource (D3D12Core out-param convention: fn(this, out)).
@@ -322,7 +338,7 @@ fn cast2(dev: *mut c_void, resfmt: u32, srvfmt: u32) {
             println!("dev slot{s} fn={f:p} bytes={:02x?}", std::slice::from_raw_parts(f, 16));
         }
     }
-    let mut vd = [0u32; 8]; vd[0] = srvfmt; vd[1] = 4; vd[2] = 0x1688; vd[4] = 1; // MipLevels=1
+    let mut vd = [0u32; 10]; vd[0] = srvfmt; vd[1] = 4; vd[2] = 0x1688; vd[5] = 1; // MipLevels @20 (union @16)
     unsafe { srv(dev, res, vd.as_ptr(), start) };
     println!("srv fmt={srvfmt} on res fmt={resfmt} reason={:#x}", reason(dev));
     poll_removed(dev, "cast2");
@@ -351,6 +367,11 @@ fn main() {
             cast2(dev, rf, sf);
         }
         "srvbuf" => srvbuf(dev),
+        "dsv1" => {
+            let rf: u32 = std::env::args().nth(2).and_then(|s| s.parse().ok()).unwrap_or(40);
+            let vf: u32 = std::env::args().nth(3).and_then(|s| s.parse().ok()).unwrap_or(40);
+            dsv1(dev, rf, vf);
+        }
         "cbv" => cbvtest(dev),
         "rtv" => rtvtest(dev),
         _ => heapstart(dev),

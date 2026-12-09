@@ -27,6 +27,7 @@ param(
   [switch]$BufSrv0Skip,    # J9h: RTC_DEV_BUFSRV0_SKIP=1 (do not forward NumElements=0 buffer SRVs)
   [switch]$PlacedClearDrop,# J9h: RTC_DEV_PLACED_CLEAR_DROP=1 (no clear value on placed creates)
   [switch]$Mark133Skip,    # J9h: RTC_DEV_MARK133_SKIP=1 (refuse checker-A epilogue placements)
+  [switch]$NoDepthSrv,     # J9h: RTC_DEV_DEPTH_SRV=0 (verbatim depth SRVs, A/B control)
   [int]$PollMs = 200,      # J9g: RTC_DIAG_POLL_MS (devwatch poll interval for diag runs)
   [int]$SkipViews = 0,     # J8 bisect: bit0=skip PC SRV forward, bit1=skip UAV forward
   [switch]$NoFenceMonotonic,# A/B control: fence mirror writes -1 verbatim (old path; clamp is prod default since S4)
@@ -74,7 +75,7 @@ $env:RTC_SLOT85_LAYOUT = if ($NoSwizzle) { "standard" } else { "swizzle" }
 $env:RTC_SLOT85_MSAA="committed"
 $env:RTC_PHYS_MAP_ALIGN="reservation"; $env:RTC_DEV_ALLOC2="1"; $env:RTC_DESC_HEAP_ABI="1"
 $env:RTC_DESC_HEAP_SKIP_ASSERT="1"; $env:RTC_SLOT25_ARGS="1"; $env:RTC_DEV_COMMITTED3="1"
-$env:RTC_SPAN_SKIP_ASSERT="1"; $env:RTC_MARK_SKIP_ASSERT = if ($MarkRet) { "2" } else { "1" }; $env:RTC_DIAG_CPP_THROW="1"; $env:RTC_DEV_COMPUTE_PSO="1"
+$env:RTC_SPAN_SKIP_ASSERT="1"; $env:RTC_MARK_SKIP_ASSERT = if ($MarkRet) { "2" } else { "1" }; $env:RTC_ALLOC_SKIP_ASSERT="1"; $env:RTC_DIAG_CPP_THROW="1"; $env:RTC_DEV_COMPUTE_PSO="1"
 $env:RTC_DEV_COMPUTE_PSO_SUBSTITUTE="0x9568"; $env:RTC_DEV_CMDSIG_XLAT="1"
 $env:RTC_DEV_PAGE_POOL="1"; $env:RTC_DEV_SAMPLER_UNBOUNDED="1"
 $env:RTC_PROXY_FWD_GFX_X_D3D12SERIALIZEVERSIONEDROOTSIGNATURE="1"
@@ -107,6 +108,7 @@ $env:RTC_DEV_NULLSRV_SKIP = if ($NullSrvSkip) { "1" } else { "0" }
 $env:RTC_DEV_BUFSRV0_SKIP = if ($BufSrv0Skip) { "1" } else { "0" }
 $env:RTC_DEV_PLACED_CLEAR_DROP = if ($PlacedClearDrop) { "1" } else { "0" }
 $env:RTC_DEV_MARK133_SKIP = if ($Mark133Skip) { "1" } else { "0" }
+$env:RTC_DEV_DEPTH_SRV = if ($NoDepthSrv) { "0" } else { "1" }
 $env:RTC_DIAG_POLL_MS = "$PollMs"
 $env:RTC_DIAG_DRED = if ($DiagDred) { "1" } else { "0" }
 $env:RTC_OBJ_FREE = if ($ObjFree) { "1" } else { "0" }
@@ -156,6 +158,7 @@ if ($NullSrvSkip) { $mode += "nullsrv-skip" }
 if ($BufSrv0Skip) { $mode += "bufsrv0-skip" }
 if ($PlacedClearDrop) { $mode += "placed-clear-drop" }
 if ($Mark133Skip) { $mode += "mark133-skip" }
+if ($NoDepthSrv) { $mode += "no-depth-srv" }
 if ($SkipViews -ne 0) { $mode += "skipviews$SkipViews" }
 if ($NoFenceMonotonic) { $mode += "no-fence-monotonic" }
 if ($NoReservedOk) { $mode += "no-reserved-ok" }

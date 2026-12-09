@@ -25,6 +25,7 @@ Defaults live in the code; the production values live in `tools/scratch/bounded_
 | RTC_DEV_COMMITTED3 | 1 | committed resource path |
 | RTC_SPAN_SKIP_ASSERT | 1 | skip console-only 2 MiB span check IMG+0x247af2d (logged every hit) |
 | RTC_MARK_SKIP_ASSERT | 1 (`2` = J9f experiment) | J9f: skip console-only marker-check assert IMG+0x131a2ad (checker false -> int3; mode 1 fallthrough is the node-mark success path, mode 2 returns without marking; logged every hit) |
+| RTC_ALLOC_SKIP_ASSERT | 1 | J9h: skip chunk-allocator assert IMG+0x2474680 (allocator NULL -> int3; fallthrough is the normal return, rax ignored by caller; logged every hit) |
 | RTC_DEV_COMPUTE_PSO | 1 | compute PSO path |
 | RTC_DEV_COMPUTE_PSO_SUBSTITUTE | 0x9568 | RT-only substitute (garbage if dispatched; DIAG-grade risk) |
 | RTC_DEV_CMDSIG_XLAT | 1 | command signature translation |
@@ -49,6 +50,7 @@ Defaults live in the code; the production values live in `tools/scratch/bounded_
 | RTC_SLOT85_DEPTH_UAV_XLAT | 1 | C2/C5: drop UAV on DS resources and legalize DS committed state 0x8 -> 0x10 (closed 5/5; -NoDepthUavXlat reproduces IMG+0x14a6390) |
 | RTC_SLOT85_HEAP_FALLBACK | 1 | D4a: textures only — a failed heap open creates a committed PC resource instead of returning E_INVALIDARG (5/5 ON, 3/5 OFF reproduces `IMG+0x5707b8c`; -NoHeapFallback is the A/B control) |
 | RTC_DEV_CLEAR_RETRY | 1 (default; `0` = A/B kill-switch) | J6: committed creates retry once without OptimizedClearValue after E_INVALIDARG (PC rejects many console clears — probe `tools/scratch/ds2048_probe.rs`); only fires on currently-failing paths |
+| RTC_DEV_DEPTH_SRV | 1 (default; `0` = verbatim A/B control) | J9h: depth-format SRVs (40,45,55,118,119,120,121,39,19,44) rewritten to R32_FLOAT on 32-bit depth resources (39/40) and not forwarded otherwise (incl. null-resource) — offline probes measure instant device removal for forwarded depth SRVs on this NVIDIA driver |
 | RTC_DEV_UAV_ARGS | 1 (default; `0` = A/B kill-switch) | J8: slot 19 UAV creation is NOT forwarded to PC (console arg order differs: counterResource-before-desc, GDKX `d3d12_xs.h`; even order-corrected forwarding crashes init via descriptor readback) — MEASURED device-loss cause `0x887A0001` (skip-UAV A/B 2/2, wall gone). Descriptors stay title-zeroed until P1b staging; `0` restores verbatim forwarding |
 
 ## DIAG-cold (ON in the stack; fire only on fault/init; no per-call hot trace)

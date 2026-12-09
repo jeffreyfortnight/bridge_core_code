@@ -127,8 +127,13 @@ Stack (all ON unless noted):
     # descriptors stay title-zeroed until P1b staging; kill-switch RTC_DEV_UAV_ARGS=0
     # restores verbatim forwarding).
     RTC_DEV_UAV_ARGS=1
+    # J9h: depth-format SRVs rewritten to R32_FLOAT on 32-bit depth resources and
+    # not forwarded otherwise (incl. null-resource; offline probes: forwarded depth
+    # SRVs remove the device instantly on this driver); kill-switch
+    # RTC_DEV_DEPTH_SRV=0 (-NoDepthSrv A/B control).
+    RTC_DEV_DEPTH_SRV=1
     # console-only assert skips (ABI translation, logged on every hit as `VEH skip console assert`):
-    RTC_DESC_HEAP_SKIP_ASSERT=1 RTC_SPAN_SKIP_ASSERT=1 RTC_MARK_SKIP_ASSERT=1
+    RTC_DESC_HEAP_SKIP_ASSERT=1 RTC_SPAN_SKIP_ASSERT=1 RTC_MARK_SKIP_ASSERT=1 RTC_ALLOC_SKIP_ASSERT=1
     # DIAG-cold (fire only on fault/init, no per-call hot trace):
     RTC_DIAG_CPP_THROW=1 RTC_DIAG_ROOT_SIG=1 RTC_DIAG_FAULT_CTX=1 RTC_DIAG_PAGE_LEDGER=1
     RTC_DIAG_BREAKCTX=1

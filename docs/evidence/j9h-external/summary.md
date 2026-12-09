@@ -65,4 +65,14 @@ Q6 descriptor model:
   E_INVALIDARG; heap-start hidden RDX out-param confirmed by disasm bytes.
   The cast2 SRV-on-resource removal persists after both fixes (probe artifact
   still unexplained; in-game SRV-on-resource works thousands of times).
-- Pending: scatter trace capture; flip cause after slot-133 placements.
+- Array-slice bounds (SRV/RTV/DSV first+count vs resource depth): clean (j9h-arr2).
+- Descriptor-heap capacity (VIEWCAP audit vs recorded console heaps): clean (j9h-cap4).
+- Pack #3 probe verdicts (offline, MEASURED): null depth-format SRVs and
+  format-cast-mismatched SRVs remove the device instantly; R32_FLOAT SRV on
+  32-bit depth resources (39/40) is safe; DSV depth views safe; swizzle
+  committed combos fail synchronously. In-game depth-SRV gate (RTC_DEV_DEPTH_SRV,
+  prod default ON) translates to R32_FLOAT on 39/40 resources and skips other
+  depth SRVs + nulls; not yet verdict-clean (low-commit machine variance).
+- Watchdog globals (static, this build): heartbeat IMG+0x71b6338, quit byte
+  IMG+0x71b6340, kill callback IMG+0x71b6348; trap sites 0x2215c35/0x2215da9.
+- Pending: flip cause after slot-133 placements; watchdog stall cause.
