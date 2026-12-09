@@ -71,6 +71,7 @@ add_executable(bridge_tests
   tests/test_diag_veh.cpp
   tests/test_framepace.cpp
   tests/test_gfx_extra.cpp
+  tests/test_heapwrap.cpp
   tests/test_inflate.cpp
   tests/test_inject.cpp
   tests/test_page_ledger.cpp
@@ -142,6 +143,10 @@ foreach(mod ${BRIDGE_PROXY_MODULES})
     target_sources(bridge_proxy_${mod} PRIVATE
       proxy/abi_pages.cpp proxy/page_ledger.cpp proxy/page_pool.cpp proxy/phys_map.cpp
       proxy/typed_alloc_xmem.cpp proxy/typed_xmem_phys.cpp proxy/handlers/diag_hooks_alloc.cpp)
+  elseif(mod STREQUAL "gfx_x")
+    target_sources(bridge_proxy_${mod} PRIVATE
+      proxy/vt_audit.cpp proxy/stop_ring.cpp proxy/null_ring.cpp proxy/heapwrap.cpp proxy/fwd_tramp.asm
+      proxy/devwrap_log.cpp proxy/diag_hooks.cpp)
   else()
     target_sources(bridge_proxy_${mod} PRIVATE proxy/diag_hooks.cpp)
   endif()
@@ -182,6 +187,11 @@ target_sources(bridge_tests PRIVATE
   proxy/framepace.cpp
   proxy/typed_root_sig.cpp
   proxy/alloc_info.cpp
+  proxy/vt_audit.cpp
+  proxy/stop_ring.cpp
+  proxy/null_ring.cpp
+  proxy/heapwrap.cpp
+  proxy/fwd_tramp.asm
   ${BRIDGE_PROXY_GEN_DIR}/gfx_x_generated.cpp)
 target_include_directories(bridge_tests PRIVATE ${BRIDGE_PROXY_GEN_DIR})
 target_link_libraries(bridge_tests PRIVATE ntdll)
