@@ -816,6 +816,11 @@ unsafe extern "system" fn queue_execute_command_lists(
         count,
         real_lists.first().copied().unwrap_or(core::ptr::null_mut()) as usize,
     );
+    // J3a: dedicated NON-coalescing submit ring so an EXEC is never evicted by SIG/WAIT bursts.
+    crate::devwrap::exec_ring::note(
+        count,
+        real_lists.first().copied().unwrap_or(core::ptr::null_mut()) as usize,
+    );
 
     let pending: Vec<(usize, u64, bool)> = {
         let mut queue = PENDING_BOP.lock().unwrap_or_else(|e| e.into_inner());

@@ -386,6 +386,86 @@ pub mod gpu_ring {
     }
 }
 
+/// J3a: dedicated process-wide ring of forwarded PC submits. The shared GPU ring above
+/// coalesces SIG/WAIT/SUBST and has only 16 slots, so an EXEC can be evicted before DEVLOST.
+/// This ring stores every submit with a monotonic sequence at the same DIAG-cold gate.
+/// No file I/O on the GPU path; the only new hot-path work is one ring write per submit.
+pub mod exec_ring {
+    use std::sync::atomic::{AtomicU64, Ordering::Relaxed};
+    use std::sync::Mutex;
+
+    pub const N: usize = 64;
+    #[derive(Clone, Copy)]
+    struct E {
+        seq: u64,
+        t_ms: u64,
+        tid: u32,
+        count: u32,
+        first_list: usize,
+    }
+    const Z: E = E { seq: 0, t_ms: 0, tid: 0, count: 0, first_list: 0 };
+    static R: Mutex<[E; N]> = Mutex::new([Z; N]);
+    static SEQ: AtomicU64 = AtomicU64::new(0);
+
+    fn record(count: u32, first_list: usize, t_ms: u64, tid: u32) {
+        let seq = SEQ.fetch_add(1, Relaxed);
+        let e = E { seq, t_ms, tid, count, first_list };
+        if let Ok(mut g) = R.lock() {
+            g[seq as usize % N] = e;
+        }
+    }
+
+    pub fn note(count: u32, first_list: usize) {
+        if !super::gpu_ring::on() {
+            return;
+        }
+        record(
+            count,
+            first_list,
+            crate::typed_common::tick_ms(),
+            crate::typed_common::current_tid(),
+        );
+    }
+
+    pub fn dump() -> String {
+        let Ok(g) = R.try_lock() else { return "(busy)".to_string() };
+        let total = SEQ.load(Relaxed);
+        if total == 0 {
+            return "(empty)".to_string();
+        }
+        let n = total.min(N as u64);
+        let start = total - n;
+        let mut s = format!("total={total}");
+        for k in start..total {
+            let e = g[k as usize % N];
+            s.push_str(&format!(
+                " [EXEC#{} t_ms={} tid={} count={} list={:#x}]",
+                e.seq, e.t_ms, e.tid, e.count, e.first_list
+            ));
+        }
+        s
+    }
+
+    #[cfg(test)]
+    mod tests {
+        use super::*;
+
+        #[test]
+        fn keeps_last_n_submits_in_monotonic_order() {
+            let base = SEQ.load(Relaxed);
+            for i in 0..(N as u64 + 3) {
+                record(1, 0x1000 + i as usize, 100 + i, 7);
+            }
+            let s = dump();
+            let entries: Vec<&str> = s.split("[EXEC#").skip(1).collect();
+            assert_eq!(entries.len(), N);
+            assert!(entries[0].starts_with(&format!("{} ", base + 3)));
+            assert!(entries[N - 1].starts_with(&format!("{} ", base + N as u64 + 2)));
+            assert!(s.contains(&format!("total={}", base + N as u64 + 3)));
+        }
+    }
+}
+
 /// B2: called from `diag_veh` at the wall int3 (gfx_x only).
 pub fn pso_thread_dump() -> String {
     pso_thread::dump_here()
@@ -2675,9 +2755,10 @@ pub fn dev_watch_start() {
             let r = unsafe { device_reason_public() };
             if r != 0 && last == 0 {
                 crate::typed_common::trace_try(&format!(
-                    "DEVLOST t_ms={} reason={r:#x} recent_gpu:[{}]",
+                    "DEVLOST t_ms={} reason={r:#x} recent_gpu:[{}] execs:[{}]",
                     crate::typed_common::tick_ms(),
-                    gpu_ring::dump()
+                    gpu_ring::dump(),
+                    exec_ring::dump()
                 ));
                 if pc_ring_enabled() {
                     crate::typed_common::trace_try(&format!(
