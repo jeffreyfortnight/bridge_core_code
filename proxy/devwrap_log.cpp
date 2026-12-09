@@ -7,9 +7,11 @@
 
 #include <windows.h>
 
+#include <array>
 #include <atomic>
 #include <cstdio>
 #include <memory>
+#include <mutex>
 #include <vector>
 #include <filesystem>
 #include <string>
@@ -18,6 +20,12 @@ namespace proxy::devwrap {
 namespace {
 
 std::atomic<usize> g_logger{0};
+
+std::string fmt_hex(u64 v) {
+  char buf[32];
+  std::snprintf(buf, sizeof(buf), "0x%llx", static_cast<unsigned long long>(v));
+  return buf;
+}
 
 std::optional<std::string> trace_dir() {
   if (const auto v = typed::env_get("RTC_PROXY_TRACE_DIR"); v && !v->empty()) return v;
@@ -265,4 +273,170 @@ std::string pc_create_ring_dump() {
   }
   return out;
 }
+
+bool drain_ctx_enabled() noexcept {
+  static const bool on = env_flag1("RTC_DIAG_DRAIN_CTX");
+  return on;
+}
+bool fence_trace_enabled() noexcept {
+  static const bool on = env_flag1("RTC_DIAG_FENCE_TRACE");
+  return on;
+}
+
+namespace pso_thread {
+namespace {
+struct Ent {
+  u16 slot = 0;
+  u32 hr = 0;
+  u64 t_ms = 0;
+  u64 out_val = 0;
+};
+thread_local Ent g_ring[N]{};
+thread_local u64 g_idx = 0;
+} // namespace
+
+bool enabled() noexcept {
+  static const bool on = env_flag1("RTC_DIAG_PSO_THREAD");
+  return on;
+}
+
+void note(usize slot, i32 hr, u64 out_val) noexcept {
+  if (!enabled()) return;
+  const u64 k = g_idx;
+  g_ring[k % N] = Ent{static_cast<u16>(slot), static_cast<u32>(hr), typed::tick_ms(), out_val};
+  g_idx = k + 1;
+}
+
+std::string dump_here() {
+  const u64 total = g_idx;
+  const usize n = total < N ? static_cast<usize>(total) : N;
+  if (n == 0) return "(empty)";
+  const usize start = static_cast<usize>(total - n) % N;
+  std::string out;
+  for (usize k = 0; k < n; ++k) {
+    const Ent& e = g_ring[(start + k) % N];
+    char buf[256];
+    std::snprintf(buf, sizeof(buf), " [%llu/%llu] slot=%s hr=%s out=%s t_ms=%llu",
+                  static_cast<unsigned long long>(k + 1), static_cast<unsigned long long>(n),
+                  fmt_hex(e.slot).c_str(), fmt_hex(e.hr).c_str(), fmt_hex(e.out_val).c_str(),
+                  static_cast<unsigned long long>(e.t_ms));
+    out += buf;
+  }
+  return out;
+}
+} // namespace pso_thread
+
+namespace gpu_ring {
+namespace {
+struct Ent {
+  u8 tag = 0;
+  u64 t_ms = 0;
+  u32 tid = 0;
+  u64 a = 0;
+  u64 b = 0;
+};
+std::mutex g_mutex;
+std::array<Ent, N> g_ring{};
+std::atomic<usize> g_idx{0};
+
+void push(u8 tag, u64 a, u64 b) noexcept {
+  if (!on()) return;
+  const u32 tid = typed::current_tid();
+  Ent e{tag, typed::tick_ms(), tid, a, b};
+  std::unique_lock<std::mutex> lock(g_mutex, std::try_to_lock);
+  if (!lock.owns_lock()) return;
+  const usize total = g_idx.load(std::memory_order_relaxed);
+  if ((tag == 2 || tag == 3 || tag == 5) && total != 0) {
+    Ent& last = g_ring[(total - 1) % N];
+    if (last.tag == tag && last.tid == tid) {
+      last.a = a;
+      last.b += 1;
+      last.t_ms = e.t_ms;
+      return;
+    }
+  }
+  const usize k = g_idx.fetch_add(1, std::memory_order_relaxed) % N;
+  g_ring[k] = e;
+}
+} // namespace
+
+bool on() noexcept {
+  static const bool f = [] {
+    const auto v = typed::env_get("RTC_DIAG_DEV_WATCH");
+    return v && *v == "1";
+  }();
+  return f;
+}
+
+void note_exec(u32 count, usize first_list) noexcept { push(1, count, first_list); }
+void note_signal(u64 value) noexcept { push(2, value, 0); }
+void note_wait(u64 value) noexcept { push(3, value, 0); }
+void note_fallback(usize res, u64 gpu_va) noexcept { push(4, res, gpu_va); }
+void note_subst(usize pso, usize) noexcept { push(5, pso, 1); }
+
+std::string dump() {
+  std::unique_lock<std::mutex> lock(g_mutex, std::try_to_lock);
+  if (!lock.owns_lock()) return "(busy)";
+  const usize total = g_idx.load(std::memory_order_relaxed);
+  const usize n = total < N ? total : N;
+  if (n == 0) return "(empty)";
+  const usize start = (total - n) % N;
+  std::string out;
+  for (usize k = 0; k < n; ++k) {
+    const Ent& e = g_ring[(start + k) % N];
+    const char* name = e.tag == 1 ? "EXEC" : e.tag == 2 ? "SIG" : e.tag == 3 ? "WAIT" : e.tag == 4 ? "FALLBACK" : e.tag == 5 ? "SUBST" : "?";
+    char buf[256];
+    std::snprintf(buf, sizeof(buf), " [%s t_ms=%llu tid=%u a=%s b=%s]", name,
+                  static_cast<unsigned long long>(e.t_ms), e.tid, fmt_hex(e.a).c_str(), fmt_hex(e.b).c_str());
+    out += buf;
+  }
+  return out;
+}
+} // namespace gpu_ring
+
+namespace exec_ring {
+namespace {
+struct E {
+  u64 seq = 0;
+  u64 t_ms = 0;
+  u32 tid = 0;
+  u32 count = 0;
+  usize first_list = 0;
+};
+std::mutex g_mutex;
+std::array<E, N> g_ring{};
+std::atomic<u64> g_seq{0};
+
+void record(u32 count, usize first_list, u64 t_ms, u32 tid) noexcept {
+  const u64 seq = g_seq.fetch_add(1, std::memory_order_relaxed);
+  E e{seq, t_ms, tid, count, first_list};
+  std::unique_lock<std::mutex> lock(g_mutex, std::try_to_lock);
+  if (lock.owns_lock()) g_ring[static_cast<usize>(seq) % N] = e;
+}
+} // namespace
+
+void note(u32 count, usize first_list) noexcept {
+  if (!gpu_ring::on()) return;
+  record(count, first_list, typed::tick_ms(), typed::current_tid());
+}
+
+std::string dump() {
+  std::unique_lock<std::mutex> lock(g_mutex, std::try_to_lock);
+  if (!lock.owns_lock()) return "(busy)";
+  const u64 total = g_seq.load(std::memory_order_relaxed);
+  if (total == 0) return "(empty)";
+  const u64 n = total < N ? total : N;
+  const u64 start = total - n;
+  std::string out = "total=" + std::to_string(total);
+  for (u64 k = start; k < total; ++k) {
+    const E& e = g_ring[static_cast<usize>(k) % N];
+    char buf[256];
+    std::snprintf(buf, sizeof(buf), " [EXEC#%llu t_ms=%llu tid=%u count=%u list=%s]",
+                  static_cast<unsigned long long>(e.seq), static_cast<unsigned long long>(e.t_ms), e.tid,
+                  e.count, fmt_hex(e.first_list).c_str());
+    out += buf;
+  }
+  return out;
+}
+} // namespace exec_ring
 } // namespace proxy::devwrap

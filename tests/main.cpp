@@ -11,6 +11,7 @@ int main() {
   std::size_t run = 0;
   for (const auto& test : check::cases()) {
     std::printf("[ RUN  ] %s\n", test.name);
+    std::fflush(stdout);
     test.fn();
     ++run;
   }

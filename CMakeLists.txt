@@ -76,6 +76,7 @@ add_executable(bridge_tests
   tests/test_verify_ctx.cpp
   tests/test_inflate.cpp
   tests/test_inject.cpp
+  tests/test_objwrap.cpp
   tests/test_page_ledger.cpp
   tests/test_page_pool.cpp
   tests/test_phys_map.cpp
@@ -149,7 +150,8 @@ foreach(mod ${BRIDGE_PROXY_MODULES})
   elseif(mod STREQUAL "gfx_x")
     target_sources(bridge_proxy_${mod} PRIVATE
       proxy/vt_audit.cpp proxy/stop_ring.cpp proxy/null_ring.cpp proxy/heapwrap.cpp proxy/fwd_tramp.asm
-      proxy/devwrap_log.cpp proxy/reswrap.cpp proxy/verify_ctx.cpp proxy/handlers/diag_hooks_gfx.cpp)
+      proxy/devwrap_log.cpp proxy/reswrap.cpp proxy/verify_ctx.cpp proxy/handlers/diag_hooks_gfx.cpp
+      proxy/objwrap.cpp proxy/objwrap_tramp.asm)
   else()
     target_sources(bridge_proxy_${mod} PRIVATE proxy/diag_hooks.cpp)
   endif()
@@ -199,6 +201,8 @@ target_sources(bridge_tests PRIVATE
   proxy/fwd_tramp.asm
   proxy/reswrap.cpp
   proxy/verify_ctx.cpp
+  proxy/objwrap.cpp
+  proxy/objwrap_tramp.asm
   ${BRIDGE_PROXY_GEN_DIR}/gfx_x_generated.cpp)
 target_include_directories(bridge_tests PRIVATE ${BRIDGE_PROXY_GEN_DIR})
 target_link_libraries(bridge_tests PRIVATE ntdll)
