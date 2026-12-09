@@ -183,6 +183,13 @@ p50/p95/p99).
   the process exits. Revisit before E5.
 - `RTC_D3D12_DEBUG=1` moves the fatal to `IMG+0x247af2d` at ~18 s (MEASURED b4-debug); it is a
   perturbation, not a verdict source for the create wall.
+- J6 (2026-12-09, `docs/evidence/j6/summary.md`): the checked-create ledger shows forwarded
+  creates are clean except exactly at the wall: the alternate endpoints are title asserts on a
+  failed create (`0x80070057` DS|UAV 2048² on ledger2's last entry; committed-fallback
+  `0x8007000e` E_OUTOFMEMORY on diag1's create #218 -> `IMG+0x1647d03`). Machine free commit
+  drifted 14.4 -> 12.3 GiB during the 2026-12-09 session (runner floor is 12 GiB) — check host
+  background load before blaming the layer for run variance; the dominant `0x2474606`
+  endpoint still has no failing forwarded create before DEVLOST.
 - `RTC_SLOT85_HEAP_CACHE` keeps one PC heap per allocation base for the process lifetime; never
   freed while the cache lives. Fine for short runs; revisit for long sessions (heap debt).
   Free commit drifts ~0.2-0.3 GiB per run (30.8 -> 30.0 GiB over four runs).
