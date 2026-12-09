@@ -614,6 +614,12 @@ unsafe fn ensure_placeholder_page(target: usize) -> Result<(), u32> {
             let alloc_base = unsafe { query_alloc_base(target) };
             let unmap_at = if alloc_base != 0 { alloc_base } else { target };
             if let Some(f) = unmap_view_of_file_ex() {
+                // J9d: per-page views have target==view base (Ex there works,
+                // S8 shape); merged-VAD alloc_base is NOT a view base (Ex
+                // fails gle=487 MEASURED) — try target first, then alloc_base.
+                if unsafe { f(target as *mut c_void, 0x2) } != 0 {
+                    return Ok(());
+                }
                 if unsafe { f(unmap_at as *mut c_void, 0x2) } != 0 {
                     return Ok(());
                 }
