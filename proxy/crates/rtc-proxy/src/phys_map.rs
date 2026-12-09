@@ -104,6 +104,33 @@ type MapViewOfFile3Fn = unsafe extern "system" fn(
     param_count: u32,
 ) -> *mut c_void;
 
+type UnmapViewOfFileExFn = unsafe extern "system" fn(*const c_void, u32) -> i32;
+
+unsafe fn unmap_view_of_file_ex() -> Option<UnmapViewOfFileExFn> {
+    use core::sync::atomic::{AtomicUsize, Ordering::Relaxed};
+    static P: AtomicUsize = AtomicUsize::new(0);
+    let p = P.load(Relaxed);
+    if p != 0 {
+        return Some(unsafe { core::mem::transmute(p) });
+    }
+    let mut f: *const c_void = core::ptr::null();
+    for dll in [b"kernelbase.dll\0".as_slice(), b"kernel32.dll\0".as_slice()] {
+        let module = unsafe { GetModuleHandleA(dll.as_ptr()) };
+        if module.is_null() {
+            continue;
+        }
+        f = unsafe { GetProcAddress(module, b"UnmapViewOfFileEx\0".as_ptr()) };
+        if !f.is_null() {
+            break;
+        }
+    }
+    if f.is_null() {
+        return None;
+    }
+    P.store(f as usize, Relaxed);
+    Some(unsafe { core::mem::transmute(f) })
+}
+
 unsafe fn map_view_of_file3() -> Option<MapViewOfFile3Fn> {
     use core::sync::atomic::{AtomicUsize, Ordering::Relaxed};
     static P: AtomicUsize = AtomicUsize::new(0);
@@ -476,6 +503,25 @@ unsafe fn query_state_full(addr: usize) -> (u32, u32, usize) {
     (mbi.state, mbi.ty, mbi.region_size)
 }
 
+unsafe fn query_alloc_base(addr: usize) -> usize {
+    let mut mbi = Mbi {
+        base: 0,
+        alloc_base: 0,
+        alloc_protect: 0,
+        partition_id: 0,
+        _pad1: 0,
+        region_size: 0,
+        state: 0,
+        protect: 0,
+        ty: 0,
+        _pad2: 0,
+    };
+    if unsafe { VirtualQuery(addr as *const c_void, &mut mbi, core::mem::size_of::<Mbi>()) } == 0 {
+        return 0;
+    }
+    mbi.alloc_base
+}
+
 unsafe fn query_state(addr: usize) -> (u32, u32) {
     let (s, t, _) = unsafe { query_state_full(addr) };
     (s, t)
@@ -489,17 +535,39 @@ unsafe fn ensure_placeholder_page(target: usize) -> Result<(), u32> {
     let (state, _ty, size) = unsafe { query_state_full(target) };
     match state {
         MEM_COMMIT => {
-            if unsafe { UnmapViewOfFile(target as *mut c_void) } == 0 {
-                return Err(unsafe { GetLastError() });
+            // J9: remap of an interior page inside a multi-page view.
+            // Correct primitive (probe-verified S8/S9, placeholder_probe2):
+            // UnmapViewOfFileEx(view_base, UNMAP_VIEW_RELEASE_PRESERVE_PLACEHOLDER)
+            // restores the placeholder over the whole view; the caller then
+            // splits the interior page and MapViewOfFile3s it. Plain
+            // UnmapViewOfFile(view_base) also works but leaves a FREE hole
+            // (handled by the re-reserve below). Interior UnmapViewOfFile and
+            // VirtualFree-preserve both fail (gle=487/87 MEASURED).
+            let alloc_base = unsafe { query_alloc_base(target) };
+            let unmap_at = if alloc_base != 0 { alloc_base } else { target };
+            if let Some(f) = unmap_view_of_file_ex() {
+                if unsafe { f(unmap_at as *mut c_void, 0x2) } != 0 {
+                    return Ok(());
+                }
+            }
+            if unsafe { UnmapViewOfFile(unmap_at as *mut c_void) } == 0 {
+                let e = unsafe { GetLastError() };
+                crate::typed_common::trace(&format!(
+                    "PHYS ensure unmap fail target={target:#x} alloc_base={alloc_base:#x} gle={e}"
+                ));
+                return Err(e);
             }
         }
         MEM_RESERVE => {
-            // A placeholder we could not split (MEASURED: the last page of a large
-            // placeholder). Rebuild it only when it is exactly one page, so a failed
-            // split can never release a larger range.
-            if size != PAGE {
-                return Err(ERROR_INVALID_ADDRESS);
+            // J9: a multi-page placeholder remainder is already the form
+            // MapViewOfFile3 needs (it splits the placeholder itself) — the
+            // split-free VirtualFree above fails on RESERVE pages, which is
+            // why we are here. Returning Ok lets the caller map directly
+            // (MEASURED gle=487 at f2cc4b for exactly this case).
+            if size > PAGE {
+                return Ok(());
             }
+            // Exactly one page: keep the P-0033 rebuild (last-page split limit).
             if unsafe { VirtualFree(target as *mut c_void, 0, MEM_RELEASE) } == 0 {
                 return Err(unsafe { GetLastError() });
             }
