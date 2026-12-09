@@ -207,6 +207,7 @@ mod win {
 static DRED_WALL_DUMPED: AtomicU32 = AtomicU32::new(0);
     // J9f: once-per-process cold dump at the first IMG+0x131a2ad hit.
     static MARK_DUMPED: AtomicU32 = AtomicU32::new(0);
+
     // J9g DIAG: DR0 state machine for the marker-check epilogue (0 idle, 1 at call
     // site, 2 at return). Armed on the marker thread from the MARKOBJ dump.
     static MARK_DR_STATE: AtomicU32 = AtomicU32::new(0);

@@ -1534,6 +1534,15 @@ fn bufsrv0_skip() -> bool {
     *F.get_or_init(|| std::env::var("RTC_DEV_BUFSRV0_SKIP").map(|v| v == "1").unwrap_or(false))
 }
 
+/// J9h A/B (RTC_DEV_MARK133_SKIP=1): refuse slot-133 placements whose caller is
+/// checker-A's epilogue (return IMG+0x193e2db). Discriminator: if the post-J9g
+/// 0x887A0001 flip comes from the marker-phase placements, refusing them moves
+/// the wall (back to the null-out dispatch); if it persists, placements are innocent.
+fn mark133_skip() -> bool {
+    static F: OnceLock<bool> = OnceLock::new();
+    *F.get_or_init(|| std::env::var("RTC_DEV_MARK133_SKIP").map(|v| v == "1").unwrap_or(false))
+}
+
 /// J9g A/B (RTC_DEV_VIEW_SKIP=1): do not forward RTV/DSV creation to PC.
 /// Discriminator for the post-J9g device loss: if the burst of forwarded
 /// view creates is what removes the device, skipping them moves the wall.
@@ -1560,11 +1569,89 @@ unsafe extern "system" fn dev_create_dsv_skip(
     pso_thread::note(21, S_OK, dest as u64);
 }
 
+/// J9h DIAG: descriptor-heap capacity accounting (pso-thread overrides only).
+/// Records (heap, type, num, cpu_base, inc) at CreateDescriptorHeap; view
+/// overrides check dest handles against the recorded ranges (first 16 misses).
+static HEAPCAP: Mutex<Vec<(usize, u32, u32, usize, usize)>> = Mutex::new(Vec::new());
+static VIEWCAP_LOGGED: AtomicU32 = AtomicU32::new(0);
+
+fn viewcap_check(kind: &str, dest: usize) {
+    if dest == 0 {
+        return;
+    }
+    let g = match HEAPCAP.lock() {
+        Ok(g) => g,
+        Err(_) => return,
+    };
+    for &(_heap, _ty, num, base, inc) in g.iter() {
+        if inc != 0 && dest >= base && dest < base + (num as usize) * inc {
+            return;
+        }
+    }
+    if VIEWCAP_LOGGED.fetch_add(1, Relaxed) < 16 {
+        let near = g
+            .iter()
+            .take(4)
+            .map(|(h, ty, num, b, i)| format!("heap={h:#x} ty={ty} num={num} base={b:#x} inc={i}"))
+            .collect::<Vec<_>>()
+            .join(";");
+        crate::typed_common::trace_try(&format!(
+            "VIEWCAP kind={kind} dest={dest:#x} outside recorded heaps [{near}] t_ms={}",
+            crate::typed_common::tick_ms()
+        ));
+    }
+}
+
+unsafe extern "system" fn dev_create_desc_heap(
+    this: *mut c_void,
+    desc: *const c_void,
+    iid: *const Guid,
+    out: *mut *mut c_void,
+) -> i32 {
+    let w = unsafe { &*(this as *const DevWrap) };
+    if w.real.is_null() || desc.is_null() || out.is_null() {
+        return E_INVALIDARG;
+    }
+    let vt = unsafe { *(w.real as *const *const usize) };
+    let f: unsafe extern "system" fn(*mut c_void, *const c_void, *const Guid, *mut *mut c_void) -> i32 =
+        unsafe { core::mem::transmute(*vt.add(14)) };
+    let hr = unsafe { f(w.real, desc, iid, out) };
+    if hr >= 0 && !(*out).is_null() && readable(desc as usize, 16) {
+        let ty = unsafe { core::ptr::read_unaligned(desc as *const u32) };
+        let num = unsafe { core::ptr::read_unaligned((desc as usize + 4) as *const u32) };
+        let heap = *out;
+        // GetCPUDescriptorHandleForHeapStart: D3D12Core out-param convention (slot 9).
+        let hvt = unsafe { *(heap as *const *const usize) };
+        let get_cpu: unsafe extern "system" fn(*mut c_void, *mut u64) -> *mut c_void =
+            unsafe { core::mem::transmute(*hvt.add(9)) };
+        let mut base: u64 = 0;
+        unsafe { get_cpu(heap, &mut base) };
+        let get_inc: unsafe extern "system" fn(*mut c_void, u32) -> u32 =
+            unsafe { core::mem::transmute(*vt.add(15)) };
+        let inc = unsafe { get_inc(w.real, ty) } as usize;
+        let mut recorded = false;
+        if let Ok(mut g) = HEAPCAP.lock() {
+            if g.len() < 128 {
+                g.push((heap as usize, ty, num, base as usize, inc));
+                recorded = true;
+            }
+        }
+        if recorded {
+            crate::typed_common::trace_try(&format!(
+                "HEAPCAP heap={heap:p} ty={ty} num={num} base={base:#x} inc={inc} t_ms={}",
+                crate::typed_common::tick_ms()
+            ));
+        }
+    }
+    hr
+}
+
 unsafe extern "system" fn dev_create_cbv(this: *mut c_void, desc: *const c_void, dest: usize) {
     let w = unsafe { &*(this as *const DevWrap) };
     if w.real.is_null() {
         return;
     }
+    viewcap_check("CBV", dest);
     let vt = unsafe { *(w.real as *const *const usize) };
     let f: unsafe extern "system" fn(*mut c_void, *const c_void, usize) =
         unsafe { core::mem::transmute(*vt.add(17)) };
@@ -1677,7 +1764,13 @@ unsafe fn view_anomaly_check(kind: &str, res: *mut c_void, desc: *const c_void, 
     if dim_ok && mip_ok && fmt_ok {
         return;
     }
-    if anom_counter(kind).fetch_add(1, Relaxed) >= 16 {
+    // J9h: format-only mismatches get their own budget so the NumElements=0
+    // buffer class cannot starve them out in the marker phase.
+    static FMT_ANOM: AtomicU32 = AtomicU32::new(0);
+    if dim_ok && mip_ok && FMT_ANOM.fetch_add(1, Relaxed) >= 64 {
+        return;
+    }
+    if !(dim_ok && mip_ok) && anom_counter(kind).fetch_add(1, Relaxed) >= 64 {
         return;
     }
     let mut hex = String::new();
@@ -1704,6 +1797,7 @@ unsafe extern "system" fn dev_create_srv(
         return;
     }
     unsafe { view_anomaly_check("SRV", res, desc, dest, 12) };
+    viewcap_check("SRV", dest);
     // J9g A/B (RTC_DEV_NULLSRV_SKIP=1): do not forward null-resource SRV creates.
     // The 0x887A0001 flip lands in the same ms as a run of null SRVs (depth-class
     // formats 115/119/120 captured); a skipped null SRV leaves a zero descriptor,
@@ -1745,6 +1839,7 @@ unsafe extern "system" fn dev_create_rtv(
         return;
     }
     unsafe { view_anomaly_check("RTV", res, desc, dest, 8) };
+    viewcap_check("RTV", dest);
     let vt = unsafe { *(w.real as *const *const usize) };
     let f: unsafe extern "system" fn(*mut c_void, *mut c_void, *const c_void, usize) =
         unsafe { core::mem::transmute(*vt.add(20)) };
@@ -1764,6 +1859,7 @@ unsafe extern "system" fn dev_create_dsv(
     }
     // DSV desc: Format, ViewDimension, Flags, union{MipSlice@12,...}
     unsafe { view_anomaly_check("DSV", res, desc, dest, 12) };
+    viewcap_check("DSV", dest);
     let vt = unsafe { *(w.real as *const *const usize) };
     let f: unsafe extern "system" fn(*mut c_void, *mut c_void, *const c_void, usize) =
         unsafe { core::mem::transmute(*vt.add(21)) };
@@ -1798,6 +1894,7 @@ fn ensure_vtbl() {
                 2 => w_release as usize,
                 25 => STUB_SRET[0] as usize,
                 26 => STUB_SRET[1] as usize,
+                14 if pso_thread::enabled() => dev_create_desc_heap as usize,
                 17 if pso_thread::enabled() => dev_create_cbv as usize,
                 18 if pso_thread::enabled() || nullsrv_skip() || bufsrv0_skip() => dev_create_srv as usize,
                 19 if pso_thread::enabled() => dev_create_uav as usize,
@@ -2368,6 +2465,30 @@ unsafe extern "system" fn create_descriptor_heap_x(
             desc4 = [d[0], d[1], d[2], d[3]];
         }
         unsafe { *out = crate::heapwrap::wrap_console(raw, console_start, desc4) };
+        // J9h: capacity record for the title-visible console heap (wrapper CPU
+        // base + console increments), consumed by viewcap_check in view overrides.
+        if let Some(d) = words {
+            let step = console_increment(d[0]).unwrap_or(0) as usize;
+            let num = if d[0] == 4 && d[1] == 0 { 2048 } else { d[1] };
+            let cpu = unsafe { crate::heapwrap::heap_get_cpu_handle(*out) } as usize;
+            if step > 0 && cpu != 0 {
+                let mut recorded = false;
+                if let Ok(mut g) = HEAPCAP.lock() {
+                    if g.len() < 128 {
+                        g.push((*out as usize, d[0], num, cpu, step));
+                        recorded = true;
+                    }
+                }
+                if recorded {
+                    crate::typed_common::trace_try(&format!(
+                        "HEAPCAP heap={:p} ty={} num={num} base={cpu:#x} inc={step} t_ms={}",
+                        *out,
+                        d[0],
+                        crate::typed_common::tick_ms()
+                    ));
+                }
+            }
+        }
         // P-0038 В§1.1: one line that proves the placement recognition in a SINGLE run вЂ” the
         // address read from the console tail, the base the heap wrapper will hand out, and both
         // getters as the title would see them. Equal values mean the tail was recognised; a
@@ -4651,6 +4772,12 @@ fn slot85_msaa_committed() -> bool {
     })
 }
 
+/// J9h A/B: pass no OptimizedClearValue to PC placed creates (see call site).
+fn placed_clear_drop() -> bool {
+    static FLAG: OnceLock<bool> = OnceLock::new();
+    *FLAG.get_or_init(|| std::env::var("RTC_DEV_PLACED_CLEAR_DROP").map(|v| v == "1").unwrap_or(false))
+}
+
 /// P-0039 (default OFF): reuse one opened heap per allocation base instead of opening a fresh
 /// multi-GB heap for every placement. MEASURED P-0038: 37 opens of the same growing region
 /// exhausted the PC heap budget and call #38 answered E_OUTOFMEMORY.
@@ -4940,6 +5067,15 @@ unsafe extern "system" fn create_placed_resource_x_impl(
         return E_POINTER;
     }
     *out = null_mut();
+
+    if mark133_skip()
+        && n > 4000
+        && unsafe { crate::heapwrap::caller_desc() }.ends_with("+0x193e2db")
+    {
+        dlog!("DEV slot=0x85 (#{n}) marker-epilogue caller -> E_OUTOFMEMORY (RTC_DEV_MARK133_SKIP=1 A/B)");
+        pso_thread::note(133, E_OUTOFMEMORY, 0);
+        return E_OUTOFMEMORY;
+    }
 
     let asked = unsafe { guid_at(iid as usize) };
     let guard = crate::diag_veh::guard_state()
@@ -5233,7 +5369,15 @@ unsafe extern "system" fn create_placed_resource_x_impl(
         heap_offset = aligned;
     }
     let mut res: *mut c_void = null_mut();
-    let hr = place(real, heap, heap_offset, desc_copy.as_ptr() as *const c_void, st, clear, iid, &mut res);
+    // J9h A/B (RTC_DEV_PLACED_CLEAR_DROP=1): pass no OptimizedClearValue to PC
+    // placed creates. The post-J9g flip lands after placements carrying clear
+    // values (MARKDR samples); committed paths already retry without clear (S8).
+    let clear_arg = if placed_clear_drop() {
+        core::ptr::null()
+    } else {
+        clear
+    };
+    let hr = place(real, heap, heap_offset, desc_copy.as_ptr() as *const c_void, st, clear_arg, iid, &mut res);
     dlog!("DEV slot=0x85 (#{}) REAL CreatePlacedResource hr={:#x} res={:p} off={:#x}", n, hr as u32, res, heap_offset);
     if create_log_enabled() {
         let width = unsafe { core::ptr::read_unaligned((desc as *const u64).add(2)) };

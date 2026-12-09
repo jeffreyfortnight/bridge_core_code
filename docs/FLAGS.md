@@ -70,7 +70,9 @@ Defaults live in the code; the production values live in `tools/scratch/bounded_
 | RTC_DIAG_MARK_DR | 0 | J9g: one-shot DR0 on the marker thread at checker-A epilogue IMG+0x193e2d4; dumps target object/vtable module then HRESULT (MARKDR lines). DIAG-cold, default OFF (-DiagMarkDr) |
 | RTC_DEV_VIEW_SKIP | 0 | J9g A/B: do not forward slot 20/21 (RTV/DSV) creates to PC (UAV-skip precedent, J8). Discriminator for the post-J9g 0x887A0001 wall. Default OFF (-ViewSkip) |
 | RTC_DEV_NULLSRV_SKIP | 0 | J9g A/B: do not forward null-resource SRV creates (slot 18 override; skipped call leaves a zero descriptor = PC null SRV). REFUTED as the J9g remover (nsrv1: same wall/timing). Default OFF (-NullSrvSkip) |
-| RTC_DEV_BUFSRV0_SKIP | 0 | J9h A/B: do not forward BUFFER SRVs with NumElements==0 (all VIEWANOM SRV hits share NumElements=0 on UNKNOWN-format buffers). Default OFF (-BufSrv0Skip) |
+| RTC_DEV_BUFSRV0_SKIP | 0 | J9h A/B: do not forward BUFFER SRVs with NumElements==0 (all VIEWANOM SRV hits share NumElements=0 on UNKNOWN-format buffers). REFUTED as remover (buf0-1/2 same wall). Default OFF (-BufSrv0Skip) |
+| RTC_DEV_PLACED_CLEAR_DROP | 0 | J9h A/B: pass no OptimizedClearValue to PC placed creates (slot 133). REFUTED as remover (clr1/2 same wall). Default OFF (-PlacedClearDrop) |
+| RTC_DEV_MARK133_SKIP | 0 | J9h A/B: refuse slot-133 placements whose caller is checker-A epilogue (return IMG+0x193e2db) with E_OUTOFMEMORY. Discriminator for placements as the post-J9g 0x887A0001 source. Default OFF (-Mark133Skip) |
 | RTC_COMMIT_TRACE | 0 | P-0037: launcher-only, after the target has exited — samples free commit at +8/+30/+120 s to separate the kernel-teardown artifact from real drift. No per-call cost; default OFF |
 
 ## A/B gates (default OFF; the old path stays reproducible)

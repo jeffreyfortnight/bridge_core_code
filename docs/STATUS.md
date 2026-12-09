@@ -171,10 +171,12 @@ E1k gate still open: no post-J8 run has `fatal=0` (every run dies at 2474606 ~41
    (per-kind counters, header-correct offsets), NumElements=0 buffer-SRV skip A/B unchanged,
    null-SRV skip unchanged, direct resource calls clean (RESFR), debug layer dies at ~2.5 s
    before the marker phase (dead instrument, J7 reconfirmed). MARKDR 9/9 samples now S_OK.
-   Next: descriptor-heap capacity accounting (handles vs NumDescriptors at the flip) and
-   placement-offset audit. External packs via owner mediation (must carry repo links);
-   filed at `docs/evidence/j9h-external/summary.md`. Owner rule: GDKX headers are extracted
-   at `gdkx/headers/` (git-ignored).
+   Next: descriptor-heap capacity REFUTED (VIEWCAP: all dest handles inside recorded
+   console heaps); placements remain prime suspect but the mark133 gate test is confounded
+   by the null-out dispatch death at the same phase time. External pack #3 via owner
+   mediation (must carry repo links); pack #1 filed at
+   `docs/evidence/j9h-external/summary.md`. Owner rule: GDKX headers are extracted at
+   `gdkx/headers/` (git-ignored).
 2. Watchdog stall (IMG+0x2215c35): why the main loop stalls after the marker pass (thread stacks
    at stall from the launcher hang dump; suspect an unsignalled fence/frame wait — disabling the
    title watchdog itself is not a fix).

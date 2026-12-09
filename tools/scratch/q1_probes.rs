@@ -1,0 +1,368 @@
+// J9h offline probes (external pack #2 Q1 candidates a-d + null SRV + SRV cast).
+// Real PC device only, no game. Each candidate runs as its own process invocation
+// (arg1) so a driver crash/removal in one cannot poison the others.
+// Build: rustc -O tools/scratch/q1_probes.rs -o tools/scratch/q1_probes.exe
+// Run:   q1_probes.exe <a|b|c|d|nullsrv|cast|heapstart>
+#![allow(non_snake_case, dead_code, improper_ctypes, unsafe_op_in_unsafe_fn)]
+
+use std::ffi::c_void;
+use std::ptr::null_mut;
+
+#[link(name = "d3d12")]
+unsafe extern "system" {
+    fn D3D12CreateDevice(adapter: *mut c_void, min_fl: u32, iid: *const Guid, out: *mut *mut c_void) -> i32;
+    fn Sleep(ms: u32);
+}
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+struct Guid { d1: u32, d2: u16, d3: u16, d4: [u8; 8] }
+
+const IID_DEVICE: Guid = Guid { d1: 0x1898_19f1, d2: 0x1db6, d3: 0x4b57, d4: [0xbe, 0x54, 0x18, 0x21, 0x33, 0x9b, 0x85, 0xf7] };
+const IID_HEAP: Guid = Guid { d1: 0x8efb_471d, d2: 0x616c, d3: 0x4f49, d4: [0x90, 0xf7, 0x12, 0x7b, 0xb7, 0x63, 0xfa, 0x51] };
+const IID_RESOURCE: Guid = Guid { d1: 0x6964_42be, d2: 0xa72e, d3: 0x4059, d4: [0xbc, 0x79, 0x5b, 0x5c, 0x98, 0x04, 0x0f, 0xad] };
+const IID_FENCE: Guid = Guid { d1: 0x0d5b_29c1, d2: 0x01e5, d3: 0x4b4a, d4: [0x95, 0x27, 0x9b, 0x84, 0x77, 0x8b, 0x97, 0x57] };
+const IID_QUEUE: Guid = Guid { d1: 0x0e3d_4a56, d2: 0x3a7b, d3: 0x4c94, d4: [0x9e, 0x9e, 0x85, 0x5c, 0x5d, 0x88, 0xbe, 0x5e] };
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+struct ResDesc {
+    dimension: u32, alignment: u64, width: u64, height: u32,
+    depth_or_array: u16, mip_levels: u16, format: u32,
+    sample_count: u32, sample_quality: u32, layout: u32, flags: u32,
+}
+
+type CallDev = unsafe extern "system" fn(*mut c_void, *const u32, *const Guid, *mut *mut c_void) -> i32;
+type GetReason = unsafe extern "system" fn(*mut c_void) -> i32;
+type ViewFn = unsafe extern "system" fn(*mut c_void, *mut c_void, *const u32, usize);
+type RelFn = unsafe extern "system" fn(*mut c_void) -> u32;
+
+fn vt(p: *mut c_void, slot: usize) -> usize { unsafe { *(*(p as *const *const usize)).add(slot) } }
+fn reason(dev: *mut c_void) -> i32 {
+    unsafe { let f: GetReason = core::mem::transmute(vt(dev, 37)); f(dev) }
+}
+fn poll_removed(dev: *mut c_void, tag: &str) {
+    for i in 0..200 {
+        let r = reason(dev);
+        if r != 0 { println!("[{tag}] REMOVED at +{}ms reason={r:#010x}", i * 5); return; }
+        unsafe { Sleep(5) };
+    }
+    println!("[{tag}] no removal in 1s");
+}
+fn release(p: *mut c_void) {
+    if !p.is_null() { unsafe { let f: RelFn = core::mem::transmute(vt(p, 2)); f(p); } }
+}
+fn device() -> *mut c_void {
+    unsafe {
+        let mut dev = null_mut();
+        let hr = D3D12CreateDevice(null_mut(), 0xC000, &IID_DEVICE, &mut dev);
+        println!("device hr={hr:#x}");
+        assert!(hr >= 0 && !dev.is_null());
+        dev
+    }
+}
+fn make_heap(dev: *mut c_void, ty: u32, num: u32) -> (*mut c_void, usize, usize) {
+    unsafe {
+        let hd: [u32; 4] = [ty, num, 1, 1];
+        let f: CallDev = core::mem::transmute(vt(dev, 14));
+        let mut heap = null_mut();
+        let hr = f(dev, hd.as_ptr(), &IID_HEAP, &mut heap);
+        println!("heap ty={ty} num={num} hr={hr:#x}");
+        assert!(hr >= 0 && !heap.is_null());
+        let get_inc: unsafe extern "system" fn(*mut c_void, u32) -> u32 = core::mem::transmute(vt(dev, 15));
+        let inc = get_inc(dev, ty) as usize;
+        // Q2 ABI: GetCPUDescriptorHandleForHeapStart (heap slot 9) takes out in RDX.
+        let hvt = *(heap as *const *const usize);
+        let bytes = std::slice::from_raw_parts(*hvt.add(9) as *const u8, 16);
+        println!("heap slot9 first bytes: {:02x?}", bytes);
+        let get_cpu: unsafe extern "system" fn(*mut c_void, *mut u64) -> *mut c_void =
+            core::mem::transmute(*hvt.add(9));
+        let mut start: u64 = 0;
+        get_cpu(heap, &mut start);
+        println!("heap cpu start={start:#x} inc={inc}");
+        (heap, start as usize, inc)
+    }
+}
+fn tex2d(fmt: u32, flags: u32, layout: u32) -> ResDesc {
+    ResDesc { dimension: 3, alignment: 0, width: 256, height: 256, depth_or_array: 1,
+        mip_levels: 1, format: fmt, sample_count: 1, sample_quality: 0, layout, flags }
+}
+fn committed(dev: *mut c_void, d: &ResDesc, heap_flags: u32) -> (*mut c_void, i32) {
+    unsafe {
+        // heap props: type DEFAULT=1, cpu=0, pool=0, masks=1/1 (zero masks invalid here)
+        let props: [u32; 5] = [1, 0, 0, 1, 1];
+        let f: unsafe extern "system" fn(*mut c_void, *const u32, u32, *const ResDesc, u32, *const c_void, *const Guid, *mut *mut c_void) -> i32 =
+            core::mem::transmute(vt(dev, 27));
+        let mut out = null_mut();
+        let hr = f(dev, props.as_ptr(), heap_flags, d, 0, null_mut(), &IID_RESOURCE, &mut out);
+        (out, hr)
+    }
+}
+
+fn cand_a(dev: *mut c_void) {
+    unsafe {
+        // placed resource with mismatched clear format
+        let props: [u32; 5] = [1, 0, 0, 0, 0];
+        #[repr(C)] struct HeapDesc { size: u64, props: [u32; 5], flags: u32 }
+        let hd = HeapDesc { size: 64 << 20, props, flags: 8 }; // ALLOW_ONLY_RT_DS_TEXTURES
+        let create_heap: unsafe extern "system" fn(*mut c_void, *const HeapDesc, *const Guid, *mut *mut c_void) -> i32 =
+            core::mem::transmute(vt(dev, 28));
+        let mut heap = null_mut();
+        let hr = create_heap(dev, &hd, &IID_HEAP, &mut heap);
+        println!("createheap hr={hr:#x}");
+        let d = tex2d(28, 1, 0); // R8G8B8A8_UNORM, RT
+        #[repr(C)] struct Clear { format: u32, rgba: [f32; 4] }
+        let bad = Clear { format: 42, rgba: [0.0; 4] }; // R32_UINT != resource format
+        let place: unsafe extern "system" fn(*mut c_void, *mut c_void, u64, *const ResDesc, u32, *const c_void, *const Guid, *mut *mut c_void) -> i32 =
+            core::mem::transmute(vt(dev, 29));
+        let mut res = null_mut();
+        let hr = place(dev, heap, 0, &d, 0, &bad as *const Clear as *const c_void, &IID_RESOURCE, &mut res);
+        println!("placed bad-clear hr={hr:#x} res={res:p}");
+        poll_removed(dev, "clear-mismatch");
+        release(res); release(heap);
+    }
+}
+
+fn cand_b(dev: *mut c_void) {
+    let (heap, start, inc) = make_heap(dev, 2, 16); // RTV heap type=2
+    let rtv: ViewFn = unsafe { core::mem::transmute(vt(dev, 20)) };
+    // (layout, flags, heap_flags, name): layout 3=64KB_STD_SWIZZLE, 1=ROW_MAJOR, 0=UNKNOWN
+    let cases = [
+        (3u32, 1u32, 0u32, "swizzle+rt"),
+        (3, 0x10, 0x2, "swizzle+crossadapter"),
+        (1, 0x10, 0x2, "rowmajor+crossadapter"),
+        (0, 1, 0, "unknown+rt"),
+    ];
+    for (i, (layout, flags, hf, name)) in cases.iter().enumerate() {
+        let d = tex2d(28, *flags, *layout);
+        let (res, hr) = committed(dev, &d, *hf);
+        println!("{name}: create hr={hr:#x} res={res:p}");
+        if hr >= 0 && !res.is_null() {
+            let vd: [u32; 6] = [28, 4, 0, 0, 0, 0]; // fmt, TEXTURE2D, mip0, plane0,...
+            unsafe { rtv(dev, res, vd.as_ptr(), start + i * inc) };
+            poll_removed(dev, name);
+        }
+        release(res);
+    }
+    release(heap);
+}
+
+fn cand_c(dev: *mut c_void) {
+    let (heap, start, inc) = make_heap(dev, 2, 8); // RTV heap, 8 descriptors
+    println!("inc_rtv={inc}");
+    let (res, hr) = committed(dev, &tex2d(28, 1, 0), 0);
+    println!("res hr={hr:#x}");
+    let rtv: ViewFn = unsafe { core::mem::transmute(vt(dev, 20)) };
+    let vd: [u32; 6] = [28, 4, 0, 0, 0, 0];
+    for slot in 0..8 {
+        unsafe { rtv(dev, res, vd.as_ptr(), start + slot * inc) };
+    }
+    println!("in-bounds writes done, reason={:#x}", reason(dev));
+    // first OOB slot (index 8) with correct stride
+    unsafe { rtv(dev, res, vd.as_ptr(), start + 8 * inc) };
+    println!("oob slot8 done, reason={:#x}", reason(dev));
+    poll_removed(dev, "heap-oob-correct-stride");
+    // console-stride flavour: handle at +8*128 from base (title assumes 128B RTV stride?)
+    unsafe { rtv(dev, res, vd.as_ptr(), start + 8 * 128) };
+    println!("oob console128 done, reason={:#x}", reason(dev));
+    poll_removed(dev, "heap-oob-console128");
+    release(res); release(heap);
+}
+
+fn cand_d(dev: *mut c_void) {
+    unsafe {
+        let create_fence: unsafe extern "system" fn(*mut c_void, u64, u32, *const Guid, *mut *mut c_void) -> i32 =
+            core::mem::transmute(vt(dev, 36));
+        let mut fence = null_mut();
+        let hr = create_fence(dev, 0, 0, &IID_FENCE, &mut fence);
+        println!("fence hr={hr:#x}");
+        // direct queue
+        #[repr(C)] struct QDesc { ty: u32, prio: i32, flags: u32, node: u32 }
+        let qd = QDesc { ty: 0, prio: 0, flags: 0, node: 0 };
+        let create_q: unsafe extern "system" fn(*mut c_void, *const QDesc, *const Guid, *mut *mut c_void) -> i32 =
+            core::mem::transmute(vt(dev, 8));
+        let mut q = null_mut();
+        let hr = create_q(dev, &qd, &IID_QUEUE, &mut q);
+        println!("queue hr={hr:#x}");
+        let qvt = *(q as *const *const usize);
+        // ID3D12CommandQueue: GetDevice7, ExecuteCommandLists8, UpdateTileMappings9,
+        // CopyTileMappings10, Signal11, Wait12.
+        let signal: unsafe extern "system" fn(*mut c_void, *mut c_void, u64) -> i32 = core::mem::transmute(*qvt.add(11));
+        let hr1 = signal(q, fence, 10);
+        let hr2 = signal(q, fence, 5);
+        println!("signal10 hr={hr1:#x} signal5(regress) hr={hr2:#x}");
+        poll_removed(dev, "fence");
+        release(fence); release(q);
+    }
+}
+
+fn cand_nullsrv(dev: *mut c_void) {
+    let (heap, start, inc) = make_heap(dev, 0, 128); // CBV_SRV_UAV
+    let srv: ViewFn = unsafe { core::mem::transmute(vt(dev, 18)) };
+    let mut slot = 0usize;
+    for dim in [2u32, 4, 9, 8, 1] {
+        let mut vd = [0u32; 8]; vd[0] = 42; vd[1] = dim; vd[2] = 0x1688;
+        unsafe { srv(dev, null_mut(), vd.as_ptr(), start + slot * inc) };
+        println!("early fmt42 dim={dim} reason={:#x}", reason(dev));
+        slot += 1;
+    }
+    for fmt in [120u32, 119, 115, 120, 119, 86] {
+        let mut vd = [0u32; 8]; vd[0] = fmt; vd[1] = 4; vd[2] = 0x1688;
+        unsafe { srv(dev, null_mut(), vd.as_ptr(), start + slot * inc) };
+        println!("late fmt={fmt} dim4 reason={:#x}", reason(dev));
+        slot += 1;
+        if reason(dev) != 0 { println!("REMOVED at fmt={fmt}"); break; }
+    }
+    poll_removed(dev, "nullsrv");
+    release(heap);
+}
+
+fn cand_cast(dev: *mut c_void) {
+    // SRV format cast: R9G9B9E5_SHAREDEXP (67) SRV on R32_UINT (42) texture (VIctory #3795 shape, AMD there; NVIDIA here)
+    let (heap, start, inc) = make_heap(dev, 0, 16);
+    let (res, hr) = committed(dev, &tex2d(42, 0, 0), 0);
+    println!("res42 hr={hr:#x}");
+    let srv: ViewFn = unsafe { core::mem::transmute(vt(dev, 18)) };
+    let mut vd = [0u32; 8]; vd[0] = 67; vd[1] = 4; vd[2] = 0x1688;
+    unsafe { srv(dev, res, vd.as_ptr(), start) };
+    println!("srv fmt67 on res42 done reason={:#x}", reason(dev));
+    poll_removed(dev, "cast67-on-42");
+    // and the reverse-class: correctly typed SRV control
+    let mut vd2 = [0u32; 8]; vd2[0] = 42; vd2[1] = 4; vd2[2] = 0x1688;
+    unsafe { srv(dev, res, vd2.as_ptr(), start + inc) };
+    println!("srv fmt42 control reason={:#x}", reason(dev));
+    release(res); release(heap);
+}
+
+fn srvbuf(dev: *mut c_void) {
+    let (heap, start, _inc) = make_heap(dev, 0, 8);
+    let buf = ResDesc { dimension: 1, alignment: 0, width: 4096, height: 1, depth_or_array: 1, mip_levels: 1, format: 0, sample_count: 1, sample_quality: 0, layout: 1, flags: 0 };
+    let (res, hr) = committed(dev, &buf, 0);
+    println!("buf hr={hr:#x}");
+    if res.is_null() { return; }
+    let srv: ViewFn = unsafe { core::mem::transmute(vt(dev, 18)) };
+    // BUFFER SRV: fmt=42(R32_UINT), dim=1, sh4=0x1688, FirstElement=0(u64), NumElements=16, Stride=4, Flags=0
+    let vd: [u32; 8] = [42, 1, 0x1688, 0, 0, 16, 4, 0];
+    unsafe { srv(dev, res, vd.as_ptr(), start) };
+    println!("srv buffer done reason={:#x}", reason(dev));
+    poll_removed(dev, "srvbuf");
+    release(res); release(heap);
+}
+
+fn cbvtest(dev: *mut c_void) {
+    let (heap, start, _inc) = make_heap(dev, 0, 8);
+    let buf = ResDesc { dimension: 1, alignment: 0, width: 4096, height: 1, depth_or_array: 1, mip_levels: 1, format: 0, sample_count: 1, sample_quality: 0, layout: 1, flags: 0 };
+    let (res, hr) = committed(dev, &buf, 0);
+    println!("buf hr={hr:#x}");
+    if res.is_null() { return; }
+    // GPU VA: ID3D12Resource slot 11 (by-value u64 return)
+    let gpuva: u64 = unsafe {
+        let rvt = *(res as *const *const usize);
+        let f: unsafe extern "system" fn(*mut c_void) -> u64 = core::mem::transmute(*rvt.add(11));
+        f(res)
+    };
+    println!("gpuva={gpuva:#x} reason={:#x}", reason(dev));
+    let cbv_desc: [u64; 2] = [gpuva, 256];
+    let cbv: unsafe extern "system" fn(*mut c_void, *const u64, usize) = unsafe { core::mem::transmute(vt(dev, 17)) };
+    unsafe { cbv(dev, cbv_desc.as_ptr(), start) };
+    println!("cbv done reason={:#x}", reason(dev));
+    poll_removed(dev, "cbv");
+    release(res); release(heap);
+}
+
+fn rtvtest(dev: *mut c_void) {
+    let (heap, start, _inc) = make_heap(dev, 2, 8);
+    let (res, hr) = committed(dev, &tex2d(28, 1, 0), 0);
+    println!("res hr={hr:#x}");
+    if res.is_null() { return; }
+    let rtv: ViewFn = unsafe { core::mem::transmute(vt(dev, 20)) };
+    let vd: [u32; 4] = [28, 4, 0, 0];
+    unsafe { rtv(dev, res, vd.as_ptr(), start) };
+    println!("rtv done reason={:#x}", reason(dev));
+    poll_removed(dev, "rtv");
+    release(res); release(heap);
+}
+
+fn heapstart(dev: *mut c_void) {
+    let _ = make_heap(dev, 0, 8);
+    println!("heapstart ok reason={:#x}", reason(dev));
+}
+
+fn null1(dev: *mut c_void, fmt: u32, dim: u32) {
+    let (heap, start, _inc) = make_heap(dev, 0, 8);
+    let srv: ViewFn = unsafe { core::mem::transmute(vt(dev, 18)) };
+    let mut vd = [0u32; 8]; vd[0] = fmt; vd[1] = dim; vd[2] = 0x1688;
+    unsafe { srv(dev, null_mut(), vd.as_ptr(), start) };
+    println!("nullsrv fmt={fmt} dim={dim} reason={:#x}", reason(dev));
+    poll_removed(dev, "null1");
+    release(heap);
+}
+
+fn cast2(dev: *mut c_void, resfmt: u32, srvfmt: u32) {
+    let (heap, start, _inc) = make_heap(dev, 0, 8);
+    let (res, hr) = committed(dev, &tex2d(resfmt, 1, 0), 0);
+    println!("res fmt={resfmt} hr={hr:#x}");
+    if res.is_null() { return; }
+    // GetDesc on the resource (D3D12Core out-param convention: fn(this, out)).
+    unsafe {
+        let rvt = *(res as *const *const usize);
+        let get_desc: unsafe extern "system" fn(*mut c_void, *mut u8) = core::mem::transmute(*rvt.add(10));
+        let mut buf = [0u8; 72];
+        get_desc(res, buf.as_mut_ptr());
+        let u32at = |o: usize| (buf[o] as u32) | ((buf[o + 1] as u32) << 8) | ((buf[o + 2] as u32) << 16) | ((buf[o + 3] as u32) << 24);
+        println!("getdesc dim={} fmt={} reason={:#x}", u32at(0), u32at(32), reason(dev));
+    }
+    let srv: ViewFn = unsafe { core::mem::transmute(vt(dev, 18)) };
+    // DIAG: what do heap slots 9 and 10 return via the out-param convention?
+    unsafe {
+        let hvt2 = *(heap as *const *const usize);
+        for s in [8usize, 9, 10] {
+            let f: unsafe extern "system" fn(*mut c_void, *mut u64) -> *mut c_void =
+                core::mem::transmute(*hvt2.add(s));
+            let mut o: u64 = 0xdeadbeef;
+            let r = f(heap, &mut o);
+            println!("heap slot{s} out={o:#x} rax={r:p}");
+        }
+    }
+    unsafe {
+        let dvt = *(dev as *const *const usize);
+        for s in [17usize, 18, 20] {
+            let f = *dvt.add(s) as *const u8;
+            println!("dev slot{s} fn={f:p} bytes={:02x?}", std::slice::from_raw_parts(f, 16));
+        }
+    }
+    let mut vd = [0u32; 8]; vd[0] = srvfmt; vd[1] = 4; vd[2] = 0; vd[4] = 1; // MipLevels=1
+    unsafe { srv(dev, res, vd.as_ptr(), start) };
+    println!("srv fmt={srvfmt} on res fmt={resfmt} reason={:#x}", reason(dev));
+    poll_removed(dev, "cast2");
+    release(res); release(heap);
+}
+
+fn main() {
+    let arg = std::env::args().nth(1).unwrap_or_else(|| "heapstart".into());
+    println!("candidate={arg}");
+    let dev = device();
+    match arg.as_str() {
+        "a" => cand_a(dev),
+        "b" => cand_b(dev),
+        "c" => cand_c(dev),
+        "d" => cand_d(dev),
+        "nullsrv" => cand_nullsrv(dev),
+        "cast" => cand_cast(dev),
+        "null1" => {
+            let fmt: u32 = std::env::args().nth(2).and_then(|s| s.parse().ok()).unwrap_or(120);
+            let dim: u32 = std::env::args().nth(3).and_then(|s| s.parse().ok()).unwrap_or(4);
+            null1(dev, fmt, dim);
+        }
+        "cast2" => {
+            let rf: u32 = std::env::args().nth(2).and_then(|s| s.parse().ok()).unwrap_or(42);
+            let sf: u32 = std::env::args().nth(3).and_then(|s| s.parse().ok()).unwrap_or(67);
+            cast2(dev, rf, sf);
+        }
+        "srvbuf" => srvbuf(dev),
+        "cbv" => cbvtest(dev),
+        "rtv" => rtvtest(dev),
+        _ => heapstart(dev),
+    }
+    println!("final reason={:#x}", reason(dev));
+}
