@@ -1246,7 +1246,7 @@ static DRED_WALL_DUMPED: AtomicU32 = AtomicU32::new(0);
                         if crate::devwrap::pc_ring_enabled() {
                             trace_try(&format!(
                                 "PCRING WALL rva={rva:#x} reason={reason:#x} last:[{}] create:[{}]",
-                                crate::devwrap::pc_ring_dump(64),
+                                crate::devwrap::pc_ring_dump(8192),
                                 crate::devwrap::pc_create_ring_dump()
                             ));
                         }

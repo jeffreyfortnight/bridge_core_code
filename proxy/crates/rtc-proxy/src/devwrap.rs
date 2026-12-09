@@ -625,8 +625,8 @@ pub fn pc_ring_enabled() -> bool {
     *F.get_or_init(|| env_flag(&["RTC_DIAG_PC_RING"]))
 }
 
-const PC_RING_LEN: usize = 1024;
-const PC_CREATE_RING_LEN: usize = 64;
+const PC_RING_LEN: usize = 8192;
+const PC_CREATE_RING_LEN: usize = 512;
 const PC_DESC_BYTES: usize = 64;
 const PC_WORDS: usize = 7; // encoded slot, a0, a1, a2, a3, t_ms, ret (J6: HRESULT, sentinel = pending)
 const PC_RET_PENDING: usize = 0xFFFF_FFFF;
@@ -639,6 +639,9 @@ struct PcRing {
 
 static PC_RING: OnceLock<PcRing> = OnceLock::new();
 static PC_CREATE_RING: OnceLock<PcRing> = OnceLock::new();
+/// J9g diagnostic: devwatch poller freezes both rings on the first device-loss
+/// flip so the dump tail is the calls just before removal, not the post-loss flood.
+static PC_RING_FROZEN: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
 
 fn pc_ring_new(len: usize) -> PcRing {
     PcRing {
@@ -684,6 +687,9 @@ fn pc_ring_label(raw: usize) -> String {
 
 fn pc_ring_write(r: &PcRing, len: usize, slot: u32, a0: usize, a1: usize, a2: usize, a3: usize) -> usize {
     let k = r.seq.fetch_add(1, Relaxed) % len;
+    if PC_RING_FROZEN.load(Relaxed) {
+        return k;
+    }
     let b = k * PC_WORDS;
     let words = [slot as usize, a0, a1, a2, a3, crate::typed_common::tick_ms() as usize, PC_RET_PENDING];
     for (i, w) in words.iter().enumerate() {
@@ -1518,6 +1524,32 @@ fn vtbl_ptr() -> *const usize {
 // ring is armed these thin wrappers forward with the SAME arguments (the forward stub does not
 // translate them either) and note the slot; the production vtable keeps the naked stub, so an
 // ordinary run pays nothing. Console slot numbers == PC slot numbers for 17/18/19 (d3d12.h).
+/// J9g A/B (RTC_DEV_VIEW_SKIP=1): do not forward RTV/DSV creation to PC.
+/// Discriminator for the post-J9g device loss: if the burst of forwarded
+/// view creates is what removes the device, skipping them moves the wall.
+fn view_skip() -> bool {
+    static F: OnceLock<bool> = OnceLock::new();
+    *F.get_or_init(|| std::env::var("RTC_DEV_VIEW_SKIP").map(|v| v == "1").unwrap_or(false))
+}
+
+unsafe extern "system" fn dev_create_rtv_skip(
+    _this: *mut c_void,
+    _res: *mut c_void,
+    _desc: *const c_void,
+    dest: usize,
+) {
+    pso_thread::note(20, S_OK, dest as u64);
+}
+
+unsafe extern "system" fn dev_create_dsv_skip(
+    _this: *mut c_void,
+    _res: *mut c_void,
+    _desc: *const c_void,
+    dest: usize,
+) {
+    pso_thread::note(21, S_OK, dest as u64);
+}
+
 unsafe extern "system" fn dev_create_cbv(this: *mut c_void, desc: *const c_void, dest: usize) {
     let w = unsafe { &*(this as *const DevWrap) };
     if w.real.is_null() {
@@ -1530,6 +1562,60 @@ unsafe extern "system" fn dev_create_cbv(this: *mut c_void, desc: *const c_void,
     pso_thread::note(17, S_OK, dest as u64);
 }
 
+/// J9g DIAG (inside the pso-thread SRV override only): log SRV descs whose
+/// dimension/mip-slice disagree with the target resource (capped at 16 lines).
+/// The post-J9g 0x887A0001 flip lands in an SRV-create phase (frozen ring);
+/// forwarded verbatim, a mismatched desc is the prime suspect.
+static SRV_ANOM: AtomicU32 = AtomicU32::new(0);
+
+unsafe fn srv_anomaly_check(res: *mut c_void, desc: *const c_void, dest: usize) {
+    if res.is_null() || desc.is_null() || !readable(desc as usize, 32) {
+        return;
+    }
+    let dw = |o: usize| unsafe { core::ptr::read_unaligned((desc as usize + o) as *const u32) };
+    // SRV desc: Format, ViewDimension, Shader4ComponentMapping, union{MipSlice,...}
+    let (fmt, dim, mip) = (dw(0), dw(4), dw(12));
+    if dim == 0 {
+        return; // UNKNOWN: inherits the resource
+    }
+    let rvt = unsafe { *(res as *const *const usize) };
+    if rvt.is_null() {
+        return;
+    }
+    let get_desc: unsafe extern "system" fn(*mut c_void, *mut u8) =
+        unsafe { core::mem::transmute(*rvt.add(10)) };
+    let mut rd = [0u8; 72];
+    unsafe { get_desc(res, rd.as_mut_ptr()) };
+    let ru32 = |o: usize| u32::from_le_bytes(rd[o..o + 4].try_into().unwrap());
+    // RESOURCE_DESC: Dimension, Alignment u64, Width u64, Height, Depth u16, MipLevels u16, Format
+    let (rdim, rmips, rfmt) = (ru32(0), (ru32(28) >> 16) & 0xffff, ru32(32));
+    let dim_ok = match dim {
+        1 => rdim == 1,
+        2 | 3 => rdim == 2,
+        4..=7 | 9 | 10 => rdim == 3,
+        8 => rdim == 4,
+        _ => false,
+    };
+    let mip_ok = dim < 2 || mip < (rmips & 0xffff);
+    if dim_ok && mip_ok {
+        return;
+    }
+    if SRV_ANOM.fetch_add(1, Relaxed) >= 16 {
+        return;
+    }
+    let mut hex = String::new();
+    if readable(desc as usize, 48) {
+        for i in 0..12 {
+            let q = unsafe { core::ptr::read_unaligned((desc as usize + i * 4) as *const u32) };
+            hex += &format!(" {q:#x}");
+        }
+    }
+    crate::typed_common::trace_try(&format!(
+        "SRVANOM res={res:p} dest={dest:#x} srvfmt={fmt:#x} srvdim={dim} mip={mip} rdim={rdim} rmips={rmips} rfmt={rfmt:#x} desc32=[{hex} ] t_ms={}",
+        crate::typed_common::tick_ms()
+    ));
+}
+
 unsafe extern "system" fn dev_create_srv(
     this: *mut c_void,
     res: *mut c_void,
@@ -1540,6 +1626,7 @@ unsafe extern "system" fn dev_create_srv(
     if w.real.is_null() {
         return;
     }
+    unsafe { srv_anomaly_check(res, desc, dest) };
     let vt = unsafe { *(w.real as *const *const usize) };
     let f: unsafe extern "system" fn(*mut c_void, *mut c_void, *const c_void, usize) =
         unsafe { core::mem::transmute(*vt.add(18)) };
@@ -1577,6 +1664,8 @@ fn ensure_vtbl() {
                 17 if pso_thread::enabled() => dev_create_cbv as usize,
                 18 if pso_thread::enabled() => dev_create_srv as usize,
                 19 if pso_thread::enabled() => dev_create_uav as usize,
+                20 if view_skip() => dev_create_rtv_skip as usize,
+                21 if view_skip() => dev_create_dsv_skip as usize,
                 i if i < PC_SLOTS => STUB_LO[i] as usize,
                 i => STUB_HI[i - PC_SLOTS] as usize,
             };
@@ -3237,6 +3326,7 @@ pub fn dev_watch_start() {
             }
             let r = unsafe { device_reason_public() };
             if r != 0 && last == 0 {
+                PC_RING_FROZEN.store(true, Relaxed);
                 crate::typed_common::trace_try(&format!(
                     "DEVLOST t_ms={} reason={r:#x} recent_gpu:[{}] execs:[{}]",
                     crate::typed_common::tick_ms(),
@@ -3246,7 +3336,7 @@ pub fn dev_watch_start() {
                 if pc_ring_enabled() {
                     crate::typed_common::trace_try(&format!(
                         "PCRING DEVLOST reason={r:#x} last:[{}] create:[{}]",
-                        pc_ring_dump(64),
+                        pc_ring_dump(8192),
                         pc_create_ring_dump()
                     ));
                 }

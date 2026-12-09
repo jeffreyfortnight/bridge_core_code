@@ -68,6 +68,7 @@ Defaults live in the code; the production values live in `tools/scratch/bounded_
 | RTC_OBJ_FREE | 0 | S10 A/B: free ObjWrap/ListObj/HeapWrap boxes on final Release (leak fix under test; fence mirror box never freed). Default OFF (-ObjFree) |
 | RTC_DIAG_MEMSET_GUARD | 1 (default; `0` = A/B kill-switch) | J9: VEH skips VCRUNTIME memset-to-null calls from the title image (dst global null); narrow gates (write-to-null + VCRUNTIME140 + return into title image) |
 | RTC_DIAG_MARK_DR | 0 | J9g: one-shot DR0 on the marker thread at checker-A epilogue IMG+0x193e2d4; dumps target object/vtable module then HRESULT (MARKDR lines). DIAG-cold, default OFF (-DiagMarkDr) |
+| RTC_DEV_VIEW_SKIP | 0 | J9g A/B: do not forward slot 20/21 (RTV/DSV) creates to PC (UAV-skip precedent, J8). Discriminator for the post-J9g 0x887A0001 wall. Default OFF (-ViewSkip) |
 | RTC_COMMIT_TRACE | 0 | P-0037: launcher-only, after the target has exited — samples free commit at +8/+30/+120 s to separate the kernel-teardown artifact from real drift. No per-call cost; default OFF |
 
 ## A/B gates (default OFF; the old path stays reproducible)

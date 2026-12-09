@@ -47,9 +47,12 @@ out-slot left by the old per-call heap opens: 125 successes on section 0x24f4, t
 `OpenExistingHeapFromFileMapping` = E_OUTOFMEMORY on every marker call — measured in
 `docs/evidence/j9g-trlong1`). The title now gets ~2.6 s past the marker pass (survival ~41 s)
 and the device is removed (`DEVREMOVED reason=0x887a0001`), aborting at the same trap as
-pre-J8. Whether the removal is caused by the newly-created marker resources (placement offset
-in the reused section heap, desc translation) or by a pre-existing invalid call the title only
-now reaches is UNKNOWN — next instrument is the PcRing/devwatch capture (see Next).
+pre-J8. Frozen-ring captures (J9h: ring freezes on the flip, poll 1 ms) put the flip after
+the slot-133 placements, during title-internal work, not inside the RTV/UAV burst; SRV
+desc-vs-resource anomalies are REFUTED (checker with header-correct offsets logs none).
+Whether the removal is caused by the newly-created marker resources (placement offset in
+the reused section heap, desc translation) or by a pre-existing invalid call the title only
+now reaches is UNKNOWN.
 Watchdog `IMG+0x2215c35` (title 30 s hang watchdog; stall cause UNKNOWN) and scatter
 `IMG+0xf2cc4b` early deaths (~1/3 of runs) remain open as before. No post-J8 run has
 `fatal=0` yet. Closed-lead record for the original 2474606 wall (J8: slot-19 UAV argument
@@ -163,10 +166,12 @@ PAGENUM unaligned=0, placed>=9, committed 30/30, skipassert logged (console-only
 ## Next
 E1k gate still open: no post-J8 run has `fatal=0` (every run dies at 2474606 ~41 s, the watchdog
 ~49 s, or early scatter/span variance). Leads in order:
-1. IMG+0x2474606 post-J9g: capture the last PC calls before removal (`-DiagPcRing -DiagDevWatch`
-   runs; PCRING WALL + DEVLOST lines) and check marker-resource placements (section offsets,
-   desc translation for dim=3/flags 0x102) against the failing call. Owner rule: GDKX headers
-   are extracted at `gdkx/headers/` (git-ignored); check there + reference before guessing.
+1. IMG+0x2474606 post-J9g: the flip lands after slot-133 placements during title-internal work
+   (J9h frozen ring). Next: audit marker placements (VA->section offset vs heap size, desc
+   translation dim=3/4 flags 0x102/0x105) via one long `-DiagTrace` run, and re-arm MARKDR to
+   sample the few remaining checker-false objects (4 MiB family). SRV anomalies refuted; RTV
+   skip A/B abandoned per owner (code gated OFF). Owner rule: GDKX headers are extracted at
+   `gdkx/headers/` (git-ignored); check there + reference before guessing.
 2. Watchdog stall (IMG+0x2215c35): why the main loop stalls after the marker pass (thread stacks
    at stall from the launcher hang dump; suspect an unsignalled fence/frame wait — disabling the
    title watchdog itself is not a fix).
