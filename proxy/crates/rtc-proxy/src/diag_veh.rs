@@ -1391,6 +1391,16 @@ static DRED_WALL_DUMPED: AtomicU32 = AtomicU32::new(0);
             }
         }
 
+        // J9h DIAG: scatter ring lives in this dll (alloc_shim); dump it once
+        // at the abort trap so the silent window before the flip is visible.
+        #[cfg(rtc_module = "alloc_shim")]
+        if image_rva(address) == Some(0x2474606) && crate::phys_map::ring_enabled() {
+            static PHYS_DUMPED: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+            if !PHYS_DUMPED.swap(true, Ordering::SeqCst) {
+                trace_try(&crate::phys_map::ring_dump());
+            }
+        }
+
         if code == 0xE06D_7363 {
             if rq5_policy().cpp_throw {
                 unsafe { cpp_throw_trace(rec, address) };

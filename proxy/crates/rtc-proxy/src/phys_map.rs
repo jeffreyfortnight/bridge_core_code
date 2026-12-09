@@ -22,6 +22,59 @@ const MEM_REPLACE_PLACEHOLDER: u32 = 0x0000_4000;
 
 const MEM_PRESERVE_PLACEHOLDER: u32 = 0x0000_0002;
 
+/// J9h DIAG (RTC_DIAG_REALDEV_HOOK=1): atomics ring of scatter operations
+/// (6=map batch, 7=ensure entry, 8=unmap, 9=private-page free), dumped by the
+/// devwatch flip branch in gfx_x. Names scatter activity inside the silent
+/// window before the 0x887A0001 flip (no device-call channel sees it).
+pub(crate) fn ring_enabled() -> bool {
+    static ON: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
+    *ON.get_or_init(|| std::env::var("RTC_DIAG_REALDEV_HOOK").map(|v| v == "1").unwrap_or(false))
+}
+
+const RING_LEN: usize = 1024;
+static RING_SEQ: std::sync::atomic::AtomicUsize = std::sync::atomic::AtomicUsize::new(0);
+static RING_KIND: [std::sync::atomic::AtomicU32; RING_LEN] = [const { std::sync::atomic::AtomicU32::new(0) }; RING_LEN];
+static RING_T: [std::sync::atomic::AtomicU64; RING_LEN] = [const { std::sync::atomic::AtomicU64::new(0) }; RING_LEN];
+static RING_TID: [std::sync::atomic::AtomicU32; RING_LEN] = [const { std::sync::atomic::AtomicU32::new(0) }; RING_LEN];
+static RING_A: [std::sync::atomic::AtomicU64; RING_LEN] = [const { std::sync::atomic::AtomicU64::new(0) }; RING_LEN];
+static RING_B: [std::sync::atomic::AtomicU64; RING_LEN] = [const { std::sync::atomic::AtomicU64::new(0) }; RING_LEN];
+static RING_HR: [std::sync::atomic::AtomicU64; RING_LEN] = [const { std::sync::atomic::AtomicU64::new(0) }; RING_LEN];
+
+pub(crate) fn ring_note(kind: u32, a: u64, b: u64, hr: i32) {
+    if !ring_enabled() {
+        return;
+    }
+    use std::sync::atomic::Ordering::Relaxed;
+    let k = RING_SEQ.fetch_add(1, Relaxed) % RING_LEN;
+    RING_KIND[k].store(kind, Relaxed);
+    RING_T[k].store(crate::typed_common::tick_ms(), Relaxed);
+    RING_TID[k].store(crate::typed_common::current_tid(), Relaxed);
+    RING_A[k].store(a, Relaxed);
+    RING_B[k].store(b, Relaxed);
+    RING_HR[k].store(hr as u32 as u64, Relaxed);
+}
+
+pub fn ring_dump() -> String {
+    use std::sync::atomic::Ordering::Relaxed;
+    let total = RING_SEQ.load(Relaxed);
+    let n = total.min(512);
+    let start = total - n;
+    let mut s = format!("PHYSRING count={total} last[{start}..{total}]:");
+    for k in start..total {
+        let i = k % RING_LEN;
+        s.push_str(&format!(
+            " [k{} t={} tid={} a={:#x} b={:#x} hr={:#x}]",
+            RING_KIND[i].load(Relaxed),
+            RING_T[i].load(Relaxed),
+            RING_TID[i].load(Relaxed),
+            RING_A[i].load(Relaxed),
+            RING_B[i].load(Relaxed),
+            RING_HR[i].load(Relaxed)
+        ));
+    }
+    s
+}
+
 const RUNS_ENV: &str = "RTC_PHYS_MAP_RUNS";
 
 const ALIGN_ENV: &str = "RTC_PHYS_MAP_ALIGN";
@@ -321,6 +374,7 @@ pub fn plan_scatter_ex(kind: crate::abi_pages::ArrayKind, pages: usize, allow_mi
 }
 
 pub fn map_contiguous(base: *mut c_void, pages: &[usize]) -> Result<usize, u32> {
+    ring_note(6, base as u64, pages.len() as u64, 0);
     if base.is_null() {
         return Err(ERROR_INVALID_PARAMETER);
     }
@@ -645,6 +699,7 @@ unsafe fn remap_by_copy(target: *mut c_void, section: usize, index: usize) -> bo
 
 unsafe fn ensure_placeholder_page(target: usize) -> Result<(), u32> {
     let (state, _ty, size) = unsafe { query_state_full(target) };
+    ring_note(7, target as u64, state as u64, _ty as i32);
     match state {
         MEM_COMMIT => {
             // J9: remap of an interior page inside a multi-page view.
@@ -691,6 +746,7 @@ unsafe fn ensure_placeholder_page(target: usize) -> Result<(), u32> {
                 if _ty == MEM_PRIVATE
                     && unsafe { VirtualFree(target as *mut c_void, PAGE, MEM_RELEASE) } != 0
                 {
+                    ring_note(9, target as u64, 0, 0);
                     // freed: fall through to rebuild
                 } else {
                     return Err(e);
@@ -766,6 +822,7 @@ fn release_one(view: usize) -> Result<(), u32> {
 }
 
 pub fn unmap(base: *mut c_void, pages: usize) -> Result<usize, u32> {
+    ring_note(8, base as u64, pages as u64, 0);
     if base.is_null() {
         return Err(ERROR_INVALID_PARAMETER);
     }

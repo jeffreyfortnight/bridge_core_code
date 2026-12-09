@@ -1557,6 +1557,22 @@ fn mark133_skip() -> bool {
     *F.get_or_init(|| std::env::var("RTC_DEV_MARK133_SKIP").map(|v| v == "1").unwrap_or(false))
 }
 
+/// J9h A/B (RTC_DEV_BURST_COMMIT=1, RTC_DEV_BURST_FROM=<n>): redirect slot-133
+/// placements with call number > FROM to the committed path. PcRing MEASURED:
+/// a deterministic burst of exactly 642 slot-133 calls ends 610-625 ms before
+/// every flip (4/4 stacks). If the wall moves/vanishes -> the burst placements
+/// (section/address heaps) are the remover; if unchanged -> placements exonerated.
+fn burst_commit_from() -> u64 {
+    static F: OnceLock<u64> = OnceLock::new();
+    *F.get_or_init(|| {
+        if crate::devwrap::env_flag(&["RTC_DEV_BURST_COMMIT"]) {
+            std::env::var("RTC_DEV_BURST_FROM").ok().and_then(|v| v.parse().ok()).unwrap_or(3900)
+        } else {
+            u64::MAX
+        }
+    })
+}
+
 /// J9g A/B (RTC_DEV_VIEW_SKIP=1): do not forward RTV/DSV creation to PC.
 /// Discriminator for the post-J9g device loss: if the burst of forwarded
 /// view creates is what removes the device, skipping them moves the wall.
@@ -2306,6 +2322,165 @@ unsafe fn real_create() -> Option<CreateFn> {
     Some(core::mem::transmute(p))
 }
 
+/// J9h DIAG (RTC_DIAG_REALDEV_HOOK=1): vtable-clone hook on the REAL device
+/// (slots 7 GetDeviceRemovedReason, 8 CreateCommandQueue) and on queues the
+/// title creates through the real device (slots 10 Execute, 14 Signal,
+/// 15 Wait). PcRing MEASURED the title's checkpoint CreateCommandQueue never
+/// traverses DevWrap (no DEV(0x8) in 8192 entries) — it holds the real device
+/// (IDXGI GetDevice bypass) and its submits are invisible to every ring.
+/// Atomics ring only (no per-call I/O), dumped once at DEVLOST.
+fn realdev_hook_enabled() -> bool {
+    static F: OnceLock<bool> = OnceLock::new();
+    *F.get_or_init(|| std::env::var("RTC_DIAG_REALDEV_HOOK").map(|v| v == "1").unwrap_or(false))
+}
+
+const REALDEV_RING_LEN: usize = 1024;
+static REALDEV_SEQ: AtomicUsize = AtomicUsize::new(0);
+static REALDEV_KIND: [AtomicU32; REALDEV_RING_LEN] = [const { AtomicU32::new(0) }; REALDEV_RING_LEN];
+static REALDEV_T: [AtomicU64; REALDEV_RING_LEN] = [const { AtomicU64::new(0) }; REALDEV_RING_LEN];
+static REALDEV_TID: [AtomicU32; REALDEV_RING_LEN] = [const { AtomicU32::new(0) }; REALDEV_RING_LEN];
+static REALDEV_A: [AtomicU64; REALDEV_RING_LEN] = [const { AtomicU64::new(0) }; REALDEV_RING_LEN];
+static REALDEV_B: [AtomicU64; REALDEV_RING_LEN] = [const { AtomicU64::new(0) }; REALDEV_RING_LEN];
+static REALDEV_HR: [AtomicU64; REALDEV_RING_LEN] = [const { AtomicU64::new(0) }; REALDEV_RING_LEN];
+static REALDEV_ORIG_DEV_VTBL: AtomicUsize = AtomicUsize::new(0);
+static REALDEV_ORIG_Q_VTBL: AtomicUsize = AtomicUsize::new(0);
+
+pub(crate) fn realdev_note(kind: u32, a: u64, b: u64, hr: i32) {
+    if !realdev_hook_enabled() {
+        return;
+    }
+    let k = REALDEV_SEQ.fetch_add(1, Relaxed) % REALDEV_RING_LEN;
+    REALDEV_KIND[k].store(kind, Relaxed);
+    REALDEV_T[k].store(crate::typed_common::tick_ms(), Relaxed);
+    REALDEV_TID[k].store(crate::typed_common::current_tid(), Relaxed);
+    REALDEV_A[k].store(a, Relaxed);
+    REALDEV_B[k].store(b, Relaxed);
+    REALDEV_HR[k].store(hr as u32 as u64, Relaxed);
+}
+
+fn realdev_ring_dump() -> String {
+    let total = REALDEV_SEQ.load(Relaxed);
+    let n = total.min(RECTALDEV_RING_N);
+    let start = total - n;
+    let mut s = format!("REALDEVRING count={total} last[{start}..{total}]:");
+    for k in start..total {
+        let i = k % REALDEV_RING_LEN;
+        s.push_str(&format!(
+            " [k{} t={} tid={} a={:#x} b={:#x} hr={:#x}]",
+            REALDEV_KIND[i].load(Relaxed),
+            REALDEV_T[i].load(Relaxed),
+            REALDEV_TID[i].load(Relaxed),
+            REALDEV_A[i].load(Relaxed),
+            REALDEV_B[i].load(Relaxed),
+            REALDEV_HR[i].load(Relaxed)
+        ));
+    }
+    s
+}
+
+const RECTALDEV_RING_N: usize = 512;
+
+unsafe extern "system" fn realdev_reason_tramp(this: *mut c_void) -> i32 {
+    let orig_vtbl = REALDEV_ORIG_DEV_VTBL.load(Relaxed);
+    let f: unsafe extern "system" fn(*mut c_void) -> i32 =
+        unsafe { core::mem::transmute(*(orig_vtbl as *const usize).add(7)) };
+    let hr = unsafe { f(this) };
+    realdev_note(1, 0, 0, hr);
+    hr
+}
+
+unsafe extern "system" fn realdev_create_queue_tramp(
+    this: *mut c_void,
+    desc: *const c_void,
+    iid: *const Guid,
+    out: *mut *mut c_void,
+) -> i32 {
+    let orig_vtbl = REALDEV_ORIG_DEV_VTBL.load(Relaxed);
+    let f: unsafe extern "system" fn(*mut c_void, *const c_void, *const Guid, *mut *mut c_void) -> i32 =
+        unsafe { core::mem::transmute(*(orig_vtbl as *const usize).add(8)) };
+    let hr = unsafe { f(this, desc, iid, out) };
+    let q = if hr >= 0 && !out.is_null() { unsafe { *out } } else { core::ptr::null_mut() };
+    realdev_note(2, q as u64, desc as u64, hr);
+    if !q.is_null() {
+        unsafe { realdev_hook_queue(q) };
+    }
+    hr
+}
+
+unsafe fn realdev_hook_queue(q: *mut c_void) {
+    static CLONES: Mutex<Vec<usize>> = Mutex::new(Vec::new());
+    if REALDEV_ORIG_Q_VTBL.load(Relaxed) == 0 {
+        REALDEV_ORIG_Q_VTBL.store(*(q as *const usize), Relaxed);
+    }
+    let cur = *(q as *const usize);
+    {
+        let g = CLONES.lock().unwrap_or_else(|e| e.into_inner());
+        if g.contains(&cur) {
+            return;
+        }
+    }
+    if !readable(cur, 64 * 8) {
+        return;
+    }
+    let mut clone: Box<[usize; 64]> = Box::new([0; 64]);
+    unsafe { core::ptr::copy_nonoverlapping(cur as *const usize, clone.as_mut_ptr(), 64) };
+    clone[10] = realdev_exec_tramp as usize;
+    clone[14] = realdev_signal_tramp as usize;
+    clone[15] = realdev_wait_tramp as usize;
+    let ptr = Box::into_raw(clone) as usize;
+    CLONES.lock().unwrap_or_else(|e| e.into_inner()).push(ptr);
+    *(q as *mut usize) = ptr;
+}
+
+unsafe extern "system" fn realdev_exec_tramp(this: *mut c_void, count: u32, lists: *const *mut c_void) {
+    let orig_vtbl = REALDEV_ORIG_Q_VTBL.load(Relaxed);
+    let f: unsafe extern "system" fn(*mut c_void, u32, *const *mut c_void) =
+        unsafe { core::mem::transmute(*(orig_vtbl as *const usize).add(10)) };
+    unsafe { f(this, count, lists) };
+    let first = if lists.is_null() { 0 } else { (unsafe { *lists }) as u64 };
+    realdev_note(3, count as u64, first, 0);
+}
+
+unsafe extern "system" fn realdev_signal_tramp(this: *mut c_void, fence: *mut c_void, value: u64) -> i32 {
+    let orig_vtbl = REALDEV_ORIG_Q_VTBL.load(Relaxed);
+    let f: unsafe extern "system" fn(*mut c_void, *mut c_void, u64) -> i32 =
+        unsafe { core::mem::transmute(*(orig_vtbl as *const usize).add(14)) };
+    let hr = unsafe { f(this, fence, value) };
+    realdev_note(4, value, fence as u64, hr);
+    hr
+}
+
+unsafe extern "system" fn realdev_wait_tramp(this: *mut c_void, fence: *mut c_void, value: u64) -> i32 {
+    let orig_vtbl = REALDEV_ORIG_Q_VTBL.load(Relaxed);
+    let f: unsafe extern "system" fn(*mut c_void, *mut c_void, u64) -> i32 =
+        unsafe { core::mem::transmute(*(orig_vtbl as *const usize).add(15)) };
+    let hr = unsafe { f(this, fence, value) };
+    realdev_note(5, value, fence as u64, hr);
+    hr
+}
+
+fn realdev_hook_install(real: *mut c_void) {
+    if !realdev_hook_enabled() || real.is_null() {
+        return;
+    }
+    unsafe {
+        let cur = *(real as *const usize);
+        if !readable(cur, 256 * 8) {
+            return;
+        }
+        REALDEV_ORIG_DEV_VTBL.store(cur, Relaxed);
+        let mut clone: Box<[usize; 256]> = Box::new([0; 256]);
+        core::ptr::copy_nonoverlapping(cur as *const usize, clone.as_mut_ptr(), 256);
+        clone[7] = realdev_reason_tramp as usize;
+        clone[8] = realdev_create_queue_tramp as usize;
+        let ptr = Box::into_raw(clone) as *mut usize;
+        *(real as *mut *mut usize) = ptr;
+        crate::typed_common::trace_try(&format!(
+            "REALDEVHOOK installed real={real:p} orig_vtbl={cur:#x} clone={ptr:p}"
+        ));
+    }
+}
+
 pub unsafe extern "system" fn d3d12_xbox_create_device(
     adapter: *mut c_void,
     params: *const c_void,
@@ -2349,6 +2524,7 @@ pub unsafe extern "system" fn d3d12_xbox_create_device(
         subst_log("debug layer on; CORRUPTION/ERROR breaks cleared");
     }
     dred_enable(real);
+    realdev_hook_install(real);
 
     let w = Box::into_raw(Box::new(DevWrap {
         vtbl: vtbl_ptr(),
@@ -2416,6 +2592,7 @@ unsafe extern "system" fn create_queue_x(
     iid: *const Guid,
     out: *mut *mut c_void,
 ) -> i32 {
+    pc_ring_note(48, this as usize, desc as usize, iid as usize, out as usize);
     if desc.is_null() || out.is_null() {
         return E_POINTER;
     }
@@ -2597,6 +2774,7 @@ unsafe extern "system" fn create_queue_base_x(
     iid: *const Guid,
     out: *mut *mut c_void,
 ) -> i32 {
+    pc_ring_note(8, this as usize, desc as usize, iid as usize, out as usize);
     if out.is_null() {
         return E_POINTER;
     }
@@ -2620,6 +2798,7 @@ unsafe extern "system" fn create_allocator_base_x(
     iid: *const Guid,
     out: *mut *mut c_void,
 ) -> i32 {
+    pc_ring_note(9, this as usize, ty as usize, iid as usize, out as usize);
     if out.is_null() {
         return E_POINTER;
     }
@@ -2647,6 +2826,7 @@ unsafe extern "system" fn create_fence_x(
     iid: *const Guid,
     out: *mut *mut c_void,
 ) -> i32 {
+    pc_ring_note(36, this as usize, initial as usize, flags as usize, out as usize);
     if out.is_null() {
         return E_POINTER;
     }
@@ -2741,6 +2921,7 @@ unsafe extern "system" fn get_resource_allocation_info_x(
     descs: *const u8,
     _arg6: *const u8,
 ) -> *mut [u64; 2] {
+    pc_ring_note(25, _this as usize, count as usize, descs as usize, 0);
     if out.is_null() {
         return out;
     }
@@ -2860,6 +3041,7 @@ unsafe extern "system" fn get_resource_allocation_info2_x(
     descs: *const u8,
     info1: *mut u8,
 ) -> *mut [u64; 2] {
+    pc_ring_note(0x6c, this as usize, count as usize, descs as usize, 0);
     if out.is_null() {
         return out;
     }
@@ -3289,6 +3471,7 @@ unsafe extern "system" fn create_command_signature_x(
 ) -> i32 {
     static CALLS: AtomicU32 = AtomicU32::new(0);
     let n = CALLS.fetch_add(1, Relaxed) + 1;
+    pc_ring_note(41, this as usize, desc as usize, root as usize, out as usize);
     let dump = cmdsig_dump_enabled();
     let xlat = cmdsig_xlat_enabled();
     let mut owned: Vec<u8> = Vec::new();
@@ -3652,6 +3835,130 @@ fn watchdog_quit_start() {
     });
 }
 
+/// J9h DIAG (RTC_DIAG_FLIP_THREADS=1): at the DEVLOST flip, suspend every other
+/// thread briefly and record RIP (+ module/RVA) and up to 10 in-module stack
+/// qwords near RSP. One-shot, cold: names where title threads are at detection
+/// (the ~0.6 s silent window after the slot-133 burst makes its own calls
+/// invisible to PcRing). Never armed in production runs.
+fn flip_threads_enabled() -> bool {
+    static F: OnceLock<bool> = OnceLock::new();
+    *F.get_or_init(|| std::env::var("RTC_DIAG_FLIP_THREADS").map(|v| v == "1").unwrap_or(false))
+}
+
+#[repr(C)]
+struct ThreadEntry32 {
+    dw_size: u32,
+    cnt_usage: u32,
+    th32_thread_id: u32,
+    th32_owner_process_id: u32,
+    th32_priority_class: i32,
+    c_thread_priority: i32,
+    dw_flags: u32,
+}
+
+#[repr(C)]
+struct CtxControl {
+    p1: u64, p2: u64, p3: u64, p4: u64, p5: u64, p6: u64,
+    flags: u32, mx_csr: u32,
+    seg_cs: u16, seg_ds: u16, seg_es: u16, seg_fs: u16, seg_gs: u16, seg_ss: u16,
+    eflags: u32,
+    dr0: u64, dr1: u64, dr2: u64, dr3: u64, dr6: u64, dr7: u64,
+    rax: u64, rcx: u64, rdx: u64, rbx: u64, rsp: u64, rbp: u64, rsi: u64, rdi: u64,
+    r8: u64, r9: u64, r10: u64, r11: u64, r12: u64, r13: u64, r14: u64, r15: u64,
+    rip: u64,
+}
+
+const _: () = assert!(core::mem::offset_of!(CtxControl, rip) == 248);
+const _: () = assert!(core::mem::offset_of!(CtxControl, rsp) == 152);
+
+fn flip_threads_dump() -> String {
+    #[link(name = "kernel32")]
+    unsafe extern "system" {
+        fn OpenThread(access: u32, inherit: i32, tid: u32) -> *mut c_void;
+        fn SuspendThread(h: *mut c_void) -> u32;
+        fn ResumeThread(h: *mut c_void) -> u32;
+        fn GetThreadContext(h: *mut c_void, ctx: *mut u8) -> i32;
+        fn Thread32First(snap: *mut c_void, entry: *mut ThreadEntry32) -> i32;
+        fn Thread32Next(snap: *mut c_void, entry: *mut ThreadEntry32) -> i32;
+        fn CloseHandle(h: *mut c_void) -> i32;
+    }
+    unsafe {
+        // module ranges (base, end, short name)
+        let mut mods: Vec<(usize, usize, String)> = Vec::new();
+        let msnap = CreateToolhelp32Snapshot(0x8 | 0x10, GetCurrentProcessId());
+        if !msnap.is_null() && msnap as isize != -1 {
+            let mut e: ModuleEntry32W = core::mem::zeroed();
+            e.dw_size = core::mem::size_of::<ModuleEntry32W>() as u32;
+            let mut ok = Module32FirstW(msnap, &mut e);
+            while ok != 0 {
+                let base = e.mod_base_addr as usize;
+                let name: String = e.sz_exe_path.iter().take_while(|&&c| c != 0).map(|&c| char::from_u32(c as u32).unwrap_or('?')).collect();
+                let short = name.rsplit('\\').next().unwrap_or(&name).to_string();
+                mods.push((base, base + e.mod_base_size as usize, short));
+                ok = Module32NextW(msnap, &mut e);
+            }
+            CloseHandle(msnap);
+        }
+        let where_ = |addr: usize| -> String {
+            for (base, end, name) in &mods {
+                if addr >= *base && addr < *end {
+                    return format!("{name}+{:#x}", addr - base);
+                }
+            }
+            format!("{addr:#x}")
+        };
+        let self_tid = crate::typed_common::current_tid();
+        let mut tids: Vec<u32> = Vec::new();
+        let tsnap = CreateToolhelp32Snapshot(0x4, 0);
+        if !tsnap.is_null() && tsnap as isize != -1 {
+            let mut te: ThreadEntry32 = core::mem::zeroed();
+            te.dw_size = core::mem::size_of::<ThreadEntry32>() as u32;
+            let mut ok = Thread32First(tsnap, &mut te);
+            while ok != 0 {
+                if te.th32_owner_process_id == GetCurrentProcessId() && te.th32_thread_id != self_tid {
+                    tids.push(te.th32_thread_id);
+                }
+                ok = Thread32Next(tsnap, &mut te);
+            }
+            CloseHandle(tsnap);
+        }
+        let mut out = format!("FLIPTHR t_ms={} threads={}", crate::typed_common::tick_ms(), tids.len());
+        for tid in tids {
+            let h = OpenThread(0x0002 | 0x0008 | 0x0010, 0, tid); // SUSPEND_RESUME|GET_CONTEXT|QUERY_INFO
+            if h.is_null() {
+                continue;
+            }
+            if SuspendThread(h) == u32::MAX {
+                CloseHandle(h);
+                continue;
+            }
+            let mut buf = [0u8; 1232];
+            let ctx = buf.as_mut_ptr() as *mut CtxControl;
+            (*ctx).flags = 0x0010_0001; // CONTEXT_CONTROL
+            let ok = GetThreadContext(h, buf.as_mut_ptr());
+            let (rip, rsp) = if ok != 0 { ((*ctx).rip, (*ctx).rsp) } else { (0, 0) };
+            let mut stk = String::new();
+            let rsp_usize = rsp as usize;
+            if rsp_usize != 0 && readable(rsp_usize, 0x400) {
+                let mut found = 0;
+                let mut off = 0usize;
+                while off < 0x400 && found < 10 {
+                    let v = *((rsp_usize + off) as *const usize);
+                    if mods.iter().any(|(b, e, _)| v >= *b && v < *e) {
+                        stk.push_str(&format!(" {off:#x}:{}", where_(v)));
+                        found += 1;
+                    }
+                    off += 8;
+                }
+            }
+            ResumeThread(h);
+            CloseHandle(h);
+            out.push_str(&format!(" [tid={tid} rip={} stk:{stk} ]", where_(rip as usize)));
+        }
+        out
+    }
+}
+
 pub fn dev_watch_start() {
     watchdog_quit_start();
     use std::sync::atomic::{AtomicU32, Ordering::SeqCst};
@@ -3677,6 +3984,12 @@ pub fn dev_watch_start() {
             let r = unsafe { device_reason_public() };
             if r != 0 && last == 0 {
                 PC_RING_FROZEN.store(true, Relaxed);
+                if flip_threads_enabled() {
+                    crate::typed_common::trace_try(&flip_threads_dump());
+                }
+                if realdev_hook_enabled() {
+                    crate::typed_common::trace_try(&realdev_ring_dump());
+                }
                 crate::typed_common::trace_try(&format!(
                     "DEVLOST t_ms={} reason={r:#x} recent_gpu:[{}] execs:[{}]",
                     crate::typed_common::tick_ms(),
@@ -3889,6 +4202,7 @@ fn sampler_unbounded_enabled() -> bool {
 }
 
 unsafe extern "system" fn get_device_removed_reason_x(this: *mut c_void) -> i32 {
+    pc_ring_note(37, this as usize, 0, 0, 0);
     let w = &*(this as *const DevWrap);
     let vt = *(w.real as *const *const usize);
     let f: unsafe extern "system" fn(*mut c_void) -> i32 = core::mem::transmute(*vt.add(37));
@@ -3923,6 +4237,7 @@ unsafe extern "system" fn create_root_signature_x(
 ) -> i32 {
     static CALLS: AtomicU32 = AtomicU32::new(0);
     let n = CALLS.fetch_add(1, Relaxed) + 1;
+    pc_ring_note(16, this as usize, node_mask as usize, blob as usize, len);
     let w = &*(this as *const DevWrap);
     let reason = device_reason(w.real);
     let (digest, note) =
@@ -4107,6 +4422,7 @@ unsafe extern "system" fn create_constant_buffer_view_x(
     static CALLS: AtomicU32 = AtomicU32::new(0);
     static ARENAS: OnceLock<Mutex<Vec<CbvArena>>> = OnceLock::new();
     let n = CALLS.fetch_add(1, Relaxed) + 1;
+    pc_ring_note(17, this as usize, desc as usize, handle, 0);
     let w = &*(this as *const DevWrap);
     let mut rewritten: Option<CbvDesc> = None;
     if !desc.is_null() && readable(desc as usize, core::mem::size_of::<CbvDesc>()) {
@@ -4501,6 +4817,7 @@ unsafe extern "system" fn create_list_x(
     iid: *const Guid,
     out: *mut *mut c_void,
 ) -> i32 {
+    pc_ring_note(73, this as usize, desc as usize, allocator as usize, pipeline as usize);
     if desc.is_null() || out.is_null() {
         return E_POINTER;
     }
@@ -4847,6 +5164,13 @@ const RESOURCE_FLAG_ALLOW_CROSS_ADAPTER: u32 = 0x10;
 const RESOURCE_FLAG_ALLOW_DEPTH_STENCIL: u32 = 0x2;
 const RESOURCE_FLAG_ALLOW_UNORDERED_ACCESS: u32 = 0x4;
 const HEAP_FLAG_SHARED_CROSS_ADAPTER: u32 = 0x20;
+
+fn slot85_layout_rowmajor() -> bool {
+    static FLAG: OnceLock<bool> = OnceLock::new();
+    *FLAG.get_or_init(|| {
+        matches!(std::env::var("RTC_SLOT85_LAYOUT").ok().as_deref(), Some("rowmajor"))
+    })
+}
 
 fn slot85_layout_swizzle() -> bool {
     static FLAG: OnceLock<bool> = OnceLock::new();
@@ -5226,6 +5550,23 @@ unsafe extern "system" fn create_placed_resource_x_impl(
         }
     }
 
+    // J9h A/B: burst placements -> committed (see burst_commit_from).
+    if (n as u64) > burst_commit_from() {
+        let w = unsafe { &*(this as *const DevWrap) };
+        if !w.real.is_null() {
+            static BURSTREDIR: AtomicU32 = AtomicU32::new(0);
+            if BURSTREDIR.fetch_add(1, Relaxed) < 16 {
+                crate::typed_common::trace_try(&format!(
+                    "BURSTREDIR n={n} va={va:#x} t_ms={}",
+                    crate::typed_common::tick_ms()
+                ));
+            }
+            subst_log(&format!("0x85 #{n} burst placement -> committed redirect (A/B)"));
+            let rvt = unsafe { *(w.real as *const *const usize) };
+            return unsafe { committed_from_desc(w.real, rvt, desc, state, clear, iid, out, n) };
+        }
+    }
+
     let mut mbi = MemoryBasicInformation::default();
     let got = VirtualQuery(va as *const c_void, &mut mbi, core::mem::size_of::<MemoryBasicInformation>());
     let reserved_ok = slot85_reserved_ok();
@@ -5472,6 +5813,18 @@ unsafe extern "system" fn create_placed_resource_x_impl(
         desc_copy[5] = (desc_copy[5] & 0xffff_ffff) | (3u64 << 32);
         dlog!("DEV slot=0x85 (#{}) desc layout UNKNOWN -> 64KB_STANDARD_SWIZZLE (cross-adapter heap)", n);
         subst_log(&format!("0x85 #{n} layout UNKNOWN -> 64KB_STANDARD_SWIZZLE"));
+    }
+    // J9h A/B (RTC_SLOT85_LAYOUT=rowmajor): cross-adapter placed textures get
+    // ROW_MAJOR instead of swizzle/UNKNOWN. Debug-layer MEASURED both other
+    // forms invalid here (ids 0x257 swizzle-unsupported, 0x27e cross-adapter
+    // layout rule); ROW_MAJOR is the only remaining driver-valid form.
+    if slot85_layout_rowmajor()
+        && heap_flags & HEAP_FLAG_SHARED_CROSS_ADAPTER != 0
+        && (desc_copy[5] >> 32) == 0
+        && desc_copy[0] & 0xffff_ffff != 1
+    {
+        desc_copy[5] = (desc_copy[5] & 0xffff_ffff) | (1u64 << 32);
+        subst_log(&format!("0x85 #{n} layout UNKNOWN -> ROW_MAJOR (cross-adapter heap, A/B)"));
     }
     let place: PlacedFn = core::mem::transmute(*rvt.add(PC_CREATE_PLACED_RESOURCE));
 

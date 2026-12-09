@@ -570,6 +570,14 @@ fn defer1(dev: *mut c_void) {
         let hr = open_map(dev3, sec, &IID_HEAPOBJ, &mut heap);
         println!("heap-from-mapping hr={hr:#x} heap={heap:p}");
         if heap.is_null() { return; }
+        {
+            let hvt = *(heap as *const *const usize);
+            let get_desc: unsafe extern "system" fn(*mut c_void, *mut u8) =
+                core::mem::transmute(*hvt.add(8));
+            let mut hw = [0u64; 6];
+            get_desc(heap, hw.as_mut_ptr() as *mut u8);
+            println!("heap desc size={:#x} align={:#x} flags={:#x} words={hw:x?}", hw[0], hw[4], hw[5] as u32);
+        }
         // CPU view of the first 8 MiB (backing we will remap underneath later)
         let va = MapViewOfFileEx(sec, 0xF001F, 0, 0, 8 << 20, null_mut());
         println!("cpu view={va:p}");
@@ -583,6 +591,20 @@ fn defer1(dev: *mut c_void) {
         let mut res2 = null_mut();
         let hr2 = place(dev, heap, 4096, &buf, 0, null_mut(), &IID_RESOURCE, &mut res2);
         println!("placed buffer@4096 hr={hr2:#x} res={res2:p} reason={:#x}", reason(dev));
+        // layout variants + texture variant
+        for (tag, mut d, off) in [
+            ("buf-layout1", ResDesc { dimension: 1, alignment: 0, width: 65536, height: 1, depth_or_array: 1, mip_levels: 1, format: 0, sample_count: 1, sample_quality: 0, layout: 1, flags: 0 }, 0u64),
+            ("buf-layout3", ResDesc { dimension: 1, alignment: 0, width: 65536, height: 1, depth_or_array: 1, mip_levels: 1, format: 0, sample_count: 1, sample_quality: 0, layout: 3, flags: 0 }, 65536u64),
+            ("tex28-layout0", ResDesc { dimension: 3, alignment: 0, width: 256, height: 256, depth_or_array: 1, mip_levels: 1, format: 28, sample_count: 1, sample_quality: 0, layout: 0, flags: 1 }, 131072u64),
+            ("tex28-layout3", ResDesc { dimension: 3, alignment: 0, width: 256, height: 256, depth_or_array: 1, mip_levels: 1, format: 28, sample_count: 1, sample_quality: 0, layout: 3, flags: 1 }, 262144u64),
+            ("tex28-layout3-uav", ResDesc { dimension: 3, alignment: 0, width: 256, height: 256, depth_or_array: 1, mip_levels: 1, format: 28, sample_count: 1, sample_quality: 0, layout: 3, flags: 5 }, 393216u64),
+        ] {
+            let mut r = null_mut();
+            let h = place(dev, heap, off, &d, 0, null_mut(), &IID_RESOURCE, &mut r);
+            println!("placed {tag}@{off:#x} hr={h:#x} res={r:p} reason={:#x}", reason(dev));
+            if !r.is_null() { release(r); }
+            d.layout = d.layout; // silence mut warnings
+        }
         if res.is_null() && res2.is_null() { return; }
         if res.is_null() { res = res2; res2 = null_mut(); }
         // SRV on it
@@ -627,6 +649,136 @@ fn defer1(dev: *mut c_void) {
         release(res); release(res2); release(heap); release(dev3); release(sheap);
         if !va.is_null() { /* already unmapped above */ }
         CloseHandle(sec);
+    }
+}
+
+fn defer2(dev: *mut c_void) {
+    extern "system" {
+        fn CreateFileMappingW(f: *mut c_void, a: *const c_void, p: u32, hi: u32, lo: u32, n: *const u16) -> *mut c_void;
+        fn MapViewOfFileEx(sec: *mut c_void, access: u32, off_hi: u32, off_lo: u32, size: usize, base: *mut c_void) -> *mut c_void;
+        fn UnmapViewOfFileEx(addr: *const c_void, flags: u32) -> i32;
+        fn CloseHandle(h: *mut c_void) -> i32;
+    }
+    unsafe {
+        let sec = CreateFileMappingW(-1isize as *mut c_void, null_mut(), 0x0800_0004, 0, 8 << 20, null_mut());
+        let va = MapViewOfFileEx(sec, 0xF001F, 0, 0, 8 << 20, null_mut());
+        println!("sec={sec:p} va={va:p}");
+        let mut dev3: *mut c_void = null_mut();
+        let qvt = *(dev as *const *const usize);
+        let qi: unsafe extern "system" fn(*mut c_void, *const Guid, *mut *mut c_void) -> i32 =
+            core::mem::transmute(*qvt);
+        let hr = qi(dev, &IID_DEVICE3, &mut dev3);
+        println!("QI Device3 hr={hr:#x}");
+        let d3vt = *(dev3 as *const *const usize);
+        // variant A: heap from ADDRESS (in-game address-heap path)
+        let open_addr: unsafe extern "system" fn(*mut c_void, *const c_void, *const Guid, *mut *mut c_void) -> i32 =
+            core::mem::transmute(*d3vt.add(48));
+        let mut heap = null_mut();
+        let hr = open_addr(dev3, va, &IID_HEAPOBJ, &mut heap);
+        println!("heap-from-address hr={hr:#x} heap={heap:p}");
+        // variant B: heap from mapping AFTER cpu view exists
+        let open_map: unsafe extern "system" fn(*mut c_void, *const c_void, *const Guid, *mut *mut c_void) -> i32 =
+            core::mem::transmute(*d3vt.add(49));
+        let mut heap2 = null_mut();
+        let hr2 = open_map(dev3, sec, &IID_HEAPOBJ, &mut heap2);
+        println!("heap-from-mapping(after view) hr={hr2:#x} heap={heap2:p}");
+        let buf = ResDesc { dimension: 1, alignment: 0, width: 65536, height: 1, depth_or_array: 1, mip_levels: 1, format: 0, sample_count: 1, sample_quality: 0, layout: 1, flags: 0 };
+        let place: unsafe extern "system" fn(*mut c_void, *mut c_void, u64, *const ResDesc, u32, *const c_void, *const Guid, *mut *mut c_void) -> i32 =
+            core::mem::transmute(vt(dev, 29));
+        for (tag, h) in [("addr-heap", heap), ("map-heap", heap2)] {
+            if h.is_null() { continue; }
+            let mut r = null_mut();
+            let hr = place(dev, h, 0, &buf, 0, null_mut(), &IID_RESOURCE, &mut r);
+            println!("placed buffer@0 on {tag} hr={hr:#x} res={r:p} reason={:#x}", reason(dev));
+            if !r.is_null() { release(r); }
+        }
+        // variant C: placed on a normal DEFAULT heap (standard usage)
+        {
+            #[repr(C)]
+            struct HeapDescPc { size: u64, props: [u32; 5], alignment: u64, flags: u32 }
+            let hd = HeapDescPc { size: 8 << 20, props: [1, 0, 0, 1, 1], alignment: 0, flags: 0 };
+            let create_heap: unsafe extern "system" fn(*mut c_void, *const HeapDescPc, *const Guid, *mut *mut c_void) -> i32 =
+                core::mem::transmute(vt(dev, 28));
+            let mut dh = null_mut();
+            let hr = create_heap(dev, &hd, &IID_HEAPOBJ, &mut dh);
+            println!("create default heap hr={hr:#x} heap={dh:p}");
+            if !dh.is_null() {
+                let mut r = null_mut();
+                let hr = place(dev, dh, 0, &buf, 0, null_mut(), &IID_RESOURCE, &mut r);
+                println!("placed buffer@0 on DEFAULT heap hr={hr:#x} res={r:p} reason={:#x}", reason(dev));
+                if !r.is_null() { release(r); }
+                release(dh);
+            }
+        }
+        // committed control with same desc
+        {
+            #[repr(C)]
+            struct HeapPropsPc { ty: u32, dimension: u32, min_lod: u32, creation_node: u32, visible_node: u32 }
+            let hp = HeapPropsPc { ty: 1, dimension: 0, min_lod: 0, creation_node: 1, visible_node: 1 };
+            let create_committed: unsafe extern "system" fn(*mut c_void, *const HeapPropsPc, u32, *const ResDesc, u32, *const c_void, *const Guid, *mut *mut c_void) -> i32 =
+                core::mem::transmute(vt(dev, 27));
+            let mut r = null_mut();
+            let hr = create_committed(dev, &hp, 0, &buf, 0, null_mut(), &IID_RESOURCE, &mut r);
+            println!("committed buffer hr={hr:#x} res={r:p} reason={:#x}", reason(dev));
+            if !r.is_null() { release(r); }
+        }
+        if !va.is_null() { UnmapViewOfFileEx(va, 0); }
+        CloseHandle(sec);
+    }
+}
+
+fn defer3(dev: *mut c_void) {
+    #[repr(C)]
+    struct HeapPropsPc { ty: u32, dimension: u32, min_lod: u32, creation_node: u32, visible_node: u32 }
+    #[repr(C)]
+    struct HeapDescPc { size: u64, props: [u32; 5], alignment: u64, flags: u32 }
+    unsafe {
+        let hp = HeapPropsPc { ty: 1, dimension: 0, min_lod: 0, creation_node: 1, visible_node: 1 };
+        let create_committed: unsafe extern "system" fn(*mut c_void, *const HeapPropsPc, u32, *const ResDesc, u32, *const c_void, *const Guid, *mut *mut c_void) -> i32 =
+            core::mem::transmute(vt(dev, 27));
+        let place: unsafe extern "system" fn(*mut c_void, *mut c_void, u64, *const ResDesc, u32, *const c_void, *const Guid, *mut *mut c_void) -> i32 =
+            core::mem::transmute(vt(dev, 29));
+        let hd = HeapDescPc { size: 64 << 20, props: [1, 0, 0, 1, 1], alignment: 0, flags: 0 };
+        let create_heap: unsafe extern "system" fn(*mut c_void, *const HeapDescPc, *const Guid, *mut *mut c_void) -> i32 =
+            core::mem::transmute(vt(dev, 28));
+        let mut dh = null_mut();
+        let hr = create_heap(dev, &hd, &IID_HEAPOBJ, &mut dh);
+        println!("default heap hr={hr:#x} {dh:p}");
+        if dh.is_null() { return; }
+        // (fmt, flags, layout, samples) classes from the in-game burst + debug-layer flagged combos
+        let classes: [(u32, u32, u32, u32); 24] = [
+            (28, 1, 0, 1), (28, 1, 3, 1), (28, 5, 0, 1), (28, 5, 3, 1),
+            (39, 2, 0, 1), (39, 2, 3, 1), (39, 3, 0, 1), (39, 3, 3, 1),
+            (87, 1, 0, 1), (87, 5, 3, 1), (24, 1, 0, 1), (26, 5, 0, 1),
+            (10, 1, 0, 1), (42, 4, 0, 1), (61, 1, 0, 1), (54, 5, 0, 1),
+            (41, 4, 0, 1), (19, 2, 0, 1), (53, 2, 0, 1), (28, 1, 3, 4),
+            (28, 1, 0, 4), (115, 1, 0, 1), (62, 1, 0, 1), (2, 5, 0, 1),
+        ];
+        let mut keep: Vec<*mut c_void> = Vec::new();
+        let mut off: u64 = 0;
+        for (i, (fmt, flags, layout, samples)) in classes.iter().enumerate() {
+            let d = ResDesc { dimension: 3, alignment: 0, width: 256, height: 256, depth_or_array: 1, mip_levels: 1, format: *fmt, sample_count: *samples, sample_quality: 0, layout: *layout, flags: *flags };
+            let mut r = null_mut();
+            let hr = create_committed(dev, &hp, 0, &d, 0, null_mut(), &IID_RESOURCE, &mut r);
+            println!("class{i} committed fmt={fmt} flags={flags} layout={layout} samples={samples} hr={hr:#x} reason={:#x}", reason(dev));
+            if !r.is_null() { keep.push(r); }
+            let mut r2 = null_mut();
+            let hr2 = place(dev, dh, off, &d, 0, null_mut(), &IID_RESOURCE, &mut r2);
+            println!("class{i} placed@{off:#x} hr={hr2:#x} reason={:#x}", reason(dev));
+            if !r2.is_null() { keep.push(r2); }
+            off += 4 << 20;
+            if reason(dev) != 0 { println!("REMOVED after class{i}"); return; }
+        }
+        println!("all classes created, polling 120s...");
+        for s in 0..1200 {
+            let r = reason(dev);
+            if r != 0 { println!("REMOVED at +{}ms reason={r:#010x}", s * 100); return; }
+            Sleep(100);
+        }
+        println!("no removal in 120s; releasing {}", keep.len());
+        for r in keep { release(r); }
+        release(dh);
+        poll6(dev, "defer3-after-release");
     }
 }
 
@@ -679,6 +831,8 @@ fn main() {
             align1(dev, off, lay);
         }
         "defer1" => defer1(dev),
+        "defer2" => defer2(dev),
+        "defer3" => defer3(dev),
         "infoq" => infoq_mode(dev),
         "cbv" => cbvtest(dev),
         "rtv" => rtvtest(dev),

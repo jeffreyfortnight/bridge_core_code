@@ -32,6 +32,10 @@ param(
   [switch]$DiagGetDevLog,  # J9h: RTC_DIAG_GETDEV_LOG=1 (log GetDevice on wrapped children)
   [switch]$DiagSigNoFwd,   # J9h: RTC_DIAG_SIG_NOFWD=1 (do not forward fence Signals to PC)
   [switch]$DiagWatchdogQuit, # J9h: RTC_DIAG_WATCHDOG_QUIT=1 (set title watchdog quit byte every 500ms)
+  [switch]$DiagFlipThreads, # J9h: RTC_DIAG_FLIP_THREADS=1 (thread RIP/stack dump at DEVLOST)
+  [switch]$BurstCommit,    # J9h: RTC_DEV_BURST_COMMIT=1 (redirect late slot-133 placements to committed)
+  [switch]$DiagRealDevHook, # J9h: RTC_DIAG_REALDEV_HOOK=1 (vtable-clone hook on real device/queues)
+  [int]$BurstFrom = 3900,  # J9h: RTC_DEV_BURST_FROM threshold (slot-133 call number)
   [switch]$CommitLayoutUnknown, # J9h: RTC_DEV_COMMIT_LAYOUT_UNKNOWN=1 (strip layout in committed fallbacks)
   [int]$PollMs = 200,      # J9g: RTC_DIAG_POLL_MS (devwatch poll interval for diag runs)
   [int]$SkipViews = 0,     # J8 bisect: bit0=skip PC SRV forward, bit1=skip UAV forward
@@ -43,6 +47,7 @@ param(
   [switch]$NoHeapFallback,  # A/B: restore the early E_INVALIDARG on a failed heap open (D4a OFF)
   [switch]$NoComputePso,    # I2: RTC_DEV_COMPUTE_PSO=0 (no substitute compute PSO translation)
   [switch]$NoSwizzle,       # RTC_SLOT85_LAYOUT=standard instead of swizzle
+  [switch]$RowMajorLayout,  # J9h: RTC_SLOT85_LAYOUT=rowmajor (ROW_MAJOR on cross-adapter placed textures)
   [switch]$DebugLayer,      # RTC_D3D12_DEBUG=1 (DIAG-cold; validation messages only)
   [switch]$CppLauncher,     # R1: run build/msvc-release/bridge_launcher.exe instead of the Rust oracle
   [switch]$InfoQ,           # I1: RTC_D3D12_DEBUG=2 (breaks cleared); pair with -DiagDevWatch to drain info queue
@@ -76,7 +81,7 @@ Get-ChildItem -Path $env:TEMP -Filter 'rtc-typed-*.log' -ErrorAction SilentlyCon
 # --- production stack (keep in sync with docs/STATUS.md "Reproduction") ---
 $env:RTC_FRAMEPACE_X="1"; $env:RTC_GFX_DEVICE="real"; $env:RTC_GFX_VM="precedent"
 $env:RTC_CRED_FACTORY="object"; $env:RTC_DEV_SLOT85_IMPL="1"; $env:RTC_SLOT85_HEAP="section"
-$env:RTC_SLOT85_LAYOUT = if ($NoSwizzle) { "standard" } else { "swizzle" }
+$env:RTC_SLOT85_LAYOUT = if ($RowMajorLayout) { "rowmajor" } elseif ($NoSwizzle) { "standard" } else { "swizzle" }
 $env:RTC_SLOT85_MSAA="committed"
 $env:RTC_PHYS_MAP_ALIGN="reservation"; $env:RTC_DEV_ALLOC2="1"; $env:RTC_DESC_HEAP_ABI="1"
 $env:RTC_DESC_HEAP_SKIP_ASSERT="1"; $env:RTC_SLOT25_ARGS="1"; $env:RTC_DEV_COMMITTED3="1"
@@ -119,6 +124,10 @@ $env:RTC_DIAG_GETDEV_LOG = if ($DiagGetDevLog) { "1" } else { "0" }
 $env:RTC_DIAG_SIG_NOFWD = if ($DiagSigNoFwd) { "1" } else { "0" }
 $env:RTC_DIAG_WATCHDOG_QUIT = if ($DiagWatchdogQuit) { "1" } else { "0" }
 $env:RTC_DEV_COMMIT_LAYOUT_UNKNOWN = if ($CommitLayoutUnknown) { "1" } else { "0" }
+$env:RTC_DIAG_FLIP_THREADS = if ($DiagFlipThreads) { "1" } else { "0" }
+$env:RTC_DEV_BURST_COMMIT = if ($BurstCommit) { "1" } else { "0" }
+$env:RTC_DEV_BURST_FROM = "$BurstFrom"
+$env:RTC_DIAG_REALDEV_HOOK = if ($DiagRealDevHook) { "1" } else { "0" }
 $env:RTC_DIAG_POLL_MS = "$PollMs"
 $env:RTC_DIAG_DRED = if ($DiagDred) { "1" } else { "0" }
 $env:RTC_OBJ_FREE = if ($ObjFree) { "1" } else { "0" }
@@ -174,6 +183,9 @@ if ($DiagGetDevLog) { $mode += "diag-getdevlog" }
 if ($DiagSigNoFwd) { $mode += "diag-signofwd" }
 if ($DiagWatchdogQuit) { $mode += "diag-wdquit" }
 if ($CommitLayoutUnknown) { $mode += "commit-layout-unknown" }
+if ($DiagFlipThreads) { $mode += "diag-flipthreads" }
+if ($BurstCommit) { $mode += "burst-commit$BurstFrom" }
+if ($DiagRealDevHook) { $mode += "diag-realdevhook" }
 if ($SkipViews -ne 0) { $mode += "skipviews$SkipViews" }
 if ($NoFenceMonotonic) { $mode += "no-fence-monotonic" }
 if ($NoReservedOk) { $mode += "no-reserved-ok" }
@@ -183,6 +195,7 @@ if ($NoDepthUavXlat) { $mode += "no-depth-uav-xlat" }
 if ($NoHeapFallback) { $mode += "no-heap-fallback" }
 if ($NoComputePso) { $mode += "no-compute-pso" }
 if ($NoSwizzle) { $mode += "no-swizzle" }
+if ($RowMajorLayout) { $mode += "rowmajor-layout" }
 if ($InfoQ) { $mode += "infoq-debug2" } elseif ($DebugLayer) { $mode += "debug-layer" }
 if ($Audit) { $mode += "vt-audit" }
 if ($Oneshot) { $mode += "oneshot" }
@@ -259,7 +272,7 @@ if ($typed -and (Test-Path $typed)) {
 # Evidence keeps only the filtered extract; the raw per-call typed.log stays in %TEMP%
 # (raw logs were 28-58 MB each and bloated docs/evidence past 1 GB).
 if ($typed -and (Test-Path $typed)) {
-  $keep = 'VEH|UEF|DEVREMOVED|DEVLOST|DRED|CPPTHROW code=|RESWRAP INVALID|PCRING WALL|RESFR WALL|E1K firsttick|PSO THREAD WALL|SUBST|FALLBACK|ONESHOT|MARKOBJ|MARKDR|SRVANOM|VIEWANOM|VIEWCAP|HEAPCAP|MARKREDIR|ALIGNMIS|GETDEV|PHYSFAIL'
+  $keep = 'VEH|UEF|DEVREMOVED|DEVLOST|DRED|CPPTHROW code=|RESWRAP INVALID|PCRING WALL|RESFR WALL|E1K firsttick|PSO THREAD WALL|SUBST|FALLBACK|ONESHOT|MARKOBJ|MARKDR|SRVANOM|VIEWANOM|VIEWCAP|HEAPCAP|MARKREDIR|ALIGNMIS|GETDEV|PHYSFAIL|FLIPTHR|BURSTREDIR|REALDEV|PHYSRING|PHYSRINGCHK|INFOQ'
   [System.IO.File]::ReadLines($typed) | Where-Object { $_ -match $keep } |
     Set-Content -Encoding utf8 (Join-Path $evid "typed-extract.txt")
 }
