@@ -222,7 +222,8 @@ pub fn allocate(pages: usize, out: *mut usize) -> Result<Allocated, u32> {
         if census.issued_total < 64 || census.issued_total % 4096 < pages as u64 {
             let line = census.line();
             drop(census);
-            crate::typed_common::trace(&line);
+            // Periodic census (runner-counted guard): cold, always-on.
+            crate::typed_common::trace_try(&line);
         }
     }
 

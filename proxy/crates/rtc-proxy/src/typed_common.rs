@@ -311,7 +311,14 @@ fn emit(slot: &mut Option<File>, line: &str) {
     }
 }
 
+/// Per-call trace gate (`RTC_DIAG_TRACE`, default OFF, in runtime.rs): the
+/// typed-entry `trace()` path is DIAG-hot (lock + file write per call) and must
+/// never sit in the production stack ungated. Cold paths use `trace_try`, which
+/// stays always-on (fault dumps, VEH/UEF lines, DEVLOST, firsttick reroutes).
 pub fn trace(line: &str) {
+    if !crate::runtime::trace_enabled() {
+        return;
+    }
     let mut g = SINK.lock().unwrap_or_else(|e| e.into_inner());
     emit(&mut g, line);
 }

@@ -17,6 +17,7 @@ param(
   [switch]$DiagDevWatch,   # H2: cold device-loss watchdog + GPU ring (DIAG-cold)
   [switch]$DiagPcRing,     # J1: atomics-only ring of last 1024 PC calls, dumped at DEVLOST/wall
   [switch]$DiagResWrap,    # J2: wrap ID3D12Resource/ID3D12Heap outs, fail ring dumped at DEVLOST/wall
+  [switch]$DiagTrace,      # per-call typed trace (DIAG-hot; default OFF = production stack)
   [switch]$FenceMonotonic,  # G3 A/B: monotonic fence mirror, never -1 (default OFF until promoted)
   [switch]$NoReservedOk,    # A/B: old refusal of MEM_RESERVE VAs
   [switch]$NoReserveCommit, # A/B: no 64 KiB window before the PC heap open
@@ -85,6 +86,7 @@ $env:RTC_DIAG_VERIFY_CTX = if ($DiagVerifyCtx) { "1" } else { "0" }
 $env:RTC_DIAG_DEV_WATCH = if ($DiagDevWatch) { "1" } else { "0" }
 $env:RTC_DIAG_PC_RING = if ($DiagPcRing) { "1" } else { "0" }
 $env:RTC_DIAG_RES_WRAP = if ($DiagResWrap) { "1" } else { "0" }
+$env:RTC_DIAG_TRACE = if ($DiagTrace) { "1" } else { "0" }
 $env:RTC_DEV_COMPUTE_PSO = if ($NoComputePso) { "0" } else { "1" }
 $env:RTC_FENCE_MIRROR_MONOTONIC = if ($FenceMonotonic) { "1" } else { "0" }
 # C3: proven B3 contract fixes are PRODUCTION defaults; the -No* switches keep the old path.
@@ -120,6 +122,7 @@ if ($DiagVerifyCtx) { $mode += "diag-verify-ctx" }
 if ($DiagDevWatch) { $mode += "diag-dev-watch" }
 if ($DiagPcRing) { $mode += "diag-pc-ring" }
 if ($DiagResWrap) { $mode += "diag-res-wrap" }
+if ($DiagTrace) { $mode += "diag-trace" }
 if ($FenceMonotonic) { $mode += "fence-monotonic" }
 if ($NoReservedOk) { $mode += "no-reserved-ok" }
 if ($NoReserveCommit) { $mode += "no-reserve-commit" }
@@ -208,6 +211,9 @@ if ($firsttick -gt 0 -and $firstMs -gt 0) {
 # An unhandled exception code in the target's exit status is fatal even if no VEH line was flushed.
 $exitFatal = ($exitCode -eq 2147483651) -or ($exitCode -eq 3221225477) -or ($exitCode -eq 3221226505)
 $e1k = if ($firsttick -eq 0) { "OPEN-no-firsttick" } elseif ($fatal -gt 0 -or $exitFatal -or (@($g["5707b8c"], $g["abfe1b"], $g["34c0bd"], $g["14a6390"], $g["2474606"]) | Where-Object { $_ -gt 0 })) { "OPEN-fatal" } elseif ($survivalMs -ge 2000) { "PASS-candidate" } else { "OPEN-short" }
+# With the per-call trace off, create/scatter counts have no source lines: report -1 (n/a),
+# never a fake 0. Guards/firsttick/fatal come from cold trace_try lines and stay valid.
+if (-not $DiagTrace) { $placed=-1; $committed=-1; $scatterOk=-1; $reserveWindows=-1 }
 $sum = "BOUNDED pid=$pid_ mode=$modeStr exit=$exitCode timeout=$timedOut wall=$wall dur=$duration free_after=$free1 placed=$placed committed=$committed scatter_ok=$scatterOk firsttick=$firsttick survival_ms=$survivalMs fatal=$fatal e1k=$e1k skipassert=$skip sentinel=$sentinel pagenum_unaligned=$unaligned reserve_windows=$reserveWindows guards[1d52fa1=$($g['1d52fa1']) 555e3b1=$($g['555e3b1']) f2cc4b=$($g['f2cc4b']) 6eb888=$($g['6eb888']) 51fbd71=$($g['51fbd71']) 344196=$($g['344196']) 56b69=$($g['56b69']) 5707b8c=$($g['5707b8c']) abfe1b=$($g['abfe1b']) 34c0bd=$($g['34c0bd']) 14a6390=$($g['14a6390']) 2474606=$($g['2474606'])]"
 $sum | Add-Content -Encoding utf8 (Join-Path $evid "summary.txt")
 Write-Host $sum

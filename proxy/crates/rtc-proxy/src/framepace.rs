@@ -247,7 +247,13 @@ pub extern "system" fn slot80_wait_frame_event(
         unsafe { *token = value };
     }
     if let Some(line) = line {
-        log(&line);
+        // Firsttick is a cold, runner-counted marker: keep it even with the
+        // per-call trace gate off (devwrap::log/emit is gated).
+        if line.starts_with("E1K firsttick") {
+            crate::typed_common::trace_try(&line);
+        } else {
+            log(&line);
+        }
     }
     hr
 }

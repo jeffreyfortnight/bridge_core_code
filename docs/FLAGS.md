@@ -96,6 +96,10 @@ RTC_DEV_COMPUTE_PSO_MEM, RTC_PSO_DUMP, RTC_ROOT_SIG_DUMP, RTC_ACP_TRACE, RTC_SLO
 RTC_D3D12_DEBUG (1 = validation, 2 = breaks cleared + I1 info-queue drain with -DiagDevWatch),
 RTC_D3D12_GBV, RTC_PHYS_MAP_RUNS, RTC_PROBE_PROT, RTC_VT_AUDIT,
 RTC_DIAG_ALLOC_TABLE.
+`RTC_DIAG_TRACE` gates the per-call typed trace (`typed_common::trace`), devwrap `emit`/`subst_log`
+and the runtime `WriteFile` tracing; default OFF in the production stack (`-DiagTrace` in
+bounded_run for evidence runs). Cold paths stay always-on via `trace_try` (VEH/UEF/CPPTHROW,
+DEVLOST dumps, E1K firsttick, PAGENUM census, page-ledger dumps).
 REMOVED A2 (dead): RTC_DXIL_DUMP, RTC_DEV_COMPUTE_PSO_CORRUPT, RTC_DEV_COMPUTE_PSO_CORRUPT_TAIL,
 RTC_DEV_COMPUTE_PSO_SKIP, RTC_DESC_HEAP_CONSOLE, RTC_DEV_SLOT15_FWD. One more flag was removed as
 dead because no code ever read it (a texture-computer selector that the old repro scripts assigned and

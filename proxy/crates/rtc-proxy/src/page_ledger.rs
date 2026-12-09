@@ -150,7 +150,8 @@ fn kind_name(kind: u8) -> &'static str {
 }
 
 fn emit(r: &Rec) {
-    crate::typed_common::trace(&format!(
+    // Dump-on-fault only (cold path): trace_try stays always-on.
+    crate::typed_common::trace_try(&format!(
         "PAGELEDGER tick={} tid={} site={} array={:#x} n={} first={:#x} last={:#x} \
          nonzero={} crc={:#x} ret={} gle={} kind={}",
         r.tick,
@@ -172,7 +173,7 @@ fn emit(r: &Rec) {
 pub fn dump(reason: &str) {
     let head = HEAD.load(Ordering::Relaxed);
     let n = head.min(CAP);
-    crate::typed_common::trace(&format!("PAGELEDGER dump reason={reason} records={n} head={head}"));
+    crate::typed_common::trace_try(&format!("PAGELEDGER dump reason={reason} records={n} head={head}"));
     for i in 0..n {
         let slot = if head >= CAP { (head + i) % CAP } else { i };
         emit(&get(slot));
@@ -192,7 +193,7 @@ pub fn dump_covering(addr: usize, value: usize) {
             hits += 1;
         }
     }
-    crate::typed_common::trace(&format!(
+    crate::typed_common::trace_try(&format!(
         "PAGELEDGER covering addr={addr:#x} value={value:#x} hits={hits}"
     ));
 }

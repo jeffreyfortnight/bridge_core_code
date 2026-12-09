@@ -158,27 +158,38 @@ pub fn set_logger(f: fn(&str)) {
     LOGGER.store(f as usize, Relaxed);
 }
 
+/// Trace directory, resolved + created once (was env+create_dir per line).
+fn trace_dir_cached() -> Option<&'static str> {
+    static DIR: OnceLock<Option<String>> = OnceLock::new();
+    DIR.get_or_init(|| {
+        let d = std::env::var("RTC_PROXY_TRACE_DIR")
+            .ok()
+            .filter(|d| !d.is_empty())
+            .or_else(|| std::env::var("LOCALAPPDATA").ok().map(|d| format!("{d}\\rtc\\logs")));
+        if let Some(dir) = &d {
+            let _ = std::fs::create_dir_all(dir);
+        }
+        d
+    })
+    .as_deref()
+}
+
 fn emit(s: &str) {
+    if !crate::runtime::trace_enabled() {
+        return;
+    }
     let h = LOGGER.load(Relaxed);
     if h != 0 {
         let f: fn(&str) = unsafe { core::mem::transmute(h) };
         f(s);
-    } else {
-
-        let dir = std::env::var("RTC_PROXY_TRACE_DIR")
-            .ok()
-            .filter(|d| !d.is_empty())
-            .or_else(|| std::env::var("LOCALAPPDATA").ok().map(|d| format!("{d}\\rtc\\logs")));
-        if let Some(dir) = dir {
-            let _ = std::fs::create_dir_all(&dir);
-            if let Ok(mut f) = std::fs::OpenOptions::new()
-                .create(true)
-                .append(true)
-                .open(format!("{dir}\\devwrap-{}.log", crate::runtime::MODULE))
-            {
-                use std::io::Write as _;
-                let _ = writeln!(f, "{s}");
-            }
+    } else if let Some(dir) = trace_dir_cached() {
+        if let Ok(mut f) = std::fs::OpenOptions::new()
+            .create(true)
+            .append(true)
+            .open(format!("{dir}\\devwrap-{}.log", crate::runtime::MODULE))
+        {
+            use std::io::Write as _;
+            let _ = writeln!(f, "{s}");
         }
     }
     let mut b = String::with_capacity(s.len() + 16);
@@ -194,7 +205,11 @@ pub fn log(msg: &str) {
 }
 
 macro_rules! dlog {
-    ($($a:tt)*) => { emit(&format!($($a)*)) };
+    ($($a:tt)*) => {
+        if crate::runtime::trace_enabled() {
+            emit(&format!($($a)*))
+        }
+    };
 }
 
 // B2: per-thread last-8 ring of create-family device calls, dumped ONCE from the VEH at the wall
@@ -826,7 +841,7 @@ unsafe fn drain_rd64(a: usize) -> u64 {
 }
 
 /// E2/E3: name the ring object, the E1 tagged bucket/verified object, the slot-12 result in `rdi`
-/// and our own recent releases on this thread. READ ONLY — no slot call, no image write.
+/// and our own recent releases on this thread. READ ONLY вЂ” no slot call, no image write.
 pub unsafe fn dump_drain_ctx(img: usize, tid: u32, slot12_result: usize) {
     use crate::typed_common::trace_try;
     let rd = |a: usize| unsafe { drain_rd64(a) };
@@ -1884,7 +1899,7 @@ unsafe extern "system" fn create_descriptor_heap_x(
             desc4 = [d[0], d[1], d[2], d[3]];
         }
         unsafe { *out = crate::heapwrap::wrap_console(raw, console_start, desc4) };
-        // P-0038 §1.1: one line that proves the placement recognition in a SINGLE run — the
+        // P-0038 В§1.1: one line that proves the placement recognition in a SINGLE run вЂ” the
         // address read from the console tail, the base the heap wrapper will hand out, and both
         // getters as the title would see them. Equal values mean the tail was recognised; a
         // mismatch means the tail was garbage and any conclusion drawn from it is invalid.
@@ -2239,7 +2254,7 @@ unsafe extern "system" fn get_resource_allocation_info2_x(
             // The real device returns this 16-byte struct through the SRET convention, so the
             // HRESULT is in EAX and is not reachable from Rust: record the VALUE, mark hr PENDING.
             pso_thread::note(108, pso_thread::PENDING, answer[0]);
-            // B3: a poisoned answer must not reach the title — it asserts on it (IMG+0xabfe1b).
+            // B3: a poisoned answer must not reach the title вЂ” it asserts on it (IMG+0xabfe1b).
             // Fall through to the layer's own model instead of forwarding the refusal.
             if alloc2_no_poison() && alloc2_poisoned(answer[0]) {
                 dlog!(
@@ -2544,12 +2559,10 @@ pub(crate) fn diag_line(msg: &str) {
 }
 
 fn subst_log(msg: &str) {
-    let dir = std::env::var("RTC_PROXY_TRACE_DIR")
-        .ok()
-        .filter(|d| !d.is_empty())
-        .or_else(|| std::env::var("LOCALAPPDATA").ok().map(|d| format!("{d}\\rtc\\logs")));
-    if let Some(dir) = dir {
-        let _ = std::fs::create_dir_all(&dir);
+    if !crate::runtime::trace_enabled() {
+        return;
+    }
+    if let Some(dir) = trace_dir_cached() {
         if let Ok(mut f) = std::fs::OpenOptions::new()
             .create(true)
             .append(true)
@@ -3639,7 +3652,7 @@ fn fallback_applies(enabled: bool, dimension: u32) -> bool {
 
 /// D4a: create a committed PC resource from the console desc. Mirrors the committed path used when
 /// a placed texture create fails (same flag translation and state legalisation), without a heap.
-/// The returned resource has a different VA than the console ResourceLocation — a documented debt
+/// The returned resource has a different VA than the console ResourceLocation вЂ” a documented debt
 /// (STATUS Risks); for E1k a created resource is what the title needs.
 unsafe fn committed_from_desc(
     real: *mut c_void,
@@ -3791,7 +3804,7 @@ fn slot85_msaa_committed() -> bool {
 /// P-0039 (default OFF): reuse one opened heap per allocation base instead of opening a fresh
 /// multi-GB heap for every placement. MEASURED P-0038: 37 opens of the same growing region
 /// exhausted the PC heap budget and call #38 answered E_OUTOFMEMORY.
-/// P-0041 §1.3 (default OFF): one CREATE line per placed/committed create, so two runs can be
+/// P-0041 В§1.3 (default OFF): one CREATE line per placed/committed create, so two runs can be
 /// diffed offline (`tools/scratch/create_ab.py`). Diagnostic only; it does not change any decision.
 fn create_log_enabled() -> bool {
     static FLAG: OnceLock<bool> = OnceLock::new();
@@ -3936,7 +3949,7 @@ fn heap_offset(va: usize, allocation_base: usize) -> Option<u64> {
 
 fn translate_resource_flags(flags: u32, heap_flags: u32) -> (u32, u32) {
     let mut pc = flags & PC_RESOURCE_FLAGS_MASK;
-    // C2: targeted, not global — only DS resources lose UAV; the colour twin is a P1b concern.
+    // C2: targeted, not global вЂ” only DS resources lose UAV; the colour twin is a P1b concern.
     pc = drop_uav_on_depth(pc, depth_uav_xlat());
     let dropped = flags & !PC_RESOURCE_FLAGS_MASK;
     if heap_flags & HEAP_FLAG_SHARED_CROSS_ADAPTER != 0 {
@@ -4254,7 +4267,7 @@ unsafe extern "system" fn create_placed_resource_x(
     let mut heap_words = [0u64; 6];
     get_desc(heap, heap_words.as_mut_ptr() as *mut u8);
     let heap_flags = heap_words[5] as u32;
-    // P-0041 §1.3: one line per create, so the cache A/B is a diff of two files instead of a guess.
+    // P-0041 В§1.3: one line per create, so the cache A/B is a diff of two files instead of a guess.
     let cache_tag = if !slot85_heap_cache() {
         "off"
     } else if opened {

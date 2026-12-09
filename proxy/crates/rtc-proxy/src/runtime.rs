@@ -172,7 +172,22 @@ fn trace_handle() -> *mut c_void {
     open_trace()
 }
 
+/// Per-call trace gate (`RTC_DIAG_TRACE`, default OFF): lives here because
+/// runtime.rs compiles into every module (typed_common does not — cred_x).
+/// Cold paths use `typed_common::trace_try`, which stays always-on.
+fn trace_gate_on(v: Option<&str>) -> bool {
+    v.map(str::trim) == Some("1")
+}
+
+pub fn trace_enabled() -> bool {
+    static ON: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
+    *ON.get_or_init(|| trace_gate_on(std::env::var("RTC_DIAG_TRACE").ok().as_deref()))
+}
+
 fn emit_trace(slot: &Slot, args: [u64; 4], ret: u64) {
+    if !trace_enabled() {
+        return;
+    }
     let h = trace_handle();
     if h.is_null() {
         return;
@@ -395,6 +410,9 @@ fn emit_arg0_dump(slot: &Slot, args: [u64; 4]) {
 }
 
 fn emit_trace_line(slot: &Slot, tail: &[u8]) {
+    if !trace_enabled() {
+        return;
+    }
     let h = trace_handle();
     if h.is_null() {
         return;
@@ -582,6 +600,15 @@ mod tests {
         let layer =
             include_str!("../../../../rtc/crates/shared/proxy_abi.rs").replace("\r\n", "\n");
         assert_eq!(proxy, layer, "proxy/shared/proxy_abi.rs and rtc/crates/shared/proxy_abi.rs diverged");
+    }
+
+    #[test]
+    fn trace_gate_is_default_off() {
+        assert!(!trace_gate_on(None));
+        assert!(!trace_gate_on(Some("0")));
+        assert!(!trace_gate_on(Some("anything")));
+        assert!(trace_gate_on(Some("1")));
+        assert!(trace_gate_on(Some(" 1 ")));
     }
 
     #[test]

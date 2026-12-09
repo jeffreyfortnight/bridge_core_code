@@ -120,6 +120,10 @@ Stack (all ON unless noted):
     # RTC_DIAG_DEV_WATCH (H2 cold watchdog; enable only with -DiagDevWatch),
     # RTC_DIAG_PC_RING (J1 atomics-only PC-call ring; enable only with -DiagPcRing)
     # RTC_DIAG_RES_WRAP (J2 vtable-hook on resource/heap out-params; enable only with -DiagResWrap)
+    # RTC_DIAG_TRACE (per-call typed trace in typed_common::trace/devwrap emit+subst_log/runtime WriteFile;
+    # default OFF — the production stack; -DiagTrace for evidence runs that need per-call lines.
+    # Cold trace_try lines (VEH/firsttick/DEVLOST/PAGENUM) stay always-on; with trace OFF the runner
+    # reports placed/committed/scatter_ok/reserve_windows=-1 (n/a, no source lines))
 A/B controls: -LegacyXg -NoMixed -NoAllocExact -NoCmdList -NoBridge -Frames N -Audit -Oneshot
 -Slot25Trace -DiagPsoCreate -DiagPsoThread -NoReservedOk -NoReserveCommit -NoAlloc2NoPoison
 -NoSwizzle -NoDepthUavXlat -NoHeapFallback -DiagDrainCtx -DiagFenceTrace -DiagVerifyCtx
