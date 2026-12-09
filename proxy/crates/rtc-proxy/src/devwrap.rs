@@ -2486,6 +2486,54 @@ fn realdev_hook_install(real: *mut c_void) {
     }
 }
 
+/// J9h DIAG (RTC_DIAG_WARP=1): create the real device on the WARP software
+/// adapter (DXGI EnumWarpAdapter). Differential for the deferred
+/// INVALID_CALL latch: flip vanishes on WARP -> NVIDIA-driver finalization
+/// family (H1/H2); persists -> runtime/kernel rule.
+fn warp_adapter() -> *mut c_void {
+    const IID_FACTORY1: Guid = Guid {
+        d1: 0x7b71_66ec, d2: 0x21c7, d3: 0x44ae, d4: [0xb2, 0x1a, 0xc9, 0xae, 0x32, 0x1a, 0xe3, 0x69],
+    };
+    const IID_ADAPTER: Guid = Guid {
+        d1: 0x2411_e7e1, d2: 0x12ac, d3: 0x4ccf, d4: [0xbd, 0x14, 0x97, 0x98, 0xe8, 0x53, 0x4d, 0xc0],
+    };
+    unsafe {
+        let name: Vec<u16> = "dxgi.dll\0".encode_utf16().collect();
+        let h = LoadLibraryExW(name.as_ptr(), null_mut(), LOAD_LIBRARY_SEARCH_SYSTEM32);
+        if h.is_null() {
+            return null_mut();
+        }
+        let p = GetProcAddress(h, b"CreateDXGIFactory1\0".as_ptr());
+        if p.is_null() {
+            return null_mut();
+        }
+        let mk: unsafe extern "system" fn(*const Guid, *mut *mut c_void) -> i32 =
+            core::mem::transmute(p);
+        let mut fac: *mut c_void = null_mut();
+        if mk(&IID_FACTORY1, &mut fac) < 0 || fac.is_null() {
+            return null_mut();
+        }
+        let vt = *(fac as *const *const usize);
+        // J9h: EnumWarpAdapter slot uncertain on this DXGI build (13 -> hr=1
+        // null; 12/GetDesc1 loop crashed in dxgi). Safe fallback: slot 13 only,
+        // null -> caller falls back to default adapter. WARP differential parked.
+        let enum_warp: unsafe extern "system" fn(*mut c_void, *const Guid, *mut *mut c_void) -> i32 =
+            core::mem::transmute(*vt.add(13));
+        let mut ad: *mut c_void = null_mut();
+        let hr = enum_warp(fac, &IID_ADAPTER, &mut ad);
+        crate::typed_common::trace_try(&format!("WARPDBG enumwarp13 hr={hr:#x} ad={ad:p}"));
+        // factory ref dropped by leak-keep (diag process is short-lived); adapter kept by caller
+        let rel: unsafe extern "system" fn(*mut c_void) -> u32 = core::mem::transmute(*vt.add(2));
+        rel(fac);
+        if hr < 0 { null_mut() } else { ad }
+    }
+}
+
+fn warp_on() -> bool {
+    static F: OnceLock<bool> = OnceLock::new();
+    *F.get_or_init(|| std::env::var("RTC_DIAG_WARP").map(|v| v == "1").unwrap_or(false))
+}
+
 pub unsafe extern "system" fn d3d12_xbox_create_device(
     adapter: *mut c_void,
     params: *const c_void,
@@ -2519,7 +2567,11 @@ pub unsafe extern "system" fn d3d12_xbox_create_device(
     }
 
     let mut real: *mut c_void = null_mut();
-    let hr = create(null_mut(), FEATURE_LEVEL_12_0, &IID_PC_DEV, &mut real);
+    let warp_ad = if warp_on() { warp_adapter() } else { null_mut() };
+    if warp_on() {
+        crate::typed_common::trace_try(&format!("WARP adapter={warp_ad:p}"));
+    }
+    let hr = create(warp_ad, FEATURE_LEVEL_12_0, &IID_PC_DEV, &mut real);
     dlog!("REAL D3D12CreateDevice level={:#x} dev={:p} -> {:#x}", FEATURE_LEVEL_12_0, real, hr as u32);
     if hr < 0 || real.is_null() {
         return if hr < 0 { hr } else { E_FAIL };
