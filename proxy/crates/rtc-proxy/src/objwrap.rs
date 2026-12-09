@@ -502,6 +502,23 @@ unsafe extern "system" fn queue_timestamp_frequency(this: *mut c_void, out: *mut
 }
 
 unsafe extern "system" fn queue_signal(this: *mut c_void, fence: *mut c_void, value: u64) -> i32 {
+    unsafe { queue_signal_at(this, fence, value, 0x10) }
+}
+
+/// Console SignalX (slot 0x19, extra FlushFlags arg) and Signal2X (slot 0x22,
+/// extra bottom/top-of-pipe sync params) — GDKX `d3d12_xs.h` queue function
+/// table. The first three arguments match plain Signal; the X-only parameters
+/// have no PC form and are ignored (extra x64 args are harmless). Plain PC
+/// Signal is the honest translation, as in the reference's execute_x.
+unsafe extern "system" fn queue_signal_x(this: *mut c_void, fence: *mut c_void, value: u64) -> i32 {
+    unsafe { queue_signal_at(this, fence, value, 0x19) }
+}
+
+unsafe extern "system" fn queue_signal2_x(this: *mut c_void, fence: *mut c_void, value: u64) -> i32 {
+    unsafe { queue_signal_at(this, fence, value, 0x22) }
+}
+
+unsafe fn queue_signal_at(this: *mut c_void, fence: *mut c_void, value: u64, slot: usize) -> i32 {
     if this.is_null() {
         return E_POINTER;
     }
@@ -519,15 +536,24 @@ unsafe extern "system" fn queue_signal(this: *mut c_void, fence: *mut c_void, va
     let hr = f(w.real, unwrap(fence), value);
 
     crate::devwrap::diag_line(&format!(
-        "queue slot=0x10 Signal fence={fence:p} value={value:#x} -> hr={:#x} (PC slot 14)",
+        "queue slot={slot:#x} Signal fence={fence:p} value={value:#x} -> hr={:#x} (PC slot 14)",
         hr as u32
     ));
-    crate::devwrap::pso_thread::note(0x10, hr, value);
+    crate::devwrap::pso_thread::note(slot, hr, value);
     crate::devwrap::gpu_ring::note_signal(value);
     hr
 }
 
 unsafe extern "system" fn queue_wait(this: *mut c_void, fence: *mut c_void, value: u64) -> i32 {
+    unsafe { queue_wait_at(this, fence, value, 0x11) }
+}
+
+/// Console WaitX (slot 0x25, extra top-of-pipe sync param — ignored, no PC form).
+unsafe extern "system" fn queue_wait_x(this: *mut c_void, fence: *mut c_void, value: u64) -> i32 {
+    unsafe { queue_wait_at(this, fence, value, 0x25) }
+}
+
+unsafe fn queue_wait_at(this: *mut c_void, fence: *mut c_void, value: u64, slot: usize) -> i32 {
     if this.is_null() {
         return E_POINTER;
     }
@@ -544,10 +570,10 @@ unsafe extern "system" fn queue_wait(this: *mut c_void, fence: *mut c_void, valu
         core::mem::transmute(*vt.add(15));
     let hr = f(w.real, unwrap(fence), value);
     crate::devwrap::diag_line(&format!(
-        "queue slot=0x11 Wait fence={fence:p} value={value:#x} -> hr={:#x} (PC slot 15)",
+        "queue slot={slot:#x} Wait fence={fence:p} value={value:#x} -> hr={:#x} (PC slot 15)",
         hr as u32
     ));
-    crate::devwrap::pso_thread::note(0x11, hr, value);
+    crate::devwrap::pso_thread::note(slot, hr, value);
     crate::devwrap::gpu_ring::note_wait(value);
     hr
 }
@@ -657,10 +683,12 @@ fn fence_trace_neg1(real: usize, value: u64, src: &str) {
 /// G3: console fence values are monotonic and have no `-1` value. The title's PC fence can
 /// return `u64::MAX` while stale (F2), and G2 proved that exact value is what branch A compares.
 /// Reject the sentinel and any regression on EVERY mirror-write path, not just one store.
+/// Default ON since S4 (2026-12-09): the clamp is the honest console contract; `=0` is the
+/// A/B kill-switch (`-NoFenceMonotonic`). G3 measured branch-A hits -> 0 with the clamp on.
 fn fence_mirror_monotonic_enabled() -> bool {
     static F: OnceLock<bool> = OnceLock::new();
     *F.get_or_init(|| {
-        matches!(std::env::var("RTC_FENCE_MIRROR_MONOTONIC").ok().as_deref(), Some("1"))
+        std::env::var("RTC_FENCE_MIRROR_MONOTONIC").ok().as_deref().map(str::trim) != Some("0")
     })
 }
 
@@ -725,6 +753,9 @@ unsafe extern "system" fn fence_get_gpu_address(this: *mut c_void) -> u64 {
         let mirror = Box::into_raw(Box::new(AtomicU64::new(0)));
         w.aux = mirror as u64;
         if !w.real.is_null() {
+            // Seed from the PC fence's current value (through the monotonic clamp,
+            // so a stale u64::MAX never enters the mirror even at creation).
+            fence_mirror_store(mirror as *const AtomicU64, fence_completed(w.real));
             fence_addref(w.real);
             MIRRORS
                 .lock()
@@ -772,10 +803,14 @@ unsafe extern "system" fn fence_signal(this: *mut c_void, value: u64) -> i32 {
     if w.magic & !MAGIC_KIND_MASK != MAGIC_BASE || w.real.is_null() {
         return E_POINTER;
     }
-    set_fence_mirror(this, value);
     let vt = *(w.real as *const *const usize);
     let f: unsafe extern "system" fn(*mut c_void, u64) -> i32 = core::mem::transmute(*vt.add(10));
     let hr = f(w.real, value);
+    // Mirror only after a successful PC Signal (was: before, regardless of hr —
+    // a failed signal left the mirror claiming a value the PC fence never reached).
+    if hr >= 0 {
+        set_fence_mirror(this, value);
+    }
     crate::devwrap::diag_line(&format!(
         "fence slot=0xa Signal value={value:#x} -> hr={:#x} (PC slot 10)",
         hr as u32
@@ -1234,6 +1269,9 @@ fn rebuild(kind: Kind) {
             0x0f if kind == Kind::Queue => queue_marker_timing as usize,
             0x10 if kind == Kind::Queue => queue_signal as usize,
             0x11 if kind == Kind::Queue => queue_wait as usize,
+            0x19 if kind == Kind::Queue => queue_signal_x as usize,
+            0x22 if kind == Kind::Queue => queue_signal2_x as usize,
+            0x25 if kind == Kind::Queue => queue_wait_x as usize,
 
             0x12 if kind == Kind::Queue => queue_timestamp_frequency as usize,
             0x13 if kind == Kind::Queue => queue_clock_calibration as usize,
@@ -1530,6 +1568,20 @@ unsafe extern "system" fn w_release(this: *mut c_void) -> u32 {
     }
     let now = prev - 1;
     if now == 0 && w.freed.swap(1, Relaxed) == 0 {
+        // Fence mirror prune (S4): drop the poller's entry and the mirror's own
+        // AddRef on the real fence, or both leak for the process lifetime and the
+        // poller keeps reading a dead fence. Wrapper box itself stays (leaked by
+        // design until the gated free A/B — the title may still read it).
+        let mut fence_mirror_removed = false;
+        if (w.magic & MAGIC_KIND_MASK) == Kind::Fence as u64 && w.aux != 0 {
+            let real_us = w.real as usize;
+            let mirror_us = w.aux as usize;
+            if let Ok(mut g) = MIRRORS.lock() {
+                let before = g.len();
+                g.retain(|&(r, m)| !(r == real_us && m == mirror_us));
+                fence_mirror_removed = g.len() != before;
+            }
+        }
 
         if (w.magic & MAGIC_KIND_MASK) == Kind::List as u64 && w.aux != 0 {
             let ap = w.aux as *mut c_void;
@@ -1540,6 +1592,9 @@ unsafe extern "system" fn w_release(this: *mut c_void) -> u32 {
         let vt = *(w.real as *const *const usize);
         let rel: unsafe extern "system" fn(*mut c_void) -> u32 = core::mem::transmute(*vt.add(2));
         rel(w.real);
+        if fence_mirror_removed {
+            rel(w.real); // the mirror poller's own AddRef (fence_addref at creation)
+        }
     }
     now
 }

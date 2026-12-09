@@ -138,7 +138,7 @@
   арминг только из verifier `IMG+0x4fb0aef`) поймал `rdx=-1`, `rdi=` наше зеркало, `[rdi]=-1`
   ДО репортёра; F3-дамп `0x356` был позже (гонка). Смещения CONTEXT AMD64 из winnt.h:
   DR0=0x48 DR6=0x68 DR7=0x70 RDX=0x88 RSI=0xa8 RDI=0xb0 **R12=0xd8 R14=0xe8** RIP=0xf8
-  (`0xd0` — это R11, не R14). G3: gated `RTC_FENCE_MIRROR_MONOTONIC` (default OFF, не промоутнут)
+  (`0xd0` — это R11, не R14). G3: gated `RTC_FENCE_MIRROR_MONOTONIC` (S4, 2026-12-09: промоутнут в PROD-default ON как честный консольный контракт; `-NoFenceMonotonic` — A/B-контроль старого пути)
   убирает ветку A (DR вооружён, branchA-хитов 0), но тот же int3 `0x2474606` теперь идёт через
   `IMG+0x4e9b68d <- IMG+0xba37bd` с `DXGI_ERROR_DEVICE_REMOVED (0x887a0005)`; источник HRESULT
   UNKNOWN. Console queue `Signal2X` (0x22) — ДРУГОЙ метод, чем опровергнутый `ExecuteCommandLists2X` (0x23).

@@ -75,7 +75,7 @@ Defaults live in the code; the production values live in `tools/scratch/bounded_
 | RTC_SLOT85_RESERVE_COMMIT | 0 | A/B control -NoReserveCommit: no 64 KiB window before the PC heap open |
 | RTC_ALLOC2_NO_POISON | 0 | A/B control -NoAlloc2NoPoison: forward the poisoned allocation info verbatim |
 | RTC_SLOT85_HEAP_FALLBACK | 0 | A/B control -NoHeapFallback: early E_INVALIDARG on a failed heap open (larp heaps precedent for the ON path) |
-| RTC_FENCE_MIRROR_MONOTONIC | 0 | G3 A/B (-FenceMonotonic): every fence-mirror write rejects `u64::MAX` and any regression; the console fence has no `-1` state |
+| RTC_FENCE_MIRROR_MONOTONIC | 1 (default; `0` = A/B kill-switch) | G3/S4: every fence-mirror write rejects `u64::MAX` and any regression; the console fence has no `-1` state. Promoted to prod default 2026-12-09 (G3: branch-A hits -> 0); `-NoFenceMonotonic` reproduces the verbatim path |
 | RTC_DEV_COMPUTE_PSO | 0 | I2 A/B control (-NoComputePso): no substitute compute-PSO translation; MEASURED to stop before firsttick, so not a valid OFF control for the device-loss phase |
 
 ## DIAG-hot / one-shot (default OFF; NEVER in the production stack)

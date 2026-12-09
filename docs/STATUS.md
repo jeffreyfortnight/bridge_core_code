@@ -107,6 +107,9 @@ Stack (all ON unless noted):
     RTC_SLOT85_DEPTH_UAV_XLAT=1
     # D4a: fresh-region heap-open failure -> committed texture (5/5 ON vs 3/5 OFF).
     RTC_SLOT85_HEAP_FALLBACK=1
+    # S4: fence mirror monotonic clamp is the honest console contract (no -1, no
+    # regression; G3 branch-A hits -> 0). -NoFenceMonotonic is the A/B control.
+    RTC_FENCE_MIRROR_MONOTONIC=1
     # console-only assert skips (ABI translation, logged on every hit as `VEH skip console assert`):
     RTC_DESC_HEAP_SKIP_ASSERT=1 RTC_SPAN_SKIP_ASSERT=1
     # DIAG-cold (fire only on fault/init, no per-call hot trace):
@@ -116,7 +119,7 @@ Stack (all ON unless noted):
     # RTC_DIAG_SCATTER_RACE, RTC_DIAG_CREATE_LOG, RTC_POOL_COMMIT, RTC_APU_SKIP_ASSERT,
     # RTC_SLOT25_TRACE, RTC_DIAG_PSO_CREATE, RTC_VT_AUDIT,
     # RTC_DIAG_APU_ONESHOT, RTC_DIAG_VERIFY_CTX (G2 cold DR; enable only with -DiagVerifyCtx),
-    # RTC_FENCE_MIRROR_MONOTONIC (G3 gate; enable only with -FenceMonotonic until promoted),
+    # RTC_FENCE_MIRROR_MONOTONIC=0 (S4 prod default is 1; -NoFenceMonotonic A/B control),
     # RTC_DIAG_DEV_WATCH (H2 cold watchdog; enable only with -DiagDevWatch),
     # RTC_DIAG_PC_RING (J1 atomics-only PC-call ring; enable only with -DiagPcRing)
     # RTC_DIAG_RES_WRAP (J2 vtable-hook on resource/heap out-params; enable only with -DiagResWrap)
@@ -127,7 +130,7 @@ Stack (all ON unless noted):
 A/B controls: -LegacyXg -NoMixed -NoAllocExact -NoCmdList -NoBridge -Frames N -Audit -Oneshot
 -Slot25Trace -DiagPsoCreate -DiagPsoThread -NoReservedOk -NoReserveCommit -NoAlloc2NoPoison
 -NoSwizzle -NoDepthUavXlat -NoHeapFallback -DiagDrainCtx -DiagFenceTrace -DiagVerifyCtx
--FenceMonotonic -DiagDevWatch -DiagPcRing -DiagResWrap -DebugLayer -InfoQ -NoComputePso
+-NoFenceMonotonic -DiagDevWatch -DiagPcRing -DiagResWrap -DebugLayer -InfoQ -NoComputePso -DiagTrace
 -CppLauncher (R1: run the C++ `bridge_launcher` instead of the Rust oracle).
 (DIAG/A-B; no fix based on them).
     # -InfoQ = debug layer mode 2 (breaks cleared) + continuous info-queue drain in -DiagDevWatch.
