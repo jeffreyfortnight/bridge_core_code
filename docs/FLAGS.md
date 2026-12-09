@@ -71,6 +71,7 @@ Defaults live in the code; the production values live in `tools/scratch/bounded_
 | RTC_DIAG_MEMSET_GUARD | 1 (default; `0` = A/B kill-switch) | J9: VEH skips VCRUNTIME memset-to-null calls from the title image (dst global null); narrow gates (write-to-null + VCRUNTIME140 + return into title image) |
 | RTC_DEV_BURST_COMMIT | 0 | J9h A/B: redirect slot-133 placements with call number > RTC_DEV_BURST_FROM (default 3900) to committed creates. Tests the deterministic 642-call burst ending ~0.62 s before every flip. Default OFF (-BurstCommit) |
 | RTC_DEV_ALL_COMMITTED | 0 | J9h decisive A/B: every slot-133 placement committed, zero heap opens. Tests external H1/H3 (section-heap finalization / scatter-under-heap). Default OFF (-AllCommitted) |
+| RTC_DEV_PSO_SUBST_ALL | 0 | J9h A/B: substitute every compute PSO with the last compiled blob for the same root (mismatch forwards original). Tests deferred shader-compile validation. Default OFF (-PsoSubstAll) |
 | RTC_DEV_PSO_SKIP | 0 | J9h A/B: fail compute-PSO creates without forwarding (2742/run). Tests PSO/root-sig deferred validation as latch source. Default OFF (-PsoSkip) |
 | RTC_DEV_SIG_CLAMP | 0 | J9h A/B: forward Signal values clamped to the fence mirror max (no PC-side regressions). Default OFF (-SigClamp) |
 | RTC_DEV_CMDSIG_SKIP | 0 | J9h A/B: fail CreateCommandSignature without forwarding. Tests translated cmdsig descs as deferred-latch source. Default OFF (-NoCmdSig) |

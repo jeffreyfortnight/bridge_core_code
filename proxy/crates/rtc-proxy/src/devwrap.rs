@@ -3657,6 +3657,11 @@ fn parse_skip_sizes(value: &str) -> Vec<usize> {
         .collect()
 }
 
+fn pso_subst_all_on() -> bool {
+    static F: OnceLock<bool> = OnceLock::new();
+    *F.get_or_init(|| crate::devwrap::env_flag(&["RTC_DEV_PSO_SUBST_ALL"]))
+}
+
 fn compute_pso_substitute_sizes() -> &'static [usize] {
     static SIZES: OnceLock<Vec<usize>> = OnceLock::new();
     SIZES.get_or_init(|| {
@@ -4835,7 +4840,13 @@ unsafe extern "system" fn create_compute_pso_x(
 
     dump_compute_container(n, head);
 
-    if compute_pso_substitute_sizes().contains(&head.size) {
+    // J9h A/B (RTC_DEV_PSO_SUBST_ALL=1): substitute EVERY compute PSO with the
+    // last compiled blob for the same root (mismatch/none -> forward original).
+    // Collapses 2742 unique compiles to cache repeats; tests deferred shader-
+    // compile validation as the latch source without breaking init.
+    let subst_all = pso_subst_all_on();
+    'subst: {
+    if subst_all || compute_pso_substitute_sizes().contains(&head.size) {
         let cached = LAST_COMPILED
             .lock()
             .ok()
@@ -4882,9 +4893,15 @@ unsafe extern "system" fn create_compute_pso_x(
                     head.size,
                     head.root as usize
                 );
+                if subst_all {
+                    break 'subst;
+                }
                 return E_NOTIMPL;
             }
             None => {
+                if subst_all {
+                    break 'subst;
+                }
                 subst_log(&format!("n={n} size={:#x} -> E_NOTIMPL (nothing cached)", head.size));
                 dlog!(
                     "DEV slot=0x1f0 (#{n}) SUBSTITUTE requested size={:#x}: nothing compiled yet -> \
@@ -4894,6 +4911,7 @@ unsafe extern "system" fn create_compute_pso_x(
                 return E_NOTIMPL;
             }
         }
+    }
     }
 
     let mem_on = env_flag(&["RTC_DEV_COMPUTE_PSO_MEM"]);

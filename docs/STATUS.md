@@ -202,8 +202,13 @@ E1k gate still open: no post-J8 run has `fatal=0` (every run dies at 2474606 ~41
    (4) no-framepace CONFOUNDED (init death IMG+0x2478dee — framepace hooks load-bearing);
    (5) all-committed zero-opens REFUTED H1/H3 (allcB2 flip with zero heap opens);
    (6) SRV-skip, SIG-clamp REFUTED; cmdsig family empty (5 creates/run);
-   (7) PENDING clean machine: PSO-skip gate (2742 compute PSO creates/run, censusB)
-   — 5/5 starved at 20-23 GiB before first PSO create; rerun after reboot.
+   (7) PSO family REFUTED: PSO-skip gate confounded (title throws at init on failed
+   creates); subst-all gate (every create = cached blob repeat) flips unchanged
+   (substallA). Census (censusB): compute PSO 2742, SRV 7406, DSV 1094, RTV 577,
+   cmdlist 625, CheckFeatureSupport 3625, rootsig 106, cmdsig 5 per run.
+   ETW (owner elevated, script `docs/evidence/j9h-etw1/run_capture.ps1` corrected
+   per external research: GUIDs verified, no removal-reason event exists —
+   capture proves BackgroundWork/Heap timing vs the latch).
    (b) elevated ETW capture script filed at
    `docs/evidence/j9h-etw1/run_capture.ps1`; (c) WARP differential. Pack filed at
    `docs/evidence/j9h-external/summary.md`. Owner rule: GDKX headers at `gdkx/headers/`.

@@ -59,6 +59,7 @@ param(
   [switch]$NoCmdSig,        # J9h: RTC_DEV_CMDSIG_SKIP=1 (fail command-signature creates, no forward)
   [switch]$SigClamp,        # J9h: RTC_DEV_SIG_CLAMP=1 (forward monotonic-clamped Signal values)
   [switch]$PsoSkip,         # J9h: RTC_DEV_PSO_SKIP=1 (fail compute-PSO creates, no forward)
+  [switch]$PsoSubstAll,     # J9h: RTC_DEV_PSO_SUBST_ALL=1 (substitute every compute PSO with cached blob)
   [switch]$PoolDemand,      # J9h: RTC_POOL_COMMIT=demand (SEC_RESERVE pool sections; low-commit survival test)
   [switch]$DebugLayer,      # RTC_D3D12_DEBUG=1 (DIAG-cold; validation messages only)
   [switch]$CppLauncher,     # R1: run build/msvc-release/bridge_launcher.exe instead of the Rust oracle
@@ -150,6 +151,7 @@ $env:RTC_DIAG_HRDR4 = if ($DiagHrDr4) { "1" } else { "0" }
 $env:RTC_DEV_CMDSIG_SKIP = if ($NoCmdSig) { "1" } else { "0" }
 $env:RTC_DEV_SIG_CLAMP = if ($SigClamp) { "1" } else { "0" }
 $env:RTC_DEV_PSO_SKIP = if ($PsoSkip) { "1" } else { "0" }
+$env:RTC_DEV_PSO_SUBST_ALL = if ($PsoSubstAll) { "1" } else { "0" }
 $env:RTC_DIAG_POLL_MS = "$PollMs"
 $env:RTC_DIAG_DRED = if ($DiagDred) { "1" } else { "0" }
 $env:RTC_OBJ_FREE = if ($ObjFree) { "1" } else { "0" }
@@ -229,6 +231,7 @@ if ($DiagHrDr4) { $mode += "diag-hrdr4" }
 if ($NoCmdSig) { $mode += "no-cmdsig" }
 if ($SigClamp) { $mode += "sig-clamp" }
 if ($PsoSkip) { $mode += "pso-skip" }
+if ($PsoSubstAll) { $mode += "pso-subst-all" }
 if ($PoolDemand) { $mode += "pool-demand" }
 if ($InfoQ) { $mode += "infoq-debug2" } elseif ($DebugLayer) { $mode += "debug-layer" }
 if ($Audit) { $mode += "vt-audit" }
