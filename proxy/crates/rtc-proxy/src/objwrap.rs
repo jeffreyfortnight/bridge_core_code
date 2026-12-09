@@ -538,7 +538,16 @@ unsafe extern "system" fn queue_signal2_x(this: *mut c_void, fence: *mut c_void,
     unsafe { queue_signal_at(this, fence, value, 0x22) }
 }
 
+fn signofwd_on() -> bool {
+    static F: OnceLock<bool> = OnceLock::new();
+    *F.get_or_init(|| std::env::var("RTC_DIAG_SIG_NOFWD").map(|v| v == "1").unwrap_or(false))
+}
+
 unsafe fn queue_signal_at(this: *mut c_void, fence: *mut c_void, value: u64, slot: usize) -> i32 {
+    if signofwd_on() {
+        crate::devwrap::gpu_ring::note_signal(value);
+        return 0;
+    }
     if this.is_null() {
         return E_POINTER;
     }
@@ -1266,6 +1275,43 @@ static TABLES: [KindTables; 4] = [
     KindTables { vtbl: [const { AtomicUsize::new(0) }; MAX_SLOTS], pc_slots: AtomicUsize::new(0), once: Once::new() },
 ];
 
+fn getdev_log_on() -> bool {
+    static F: OnceLock<bool> = OnceLock::new();
+    *F.get_or_init(|| std::env::var("RTC_DIAG_GETDEV_LOG").map(|v| v == "1").unwrap_or(false))
+}
+
+/// J9h DIAG (RTC_DIAG_GETDEV_LOG=1): log-only GetDevice (slot 7) on wrapped
+/// children. A title that caches the returned REAL device bypasses every
+/// wrapper ring afterwards; this names the acquisition (kind, iid, thread time).
+unsafe extern "system" fn getdev_log_fwd(this: *mut c_void, iid: *const Guid, out: *mut *mut c_void) -> i32 {
+    let wp = unsafe { book(this) };
+    if wp.is_null() || out.is_null() {
+        return E_POINTER;
+    }
+    let w = unsafe { &*wp };
+    if w.real.is_null() {
+        return E_POINTER;
+    }
+    static GETDEVOBJ: std::sync::atomic::AtomicU32 = std::sync::atomic::AtomicU32::new(0);
+    if GETDEVOBJ.fetch_add(1, Relaxed) < 64 {
+        let kind = decode_kind((w.magic & MAGIC_KIND_MASK) as u32).unwrap_or(Kind::List);
+        let iid_s = if iid.is_null() {
+            "?".to_string()
+        } else {
+            fmt_guid(unsafe { &*iid })
+        };
+        crate::typed_common::trace_try(&format!(
+            "GETDEVOBJ kind={} this={this:p} iid={iid_s} t_ms={}",
+            kind.name(),
+            crate::typed_common::tick_ms()
+        ));
+    }
+    let vt = unsafe { *(w.real as *const *const usize) };
+    let f: unsafe extern "system" fn(*mut c_void, *const Guid, *mut *mut c_void) -> i32 =
+        unsafe { core::mem::transmute(*vt.add(7)) };
+    unsafe { f(w.real, iid, out) }
+}
+
 fn rebuild(kind: Kind) {
     let t = &TABLES[kind.idx()];
     let pc = t.pc_slots.load(Relaxed);
@@ -1276,6 +1322,7 @@ fn rebuild(kind: Kind) {
             0 => w_query_interface as usize,
             1 => w_add_ref as usize,
             2 => w_release as usize,
+            7 if getdev_log_on() => getdev_log_fwd as usize,
             LIST_RESET_X if kind == Kind::List => list_reset_x as usize,
 
             0x20 if kind == Kind::List => list_set_descriptor_heaps as usize,

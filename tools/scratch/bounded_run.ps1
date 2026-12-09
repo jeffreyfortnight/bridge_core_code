@@ -29,6 +29,8 @@ param(
   [switch]$Mark133Skip,    # J9h: RTC_DEV_MARK133_SKIP=1 (refuse checker-A epilogue placements)
   [switch]$NoDepthSrv,     # J9h: RTC_DEV_DEPTH_SRV=0 (verbatim depth SRVs, A/B control)
   [switch]$TexAlign,       # J9h: RTC_DEV_TEX_ALIGN=1 (round texture placement offsets to alignment)
+  [switch]$DiagGetDevLog,  # J9h: RTC_DIAG_GETDEV_LOG=1 (log GetDevice on wrapped children)
+  [switch]$DiagSigNoFwd,   # J9h: RTC_DIAG_SIG_NOFWD=1 (do not forward fence Signals to PC)
   [switch]$CommitLayoutUnknown, # J9h: RTC_DEV_COMMIT_LAYOUT_UNKNOWN=1 (strip layout in committed fallbacks)
   [int]$PollMs = 200,      # J9g: RTC_DIAG_POLL_MS (devwatch poll interval for diag runs)
   [int]$SkipViews = 0,     # J8 bisect: bit0=skip PC SRV forward, bit1=skip UAV forward
@@ -112,6 +114,8 @@ $env:RTC_DEV_PLACED_CLEAR_DROP = if ($PlacedClearDrop) { "1" } else { "0" }
 $env:RTC_DEV_MARK133_SKIP = if ($Mark133Skip) { "1" } else { "0" }
 $env:RTC_DEV_DEPTH_SRV = if ($NoDepthSrv) { "0" } else { "1" }
 $env:RTC_DEV_TEX_ALIGN = if ($TexAlign) { "1" } else { "0" }
+$env:RTC_DIAG_GETDEV_LOG = if ($DiagGetDevLog) { "1" } else { "0" }
+$env:RTC_DIAG_SIG_NOFWD = if ($DiagSigNoFwd) { "1" } else { "0" }
 $env:RTC_DEV_COMMIT_LAYOUT_UNKNOWN = if ($CommitLayoutUnknown) { "1" } else { "0" }
 $env:RTC_DIAG_POLL_MS = "$PollMs"
 $env:RTC_DIAG_DRED = if ($DiagDred) { "1" } else { "0" }
@@ -164,6 +168,8 @@ if ($PlacedClearDrop) { $mode += "placed-clear-drop" }
 if ($Mark133Skip) { $mode += "mark133-skip" }
 if ($NoDepthSrv) { $mode += "no-depth-srv" }
 if ($TexAlign) { $mode += "tex-align" }
+if ($DiagGetDevLog) { $mode += "diag-getdevlog" }
+if ($DiagSigNoFwd) { $mode += "diag-signofwd" }
 if ($CommitLayoutUnknown) { $mode += "commit-layout-unknown" }
 if ($SkipViews -ne 0) { $mode += "skipviews$SkipViews" }
 if ($NoFenceMonotonic) { $mode += "no-fence-monotonic" }
