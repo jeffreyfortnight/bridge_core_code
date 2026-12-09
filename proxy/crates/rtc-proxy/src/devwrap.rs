@@ -4040,6 +4040,7 @@ fn flip_threads_dump() -> String {
 pub fn dev_watch_start() {
     watchdog_quit_start();
     crate::diag_veh::hrdr_start();
+    crate::diag_veh::hrdr2_start();
     use std::sync::atomic::{AtomicU32, Ordering::SeqCst};
     static STARTED: AtomicU32 = AtomicU32::new(0);
     if !gpu_ring::on() || STARTED.swap(1, SeqCst) != 0 {

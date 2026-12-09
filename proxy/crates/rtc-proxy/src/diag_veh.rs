@@ -149,10 +149,20 @@ pub fn hrdr_start() {}
 pub fn hrdr_enabled() -> bool {
     false
 }
+#[cfg(not(windows))]
+pub fn hrdr2_enabled() -> bool {
+    false
+}
+#[cfg(not(windows))]
+pub fn hrdr2_start() {}
+#[cfg(not(windows))]
+pub fn hrdr2_dump() -> String {
+    String::new()
+}
 
 #[cfg(windows)]
 #[allow(unused_imports)]
-pub use win::{backtrace_string, hrdr_dump, hrdr_enabled, hrdr_start, install, module_basename};
+pub use win::{backtrace_string, hrdr2_dump, hrdr2_enabled, hrdr2_start, hrdr_dump, hrdr_enabled, hrdr_start, install, module_basename};
 
 /// P-0032: the per-thread one-shot latch of the audio init (see `win::guard_state`).
 /// Read it on the current thread only — a watcher thread sees its own slot.
@@ -355,6 +365,177 @@ static DRED_WALL_DUMPED: AtomicU32 = AtomicU32::new(0);
     static HRDR_T: [AtomicU64; HRDR_LEN] = [const { AtomicU64::new(0) }; HRDR_LEN];
     static HRDR_STARTED: AtomicU32 = AtomicU32::new(0);
 
+    // J9h DIAG (RTC_DIAG_HRDR2=1): COLD DR0 at the checkpoint queue-create call
+    // site IMG+0xba37b1 (call [rax+0x40], rcx=ctx+0x60 object, rsi=ctx). Fires
+    // ~twice per run; names the object class (wrapper d3d12_xs / real d3d12 /
+    // title image) the title creates its checkpoint queue on.
+    static HRDR2_ON: OnceLock<bool> = OnceLock::new();
+    pub fn hrdr2_enabled() -> bool {
+        *HRDR2_ON.get_or_init(|| std::env::var("RTC_DIAG_HRDR2").map(|v| v == "1").unwrap_or(false))
+    }
+    static HRDR2_STARTED: AtomicU32 = AtomicU32::new(0);
+    // Atomics ring (no I/O or syscalls in the handler — trace_try per hit
+    // taxed the checkpoint retry loop into the watchdog, hrdr2A).
+    const HRDR2_LEN: usize = 4096;
+    static HRDR2_SEQ: AtomicUsize = AtomicUsize::new(0);
+    static HRDR2_KIND: [AtomicU32; HRDR2_LEN] = [const { AtomicU32::new(0) }; HRDR2_LEN];
+    static HRDR2_T: [AtomicU64; HRDR2_LEN] = [const { AtomicU64::new(0) }; HRDR2_LEN];
+    static HRDR2_TID: [AtomicU32; HRDR2_LEN] = [const { AtomicU32::new(0) }; HRDR2_LEN];
+    static HRDR2_A: [AtomicUsize; HRDR2_LEN] = [const { AtomicUsize::new(0) }; HRDR2_LEN];
+    static HRDR2_B: [AtomicUsize; HRDR2_LEN] = [const { AtomicUsize::new(0) }; HRDR2_LEN];
+
+    unsafe fn hrdr2_step(info: *mut ExceptionPointers) -> bool {
+        let ctx = unsafe { (*info).context } as *mut u8;
+        if ctx.is_null() {
+            return false;
+        }
+        let dr6 = unsafe { core::ptr::read_unaligned(ctx.add(0x68) as *const u64) };
+        let kind = if dr6 & 1 != 0 {
+            1u32 // DR0 at call site
+        } else if dr6 & 2 != 0 {
+            2u32 // DR1 at return site
+        } else {
+            return false;
+        };
+        let reg = |off: usize| (unsafe { core::ptr::read_unaligned(ctx.add(off) as *const u64) }) as usize;
+        let (a, b) = if kind == 1 {
+            // entry: rcx=object, rax=vtbl, rsi=ctx packed as (rcx, rax); rsi in B2 via second slot below
+            (reg(0x80), reg(0x78))
+        } else {
+            // return: rax=hr (zero-extended u32 in eax)
+            (reg(0x78), reg(0xA8))
+        };
+        let seq = HRDR2_SEQ.fetch_add(1, Ordering::Relaxed);
+        let k = seq % HRDR2_LEN;
+        HRDR2_KIND[k].store(kind, Ordering::Relaxed);
+        HRDR2_T[k].store(crate::typed_common::tick_ms(), Ordering::Relaxed);
+        HRDR2_TID[k].store(current_tid(), Ordering::Relaxed);
+        HRDR2_A[k].store(a, Ordering::Relaxed);
+        HRDR2_B[k].store(b, Ordering::Relaxed);
+        let claim = cfg!(rtc_module = "gfx_x");
+        if claim {
+            unsafe { core::ptr::write_unaligned(ctx.add(0x68) as *mut u64, dr6 & !(if kind == 1 { 1u64 } else { 2u64 })) };
+        }
+        claim
+    }
+
+    pub fn hrdr2_dump() -> String {
+        let total = HRDR2_SEQ.load(Ordering::Relaxed);
+        let n = total.min(HRDR2_LEN);
+        let start = total - n;
+        let mut s = format!("HRDR2RING count={total} last[{start}..{total}]:");
+        for k in start..total {
+            let i = k % HRDR2_LEN;
+            let kind = HRDR2_KIND[i].load(Ordering::Relaxed);
+            let (a, b) = (HRDR2_A[i].load(Ordering::Relaxed), HRDR2_B[i].load(Ordering::Relaxed));
+            if kind == 1 {
+                let slot8fn = if a != 0 && readable_len(a, 8) >= 8 {
+                    let vt = unsafe { core::ptr::read_unaligned(a as *const u64) } as usize;
+                    if vt != 0 && readable_len(vt + 0x40, 8) >= 8 {
+                        (unsafe { core::ptr::read_unaligned((vt + 0x40) as *const u64) }) as usize
+                    } else {
+                        0
+                    }
+                } else {
+                    0
+                };
+                s.push_str(&format!(
+                    " [CALL t={} tid={} rcx={a:#x} vt={} slot8fn={}]",
+                    HRDR2_T[i].load(Ordering::Relaxed),
+                    HRDR2_TID[i].load(Ordering::Relaxed),
+                    describe_addr(b),
+                    describe_addr(slot8fn)
+                ));
+            } else {
+                s.push_str(&format!(
+                    " [RET t={} tid={} hr={:#010x}]",
+                    HRDR2_T[i].load(Ordering::Relaxed),
+                    HRDR2_TID[i].load(Ordering::Relaxed),
+                    a as u32
+                ));
+            }
+        }
+        s
+    }
+
+    pub fn hrdr2_start() {
+        if !hrdr2_enabled() || HRDR2_STARTED.swap(1, Ordering::SeqCst) != 0 {
+            return;
+        }
+        let _ = std::thread::Builder::new().name("rtc-hrdr2".into()).spawn(|| {
+            #[link(name = "kernel32")]
+            unsafe extern "system" {
+                fn OpenThread(access: u32, inherit: i32, tid: u32) -> *mut c_void;
+                fn SuspendThread(h: *mut c_void) -> u32;
+                fn ResumeThread(h: *mut c_void) -> u32;
+                fn GetThreadContext(h: *mut c_void, ctx: *mut u8) -> i32;
+                fn SetThreadContext(h: *mut c_void, ctx: *const u8) -> i32;
+                fn CreateToolhelp32Snapshot(flags: u32, pid: u32) -> *mut c_void;
+                fn Thread32First(snap: *mut c_void, entry: *mut u8) -> i32;
+                fn Thread32Next(snap: *mut c_void, entry: *mut u8) -> i32;
+                fn GetCurrentProcessId() -> u32;
+                fn CloseHandle(h: *mut c_void) -> i32;
+            }
+            #[repr(C)]
+            struct Te32 {
+                dw_size: u32,
+                cnt_usage: u32,
+                th32_thread_id: u32,
+                th32_owner_process_id: u32,
+                th32_priority_class: i32,
+                c_thread_priority: i32,
+                dw_flags: u32,
+            }
+            let base = match img_base() {
+                Some(b) => b,
+                None => return,
+            };
+            let target = base + 0xba37b1;
+            let target_ret = base + 0xba37bd;
+            let self_tid = current_tid();
+            let mut armed: Vec<u32> = Vec::new();
+            loop {
+                unsafe {
+                    let snap = CreateToolhelp32Snapshot(0x4, 0);
+                    if !snap.is_null() && snap as isize != -1 {
+                        let mut te: Te32 = core::mem::zeroed();
+                        te.dw_size = core::mem::size_of::<Te32>() as u32;
+                        let mut ok = Thread32First(snap, &mut te as *mut Te32 as *mut u8);
+                        while ok != 0 {
+                            let tid = te.th32_thread_id;
+                            if te.th32_owner_process_id == GetCurrentProcessId() && tid != self_tid && !armed.contains(&tid) {
+                                let h = OpenThread(0x0002 | 0x0008 | 0x0010, 0, tid);
+                                if !h.is_null() {
+                                    if SuspendThread(h) != u32::MAX {
+                                        let mut buf = [0u8; 1232];
+                                        core::ptr::write_unaligned(buf.as_mut_ptr().add(48) as *mut u32, 0x100011u32);
+                                        if GetThreadContext(h, buf.as_mut_ptr()) != 0 {
+                                            core::ptr::write_unaligned(buf.as_mut_ptr().add(72) as *mut u64, target as u64);
+                                            core::ptr::write_unaligned(buf.as_mut_ptr().add(80) as *mut u64, target_ret as u64);
+                                            let dr7 = core::ptr::read_unaligned(buf.as_mut_ptr().add(112) as *const u64);
+                                            core::ptr::write_unaligned(
+                                                buf.as_mut_ptr().add(112) as *mut u64,
+                                                (dr7 & !0xF0005u64) | 0x5,
+                                            );
+                                            if SetThreadContext(h, buf.as_ptr()) != 0 {
+                                                armed.push(tid);
+                                            }
+                                        }
+                                        ResumeThread(h);
+                                    }
+                                    CloseHandle(h);
+                                }
+                            }
+                            ok = Thread32Next(snap, &mut te as *mut Te32 as *mut u8);
+                        }
+                        CloseHandle(snap);
+                    }
+                }
+                std::thread::sleep(std::time::Duration::from_millis(500));
+            }
+        });
+    }
+
     unsafe fn hrdr_step(info: *mut ExceptionPointers) -> bool {
         let ctx = unsafe { (*info).context } as *mut u8;
         if ctx.is_null() {
@@ -371,13 +552,10 @@ static DRED_WALL_DUMPED: AtomicU32 = AtomicU32::new(0);
         } else {
             0
         };
-        // Caller-preserved rsi (ctx in the ba3770 family) + its +0x60 field (device ptr).
+        // Caller-preserved rsi (ctx in the ba3770 family). dev60 deref deferred
+        // to dump time (per-hit VirtualQuery cost stalled loading — hrdrB).
         let rsi = unsafe { core::ptr::read_unaligned(ctx.add(0xA8) as *const u64) } as usize;
-        let dev60 = if rsi != 0 && readable_len(rsi + 0x60, 8) >= 8 {
-            (unsafe { core::ptr::read_unaligned((rsi + 0x60) as *const u64) }) as usize
-        } else {
-            0
-        };
+        let dev60 = 0usize;
         let total = HRDR_SEQ.fetch_add(1, Ordering::Relaxed);
         if total < HRDR_CAP {
             let k = total % HRDR_LEN;
@@ -391,6 +569,24 @@ static DRED_WALL_DUMPED: AtomicU32 = AtomicU32::new(0);
         let claim = cfg!(rtc_module = "gfx_x");
         if claim {
             unsafe { core::ptr::write_unaligned(ctx.add(0x68) as *mut u64, dr6 & !1u64) };
+            // Per-thread budget (exact tid): loading threads burn thousands of
+            // wrapper hits (one caller spammed 2002 in a single tick — hrdrD);
+            // disarm THIS thread past 4000 so the checkpoint thread (few calls
+            // in the window) stays armed without VEH-cost stall (hrdrB watchdog).
+            static HRDR_BUDGET: OnceLock<Mutex<std::collections::HashMap<u32, u32>>> = OnceLock::new();
+            let tid = current_tid();
+            let over = match HRDR_BUDGET.get_or_init(|| Mutex::new(std::collections::HashMap::new())).try_lock() {
+                Ok(mut g) => {
+                    let c = g.entry(tid).or_insert(0);
+                    *c += 1;
+                    *c > 4000
+                }
+                Err(_) => false,
+            };
+            if over {
+                let dr7 = unsafe { core::ptr::read_unaligned(ctx.add(0x70) as *const u64) };
+                unsafe { core::ptr::write_unaligned(ctx.add(0x70) as *mut u64, dr7 & !1u64) };
+            }
         }
         claim
     }
@@ -402,7 +598,12 @@ static DRED_WALL_DUMPED: AtomicU32 = AtomicU32::new(0);
         let mut s = format!("HRDRRING count={total} last[{start}..{total}]:");
         for k in start..total {
             let i = k % HRDR_LEN;
-            let dev60 = HRDR_DEV60[i].load(Ordering::Relaxed);
+            let rsi = HRDR_RSI[i].load(Ordering::Relaxed);
+            let dev60 = if rsi != 0 && readable_len(rsi + 0x60, 8) >= 8 {
+                (unsafe { core::ptr::read_unaligned((rsi + 0x60) as *const u64) }) as usize
+            } else {
+                0
+            };
             let dev60vt = if dev60 != 0 && readable_len(dev60, 8) >= 8 {
                 (unsafe { core::ptr::read_unaligned(dev60 as *const u64) }) as usize
             } else {
@@ -414,7 +615,7 @@ static DRED_WALL_DUMPED: AtomicU32 = AtomicU32::new(0);
                 HRDR_TID[i].load(Ordering::Relaxed),
                 HRDR_HR[i].load(Ordering::Relaxed),
                 describe_addr(HRDR_RET[i].load(Ordering::Relaxed)),
-                HRDR_RSI[i].load(Ordering::Relaxed),
+                rsi,
                 dev60,
                 describe_addr(dev60vt)
             ));
@@ -456,6 +657,11 @@ static DRED_WALL_DUMPED: AtomicU32 = AtomicU32::new(0);
             };
             let target = base + 0x4e9b660;
             let mut armed: Vec<u32> = Vec::new();
+            // J9h: arm only after init (wrapper is hit per-allocation during
+            // init; VEH cost there stalls the title into its 30 s watchdog —
+            // MEASURED hrdrA). Loading/checkpoint phase is the window of interest.
+            std::thread::sleep(std::time::Duration::from_secs(25));
+            let self_tid = current_tid();
             loop {
                 if HRDR_SEQ.load(Ordering::Relaxed) >= HRDR_CAP {
                     break;
@@ -468,7 +674,7 @@ static DRED_WALL_DUMPED: AtomicU32 = AtomicU32::new(0);
                         let mut ok = Thread32First(snap, &mut te as *mut Te32 as *mut u8);
                         while ok != 0 {
                             let tid = te.th32_thread_id;
-                            if te.th32_owner_process_id == GetCurrentProcessId() && !armed.contains(&tid) {
+                            if te.th32_owner_process_id == GetCurrentProcessId() && tid != self_tid && !armed.contains(&tid) {
                                 let h = OpenThread(0x0002 | 0x0008 | 0x0010, 0, tid);
                                 if !h.is_null() {
                                     if SuspendThread(h) != u32::MAX {
@@ -1410,6 +1616,12 @@ static DRED_WALL_DUMPED: AtomicU32 = AtomicU32::new(0);
                 return -1;
             }
         }
+        // J9h: cold DR0 at the checkpoint queue-create call site (RTC_DIAG_HRDR2).
+        if code == 0x8000_0004 && hrdr2_enabled() {
+            if unsafe { hrdr2_step(info) } {
+                return -1;
+            }
+        }
         // P-0038: a hardware breakpoint of our own DR trace. Claimed only when DR6 shows one of
         // the four local breakpoints, so an unrelated single-step still takes the normal path.
         #[cfg(rtc_module = "gfx_x")]
@@ -1455,6 +1667,12 @@ static DRED_WALL_DUMPED: AtomicU32 = AtomicU32::new(0);
                                 "RESFR WALL rva={rva:#x} reason={reason:#x} {}",
                                 crate::reswrap::fr_dump()
                             ));
+                        }
+                        if hrdr_enabled() {
+                            trace_try(&hrdr_dump());
+                        }
+                        if hrdr2_enabled() {
+                            trace_try(&hrdr2_dump());
                         }
                         // J5: cold DRED dump at the wall as well (the devwatch
                         // poller may miss fast-abort runs like 0x14a6390).
@@ -1571,6 +1789,16 @@ static DRED_WALL_DUMPED: AtomicU32 = AtomicU32::new(0);
                     describe_addr(rip)
                 ));
                 return -1;
+            }
+        }
+
+        // J9h DIAG: HRDR ring dump at the watchdog trap too (title may stall
+        // into the watchdog instead of flipping — hrdrB).
+        #[cfg(rtc_module = "gfx_x")]
+        if image_rva(address) == Some(0x2215c35) && hrdr_enabled() {
+            static HRDR_WD_DUMPED: AtomicU32 = AtomicU32::new(0);
+            if HRDR_WD_DUMPED.fetch_add(1, Ordering::SeqCst) == 0 {
+                trace_try(&hrdr_dump());
             }
         }
 

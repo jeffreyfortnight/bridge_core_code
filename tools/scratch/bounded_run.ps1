@@ -52,6 +52,7 @@ param(
   [switch]$DiagWarp,        # J9h: RTC_DIAG_WARP=1 (real device on WARP software adapter)
   [switch]$NoFramePace,     # J9h: RTC_FRAMEPACE_X=0 (framepace A/B control)
   [switch]$DiagHrDr,        # J9h: RTC_DIAG_HRDR=1 (DR0 ring on title HR-check wrapper)
+  [switch]$DiagHrDr2,       # J9h: RTC_DIAG_HRDR2=1 (cold DR0 at checkpoint queue-create call)
   [switch]$PoolDemand,      # J9h: RTC_POOL_COMMIT=demand (SEC_RESERVE pool sections; low-commit survival test)
   [switch]$DebugLayer,      # RTC_D3D12_DEBUG=1 (DIAG-cold; validation messages only)
   [switch]$CppLauncher,     # R1: run build/msvc-release/bridge_launcher.exe instead of the Rust oracle
@@ -136,6 +137,7 @@ $env:RTC_DIAG_REALDEV_HOOK = if ($DiagRealDevHook) { "1" } else { "0" }
 $env:RTC_DEV_ALL_COMMITTED = if ($AllCommitted) { "1" } else { "0" }
 $env:RTC_DIAG_WARP = if ($DiagWarp) { "1" } else { "0" }
 $env:RTC_DIAG_HRDR = if ($DiagHrDr) { "1" } else { "0" }
+$env:RTC_DIAG_HRDR2 = if ($DiagHrDr2) { "1" } else { "0" }
 $env:RTC_DIAG_POLL_MS = "$PollMs"
 $env:RTC_DIAG_DRED = if ($DiagDred) { "1" } else { "0" }
 $env:RTC_OBJ_FREE = if ($ObjFree) { "1" } else { "0" }
@@ -208,6 +210,7 @@ if ($AllCommitted) { $mode += "all-committed" }
 if ($DiagWarp) { $mode += "diag-warp" }
 if ($NoFramePace) { $mode += "no-framepace" }
 if ($DiagHrDr) { $mode += "diag-hrdr" }
+if ($DiagHrDr2) { $mode += "diag-hrdr2" }
 if ($PoolDemand) { $mode += "pool-demand" }
 if ($InfoQ) { $mode += "infoq-debug2" } elseif ($DebugLayer) { $mode += "debug-layer" }
 if ($Audit) { $mode += "vt-audit" }
