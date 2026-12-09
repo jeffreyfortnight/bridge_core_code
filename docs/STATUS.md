@@ -193,9 +193,14 @@ E1k gate still open: no post-J8 run has `fatal=0` (every run dies at 2474606 ~41
    layout/flag violations latched at driver finalization. Next: (a) rowmajor-layout A/B needs
    clean-machine runs (starved: scatter/init deaths dominate at low free VA — owner reboot
    restores ~50 GiB; free VA fell to ~8.2 GiB by 2026-12-09 evening, below the 12 GiB
-   preflight, NVIDIA FileMapping charge persistence per lowtide-vi); HRDR DR0 ring on the
-   HR-check wrapper (RTC_DIAG_HRDR) is ready to name the failing checked call on the first
-   clean run; (b) elevated ETW capture script filed at
+   preflight, NVIDIA FileMapping charge persistence per lowtide-vi; DO NOT run big
+   file-section probes — defer8 charged ~5 GiB persistently). POST-REBOOT ORDER:
+   (1) HRDR run `-DiagHrDr -DiagDevWatch -PollMs 1` (names first DEVICE_REMOVED-class
+   checked hr + caller; dump HRDRRING at DEVLOST);
+   (2) rowmajor-layout A/B `-RowMajorLayout -DiagDevWatch -PollMs 1` x2;
+   (3) WARP differential `-DiagWarp -DiagDevWatch -PollMs 1` (vendor-0x1414 enum ready);
+   (4) no-framepace A/B `-NoFramePace -DiagDevWatch -PollMs 1` x2;
+   (b) elevated ETW capture script filed at
    `docs/evidence/j9h-etw1/run_capture.ps1`; (c) WARP differential. Pack filed at
    `docs/evidence/j9h-external/summary.md`. Owner rule: GDKX headers at `gdkx/headers/`.
 2. Watchdog stall (IMG+0x2215c35): why the main loop stalls after the marker pass (thread stacks
