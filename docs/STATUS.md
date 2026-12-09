@@ -206,9 +206,13 @@ E1k gate still open: no post-J8 run has `fatal=0` (every run dies at 2474606 ~41
    creates); subst-all gate (every create = cached blob repeat) flips unchanged
    (substallA). Census (censusB): compute PSO 2742, SRV 7406, DSV 1094, RTV 577,
    cmdlist 625, CheckFeatureSupport 3625, rootsig 106, cmdsig 5 per run.
-   ETW (owner elevated, script `docs/evidence/j9h-etw1/run_capture.ps1` corrected
-   per external research: GUIDs verified, no removal-reason event exists —
-   capture proves BackgroundWork/Heap timing vs the latch).
+   ETW done (owner elevated run etwrun2, 2026-12-09): D3D12-provider stream has a
+   612 ms silent gap ending at the checkpoint (last Heap event at gap start);
+   BackgroundWork ZERO events near latch (only init); no CommandQueueStart at
+   checkpoint (create fails before driver queue creation). Setter leaves no
+   footprint in captured providers (D3D12/DXGI/DxgKrnl@0x1f). Offline PSO replay
+   blocked: driver throws C++ exception on correct root/blob pairings (probe has
+   no SEH) — in-game most PSO creates throw+caught by title (CPPTHROW ~1450/run).
    (b) elevated ETW capture script filed at
    `docs/evidence/j9h-etw1/run_capture.ps1`; (c) WARP differential. Pack filed at
    `docs/evidence/j9h-external/summary.md`. Owner rule: GDKX headers at `gdkx/headers/`.
