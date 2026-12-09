@@ -2,6 +2,7 @@
 // port (Rust oracle: devwrap.rs emit/log/subst_log/readable/writable).
 #include "proxy/devwrap_log.h"
 
+#include "proxy/guid.h"
 #include "proxy/typed_common.h"
 
 #include <windows.h>
@@ -75,6 +76,12 @@ void diag_line(std::string_view msg) {
   std::error_code ec;
   std::filesystem::create_directories(*dir, ec);
   append_line_file(*dir + "\\substitute.log", msg);
+}
+
+// Placeholder until the devwrap port lands (devwrap.cpp defines the real
+// body; remove this then — bridge_tests links devwrap_log.cpp only).
+core::i32 d3d12_xbox_create_device(void*, const void*, const Guid*, void**) noexcept {
+  return static_cast<core::i32>(0x80004001u);
 }
 
 bool readable(usize addr, usize len) noexcept { return query_ok(addr, len, false); }

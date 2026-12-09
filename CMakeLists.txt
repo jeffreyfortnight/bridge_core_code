@@ -86,6 +86,7 @@ add_executable(bridge_tests
   tests/test_sha256.cpp
   tests/test_tramp.cpp
   tests/test_typed_alloc_xmem.cpp
+  tests/test_typed_gfx.cpp
   tests/test_typed_common.cpp
   tests/test_xmem_phys.cpp
   tests/clobber.asm)
@@ -189,6 +190,8 @@ target_sources(bridge_tests PRIVATE
   proxy/framepace.cpp
   proxy/typed_root_sig.cpp
   proxy/alloc_info.cpp
+  proxy/typed_gfx.cpp
+  proxy/typed_gfx_device.cpp
   proxy/vt_audit.cpp
   proxy/stop_ring.cpp
   proxy/null_ring.cpp
