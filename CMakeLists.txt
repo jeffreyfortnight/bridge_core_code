@@ -77,6 +77,7 @@ add_executable(bridge_tests
   tests/test_phys_map.cpp
   tests/test_proxy_bridge.cpp
   tests/test_refdiff.cpp
+  tests/test_root_sig.cpp
   tests/test_runtime.cpp
   tests/test_sha256.cpp
   tests/test_tramp.cpp
@@ -178,6 +179,7 @@ target_sources(bridge_tests PRIVATE
   proxy/diag_hooks.cpp
   proxy/devwrap_log.cpp
   proxy/framepace.cpp
+  proxy/typed_root_sig.cpp
   ${BRIDGE_PROXY_GEN_DIR}/gfx_x_generated.cpp)
 target_include_directories(bridge_tests PRIVATE ${BRIDGE_PROXY_GEN_DIR})
 target_link_libraries(bridge_tests PRIVATE ntdll)

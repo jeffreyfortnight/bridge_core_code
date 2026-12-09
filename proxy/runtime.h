@@ -37,6 +37,7 @@ void note(usize idx, std::array<u64, 4> args, u64 ret);
                                                    std::optional<std::string> local_appdata);
 [[nodiscard]] std::string trace_path(const std::string& dir, const std::string& module);
 [[nodiscard]] bool forward_flag_accepts(std::optional<std::string_view> v) noexcept;
+[[nodiscard]] bool forward_enabled_for(std::string_view symbol) noexcept;
 [[nodiscard]] char sanitize_byte(unsigned char c) noexcept;
 [[nodiscard]] std::optional<std::pair<u32, u64>> parse_ret_value(std::string_view s);
 

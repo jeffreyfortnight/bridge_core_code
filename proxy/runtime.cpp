@@ -311,6 +311,15 @@ std::string trace_path(const std::string& dir, const std::string& module) {
   return d + "\\proxy-" + module + ".log";
 }
 
+bool forward_enabled_for(std::string_view symbol) noexcept {
+  std::string name = "RTC_PROXY_FWD_";
+  for (char c : std::string(BRIDGE_PROXY_MODULE)) name.push_back(sanitize_byte(static_cast<unsigned char>(c)));
+  name.push_back('_');
+  for (char c : symbol) name.push_back(sanitize_byte(static_cast<unsigned char>(c)));
+  const auto v = typed::env_get(name.c_str());
+  return forward_flag_accepts(v ? std::optional<std::string_view>(*v) : std::nullopt);
+}
+
 bool forward_flag_accepts(std::optional<std::string_view> v) noexcept {
   if (!v) return false;
   std::string_view s = *v;
