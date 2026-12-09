@@ -25,7 +25,9 @@ quality as a fix — a lower-quality workaround is not a closed wall.
   time: preflight free commit ≥ 12 GiB or REFUSE, hard timeout with process-tree kill, cooldown after.
   Never arm hot functions or mass data breakpoints: they perturb timing and move the wall, and
   overlapping launches corrupt the evidence (measured in d4a). The protocol protects the VALIDITY of
-  the measurement, not the machine.
+  the measurement, not the machine. Exception (owner decision 2026-12-09): one-shot cold
+  breakpoints (a single DR0, count-capped, DIAG-labeled in evidence) may be used for diagnosis;
+  verdict runs always use the clean production stack, so the gate measurement stays valid.
 
 ## 2. Truth labels
 Every factual claim carries one: MEASURED (a command ran here — name it and the artifact), REPORTED

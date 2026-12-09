@@ -21,7 +21,7 @@ EXCLUDE_PREFIXES = ("gdkx/", "docs/evidence/")
 # --- hand-maintained phase progress (mirror ROADMAP gates) ---
 PHASES = [
     ("P0 Foundation", 100),
-    ("P1 E1k — first frame", 75),
+    ("P1 E1k — first frame", 80),
     ("P1b PSO path (GFX10 translator)", 0),
     ("P2 Present (E2)", 0),
     ("P3 Audio decode", 0),
@@ -44,6 +44,7 @@ WALLS = [
     ("IMG+0x501f808 null dispatch AV (J9g section-heap reuse)", "CLOSED", 100),
     ("IMG+0xf2cc4b scatter remap", "in progress", 85),
     ("VCRUNTIME memset-null AV", "in progress", 70),
+    ("IMG+0x2215c35 title watchdog stall", "in progress", 40),
     ("IMG+0x14a6390 clear-value reject", "fix landed", 90),
     ("OOM alloc endpoints (machine pressure)", "environmental", 95),
 ]

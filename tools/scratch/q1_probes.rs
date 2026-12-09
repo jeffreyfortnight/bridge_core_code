@@ -63,7 +63,7 @@ fn device() -> *mut c_void {
 }
 fn make_heap(dev: *mut c_void, ty: u32, num: u32) -> (*mut c_void, usize, usize) {
     unsafe {
-        let hd: [u32; 4] = [ty, num, 1, 1];
+        let hd: [u32; 4] = [ty, num, if ty <= 1 { 1 } else { 0 }, 1];
         let f: CallDev = core::mem::transmute(vt(dev, 14));
         let mut heap = null_mut();
         let hr = f(dev, hd.as_ptr(), &IID_HEAP, &mut heap);
@@ -90,7 +90,7 @@ fn tex2d(fmt: u32, flags: u32, layout: u32) -> ResDesc {
 fn committed(dev: *mut c_void, d: &ResDesc, heap_flags: u32) -> (*mut c_void, i32) {
     unsafe {
         // heap props: type DEFAULT=1, cpu=0, pool=0, masks=1/1 (zero masks invalid here)
-        let props: [u32; 5] = [1, 0, 0, 1, 1];
+        let props: [u32; 5] = [1, 0, 0, 0, 0];
         let f: unsafe extern "system" fn(*mut c_void, *const u32, u32, *const ResDesc, u32, *const c_void, *const Guid, *mut *mut c_void) -> i32 =
             core::mem::transmute(vt(dev, 27));
         let mut out = null_mut();
@@ -103,8 +103,8 @@ fn cand_a(dev: *mut c_void) {
     unsafe {
         // placed resource with mismatched clear format
         let props: [u32; 5] = [1, 0, 0, 0, 0];
-        #[repr(C)] struct HeapDesc { size: u64, props: [u32; 5], flags: u32 }
-        let hd = HeapDesc { size: 64 << 20, props, flags: 8 }; // ALLOW_ONLY_RT_DS_TEXTURES
+        #[repr(C)] struct HeapDesc { size: u64, props: [u32; 5], alignment: u64, flags: u32 }
+        let hd = HeapDesc { size: 64 << 20, props, alignment: 0, flags: 8 }; // ALLOW_ONLY_RT_DS_TEXTURES
         let create_heap: unsafe extern "system" fn(*mut c_void, *const HeapDesc, *const Guid, *mut *mut c_void) -> i32 =
             core::mem::transmute(vt(dev, 28));
         let mut heap = null_mut();
@@ -313,17 +313,8 @@ fn cast2(dev: *mut c_void, resfmt: u32, srvfmt: u32) {
         println!("getdesc dim={} fmt={} reason={:#x}", u32at(0), u32at(32), reason(dev));
     }
     let srv: ViewFn = unsafe { core::mem::transmute(vt(dev, 18)) };
-    // DIAG: what do heap slots 9 and 10 return via the out-param convention?
-    unsafe {
-        let hvt2 = *(heap as *const *const usize);
-        for s in [8usize, 9, 10] {
-            let f: unsafe extern "system" fn(*mut c_void, *mut u64) -> *mut c_void =
-                core::mem::transmute(*hvt2.add(s));
-            let mut o: u64 = 0xdeadbeef;
-            let r = f(heap, &mut o);
-            println!("heap slot{s} out={o:#x} rax={r:p}");
-        }
-    }
+    // (Removed J9h: diagnostic slot-8 GetDesc call with an 8-byte buffer wrote
+    // 16 bytes and corrupted the stack — external pack #3 found this artifact.)
     unsafe {
         let dvt = *(dev as *const *const usize);
         for s in [17usize, 18, 20] {
@@ -331,7 +322,7 @@ fn cast2(dev: *mut c_void, resfmt: u32, srvfmt: u32) {
             println!("dev slot{s} fn={f:p} bytes={:02x?}", std::slice::from_raw_parts(f, 16));
         }
     }
-    let mut vd = [0u32; 8]; vd[0] = srvfmt; vd[1] = 4; vd[2] = 0; vd[4] = 1; // MipLevels=1
+    let mut vd = [0u32; 8]; vd[0] = srvfmt; vd[1] = 4; vd[2] = 0x1688; vd[4] = 1; // MipLevels=1
     unsafe { srv(dev, res, vd.as_ptr(), start) };
     println!("srv fmt={srvfmt} on res fmt={resfmt} reason={:#x}", reason(dev));
     poll_removed(dev, "cast2");

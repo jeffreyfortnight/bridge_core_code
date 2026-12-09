@@ -51,6 +51,18 @@ Q6 descriptor model:
 
 ## Local verdicts so far
 
-- Null-resource SRV skip: REFUTED as remover (j9g-nsrv1 same wall/timing).
+- Null-resource SRV skip: REFUTED as sole remover (j9g-nsrv1 same wall/timing),
+  although offline probes measure instant removal for null SRVs with depth
+  formats {40,45,55,118,119,120,121} TEXTURE2D (tools/scratch/q1_probes.rs).
 - SRV dimension/mip anomalies: none with header-correct offsets (j9g-srv3).
-- Pending: VIEWANOM format-compat + RTV/DSV dim/mip (j9g-view*), scatter trace capture.
+- RTV/DSV anomalies: zero (per-kind counters, j9g-view3/4); SRV only the
+  NumElements=0 buffer class, whose skip A/B is unchanged (j9h-buf0-*).
+- Placed OptimizedClearValue drop A/B: unchanged (j9h-clr1/2).
+- Descriptor-heap capacity: VIEWCAP audit clean — every view dest inside a
+  recorded console heap range (j9h-cap4).
+- Direct resource calls (RESFR ring): clean at the flip (j9h-resw1/3).
+- Pack #2/#3 probe bugs: HeapDesc missing Alignment explained CreateHeap
+  E_INVALIDARG; heap-start hidden RDX out-param confirmed by disasm bytes.
+  The cast2 SRV-on-resource removal persists after both fixes (probe artifact
+  still unexplained; in-game SRV-on-resource works thousands of times).
+- Pending: scatter trace capture; flip cause after slot-133 placements.
