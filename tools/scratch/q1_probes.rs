@@ -1119,11 +1119,112 @@ fn defer8(dev: *mut c_void) {
     }
 }
 
+fn warp_probe() {
+    extern "system" {
+        fn LoadLibraryExW(n: *const u16, f: *mut c_void, flags: u32) -> *mut c_void;
+        fn GetProcAddress(m: *mut c_void, n: *const u8) -> *const c_void;
+        fn CreateFileMappingW(f: *mut c_void, a: *const c_void, p: u32, hi: u32, lo: u32, n: *const u16) -> *mut c_void;
+        fn MapViewOfFileEx(sec: *mut c_void, access: u32, off_hi: u32, off_lo: u32, size: usize, base: *mut c_void) -> *mut c_void;
+        fn UnmapViewOfFileEx(addr: *const c_void, flags: u32) -> i32;
+        fn CloseHandle(h: *mut c_void) -> i32;
+        fn Sleep(ms: u32);
+    }
+    unsafe {
+        let dx = LoadLibraryExW("dxgi.dll\0".encode_utf16().collect::<Vec<u16>>().as_ptr(), null_mut(), 0x800);
+        let mk: unsafe extern "system" fn(*const Guid, *mut *mut c_void) -> i32 =
+            core::mem::transmute(GetProcAddress(dx, b"CreateDXGIFactory1\0".as_ptr()));
+        const IID_FAC1: Guid = Guid { d1: 0x7b71_66ec, d2: 0x21c7, d3: 0x44ae, d4: [0xb2, 0x1a, 0xc9, 0xae, 0x32, 0x1a, 0xe3, 0x69] };
+        const IID_ADP: Guid = Guid { d1: 0x2411_e7e1, d2: 0x12ac, d3: 0x4ccf, d4: [0xbd, 0x14, 0x97, 0x98, 0xe8, 0x53, 0x4d, 0xc0] };
+        let mut fac: *mut c_void = null_mut();
+        let hr = mk(&IID_FAC1, &mut fac);
+        println!("factory1 hr={hr:#x} fac={fac:p}");
+        if fac.is_null() { return; }
+        let fvt = *(fac as *const *const usize);
+        let enum_adapters: unsafe extern "system" fn(*mut c_void, u32, *mut *mut c_void) -> i32 =
+            core::mem::transmute(*fvt.add(7));
+        let mut warp_ad: *mut c_void = null_mut();
+        for i in 0..8u32 {
+            let mut ad: *mut c_void = null_mut();
+            let hr = enum_adapters(fac, i, &mut ad);
+            if hr < 0 || ad.is_null() { println!("adapter{i} end hr={hr:#x}"); break; }
+            let avt = *(ad as *const *const usize);
+            let get_desc: unsafe extern "system" fn(*mut c_void, *mut u8) = core::mem::transmute(*avt.add(8));
+            let mut desc = [0u8; 320];
+            get_desc(ad, desc.as_mut_ptr());
+            let at = |o: usize| u32::from_le_bytes([desc[o], desc[o+1], desc[o+2], desc[o+3]]);
+            println!("adapter{i} flags@296={:#x} @304={:#x} vendor={:#x}", at(296), at(304), at(256));
+            if at(256) == 0x1414 {
+                warp_ad = ad;
+                println!("adapter{i} is SOFTWARE (warp)");
+                break;
+            }
+            let rel: unsafe extern "system" fn(*mut c_void) -> u32 = core::mem::transmute(*avt.add(2));
+            rel(ad);
+        }
+        if warp_ad.is_null() { println!("no warp adapter found"); return; }
+        let d12 = LoadLibraryExW("d3d12.dll\0".encode_utf16().collect::<Vec<u16>>().as_ptr(), null_mut(), 0x800);
+        let create_dev: unsafe extern "system" fn(*mut c_void, u32, *const Guid, *mut *mut c_void) -> i32 =
+            core::mem::transmute(GetProcAddress(d12, b"D3D12CreateDevice\0".as_ptr()));
+        let mut wdev: *mut c_void = null_mut();
+        let hr = create_dev(warp_ad, 0xb000, &IID_DEVICE, &mut wdev);
+        println!("warp device hr={hr:#x} dev={wdev:p}");
+        if wdev.is_null() { return; }
+        // SEC_COMMIT section + touched + file heap + placed buffers/textures + poll (Classy pattern)
+        let sec = CreateFileMappingW(-1isize as *mut c_void, null_mut(), 0x0800_0004, 0, 16 << 20, null_mut());
+        let va = MapViewOfFileEx(sec, 0xF001F, 0, 0, 16 << 20, null_mut());
+        println!("sec={sec:p} va={va:p}");
+        let p = va as *mut u8;
+        let mut i = 0usize;
+        while i < (16 << 20) { std::ptr::write_volatile(p.add(i), 0xAB); i += 4096; }
+        let mut dev3: *mut c_void = null_mut();
+        let qvt = *(wdev as *const *const usize);
+        let qi: unsafe extern "system" fn(*mut c_void, *const Guid, *mut *mut c_void) -> i32 =
+            core::mem::transmute(*qvt);
+        let hr = qi(wdev, &IID_DEVICE3, &mut dev3);
+        println!("warp QI dev3 hr={hr:#x}");
+        let d3vt = *(dev3 as *const *const usize);
+        let open_map: unsafe extern "system" fn(*mut c_void, *const c_void, *const Guid, *mut *mut c_void) -> i32 =
+            core::mem::transmute(*d3vt.add(49));
+        let mut heap = null_mut();
+        let hr = open_map(dev3, sec, &IID_HEAPOBJ, &mut heap);
+        println!("warp heap-from-mapping hr={hr:#x} heap={heap:p} reason={:#x}", reason(wdev));
+        if heap.is_null() { return; }
+        let place: unsafe extern "system" fn(*mut c_void, *mut c_void, u64, *const ResDesc, u32, *const c_void, *const Guid, *mut *mut c_void) -> i32 =
+            core::mem::transmute(vt(wdev, 29));
+        let mut off: u64 = 0;
+        for (tag, d) in [
+            ("buf-l1-ca", ResDesc { dimension: 1, alignment: 0, width: 65536, height: 1, depth_or_array: 1, mip_levels: 1, format: 0, sample_count: 1, sample_quality: 0, layout: 1, flags: 0x14 }),
+            ("tex28-l1-rt-ca", ResDesc { dimension: 3, alignment: 0, width: 256, height: 256, depth_or_array: 1, mip_levels: 1, format: 28, sample_count: 1, sample_quality: 0, layout: 1, flags: 0x11 }),
+            ("tex28-l0-rt-ca", ResDesc { dimension: 3, alignment: 0, width: 256, height: 256, depth_or_array: 1, mip_levels: 1, format: 28, sample_count: 1, sample_quality: 0, layout: 0, flags: 0x11 }),
+            ("tex28-l3-rt-ca", ResDesc { dimension: 3, alignment: 0, width: 256, height: 256, depth_or_array: 1, mip_levels: 1, format: 28, sample_count: 1, sample_quality: 0, layout: 3, flags: 0x11 }),
+        ] {
+            let mut r = null_mut();
+            let hr = place(wdev, heap, off, &d, 0, null_mut(), &IID_RESOURCE, &mut r);
+            println!("warp placed {tag}@{off:#x} hr={hr:#x} reason={:#x}", reason(wdev));
+            if !r.is_null() { release(r); }
+            off += 1 << 20;
+        }
+        UnmapViewOfFileEx(va, 0);
+        println!("warp polling 60s...");
+        for s in 0..600 {
+            let r = reason(wdev);
+            if r != 0 { println!("WARP REMOVED at +{}ms reason={r:#010x}", s * 100); return; }
+            Sleep(100);
+        }
+        println!("warp no removal in 60s");
+    }
+}
+
 fn main() {
     let arg = std::env::args().nth(1).unwrap_or_else(|| "heapstart".into());
     println!("candidate={arg}");
     if arg == "dred" {
         dred_mode();
+        println!("final reason=n/a");
+        return;
+    }
+    if arg == "warp1" {
+        warp_probe();
         println!("final reason=n/a");
         return;
     }

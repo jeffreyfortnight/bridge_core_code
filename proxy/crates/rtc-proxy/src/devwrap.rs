@@ -2514,14 +2514,35 @@ fn warp_adapter() -> *mut c_void {
             return null_mut();
         }
         let vt = *(fac as *const *const usize);
-        // J9h: EnumWarpAdapter slot uncertain on this DXGI build (13 -> hr=1
-        // null; 12/GetDesc1 loop crashed in dxgi). Safe fallback: slot 13 only,
-        // null -> caller falls back to default adapter. WARP differential parked.
-        let enum_warp: unsafe extern "system" fn(*mut c_void, *const Guid, *mut *mut c_void) -> i32 =
-            core::mem::transmute(*vt.add(13));
+        // J9h: probe-proven enumeration (tools/scratch/q1_probes.rs warp1):
+        // EnumAdapters slot 7 + GetDesc slot 8, WARP = VendorId 0x1414.
+        // (EnumWarpAdapter slot 13 -> hr=1 null; EnumAdapters1/GetDesc1 crashed.)
+        let enum_adapters: unsafe extern "system" fn(*mut c_void, u32, *mut *mut c_void) -> i32 =
+            core::mem::transmute(*vt.add(7));
         let mut ad: *mut c_void = null_mut();
-        let hr = enum_warp(fac, &IID_ADAPTER, &mut ad);
-        crate::typed_common::trace_try(&format!("WARPDBG enumwarp13 hr={hr:#x} ad={ad:p}"));
+        let mut hr = -1i32;
+        for i in 0..8u32 {
+            let mut cand: *mut c_void = null_mut();
+            hr = enum_adapters(fac, i, &mut cand);
+            if hr < 0 || cand.is_null() {
+                break;
+            }
+            let avt = *(cand as *const *const usize);
+            let get_desc: unsafe extern "system" fn(*mut c_void, *mut u8) =
+                core::mem::transmute(*avt.add(8));
+            let mut desc = [0u8; 320];
+            get_desc(cand, desc.as_mut_ptr());
+            let vendor = u32::from_le_bytes([desc[256], desc[257], desc[258], desc[259]]);
+            crate::typed_common::trace_try(&format!("WARPDBG adapter{i} vendor={vendor:#x}"));
+            if vendor == 0x1414 {
+                ad = cand;
+                break;
+            }
+            let rel: unsafe extern "system" fn(*mut c_void) -> u32 =
+                core::mem::transmute(*avt.add(2));
+            rel(cand);
+        }
+        crate::typed_common::trace_try(&format!("WARPDBG enum hr={hr:#x} ad={ad:p}"));
         // factory ref dropped by leak-keep (diag process is short-lived); adapter kept by caller
         let rel: unsafe extern "system" fn(*mut c_void) -> u32 = core::mem::transmute(*vt.add(2));
         rel(fac);
