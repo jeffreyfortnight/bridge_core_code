@@ -40,7 +40,7 @@ WALLS = [
     ("IMG+0x2474606 device loss (post-J9g path)", "in progress", 60),
     ("IMG+0x131a2ad marker-check assert (J9f skip)", "skip landed", 85),
     ("IMG+0x501f808 null dispatch AV (J9g section-heap reuse)", "CLOSED", 100),
-    ("IMG+0xf2cc4b scatter remap", "in progress", 85),
+    ("IMG+0xf2cc4b scatter remap (E6)", "CLOSED on current stack", 100),
     ("VCRUNTIME memset-null AV", "in progress", 70),
     ("IMG+0x2215c35 title watchdog stall", "in progress", 40),
     ("IMG+0x14a6390 clear-value reject", "fix landed", 90),
@@ -73,7 +73,7 @@ def count_breakwalls() -> int:
 
     text = (ROOT / "docs/HISTORY.md").read_text(encoding="utf-8", errors="replace")
     main = text.split("## Index")[0]
-    return len(re.findall(r"^(?:P-\d+|B\d+|C\d+|D4a|J8|J9g):", main, flags=re.M))
+    return len(re.findall(r"^(?:P-\d+|B\d+|C\d+|D4a|J\d+[a-z]?|E\d+):", main, flags=re.M))
 
 
 def block() -> str:

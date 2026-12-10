@@ -1,0 +1,18 @@
+IDENT sha256 e95020b2fa4a721db3df59fdecf75621730ac559d8835252f6c3b658d5a08993
+proxy ok acphal.dll (360960 bytes)
+proxy ok chad.dll (317440 bytes)
+proxy ok d3d12_xs.dll (1271296 bytes)
+proxy ok xapu.dll (337408 bytes)
+proxy ok xcrdapi.dll (300032 bytes)
+proxy ok xg_xs.dll (335360 bytes)
+proxy ok xmem.dll (418304 bytes)
+PREFLIGHT free_commit=0x7ce0c4000 free_mb=31968 required_mb=8192
+PREFLIGHT verdict=OK
+T0 tick_ms=31619578
+target pid 26444
+image base 0x7ff659b30000, entry point 0x7ff65f1d1ec8
+reached entry point after 36 ms
+RUN_TIMEOUT after 55s (no exit; terminating)
+HANG dump pid=26444 threads=91 modules=154 -> C:\Users\ItcyP\AppData\Local/rtc/logs/hang-26444.log
+RUN_TIMEOUT hang_threads=91
+EXIT unknown TIMEOUT False DURATION_SEC 56.32 FREE_AFTER 30.53

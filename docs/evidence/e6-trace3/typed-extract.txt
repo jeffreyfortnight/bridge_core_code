@@ -1,0 +1,792 @@
+﻿TYPED init policy=Policy { page64k: Strip, xmem_flags: Log, gfx_vm: Precedent, veh: true }
+TYPED init rq5=Rq5Policy { gfx_device: Real, veh_bytes: true, veh_uef: true, cpp_throw: true, oneshot: false, fault_ctx: true, break_ctx: true }
+VEH installed ok=true owner=gfx_x
+UEF observer installed prev_present=true
+TYPED init policy=Policy { page64k: Strip, xmem_flags: Log, gfx_vm: Precedent, veh: true }
+TYPED init rq5=Rq5Policy { gfx_device: Real, veh_bytes: true, veh_uef: true, cpp_throw: true, oneshot: false, fault_ctx: true, break_ctx: true }
+VEH installed ok=true owner=alloc_shim
+UEF observer installed prev_present=true
+VEH t_ms=31797500 code=0xe0000001 flags=0x80 at=KERNELBASE+0xc56ca last_typed_call=XMemVirtualAlloc veh_owner=alloc_shim tid=26768 class=APP-DEFINED(customer bit 29 set; смысл UNKNOWN) flag_names=[SOFTWARE_ORIGINATE] key=0xde45a661 n=1
+VEH bt[32]: PROXY+0x12afb <- NTDLL+0xc6e06 <- NTDLL+0xc65a5 <- NTDLL+0x19f3d <- KERNELBASE+0xc56ca <- msxml6.dll+0x3d920 <- msxml6.dll+0x77cab <- msxml6.dll+0x77ad5 <- msxml6.dll+0x3af6c <- msxml6.dll+0x8e19b <- msxml6.dll+0x3b09f <- msxml6.dll+0x3ab81 <- msxml6.dll+0x519e8 <- msxml6.dll+0x50571 <- msxml6.dll+0x34573 <- msxml6.dll+0x33c7a <- msxml6.dll+0x367c8 <- msxml6.dll+0x1fa8d <- msxml6.dll+0x1f867 <- msxml6.dll+0x20071 <- msxml6.dll+0x1c622 <- msxml6.dll+0x1c778 <- xgameruntime.dll+0x23d279 <- xgameruntime.dll+0x100b16 <- xgameruntime.dll+0x10026d <- xgameruntime.dll+0x1000bd <- xgameruntime.dll+0x1ac08 <- xgameruntime.dll+0x1a6f7 <- xgameruntime.dll+0x16aac <- xgameruntime.dll+0x182d5 <- IMG+0x55e2cca <- IMG+0x5a91bdd
+VEH t_ms=31797500 code=0xe0000001 flags=0x80 at=KERNELBASE+0xc56ca last_typed_call=D3D12ConfigureVirtualMemoryX veh_owner=gfx_x tid=26768 class=APP-DEFINED(customer bit 29 set; смысл UNKNOWN) flag_names=[SOFTWARE_ORIGINATE] key=0x58777bfb n=1
+VEH bt[32]: PROXY+0x60095 <- NTDLL+0xc6e06 <- NTDLL+0xc65a5 <- NTDLL+0x19f3d <- KERNELBASE+0xc56ca <- msxml6.dll+0x3d920 <- msxml6.dll+0x77cab <- msxml6.dll+0x77ad5 <- msxml6.dll+0x3af6c <- msxml6.dll+0x8e19b <- msxml6.dll+0x3b09f <- msxml6.dll+0x3ab81 <- msxml6.dll+0x519e8 <- msxml6.dll+0x50571 <- msxml6.dll+0x34573 <- msxml6.dll+0x33c7a <- msxml6.dll+0x367c8 <- msxml6.dll+0x1fa8d <- msxml6.dll+0x1f867 <- msxml6.dll+0x20071 <- msxml6.dll+0x1c622 <- msxml6.dll+0x1c778 <- xgameruntime.dll+0x23d279 <- xgameruntime.dll+0x100b16 <- xgameruntime.dll+0x10026d <- xgameruntime.dll+0x1000bd <- xgameruntime.dll+0x1ac08 <- xgameruntime.dll+0x1a6f7 <- xgameruntime.dll+0x16aac <- xgameruntime.dll+0x182d5 <- IMG+0x55e2cca <- IMG+0x5a91bdd
+VEH t_ms=31797500 code=0xe0000001 flags=0x80 at=KERNELBASE+0xc56ca last_typed_call=XMemVirtualAlloc veh_owner=alloc_shim tid=26768 class=APP-DEFINED(customer bit 29 set; смысл UNKNOWN) flag_names=[SOFTWARE_ORIGINATE] key=0xde45a661 n=2
+VEH bt[32]: PROXY+0x12afb <- NTDLL+0xc6e06 <- NTDLL+0xc65a5 <- NTDLL+0x19f3d <- KERNELBASE+0xc56ca <- msxml6.dll+0x3d920 <- msxml6.dll+0x77cab <- msxml6.dll+0x77ad5 <- msxml6.dll+0x3af6c <- msxml6.dll+0x8e19b <- msxml6.dll+0x3b09f <- msxml6.dll+0x3ab81 <- msxml6.dll+0x519e8 <- msxml6.dll+0x50571 <- msxml6.dll+0x34573 <- msxml6.dll+0x33c7a <- msxml6.dll+0x367c8 <- msxml6.dll+0x1fa8d <- msxml6.dll+0x1f867 <- msxml6.dll+0x20071 <- msxml6.dll+0x1c622 <- msxml6.dll+0x1c778 <- xgameruntime.dll+0x23d279 <- xgameruntime.dll+0x100b16 <- xgameruntime.dll+0x10026d <- xgameruntime.dll+0x1000bd <- xgameruntime.dll+0x1ac08 <- xgameruntime.dll+0x1a6f7 <- xgameruntime.dll+0x16aac <- xgameruntime.dll+0x182d5 <- IMG+0x55e2cca <- IMG+0x5a91bdd
+VEH t_ms=31797500 code=0xe0000001 flags=0x80 at=KERNELBASE+0xc56ca last_typed_call=D3D12ConfigureVirtualMemoryX veh_owner=gfx_x tid=26768 class=APP-DEFINED(customer bit 29 set; смысл UNKNOWN) flag_names=[SOFTWARE_ORIGINATE] key=0x58777bfb n=2
+VEH bt[32]: PROXY+0x60095 <- NTDLL+0xc6e06 <- NTDLL+0xc65a5 <- NTDLL+0x19f3d <- KERNELBASE+0xc56ca <- msxml6.dll+0x3d920 <- msxml6.dll+0x77cab <- msxml6.dll+0x77ad5 <- msxml6.dll+0x3af6c <- msxml6.dll+0x8e19b <- msxml6.dll+0x3b09f <- msxml6.dll+0x3ab81 <- msxml6.dll+0x519e8 <- msxml6.dll+0x50571 <- msxml6.dll+0x34573 <- msxml6.dll+0x33c7a <- msxml6.dll+0x367c8 <- msxml6.dll+0x1fa8d <- msxml6.dll+0x1f867 <- msxml6.dll+0x20071 <- msxml6.dll+0x1c622 <- msxml6.dll+0x1c778 <- xgameruntime.dll+0x23d279 <- xgameruntime.dll+0x100b16 <- xgameruntime.dll+0x10026d <- xgameruntime.dll+0x1000bd <- xgameruntime.dll+0x1ac08 <- xgameruntime.dll+0x1a6f7 <- xgameruntime.dll+0x16aac <- xgameruntime.dll+0x182d5 <- IMG+0x55e2cca <- IMG+0x5a91bdd
+CFG RTC_DEV_COMPUTE_PSO_SUBSTITUTE=0x9568
+CFG RTC_DEV_PSO_SUBST_ALL=0
+CFG RTC_DIAG_APU_ONESHOT=0
+CFG RTC_DIAG_DRED=0
+CFG RTC_DIAG_GETDEV_LOG=0
+CFG RTC_DIAG_HRDR=0
+CFG RTC_DIAG_HRDR2=0
+CFG RTC_DIAG_HRDR3=0
+CFG RTC_DIAG_HRDR4=0
+CFG RTC_DIAG_REALDEV_HOOK=0
+CFG RTC_DIAG_WARP=0
+CFG RTC_SLOT85_HEAP_FALLBACK=1
+HEAPCAP heap=0x1fa308c7dd0 ty=0 num=1245184 base=0x1fada810000 inc=32 t_ms=31799078
+VEH t_ms=31799078 code=0x80000003 flags=0x0 at=IMG+0x1cf336c last_typed_call=XMemMapPhysicalPages veh_owner=alloc_shim tid=26264 class=BREAKPOINT(int3; ExceptionAddress = адрес int3, PRECEDENT) flag_names=[-] key=0x9803cc70 n=1
+VEH bt[15]: PROXY+0x12afb <- NTDLL+0xc6e06 <- NTDLL+0xc65a5 <- NTDLL+0x16a48e <- IMG+0x1cf336c <- IMG+0x5cabb41 <- IMG+0x2478eba <- IMG+0x19f4f54 <- IMG+0x580437e <- IMG+0x43a4911 <- IMG+0x224070b <- IMG+0x23cf00a <- IMG+0x2215eca <- KERNEL32+0x2dda7 <- NTDLL+0xc9c6c
+VEH regs rip=IMG+0x1cf336c rsp=0x192f3ff660 rax=0x1fada810000 rcx=0x1ed56170000 rdx=0x0 r8=0x1ed562912c0 r9=0x0 rbx=0x1fac3610000 rbp=0x0 rsi=0x7ff661117378 rdi=0x2600000 eflags=0x206 [rsp]=0x1fa30876c10(no-module) [rsp+8]=0xffffffffff00(no-module) [rsp+0x70]=0xffffffffff00 [rsp+0x78]=0x7ff661117300
+VEH code_bytes start=IMG+0x1cf330c len=128 split_at_exception_address=96: 50831a0385ed79384883c4505b5d5f5e415c415e415fc3488d1506f41b044c8d4424404c89f1e859c6f903eba6488d15f0f31b044c89f1e828c7f903b001ebba488b4c242848894e18488b01ff50484989c6488946204885db74064939de7401 | cc4c01f748897e284c89663041f6c701750c48b80000000000dddabaeb0e488b
+VEH ledger[last 12]: dll=alloc_shim #10 XMemVirtualAlloc tid=26264 t=317990719926 ret=? | #11 XMemVirtualAlloc tid=26264 t=317990720306 ret=? | #12 XMemVirtualAlloc tid=26264 t=317990720402 ret=? | #13 XMemVirtualAlloc tid=26264 t=317990720468 ret=? | #14 XMemVirtualAlloc tid=26264 t=317990720528 ret=? | #15 XMemVirtualAlloc tid=26264 t=317990720587 ret=? | #16 XMemAllocatePhysicalPages tid=26264 t=317990720661 ret=0x1 | #17 XMemMapPhysicalPages tid=26264 t=317990722360 ret=0x1 | #18 XMemMapPhysicalPages tid=26264 t=317990742458 ret=0x1 | #19 XMemMapPhysicalPages tid=26264 t=317990784650 ret=0x1 | #20 XMemMapPhysicalPages tid=26264 t=317990789014 ret=0x1 | #21 XMemMapPhysicalPages tid=26264 t=317990789533 ret=0x1
+VEH summary: distinct=2 dropped=0 [0xe0000001/0xde45a661@0x7ffd938556ca=x3 0x80000003/0x9803cc70@0x7ff65b82336c=x1]
+VEH skip console assert t_ms=31799078 at=IMG+0x1cf336c -> rip=IMG+0x1cf336d (flags: RTC_DESC_HEAP_SKIP_ASSERT=1)
+HEAPCAP heap=0x1fa308c8290 ty=1 num=128 base=0x1fab502ff00 inc=16 t_ms=31799078
+HEAPCAP heap=0x1fa308c8850 ty=1 num=128 base=0x1fab8008ec0 inc=16 t_ms=31799078
+HEAPCAP heap=0x1fa308c81d0 ty=2 num=4096 base=0x1fabed66040 inc=128 t_ms=31799078
+HEAPCAP heap=0x1fa308c8790 ty=3 num=2048 base=0x1fabed8e0e0 inc=128 t_ms=31799078
+SRVANOM nullres dest=0x1fada810000 desc=[ 0x2a 0x2 0x1688 0x0 0x0 0x0 0x0 0x0 0x0 0x0 0x0 0x0 ] t_ms=31799078
+SRVANOM nullres dest=0x1fada810020 desc=[ 0x2a 0x4 0x1688 0x0 0x0 0x0 0x0 0x0 0x0 0x0 0x0 0x0 ] t_ms=31799078
+SRVANOM nullres dest=0x1fada810040 desc=[ 0x2a 0x9 0x1688 0x0 0x0 0x0 0x0 0x0 0x0 0x0 0x0 0x0 ] t_ms=31799078
+SRVANOM nullres dest=0x1fada810060 desc=[ 0x2a 0x8 0x1688 0x0 0x0 0x0 0x0 0x0 0x0 0x0 0x0 0x0 ] t_ms=31799078
+SRVANOM nullres dest=0x1fada810080 desc=[ 0x2a 0x1 0x1688 0x0 0x0 0x0 0x0 0x0 0x0 0x0 0x0 0x0 ] t_ms=31799078
+VEH t_ms=31799312 code=0x80000003 flags=0x0 at=IMG+0x247af2d last_typed_call=XMemMapPhysicalPages veh_owner=alloc_shim tid=26264 class=BREAKPOINT(int3; ExceptionAddress = адрес int3, PRECEDENT) flag_names=[-] key=0x38fe9266 n=1
+VEH bt[14]: PROXY+0x12afb <- NTDLL+0xc6e06 <- NTDLL+0xc65a5 <- NTDLL+0x16a48e <- IMG+0x247af2d <- IMG+0x2479430 <- IMG+0x19f4f54 <- IMG+0x580437e <- IMG+0x43a4911 <- IMG+0x224070b <- IMG+0x23cf00a <- IMG+0x2215eca <- KERNEL32+0x2dda7 <- NTDLL+0xc9c6c
+VEH regs rip=IMG+0x247af2d rsp=0x192f3ff640 rax=0x4000000 rcx=0x1ed0191ed80 rdx=0x0 r8=0x1fabef1a060 r9=0x1fada810300 rbx=0x192f3ff6a0 rbp=0x80 rsi=0xf14 rdi=0x192f3ff692 eflags=0x212 [rsp]=d3d12_xs.dll+0x85890 [rsp+8]=0x192f3ff600(no-module) [rsp+0x70]=0x0 [rsp+0x78]=0x4000000
+VEH code_bytes start=IMG+0x247aecd len=128 split_at_exception_address=96: 084a8b04e0488b4808c5f829b42480000000c7842490000000ff0f00004c89bc2494000000e829c31cff488b0db28a4c084a8904e149ffc48b05018a4c084939c40f827bffffff488b442478482b442470480305cbc01605483dffff1f007601 | cc488d152b7b22034889f1e8334b8103c5f828b424a00000004881c4b0000000
+VEH ledger[last 12]: dll=alloc_shim #10 XMemVirtualAlloc tid=26264 t=317990719926 ret=? | #11 XMemVirtualAlloc tid=26264 t=317990720306 ret=? | #12 XMemVirtualAlloc tid=26264 t=317990720402 ret=? | #13 XMemVirtualAlloc tid=26264 t=317990720468 ret=? | #14 XMemVirtualAlloc tid=26264 t=317990720528 ret=? | #15 XMemVirtualAlloc tid=26264 t=317990720587 ret=? | #16 XMemAllocatePhysicalPages tid=26264 t=317990720661 ret=0x1 | #17 XMemMapPhysicalPages tid=26264 t=317990722360 ret=0x1 | #18 XMemMapPhysicalPages tid=26264 t=317990742458 ret=0x1 | #19 XMemMapPhysicalPages tid=26264 t=317990784650 ret=0x1 | #20 XMemMapPhysicalPages tid=26264 t=317990789014 ret=0x1 | #21 XMemMapPhysicalPages tid=26264 t=317990789533 ret=0x1
+VEH summary: distinct=3 dropped=0 [0xe0000001/0xde45a661@0x7ffd938556ca=x3 0x80000003/0x9803cc70@0x7ff65b82336c=x1 0x80000003/0x38fe9266@0x7ff65bfaaf2d=x1]
+VEH skip console assert t_ms=31799312 at=IMG+0x247af2d -> rip=IMG+0x247af2e (flags: RTC_SPAN_SKIP_ASSERT=1)
+DEV slot=0x1f0 (#49) SUBSTITUTE requested size=0x9568: the requested pipeline is NOT created; returned a PSO built from a 0x1194-byte container that compiled with the same root (DIAG ONLY: a dispatch of this pipeline computes garbage) hr=0x0 out=0x1fabecd2520
+HEAPCAP heap=0x1fabf17c3b0 ty=0 num=3128 base=0x1fae091c4a0 inc=32 t_ms=31799343
+TYPED init policy=Policy { page64k: Strip, xmem_flags: Log, gfx_vm: Precedent, veh: true }
+TYPED init rq5=Rq5Policy { gfx_device: Real, veh_bytes: true, veh_uef: true, cpp_throw: true, oneshot: false, fault_ctx: true, break_ctx: true }
+VEH installed ok=true owner=gfx_extra
+UEF observer installed prev_present=true
+E1K firsttick t_ms=31802187 FRAME slot=0x50 WaitFrameEventX kind=0 period_us=33333 timeout_ms=0 flags=0x2 call#1 token=1 hr=0x1
+VIEWANOM kind=SRV res=0x1fabed63b50 dest=0x1fada810c80 vfmt=0x2a vdim=1 mip=0 rdim=1 rmips=1 rfmt=0x0 rflags=0x14 rdepth=1 arr_first=0 arr_count=1 dim_ok=true mip_ok=true fmt_ok=false arr_ok=true desc=[ 0x2a 0x1 0x1688 0x0 0x0 0x0 0x4 0x0 0x0 0x0 0x5ff2a690 0x7ff6 ] t_ms=31802531
+HEAPCAP heap=0x1fae089a9b0 ty=0 num=3128 base=0x1fae0c6c1e0 inc=32 t_ms=31802906
+HEAPCAP heap=0x1fae0c85cb0 ty=0 num=3128 base=0x1fae0d22040 inc=32 t_ms=31802906
+HEAPCAP heap=0x1fae0c85870 ty=0 num=3128 base=0x1fae0d9ac40 inc=32 t_ms=31802906
+HEAPCAP heap=0x1fae0c857b0 ty=0 num=3128 base=0x1fae0e1f420 inc=32 t_ms=31802906
+HEAPCAP heap=0x1fae0c858f0 ty=0 num=3128 base=0x1fae0f95060 inc=32 t_ms=31802921
+HEAPCAP heap=0x1fae0c85830 ty=0 num=3128 base=0x1fae1009fc0 inc=32 t_ms=31802921
+HEAPCAP heap=0x1fae1023e80 ty=0 num=3128 base=0x1fae10a0740 inc=32 t_ms=31802921
+HEAPCAP heap=0x1fae1023900 ty=0 num=3128 base=0x1fae11105a0 inc=32 t_ms=31802921
+HEAPCAP heap=0x1fae10239c0 ty=0 num=3128 base=0x1fae11a2200 inc=32 t_ms=31802921
+HEAPCAP heap=0x1fae1023e00 ty=0 num=3128 base=0x1fae1279b40 inc=32 t_ms=31802921
+TYPED init policy=Policy { page64k: Strip, xmem_flags: Log, gfx_vm: Precedent, veh: true }
+TYPED init rq5=Rq5Policy { gfx_device: Real, veh_bytes: true, veh_uef: true, cpp_throw: true, oneshot: false, fault_ctx: true, break_ctx: true }
+VEH installed ok=true owner=apu_x
+UEF observer installed prev_present=true
+TYPED init policy=Policy { page64k: Strip, xmem_flags: Log, gfx_vm: Precedent, veh: true }
+TYPED init rq5=Rq5Policy { gfx_device: Real, veh_bytes: true, veh_uef: true, cpp_throw: true, oneshot: false, fault_ctx: true, break_ctx: true }
+VEH installed ok=true owner=audio_x
+UEF observer installed prev_present=true
+TYPED init policy=Policy { page64k: Strip, xmem_flags: Log, gfx_vm: Precedent, veh: true }
+TYPED init rq5=Rq5Policy { gfx_device: Real, veh_bytes: true, veh_uef: true, cpp_throw: true, oneshot: false, fault_ctx: true, break_ctx: true }
+VEH installed ok=true owner=chad_x
+UEF observer installed prev_present=true
+ALIGNMIS n=28 va=0x1f971091000 off=0x19091000 align=0x10000 dim=3 t_ms=31803062
+ALIGNMIS n=32 va=0x1f9713e2000 off=0x193e2000 align=0x10000 dim=3 t_ms=31803250
+ALIGNMIS n=33 va=0x1f9713f4000 off=0x193f4000 align=0x10000 dim=3 t_ms=31803296
+VIEWANOM kind=SRV res=0x1fabed64d70 dest=0x1fada811260 vfmt=0x2a vdim=1 mip=0 rdim=1 rmips=1 rfmt=0x0 rflags=0x14 rdepth=1 arr_first=0 arr_count=1 dim_ok=true mip_ok=true fmt_ok=false arr_ok=true desc=[ 0x2a 0x1 0x1688 0x0 0x0 0x0 0x80000 0x0 0x0 0x0 0x5ff2a690 0x7ff6 ] t_ms=31803781
+VIEWANOM kind=SRV res=0x1fc991d2970 dest=0x1fada8112a0 vfmt=0x2a vdim=1 mip=0 rdim=1 rmips=1 rfmt=0x0 rflags=0x14 rdepth=1 arr_first=0 arr_count=1 dim_ok=true mip_ok=true fmt_ok=false arr_ok=true desc=[ 0x2a 0x1 0x1688 0x0 0x0 0x0 0x80000 0x0 0x0 0x0 0x5ff2a690 0x7ff6 ] t_ms=31803781
+VEH t_ms=31804421 code=0x000006d9 flags=0x81 at=KERNELBASE+0xc56ca last_typed_call=none veh_owner=chad_x tid=26816 class=UNCLASSIFIED flag_names=[NONCONTINUABLE|SOFTWARE_ORIGINATE] key=0x62757839 n=1
+VEH bt[32]: PROXY+0xbfb7 <- NTDLL+0xc6e06 <- NTDLL+0xc65a5 <- NTDLL+0x19f3d <- KERNELBASE+0xc56ca <- RPCRT4.dll+0x4574 <- RPCRT4.dll+0x54264 <- RPCRT4.dll+0xd80c0 <- RPCRT4.dll+0xd75fd <- SSDPAPI.dll+0x7e02 <- SSDPAPI.dll+0x9468 <- upnp.dll+0x66a7 <- upnp.dll+0x53a9 <- upnp.dll+0x468ba <- upnp.dll+0x46d76 <- upnp.dll+0x35ead <- upnp.dll+0x30794 <- combase.dll+0x10f393 <- combase.dll+0xb248d <- combase.dll+0x10eaf3 <- combase.dll+0x10e6b7 <- combase.dll+0x138564 <- combase.dll+0x139bb1 <- combase.dll+0x139ad6 <- combase.dll+0xb248d <- combase.dll+0x5dcf2 <- combase.dll+0xb248d <- combase.dll+0x1806b2 <- combase.dll+0x182224 <- combase.dll+0x181faa <- combase.dll+0x49c4f <- xgameruntime.dll+0x22b680
+VEH t_ms=31804421 code=0x000006d9 flags=0x81 at=KERNELBASE+0xc56ca last_typed_call=none veh_owner=audio_x tid=26816 class=UNCLASSIFIED flag_names=[NONCONTINUABLE|SOFTWARE_ORIGINATE] key=0x55c09419 n=1
+VEH bt[32]: PROXY+0xdb97 <- NTDLL+0xc6e06 <- NTDLL+0xc65a5 <- NTDLL+0x19f3d <- KERNELBASE+0xc56ca <- RPCRT4.dll+0x4574 <- RPCRT4.dll+0x54264 <- RPCRT4.dll+0xd80c0 <- RPCRT4.dll+0xd75fd <- SSDPAPI.dll+0x7e02 <- SSDPAPI.dll+0x9468 <- upnp.dll+0x66a7 <- upnp.dll+0x53a9 <- upnp.dll+0x468ba <- upnp.dll+0x46d76 <- upnp.dll+0x35ead <- upnp.dll+0x30794 <- combase.dll+0x10f393 <- combase.dll+0xb248d <- combase.dll+0x10eaf3 <- combase.dll+0x10e6b7 <- combase.dll+0x138564 <- combase.dll+0x139bb1 <- combase.dll+0x139ad6 <- combase.dll+0xb248d <- combase.dll+0x5dcf2 <- combase.dll+0xb248d <- combase.dll+0x1806b2 <- combase.dll+0x182224 <- combase.dll+0x181faa <- combase.dll+0x49c4f <- xgameruntime.dll+0x22b680
+VEH t_ms=31804421 code=0x000006d9 flags=0x81 at=KERNELBASE+0xc56ca last_typed_call=none veh_owner=apu_x tid=26816 class=UNCLASSIFIED flag_names=[NONCONTINUABLE|SOFTWARE_ORIGINATE] key=0x44cfc3a9 n=1
+VEH bt[32]: PROXY+0x10b27 <- NTDLL+0xc6e06 <- NTDLL+0xc65a5 <- NTDLL+0x19f3d <- KERNELBASE+0xc56ca <- RPCRT4.dll+0x4574 <- RPCRT4.dll+0x54264 <- RPCRT4.dll+0xd80c0 <- RPCRT4.dll+0xd75fd <- SSDPAPI.dll+0x7e02 <- SSDPAPI.dll+0x9468 <- upnp.dll+0x66a7 <- upnp.dll+0x53a9 <- upnp.dll+0x468ba <- upnp.dll+0x46d76 <- upnp.dll+0x35ead <- upnp.dll+0x30794 <- combase.dll+0x10f393 <- combase.dll+0xb248d <- combase.dll+0x10eaf3 <- combase.dll+0x10e6b7 <- combase.dll+0x138564 <- combase.dll+0x139bb1 <- combase.dll+0x139ad6 <- combase.dll+0xb248d <- combase.dll+0x5dcf2 <- combase.dll+0xb248d <- combase.dll+0x1806b2 <- combase.dll+0x182224 <- combase.dll+0x181faa <- combase.dll+0x49c4f <- xgameruntime.dll+0x22b680
+VEH t_ms=31804421 code=0x000006d9 flags=0x81 at=KERNELBASE+0xc56ca last_typed_call=XGCreateTextureComputer veh_owner=gfx_extra tid=26816 class=UNCLASSIFIED flag_names=[NONCONTINUABLE|SOFTWARE_ORIGINATE] key=0x60b2b227 n=1
+VEH bt[32]: PROXY+0xf9a5 <- NTDLL+0xc6e06 <- NTDLL+0xc65a5 <- NTDLL+0x19f3d <- KERNELBASE+0xc56ca <- RPCRT4.dll+0x4574 <- RPCRT4.dll+0x54264 <- RPCRT4.dll+0xd80c0 <- RPCRT4.dll+0xd75fd <- SSDPAPI.dll+0x7e02 <- SSDPAPI.dll+0x9468 <- upnp.dll+0x66a7 <- upnp.dll+0x53a9 <- upnp.dll+0x468ba <- upnp.dll+0x46d76 <- upnp.dll+0x35ead <- upnp.dll+0x30794 <- combase.dll+0x10f393 <- combase.dll+0xb248d <- combase.dll+0x10eaf3 <- combase.dll+0x10e6b7 <- combase.dll+0x138564 <- combase.dll+0x139bb1 <- combase.dll+0x139ad6 <- combase.dll+0xb248d <- combase.dll+0x5dcf2 <- combase.dll+0xb248d <- combase.dll+0x1806b2 <- combase.dll+0x182224 <- combase.dll+0x181faa <- combase.dll+0x49c4f <- xgameruntime.dll+0x22b680
+VEH t_ms=31804421 code=0x000006d9 flags=0x81 at=KERNELBASE+0xc56ca last_typed_call=XMemMapPhysicalPagesScatter veh_owner=alloc_shim tid=26816 class=UNCLASSIFIED flag_names=[NONCONTINUABLE|SOFTWARE_ORIGINATE] key=0x6203e37d n=1
+VEH bt[32]: PROXY+0x12afb <- NTDLL+0xc6e06 <- NTDLL+0xc65a5 <- NTDLL+0x19f3d <- KERNELBASE+0xc56ca <- RPCRT4.dll+0x4574 <- RPCRT4.dll+0x54264 <- RPCRT4.dll+0xd80c0 <- RPCRT4.dll+0xd75fd <- SSDPAPI.dll+0x7e02 <- SSDPAPI.dll+0x9468 <- upnp.dll+0x66a7 <- upnp.dll+0x53a9 <- upnp.dll+0x468ba <- upnp.dll+0x46d76 <- upnp.dll+0x35ead <- upnp.dll+0x30794 <- combase.dll+0x10f393 <- combase.dll+0xb248d <- combase.dll+0x10eaf3 <- combase.dll+0x10e6b7 <- combase.dll+0x138564 <- combase.dll+0x139bb1 <- combase.dll+0x139ad6 <- combase.dll+0xb248d <- combase.dll+0x5dcf2 <- combase.dll+0xb248d <- combase.dll+0x1806b2 <- combase.dll+0x182224 <- combase.dll+0x181faa <- combase.dll+0x49c4f <- xgameruntime.dll+0x22b680
+VEH t_ms=31804421 code=0x000006d9 flags=0x81 at=KERNELBASE+0xc56ca last_typed_call=D3D12SerializeVersionedRootSignature veh_owner=gfx_x tid=26816 class=UNCLASSIFIED flag_names=[NONCONTINUABLE|SOFTWARE_ORIGINATE] key=0xdc35b917 n=1
+VEH bt[32]: PROXY+0x60095 <- NTDLL+0xc6e06 <- NTDLL+0xc65a5 <- NTDLL+0x19f3d <- KERNELBASE+0xc56ca <- RPCRT4.dll+0x4574 <- RPCRT4.dll+0x54264 <- RPCRT4.dll+0xd80c0 <- RPCRT4.dll+0xd75fd <- SSDPAPI.dll+0x7e02 <- SSDPAPI.dll+0x9468 <- upnp.dll+0x66a7 <- upnp.dll+0x53a9 <- upnp.dll+0x468ba <- upnp.dll+0x46d76 <- upnp.dll+0x35ead <- upnp.dll+0x30794 <- combase.dll+0x10f393 <- combase.dll+0xb248d <- combase.dll+0x10eaf3 <- combase.dll+0x10e6b7 <- combase.dll+0x138564 <- combase.dll+0x139bb1 <- combase.dll+0x139ad6 <- combase.dll+0xb248d <- combase.dll+0x5dcf2 <- combase.dll+0xb248d <- combase.dll+0x1806b2 <- combase.dll+0x182224 <- combase.dll+0x181faa <- combase.dll+0x49c4f <- xgameruntime.dll+0x22b680
+CRED factory 0x20 OpenFile path="G:\.\data\ttdb\vehicles\ttdb_vehicles_loose_0_1.ttpf" iid={43704F9F-27C6-4A9F-8815-D16527894DF4} [IDStorageFileX] handle=0x2108 obj=0x1fc96c03240 -> S_OK #17
+CRED factory 0x20 OpenFile path="G:\.\data\ttdb\vehicles\ttdb_vehicles_loose_1_1.ttpf" iid={43704F9F-27C6-4A9F-8815-D16527894DF4} [IDStorageFileX] handle=0x21c4 obj=0x1fc96c03390 -> S_OK #18
+CRED factory 0x20 OpenFile path="G:\.\data\ttdb\vehicles\ttdb_vehicles.ttpf" iid={43704F9F-27C6-4A9F-8815-D16527894DF4} [IDStorageFileX] handle=0x21d8 obj=0x1fc96c033c0 -> S_OK #19
+VIEWANOM kind=SRV res=0x1fc991d1750 dest=0x1fada8142a0 vfmt=0x2a vdim=1 mip=0 rdim=1 rmips=1 rfmt=0x0 rflags=0x14 rdepth=1 arr_first=0 arr_count=1 dim_ok=true mip_ok=true fmt_ok=false arr_ok=true desc=[ 0x2a 0x1 0x1688 0x0 0x0 0x0 0x4 0x0 0x0 0x0 0x5ff2a690 0x7ff6 ] t_ms=31808093
+VIEWANOM kind=SRV res=0x1fc991d9630 dest=0x1fada814700 vfmt=0x2a vdim=1 mip=0 rdim=1 rmips=1 rfmt=0x0 rflags=0x14 rdepth=1 arr_first=0 arr_count=1 dim_ok=true mip_ok=true fmt_ok=false arr_ok=true desc=[ 0x2a 0x1 0x1688 0x0 0x0 0x0 0xe3d0 0x0 0x0 0x0 0x5ff2a690 0x7ff6 ] t_ms=31808437
+ALIGNMIS n=86 va=0x1f97136e000 off=0x1936e000 align=0x10000 dim=3 t_ms=31809046
+ALIGNMIS n=87 va=0x1f97127f000 off=0x1927f000 align=0x10000 dim=3 t_ms=31809062
+ALIGNMIS n=88 va=0x1f977ced000 off=0x1fced000 align=0x10000 dim=3 t_ms=31809062
+ALIGNMIS n=89 va=0x1f977cef000 off=0x1fcef000 align=0x10000 dim=3 t_ms=31809078
+ALIGNMIS n=90 va=0x1f978dcc000 off=0x20dcc000 align=0x10000 dim=3 t_ms=31809093
+ALIGNMIS n=91 va=0x1f978dce000 off=0x20dce000 align=0x10000 dim=3 t_ms=31809109
+ALIGNMIS n=92 va=0x1f978dcf000 off=0x20dcf000 align=0x10000 dim=3 t_ms=31809125
+ALIGNMIS n=93 va=0x1f978dd1000 off=0x20dd1000 align=0x10000 dim=3 t_ms=31809140
+ALIGNMIS n=94 va=0x1f978dd2000 off=0x20dd2000 align=0x10000 dim=3 t_ms=31809156
+ALIGNMIS n=95 va=0x1f978dd3000 off=0x20dd3000 align=0x10000 dim=3 t_ms=31809171
+ALIGNMIS n=96 va=0x1f978dd4000 off=0x20dd4000 align=0x10000 dim=3 t_ms=31809203
+VIEWANOM kind=SRV res=0x1fc997df090 dest=0x1fada814fe0 vfmt=0x2a vdim=1 mip=0 rdim=1 rmips=1 rfmt=0x0 rflags=0x14 rdepth=1 arr_first=0 arr_count=1 dim_ok=true mip_ok=true fmt_ok=false arr_ok=true desc=[ 0x2a 0x1 0x1688 0x0 0x0 0x0 0x100 0x0 0x0 0x0 0x5ff2a690 0x7ff6 ] t_ms=31809250
+VIEWANOM kind=SRV res=0x1fc997e3000 dest=0x1fada815020 vfmt=0x2a vdim=1 mip=0 rdim=1 rmips=1 rfmt=0x0 rflags=0x14 rdepth=1 arr_first=0 arr_count=1 dim_ok=true mip_ok=true fmt_ok=false arr_ok=true desc=[ 0x2a 0x1 0x1688 0x0 0x0 0x0 0x100 0x0 0x0 0x0 0x5ff2a690 0x7ff6 ] t_ms=31809265
+ALIGNMIS n=101 va=0x1f978dd5000 off=0x20dd5000 align=0x10000 dim=3 t_ms=31809281
+VIEWANOM kind=SRV res=0x1fc997e3910 dest=0x1fada8150a0 vfmt=0x2 vdim=1 mip=0 rdim=1 rmips=1 rfmt=0x0 rflags=0x14 rdepth=1 arr_first=0 arr_count=1 dim_ok=true mip_ok=true fmt_ok=false arr_ok=true desc=[ 0x2 0x1 0x1688 0x0 0x0 0x0 0x1 0x0 0x0 0x0 0x5ff2a690 0x7ff6 ] t_ms=31809296
+VIEWANOM kind=SRV res=0x1fc997e8190 dest=0x1fada815120 vfmt=0x2 vdim=1 mip=0 rdim=1 rmips=1 rfmt=0x0 rflags=0x14 rdepth=1 arr_first=0 arr_count=1 dim_ok=true mip_ok=true fmt_ok=false arr_ok=true desc=[ 0x2 0x1 0x1688 0x0 0x0 0x0 0x2 0x0 0x0 0x0 0x5ff2a690 0x7ff6 ] t_ms=31809343
+VIEWANOM kind=SRV res=0x1fc997e7880 dest=0x1fada815160 vfmt=0x2 vdim=1 mip=0 rdim=1 rmips=1 rfmt=0x0 rflags=0x14 rdepth=1 arr_first=0 arr_count=1 dim_ok=true mip_ok=true fmt_ok=false arr_ok=true desc=[ 0x2 0x1 0x1688 0x0 0x0 0x0 0x2 0x0 0x0 0x0 0x5ff2a690 0x7ff6 ] t_ms=31809359
+PHYSFAIL ensure-unmap target=0x1f162000000 alloc_base=0x1f161360000 gle=487 ty=0x20000
+PHYSFAIL ensure-unmap target=0x1f162010000 alloc_base=0x1f161360000 gle=487 ty=0x20000
+PHYSFAIL ensure-unmap target=0x1f162020000 alloc_base=0x1f161360000 gle=487 ty=0x20000
+PHYSFAIL ensure-unmap target=0x1f162030000 alloc_base=0x1f161360000 gle=487 ty=0x20000
+PHYSFAIL ensure-unmap target=0x1f162040000 alloc_base=0x1f161360000 gle=487 ty=0x20000
+PHYSFAIL ensure-unmap target=0x1f162050000 alloc_base=0x1f161360000 gle=487 ty=0x20000
+PHYSFAIL ensure-unmap target=0x1f162060000 alloc_base=0x1f161360000 gle=487 ty=0x20000
+PHYSFAIL ensure-unmap target=0x1f162070000 alloc_base=0x1f161360000 gle=487 ty=0x20000
+PHYSFAIL ensure-unmap target=0x1f162080000 alloc_base=0x1f161360000 gle=487 ty=0x20000
+PHYSFAIL ensure-unmap target=0x1f162090000 alloc_base=0x1f161360000 gle=487 ty=0x20000
+PHYSFAIL ensure-unmap target=0x1f1620a0000 alloc_base=0x1f161360000 gle=487 ty=0x20000
+PHYSFAIL ensure-unmap target=0x1f1620b0000 alloc_base=0x1f161360000 gle=487 ty=0x20000
+PHYSFAIL ensure-unmap target=0x1f1620c0000 alloc_base=0x1f161360000 gle=487 ty=0x20000
+PHYSFAIL ensure-unmap target=0x1f1620d0000 alloc_base=0x1f161360000 gle=487 ty=0x20000
+PHYSFAIL ensure-unmap target=0x1f1620e0000 alloc_base=0x1f161360000 gle=487 ty=0x20000
+PHYSFAIL ensure-unmap target=0x1f1620f0000 alloc_base=0x1f161360000 gle=487 ty=0x20000
+VIEWANOM kind=SRV res=0x1fc997e6f70 dest=0x1fada815600 vfmt=0x24 vdim=1 mip=0 rdim=1 rmips=1 rfmt=0x0 rflags=0x10 rdepth=1 arr_first=0 arr_count=1 dim_ok=true mip_ok=true fmt_ok=false arr_ok=true desc=[ 0x24 0x1 0x1688 0x0 0x0 0x0 0x401 0x0 0x0 0x0 0x5ff2a690 0x7ff6 ] t_ms=31810093
+VIEWANOM kind=SRV res=0x1fc997eaee0 dest=0x1fada815620 vfmt=0x2a vdim=1 mip=0 rdim=1 rmips=1 rfmt=0x0 rflags=0x10 rdepth=1 arr_first=0 arr_count=1 dim_ok=true mip_ok=true fmt_ok=false arr_ok=true desc=[ 0x2a 0x1 0x1688 0x0 0x0 0x0 0xc 0x0 0x0 0x0 0x5ff2a690 0x7ff6 ] t_ms=31810109
+VIEWANOM kind=SRV res=0x1fc997eb7f0 dest=0x1fada815640 vfmt=0x2a vdim=1 mip=0 rdim=1 rmips=1 rfmt=0x0 rflags=0x10 rdepth=1 arr_first=0 arr_count=1 dim_ok=true mip_ok=true fmt_ok=false arr_ok=true desc=[ 0x2a 0x1 0x1688 0x0 0x0 0x0 0xc 0x0 0x0 0x0 0x5ff2a690 0x7ff6 ] t_ms=31810125
+VIEWANOM kind=SRV res=0x1fc997ec100 dest=0x1fada8156c0 vfmt=0xa vdim=1 mip=0 rdim=1 rmips=1 rfmt=0x0 rflags=0x10 rdepth=1 arr_first=0 arr_count=1 dim_ok=true mip_ok=true fmt_ok=false arr_ok=true desc=[ 0xa 0x1 0x1688 0x0 0x0 0x0 0x1f0 0x0 0x0 0x0 0x5ff2a690 0x7ff6 ] t_ms=31810156
+VIEWANOM kind=SRV res=0x1fc997edc30 dest=0x1fada815700 vfmt=0x2a vdim=1 mip=0 rdim=1 rmips=1 rfmt=0x0 rflags=0x14 rdepth=1 arr_first=0 arr_count=1 dim_ok=true mip_ok=true fmt_ok=false arr_ok=true desc=[ 0x2a 0x1 0x1688 0x0 0x0 0x0 0xd 0x0 0x0 0x0 0x5ff2a690 0x7ff6 ] t_ms=31810187
+VIEWANOM kind=SRV res=0x1fc997ea5d0 dest=0x1fada815740 vfmt=0x2a vdim=1 mip=0 rdim=1 rmips=1 rfmt=0x0 rflags=0x14 rdepth=1 arr_first=0 arr_count=1 dim_ok=true mip_ok=true fmt_ok=false arr_ok=true desc=[ 0x2a 0x1 0x1688 0x0 0x0 0x0 0xd 0x0 0x0 0x0 0x5ff2a690 0x7ff6 ] t_ms=31810203
+VIEWANOM kind=SRV res=0x1fc9960c570 dest=0x1fada815840 vfmt=0x2a vdim=1 mip=0 rdim=1 rmips=1 rfmt=0x0 rflags=0x14 rdepth=1 arr_first=0 arr_count=1 dim_ok=true mip_ok=true fmt_ok=false arr_ok=true desc=[ 0x2a 0x1 0x1688 0x0 0x0 0x0 0x16da00 0x0 0x0 0x0 0x5ff2a690 0x7ff6 ] t_ms=31810375
+VIEWANOM kind=SRV res=0x1fc9960e0a0 dest=0x1fada815880 vfmt=0x2a vdim=1 mip=0 rdim=1 rmips=1 rfmt=0x0 rflags=0x14 rdepth=1 arr_first=0 arr_count=1 dim_ok=true mip_ok=true fmt_ok=false arr_ok=true desc=[ 0x2a 0x1 0x1688 0x0 0x0 0x0 0x16da00 0x0 0x0 0x0 0x5ff2a690 0x7ff6 ] t_ms=31810390
+VIEWANOM kind=SRV res=0x1fc9960e9b0 dest=0x1fada8158c0 vfmt=0x2a vdim=1 mip=0 rdim=1 rmips=1 rfmt=0x0 rflags=0x14 rdepth=1 arr_first=0 arr_count=1 dim_ok=true mip_ok=true fmt_ok=false arr_ok=true desc=[ 0x2a 0x1 0x1688 0x0 0x0 0x0 0xb6d0 0x0 0x0 0x0 0x5ff2a690 0x7ff6 ] t_ms=31810406
+VIEWANOM kind=SRV res=0x1fc9960fbd0 dest=0x1fada815940 vfmt=0x2a vdim=1 mip=0 rdim=1 rmips=1 rfmt=0x0 rflags=0x14 rdepth=1 arr_first=0 arr_count=1 dim_ok=true mip_ok=true fmt_ok=false arr_ok=true desc=[ 0x2a 0x1 0x1688 0x0 0x0 0x0 0x5dc00 0x0 0x0 0x0 0x5ff2a690 0x7ff6 ] t_ms=31810468
+VIEWANOM kind=SRV res=0x1fc99612010 dest=0x1fada815ac0 vfmt=0x2a vdim=1 mip=0 rdim=1 rmips=1 rfmt=0x0 rflags=0x14 rdepth=1 arr_first=0 arr_count=1 dim_ok=true mip_ok=true fmt_ok=false arr_ok=true desc=[ 0x2a 0x1 0x1688 0x0 0x0 0x0 0x1 0x0 0x0 0x0 0x5ff2a690 0x7ff6 ] t_ms=31810578
+VIEWANOM kind=SRV res=0x1fc99615f80 dest=0x1fada815b40 vfmt=0x2a vdim=1 mip=0 rdim=1 rmips=1 rfmt=0x0 rflags=0x14 rdepth=1 arr_first=0 arr_count=1 dim_ok=true mip_ok=true fmt_ok=false arr_ok=true desc=[ 0x2a 0x1 0x1688 0x0 0x0 0x0 0x1 0x0 0x0 0x0 0x5ff2a690 0x7ff6 ] t_ms=31810593
+ALIGNMIS n=148 va=0x1f979f74000 off=0x21f74000 align=0x10000 dim=3 t_ms=31810671
+VIEWANOM kind=SRV res=0x1fc996171a0 dest=0x1fada815f80 vfmt=0x27 vdim=1 mip=0 rdim=1 rmips=1 rfmt=0x0 rflags=0x14 rdepth=1 arr_first=0 arr_count=1 dim_ok=true mip_ok=true fmt_ok=false arr_ok=true desc=[ 0x27 0x1 0x1688 0x0 0x0 0x0 0x1680000 0x0 0x1 0x0 0x5ff2a690 0x7ff6 ] t_ms=31810718
+VIEWANOM kind=SRV res=0x1fc99618cd0 dest=0x1fada816000 vfmt=0x39 vdim=1 mip=0 rdim=1 rmips=1 rfmt=0x0 rflags=0x14 rdepth=1 arr_first=0 arr_count=1 dim_ok=true mip_ok=true fmt_ok=false arr_ok=true desc=[ 0x39 0x1 0x1688 0x0 0x0 0x0 0x3598 0x0 0x0 0x0 0x5ff2a690 0x7ff6 ] t_ms=31810750
+VIEWANOM kind=SRV res=0x1fc996195e0 dest=0x1fada816020 vfmt=0x39 vdim=1 mip=0 rdim=1 rmips=1 rfmt=0x0 rflags=0x14 rdepth=1 arr_first=0 arr_count=1 dim_ok=true mip_ok=true fmt_ok=false arr_ok=true desc=[ 0x39 0x1 0x1688 0x0 0x0 0x0 0x3598 0x0 0x0 0x0 0x5ff2a690 0x7ff6 ] t_ms=31810765
+VIEWANOM kind=SRV res=0x1fc99617ab0 dest=0x1fada816040 vfmt=0x39 vdim=1 mip=0 rdim=1 rmips=1 rfmt=0x0 rflags=0x14 rdepth=1 arr_first=0 arr_count=1 dim_ok=true mip_ok=true fmt_ok=false arr_ok=true desc=[ 0x39 0x1 0x1688 0x0 0x0 0x0 0x3598 0x0 0x0 0x0 0x5ff2a690 0x7ff6 ] t_ms=31810765
+VIEWANOM kind=SRV res=0x1fc99b26de0 dest=0x1fada8160c0 vfmt=0x39 vdim=1 mip=0 rdim=1 rmips=1 rfmt=0x0 rflags=0x14 rdepth=1 arr_first=0 arr_count=1 dim_ok=true mip_ok=true fmt_ok=false arr_ok=true desc=[ 0x39 0x1 0x1688 0x0 0x0 0x0 0x82000 0x0 0x0 0x0 0x5ff2a690 0x7ff6 ] t_ms=31810781
+VIEWANOM kind=SRV res=0x1fc99b252b0 dest=0x1fada816100 vfmt=0x39 vdim=1 mip=0 rdim=1 rmips=1 rfmt=0x0 rflags=0x14 rdepth=1 arr_first=0 arr_count=1 dim_ok=true mip_ok=true fmt_ok=false arr_ok=true desc=[ 0x39 0x1 0x1688 0x0 0x0 0x0 0x460 0x0 0x0 0x0 0x5ff2a690 0x7ff6 ] t_ms=31810796
+VIEWANOM kind=SRV res=0x1fc99b276f0 dest=0x1fada8161e0 vfmt=0x27 vdim=1 mip=0 rdim=1 rmips=1 rfmt=0x0 rflags=0x14 rdepth=1 arr_first=0 arr_count=1 dim_ok=true mip_ok=true fmt_ok=false arr_ok=true desc=[ 0x27 0x1 0x1688 0x0 0x0 0x0 0xab81a 0x0 0x1 0x0 0x5ff2a690 0x7ff6 ] t_ms=31810812
+VIEWANOM kind=SRV res=0x1fc99b24090 dest=0x1fada816220 vfmt=0x27 vdim=1 mip=0 rdim=1 rmips=1 rfmt=0x0 rflags=0x14 rdepth=1 arr_first=0 arr_count=1 dim_ok=true mip_ok=true fmt_ok=false arr_ok=true desc=[ 0x27 0x1 0x1688 0x0 0x0 0x0 0xab81a 0x0 0x1 0x0 0x5ff2a690 0x7ff6 ] t_ms=31810828
+VIEWANOM kind=SRV res=0x1fc99b2b660 dest=0x1fada8165e0 vfmt=0x3e vdim=1 mip=0 rdim=1 rmips=1 rfmt=0x0 rflags=0x14 rdepth=1 arr_first=0 arr_count=1 dim_ok=true mip_ok=true fmt_ok=false arr_ok=true desc=[ 0x3e 0x1 0x1688 0x0 0x0 0x0 0x600000 0x0 0x0 0x0 0x5ff2a690 0x7ff6 ] t_ms=31810906
+VIEWANOM kind=SRV res=0x1fc99b2c880 dest=0x1fada816820 vfmt=0x2a vdim=1 mip=0 rdim=1 rmips=1 rfmt=0x0 rflags=0x14 rdepth=1 arr_first=0 arr_count=1 dim_ok=true mip_ok=true fmt_ok=false arr_ok=true desc=[ 0x2a 0x1 0x1688 0x0 0x0 0x0 0x28000 0x0 0x0 0x0 0x5ff2a690 0x7ff6 ] t_ms=31810984
+VIEWANOM kind=SRV res=0x1fc99b2ad50 dest=0x1fada816860 vfmt=0x3e vdim=1 mip=0 rdim=1 rmips=1 rfmt=0x0 rflags=0x14 rdepth=1 arr_first=0 arr_count=1 dim_ok=true mip_ok=true fmt_ok=false arr_ok=true desc=[ 0x3e 0x1 0x1688 0x0 0x0 0x0 0x28000 0x0 0x0 0x0 0x5ff2a690 0x7ff6 ] t_ms=31811000
+VIEWANOM kind=SRV res=0x1fc99b29220 dest=0x1fada8168a0 vfmt=0x3e vdim=1 mip=0 rdim=1 rmips=1 rfmt=0x0 rflags=0x14 rdepth=1 arr_first=0 arr_count=1 dim_ok=true mip_ok=true fmt_ok=false arr_ok=true desc=[ 0x3e 0x1 0x1688 0x0 0x0 0x0 0x1000 0x0 0x0 0x0 0x5ff2a690 0x7ff6 ] t_ms=31811015
+VIEWANOM kind=SRV res=0x1fc99b2a440 dest=0x1fada8168e0 vfmt=0x3e vdim=1 mip=0 rdim=1 rmips=1 rfmt=0x0 rflags=0x14 rdepth=1 arr_first=0 arr_count=1 dim_ok=true mip_ok=true fmt_ok=false arr_ok=true desc=[ 0x3e 0x1 0x1688 0x0 0x0 0x0 0x1000 0x0 0x0 0x0 0x5ff2a690 0x7ff6 ] t_ms=31811031
+VIEWANOM kind=SRV res=0x1fc99b2d190 dest=0x1fada816920 vfmt=0x2a vdim=1 mip=0 rdim=1 rmips=1 rfmt=0x0 rflags=0x14 rdepth=1 arr_first=0 arr_count=1 dim_ok=true mip_ok=true fmt_ok=false arr_ok=true desc=[ 0x2a 0x1 0x1688 0x0 0x0 0x0 0x1000 0x0 0x0 0x0 0x5ff2a690 0x7ff6 ] t_ms=31811031
+ALIGNMIS n=177 va=0x1f9a2198000 off=0x4a198000 align=0x10000 dim=4 t_ms=31811046
+ALIGNMIS n=178 va=0x1f9a2e28000 off=0x4ae28000 align=0x10000 dim=4 t_ms=31811062
+VIEWANOM kind=SRV res=0x1fc99b29b30 dest=0x1fada8169e0 vfmt=0x2a vdim=1 mip=0 rdim=1 rmips=1 rfmt=0x0 rflags=0x14 rdepth=1 arr_first=0 arr_count=1 dim_ok=true mip_ok=true fmt_ok=false arr_ok=true desc=[ 0x2a 0x1 0x1688 0x0 0x0 0x0 0x28000 0x0 0x0 0x0 0x5ff2a690 0x7ff6 ] t_ms=31811062
+VIEWANOM kind=SRV res=0x1fc99b307f0 dest=0x1fada816a20 vfmt=0x3e vdim=1 mip=0 rdim=1 rmips=1 rfmt=0x0 rflags=0x14 rdepth=1 arr_first=0 arr_count=1 dim_ok=true mip_ok=true fmt_ok=false arr_ok=true desc=[ 0x3e 0x1 0x1688 0x0 0x0 0x0 0x28000 0x0 0x0 0x0 0x5ff2a690 0x7ff6 ] t_ms=31811078
+VIEWANOM kind=SRV res=0x1fc99b2ecc0 dest=0x1fada816a60 vfmt=0x3e vdim=1 mip=0 rdim=1 rmips=1 rfmt=0x0 rflags=0x14 rdepth=1 arr_first=0 arr_count=1 dim_ok=true mip_ok=true fmt_ok=false arr_ok=true desc=[ 0x3e 0x1 0x1688 0x0 0x0 0x0 0x8000 0x0 0x0 0x0 0x5ff2a690 0x7ff6 ] t_ms=31811093
+VIEWANOM kind=SRV res=0x1fc99b2f5d0 dest=0x1fada816aa0 vfmt=0x3e vdim=1 mip=0 rdim=1 rmips=1 rfmt=0x0 rflags=0x14 rdepth=1 arr_first=0 arr_count=1 dim_ok=true mip_ok=true fmt_ok=false arr_ok=true desc=[ 0x3e 0x1 0x1688 0x0 0x0 0x0 0x8000 0x0 0x0 0x0 0x5ff2a690 0x7ff6 ] t_ms=31811093
+VIEWANOM kind=SRV res=0x1fc99b2fee0 dest=0x1fada816ae0 vfmt=0x3e vdim=1 mip=0 rdim=1 rmips=1 rfmt=0x0 rflags=0x14 rdepth=1 arr_first=0 arr_count=1 dim_ok=true mip_ok=true fmt_ok=false arr_ok=true desc=[ 0x3e 0x1 0x1688 0x0 0x0 0x0 0x8000 0x0 0x0 0x0 0x5ff2a690 0x7ff6 ] t_ms=31811109
+VIEWANOM kind=SRV res=0x1fc99b2daa0 dest=0x1fada816be0 vfmt=0x3e vdim=1 mip=0 rdim=1 rmips=1 rfmt=0x0 rflags=0x14 rdepth=1 arr_first=0 arr_count=1 dim_ok=true mip_ok=true fmt_ok=false arr_ok=true desc=[ 0x3e 0x1 0x1688 0x0 0x0 0x0 0xc00000 0x0 0x0 0x0 0x5ff2a690 0x7ff6 ] t_ms=31811140
+ALIGNMIS n=190 va=0x1f9a5155000 off=0x4d155000 align=0x10000 dim=4 t_ms=31811171
+VIEWANOM kind=SRV res=0x1fc99b2e3b0 dest=0x1fada816ce0 vfmt=0x2a vdim=1 mip=0 rdim=1 rmips=1 rfmt=0x0 rflags=0x14 rdepth=1 arr_first=0 arr_count=1 dim_ok=true mip_ok=true fmt_ok=false arr_ok=true desc=[ 0x2a 0x1 0x1688 0x0 0x0 0x0 0x1000 0x0 0x0 0x0 0x5ff2a690 0x7ff6 ] t_ms=31811187
+VIEWANOM kind=SRV res=0x1fc99b32320 dest=0x1fada816d20 vfmt=0x2a vdim=1 mip=0 rdim=1 rmips=1 rfmt=0x0 rflags=0x14 rdepth=1 arr_first=0 arr_count=1 dim_ok=true mip_ok=true fmt_ok=false arr_ok=true desc=[ 0x2a 0x1 0x1688 0x0 0x0 0x0 0x1000 0x0 0x0 0x0 0x5ff2a690 0x7ff6 ] t_ms=31811203
+VIEWANOM kind=SRV res=0x1fc99b32c30 dest=0x1fada816d60 vfmt=0x2a vdim=1 mip=0 rdim=1 rmips=1 rfmt=0x0 rflags=0x14 rdepth=1 arr_first=0 arr_count=1 dim_ok=true mip_ok=true fmt_ok=false arr_ok=true desc=[ 0x2a 0x1 0x1688 0x0 0x0 0x0 0x8000 0x0 0x0 0x0 0x5ff2a690 0x7ff6 ] t_ms=31811218
+VIEWANOM kind=SRV res=0x1fc99b33540 dest=0x1fada816da0 vfmt=0x2a vdim=1 mip=0 rdim=1 rmips=1 rfmt=0x0 rflags=0x14 rdepth=1 arr_first=0 arr_count=1 dim_ok=true mip_ok=true fmt_ok=false arr_ok=true desc=[ 0x2a 0x1 0x1688 0x0 0x0 0x0 0x8000 0x0 0x0 0x0 0x5ff2a690 0x7ff6 ] t_ms=31811218
+VIEWANOM kind=SRV res=0x1fc99b340a0 dest=0x1fada816de0 vfmt=0x39 vdim=1 mip=0 rdim=1 rmips=1 rfmt=0x0 rflags=0x14 rdepth=1 arr_first=0 arr_count=1 dim_ok=true mip_ok=true fmt_ok=false arr_ok=true desc=[ 0x39 0x1 0x1688 0x0 0x0 0x0 0x1000 0x0 0x0 0x0 0x5ff2a690 0x7ff6 ] t_ms=31811234
+VIEWANOM kind=SRV res=0x1fc99b37700 dest=0x1fada816e20 vfmt=0x39 vdim=1 mip=0 rdim=1 rmips=1 rfmt=0x0 rflags=0x14 rdepth=1 arr_first=0 arr_count=1 dim_ok=true mip_ok=true fmt_ok=false arr_ok=true desc=[ 0x39 0x1 0x1688 0x0 0x0 0x0 0x8000 0x0 0x0 0x0 0x5ff2a690 0x7ff6 ] t_ms=31811234
+VIEWANOM kind=SRV res=0x1fc99b349b0 dest=0x1fada816ea0 vfmt=0x3e vdim=1 mip=0 rdim=1 rmips=1 rfmt=0x0 rflags=0x14 rdepth=1 arr_first=0 arr_count=1 dim_ok=true mip_ok=true fmt_ok=false arr_ok=true desc=[ 0x3e 0x1 0x1688 0x0 0x0 0x0 0x600000 0x0 0x0 0x0 0x5ff2a690 0x7ff6 ] t_ms=31811265
+VIEWANOM kind=SRV res=0x1fc99b39230 dest=0x1fada8170e0 vfmt=0x2a vdim=1 mip=0 rdim=1 rmips=1 rfmt=0x0 rflags=0x14 rdepth=1 arr_first=0 arr_count=1 dim_ok=true mip_ok=true fmt_ok=false arr_ok=true desc=[ 0x2a 0x1 0x1688 0x0 0x0 0x0 0x28000 0x0 0x0 0x0 0x5ff2a690 0x7ff6 ] t_ms=31811328
+VIEWANOM kind=SRV res=0x1fc99b38920 dest=0x1fada817120 vfmt=0x3e vdim=1 mip=0 rdim=1 rmips=1 rfmt=0x0 rflags=0x14 rdepth=1 arr_first=0 arr_count=1 dim_ok=true mip_ok=true fmt_ok=false arr_ok=true desc=[ 0x3e 0x1 0x1688 0x0 0x0 0x0 0x28000 0x0 0x0 0x0 0x5ff2a690 0x7ff6 ] t_ms=31811343
+VIEWANOM kind=SRV res=0x1fc99b35bd0 dest=0x1fada817160 vfmt=0x3e vdim=1 mip=0 rdim=1 rmips=1 rfmt=0x0 rflags=0x14 rdepth=1 arr_first=0 arr_count=1 dim_ok=true mip_ok=true fmt_ok=false arr_ok=true desc=[ 0x3e 0x1 0x1688 0x0 0x0 0x0 0x1000 0x0 0x0 0x0 0x5ff2a690 0x7ff6 ] t_ms=31811359
+VIEWANOM kind=SRV res=0x1fc99b364e0 dest=0x1fada8171a0 vfmt=0x3e vdim=1 mip=0 rdim=1 rmips=1 rfmt=0x0 rflags=0x14 rdepth=1 arr_first=0 arr_count=1 dim_ok=true mip_ok=true fmt_ok=false arr_ok=true desc=[ 0x3e 0x1 0x1688 0x0 0x0 0x0 0x1000 0x0 0x0 0x0 0x5ff2a690 0x7ff6 ] t_ms=31811359
+VIEWANOM kind=SRV res=0x1fc99b39b40 dest=0x1fada8171e0 vfmt=0x2a vdim=1 mip=0 rdim=1 rmips=1 rfmt=0x0 rflags=0x14 rdepth=1 arr_first=0 arr_count=1 dim_ok=true mip_ok=true fmt_ok=false arr_ok=true desc=[ 0x2a 0x1 0x1688 0x0 0x0 0x0 0x1000 0x0 0x0 0x0 0x5ff2a690 0x7ff6 ] t_ms=31811375
+ALIGNMIS n=210 va=0x1f9a57b2000 off=0x4d7b2000 align=0x10000 dim=4 t_ms=31811390
+ALIGNMIS n=211 va=0x1f9a57b7000 off=0x4d7b7000 align=0x10000 dim=4 t_ms=31811390
+VIEWANOM kind=SRV res=0x1fc99b3a450 dest=0x1fada817220 vfmt=0x2a vdim=1 mip=0 rdim=1 rmips=1 rfmt=0x0 rflags=0x14 rdepth=1 arr_first=0 arr_count=1 dim_ok=true mip_ok=true fmt_ok=false arr_ok=true desc=[ 0x2a 0x1 0x1688 0x0 0x0 0x0 0x28000 0x0 0x0 0x0 0x5ff2a690 0x7ff6 ] t_ms=31811406
+VIEWANOM kind=SRV res=0x1fc99b36df0 dest=0x1fada817260 vfmt=0x3e vdim=1 mip=0 rdim=1 rmips=1 rfmt=0x0 rflags=0x14 rdepth=1 arr_first=0 arr_count=1 dim_ok=true mip_ok=true fmt_ok=false arr_ok=true desc=[ 0x3e 0x1 0x1688 0x0 0x0 0x0 0x28000 0x0 0x0 0x0 0x5ff2a690 0x7ff6 ] t_ms=31811421
+VIEWANOM kind=SRV res=0x1fc99b3b670 dest=0x1fada8172a0 vfmt=0x3e vdim=1 mip=0 rdim=1 rmips=1 rfmt=0x0 rflags=0x14 rdepth=1 arr_first=0 arr_count=1 dim_ok=true mip_ok=true fmt_ok=false arr_ok=true desc=[ 0x3e 0x1 0x1688 0x0 0x0 0x0 0x8000 0x0 0x0 0x0 0x5ff2a690 0x7ff6 ] t_ms=31811421
+VIEWANOM kind=SRV res=0x1fc99b3e3c0 dest=0x1fada8172e0 vfmt=0x3e vdim=1 mip=0 rdim=1 rmips=1 rfmt=0x0 rflags=0x14 rdepth=1 arr_first=0 arr_count=1 dim_ok=true mip_ok=true fmt_ok=false arr_ok=true desc=[ 0x3e 0x1 0x1688 0x0 0x0 0x0 0x8000 0x0 0x0 0x0 0x5ff2a690 0x7ff6 ] t_ms=31811437
+VIEWANOM kind=SRV res=0x1fc99b3ad60 dest=0x1fada817320 vfmt=0x3e vdim=1 mip=0 rdim=1 rmips=1 rfmt=0x0 rflags=0x14 rdepth=1 arr_first=0 arr_count=1 dim_ok=true mip_ok=true fmt_ok=false arr_ok=true desc=[ 0x3e 0x1 0x1688 0x0 0x0 0x0 0x8000 0x0 0x0 0x0 0x5ff2a690 0x7ff6 ] t_ms=31811437
+VIEWANOM kind=SRV res=0x1fc99b3dab0 dest=0x1fada817420 vfmt=0x3e vdim=1 mip=0 rdim=1 rmips=1 rfmt=0x0 rflags=0x14 rdepth=1 arr_first=0 arr_count=1 dim_ok=true mip_ok=true fmt_ok=false arr_ok=true desc=[ 0x3e 0x1 0x1688 0x0 0x0 0x0 0xc00000 0x0 0x0 0x0 0x5ff2a690 0x7ff6 ] t_ms=31811484
+ALIGNMIS n=222 va=0x1f9a6838000 off=0x4e838000 align=0x10000 dim=4 t_ms=31811500
+VIEWANOM kind=SRV res=0x1fc99b3ecd0 dest=0x1fada8174a0 vfmt=0x2a vdim=1 mip=0 rdim=1 rmips=1 rfmt=0x0 rflags=0x14 rdepth=1 arr_first=0 arr_count=1 dim_ok=true mip_ok=true fmt_ok=false arr_ok=true desc=[ 0x2a 0x1 0x1688 0x0 0x0 0x0 0x1000 0x0 0x0 0x0 0x5ff2a690 0x7ff6 ] t_ms=31811531
+VIEWANOM kind=SRV res=0x1fc99b3c890 dest=0x1fada8174e0 vfmt=0x2a vdim=1 mip=0 rdim=1 rmips=1 rfmt=0x0 rflags=0x14 rdepth=1 arr_first=0 arr_count=1 dim_ok=true mip_ok=true fmt_ok=false arr_ok=true desc=[ 0x2a 0x1 0x1688 0x0 0x0 0x0 0x1000 0x0 0x0 0x0 0x5ff2a690 0x7ff6 ] t_ms=31811531
+VIEWANOM kind=SRV res=0x1fc99b3bf80 dest=0x1fada817520 vfmt=0x2a vdim=1 mip=0 rdim=1 rmips=1 rfmt=0x0 rflags=0x14 rdepth=1 arr_first=0 arr_count=1 dim_ok=true mip_ok=true fmt_ok=false arr_ok=true desc=[ 0x2a 0x1 0x1688 0x0 0x0 0x0 0x8000 0x0 0x0 0x0 0x5ff2a690 0x7ff6 ] t_ms=31811546
+VIEWANOM kind=SRV res=0x1fc99b3fef0 dest=0x1fada817560 vfmt=0x2a vdim=1 mip=0 rdim=1 rmips=1 rfmt=0x0 rflags=0x14 rdepth=1 arr_first=0 arr_count=1 dim_ok=true mip_ok=true fmt_ok=false arr_ok=true desc=[ 0x2a 0x1 0x1688 0x0 0x0 0x0 0x8000 0x0 0x0 0x0 0x5ff2a690 0x7ff6 ] t_ms=31811546
+ALIGNMIS n=280 va=0x1f9b01df000 off=0x581df000 align=0x10000 dim=3 t_ms=31812125
+ALIGNMIS n=281 va=0x1f9b01e3000 off=0x581e3000 align=0x10000 dim=3 t_ms=31812140
+ALIGNMIS n=282 va=0x1f9b01e7000 off=0x581e7000 align=0x10000 dim=3 t_ms=31812140
+ALIGNMIS n=318 va=0x1f9ac4ff000 off=0x544ff000 align=0x10000 dim=3 t_ms=31812546
+ALIGNMIS n=320 va=0x1f9affef000 off=0x57fef000 align=0x10000 dim=3 t_ms=31812578
+ALIGNMIS n=324 va=0x1f9a683f000 off=0x4e83f000 align=0x10000 dim=3 t_ms=31812625
+ALIGNMIS n=326 va=0x1f9a8ade000 off=0x50ade000 align=0x10000 dim=3 t_ms=31812656
+ALIGNMIS n=342 va=0x1f9b0a49000 off=0x58a49000 align=0x10000 dim=3 t_ms=31812890
+DEV slot=0x6c alloc2 pc POISON size=0xffffffffffffffff align=0x10000 -> model fallback (RTC_ALLOC2_NO_POISON=1)
+DEV slot=0x6c alloc2 pc POISON size=0xffffffffffffffff align=0x10000 -> model fallback (RTC_ALLOC2_NO_POISON=1)
+DEV slot=0x6c alloc2 pc POISON size=0xffffffffffffffff align=0x10000 -> model fallback (RTC_ALLOC2_NO_POISON=1)
+DEV slot=0x6c alloc2 pc POISON size=0xffffffffffffffff align=0x10000 -> model fallback (RTC_ALLOC2_NO_POISON=1)
+DEV slot=0x6c alloc2 pc POISON size=0xffffffffffffffff align=0x10000 -> model fallback (RTC_ALLOC2_NO_POISON=1)
+DEV slot=0x6c alloc2 pc POISON size=0xffffffffffffffff align=0x10000 -> model fallback (RTC_ALLOC2_NO_POISON=1)
+DEV slot=0x6c alloc2 pc POISON size=0xffffffffffffffff align=0x10000 -> model fallback (RTC_ALLOC2_NO_POISON=1)
+DEV slot=0x6c alloc2 pc POISON size=0xffffffffffffffff align=0x10000 -> model fallback (RTC_ALLOC2_NO_POISON=1)
+DEV slot=0x6c alloc2 pc POISON size=0xffffffffffffffff align=0x10000 -> model fallback (RTC_ALLOC2_NO_POISON=1)
+DEV slot=0x6c alloc2 pc POISON size=0xffffffffffffffff align=0x10000 -> model fallback (RTC_ALLOC2_NO_POISON=1)
+DEV slot=0x6c alloc2 pc POISON size=0xffffffffffffffff align=0x10000 -> model fallback (RTC_ALLOC2_NO_POISON=1)
+DEV slot=0x6c alloc2 pc POISON size=0xffffffffffffffff align=0x10000 -> model fallback (RTC_ALLOC2_NO_POISON=1)
+DEV slot=0x6c alloc2 pc POISON size=0xffffffffffffffff align=0x10000 -> model fallback (RTC_ALLOC2_NO_POISON=1)
+DEV slot=0x6c alloc2 pc POISON size=0xffffffffffffffff align=0x10000 -> model fallback (RTC_ALLOC2_NO_POISON=1)
+DEV slot=0x6c alloc2 pc POISON size=0xffffffffffffffff align=0x10000 -> model fallback (RTC_ALLOC2_NO_POISON=1)
+DEV slot=0x6c alloc2 pc POISON size=0xffffffffffffffff align=0x10000 -> model fallback (RTC_ALLOC2_NO_POISON=1)
+DEV slot=0x6c alloc2 pc POISON size=0xffffffffffffffff align=0x10000 -> model fallback (RTC_ALLOC2_NO_POISON=1)
+DEV slot=0x6c alloc2 pc POISON size=0xffffffffffffffff align=0x10000 -> model fallback (RTC_ALLOC2_NO_POISON=1)
+DEV slot=0x6c alloc2 pc POISON size=0xffffffffffffffff align=0x10000 -> model fallback (RTC_ALLOC2_NO_POISON=1)
+DEV slot=0x6c alloc2 pc POISON size=0xffffffffffffffff align=0x10000 -> model fallback (RTC_ALLOC2_NO_POISON=1)
+DEV slot=0x6c alloc2 pc POISON size=0xffffffffffffffff align=0x10000 -> model fallback (RTC_ALLOC2_NO_POISON=1)
+DEV slot=0x6c alloc2 pc POISON size=0xffffffffffffffff align=0x10000 -> model fallback (RTC_ALLOC2_NO_POISON=1)
+DEV slot=0x6c alloc2 pc POISON size=0xffffffffffffffff align=0x10000 -> model fallback (RTC_ALLOC2_NO_POISON=1)
+DEV slot=0x6c alloc2 pc POISON size=0xffffffffffffffff align=0x10000 -> model fallback (RTC_ALLOC2_NO_POISON=1)
+DEV slot=0x6c alloc2 pc POISON size=0xffffffffffffffff align=0x10000 -> model fallback (RTC_ALLOC2_NO_POISON=1)
+DEV slot=0x6c alloc2 pc POISON size=0xffffffffffffffff align=0x10000 -> model fallback (RTC_ALLOC2_NO_POISON=1)
+DEV slot=0x6c alloc2 pc POISON size=0xffffffffffffffff align=0x10000 -> model fallback (RTC_ALLOC2_NO_POISON=1)
+DEV slot=0x6c alloc2 pc POISON size=0xffffffffffffffff align=0x10000 -> model fallback (RTC_ALLOC2_NO_POISON=1)
+DEV slot=0x6c alloc2 pc POISON size=0xffffffffffffffff align=0x10000 -> model fallback (RTC_ALLOC2_NO_POISON=1)
+DEV slot=0x6c alloc2 pc POISON size=0xffffffffffffffff align=0x10000 -> model fallback (RTC_ALLOC2_NO_POISON=1)
+DEV slot=0x6c alloc2 pc POISON size=0xffffffffffffffff align=0x10000 -> model fallback (RTC_ALLOC2_NO_POISON=1)
+DEV slot=0x6c alloc2 pc POISON size=0xffffffffffffffff align=0x10000 -> model fallback (RTC_ALLOC2_NO_POISON=1)
+DEV slot=0x6c alloc2 pc POISON size=0xffffffffffffffff align=0x10000 -> model fallback (RTC_ALLOC2_NO_POISON=1)
+DEV slot=0x6c alloc2 pc POISON size=0xffffffffffffffff align=0x10000 -> model fallback (RTC_ALLOC2_NO_POISON=1)
+DEV slot=0x6c alloc2 pc POISON size=0xffffffffffffffff align=0x10000 -> model fallback (RTC_ALLOC2_NO_POISON=1)
+DEV slot=0x6c alloc2 pc POISON size=0xffffffffffffffff align=0x10000 -> model fallback (RTC_ALLOC2_NO_POISON=1)
+DEV slot=0x6c alloc2 pc POISON size=0xffffffffffffffff align=0x10000 -> model fallback (RTC_ALLOC2_NO_POISON=1)
+DEV slot=0x6c alloc2 pc POISON size=0xffffffffffffffff align=0x10000 -> model fallback (RTC_ALLOC2_NO_POISON=1)
+DEV slot=0x6c alloc2 pc POISON size=0xffffffffffffffff align=0x10000 -> model fallback (RTC_ALLOC2_NO_POISON=1)
+DEV slot=0x6c alloc2 pc POISON size=0xffffffffffffffff align=0x10000 -> model fallback (RTC_ALLOC2_NO_POISON=1)
+DEV slot=0x6c alloc2 pc POISON size=0xffffffffffffffff align=0x10000 -> model fallback (RTC_ALLOC2_NO_POISON=1)
+DEV slot=0x6c alloc2 pc POISON size=0xffffffffffffffff align=0x10000 -> model fallback (RTC_ALLOC2_NO_POISON=1)
+DEV slot=0x6c alloc2 pc POISON size=0xffffffffffffffff align=0x10000 -> model fallback (RTC_ALLOC2_NO_POISON=1)
+DEV slot=0x6c alloc2 pc POISON size=0xffffffffffffffff align=0x10000 -> model fallback (RTC_ALLOC2_NO_POISON=1)
+DEV slot=0x6c alloc2 pc POISON size=0xffffffffffffffff align=0x10000 -> model fallback (RTC_ALLOC2_NO_POISON=1)
+DEV slot=0x6c alloc2 pc POISON size=0xffffffffffffffff align=0x10000 -> model fallback (RTC_ALLOC2_NO_POISON=1)
+DEV slot=0x6c alloc2 pc POISON size=0xffffffffffffffff align=0x10000 -> model fallback (RTC_ALLOC2_NO_POISON=1)
+DEV slot=0x6c alloc2 pc POISON size=0xffffffffffffffff align=0x10000 -> model fallback (RTC_ALLOC2_NO_POISON=1)
+DEV slot=0x6c alloc2 pc POISON size=0xffffffffffffffff align=0x10000 -> model fallback (RTC_ALLOC2_NO_POISON=1)
+DEV slot=0x6c alloc2 pc POISON size=0xffffffffffffffff align=0x10000 -> model fallback (RTC_ALLOC2_NO_POISON=1)
+DEV slot=0x6c alloc2 pc POISON size=0xffffffffffffffff align=0x10000 -> model fallback (RTC_ALLOC2_NO_POISON=1)
+DEV slot=0x6c alloc2 pc POISON size=0xffffffffffffffff align=0x10000 -> model fallback (RTC_ALLOC2_NO_POISON=1)
+DEV slot=0x6c alloc2 pc POISON size=0xffffffffffffffff align=0x10000 -> model fallback (RTC_ALLOC2_NO_POISON=1)
+DEV slot=0x6c alloc2 pc POISON size=0xffffffffffffffff align=0x10000 -> model fallback (RTC_ALLOC2_NO_POISON=1)
+DEV slot=0x6c alloc2 pc POISON size=0xffffffffffffffff align=0x10000 -> model fallback (RTC_ALLOC2_NO_POISON=1)
+DEV slot=0x6c alloc2 pc POISON size=0xffffffffffffffff align=0x10000 -> model fallback (RTC_ALLOC2_NO_POISON=1)
+DEV slot=0x6c alloc2 pc POISON size=0xffffffffffffffff align=0x10000 -> model fallback (RTC_ALLOC2_NO_POISON=1)
+DEV slot=0x6c alloc2 pc POISON size=0xffffffffffffffff align=0x10000 -> model fallback (RTC_ALLOC2_NO_POISON=1)
+DEV slot=0x6c alloc2 pc POISON size=0xffffffffffffffff align=0x10000 -> model fallback (RTC_ALLOC2_NO_POISON=1)
+DEV slot=0x6c alloc2 pc POISON size=0xffffffffffffffff align=0x10000 -> model fallback (RTC_ALLOC2_NO_POISON=1)
+DEV slot=0x6c alloc2 pc POISON size=0xffffffffffffffff align=0x10000 -> model fallback (RTC_ALLOC2_NO_POISON=1)
+DEV slot=0x6c alloc2 pc POISON size=0xffffffffffffffff align=0x10000 -> model fallback (RTC_ALLOC2_NO_POISON=1)
+DEV slot=0x6c alloc2 pc POISON size=0xffffffffffffffff align=0x10000 -> model fallback (RTC_ALLOC2_NO_POISON=1)
+DEV slot=0x6c alloc2 pc POISON size=0xffffffffffffffff align=0x10000 -> model fallback (RTC_ALLOC2_NO_POISON=1)
+DEV slot=0x6c alloc2 pc POISON size=0xffffffffffffffff align=0x10000 -> model fallback (RTC_ALLOC2_NO_POISON=1)
+DEV slot=0x6c alloc2 pc POISON size=0xffffffffffffffff align=0x10000 -> model fallback (RTC_ALLOC2_NO_POISON=1)
+DEV slot=0x6c alloc2 pc POISON size=0xffffffffffffffff align=0x10000 -> model fallback (RTC_ALLOC2_NO_POISON=1)
+DEV slot=0x6c alloc2 pc POISON size=0xffffffffffffffff align=0x10000 -> model fallback (RTC_ALLOC2_NO_POISON=1)
+DEV slot=0x6c alloc2 pc POISON size=0xffffffffffffffff align=0x10000 -> model fallback (RTC_ALLOC2_NO_POISON=1)
+DEV slot=0x6c alloc2 pc POISON size=0xffffffffffffffff align=0x10000 -> model fallback (RTC_ALLOC2_NO_POISON=1)
+DEV slot=0x6c alloc2 pc POISON size=0xffffffffffffffff align=0x10000 -> model fallback (RTC_ALLOC2_NO_POISON=1)
+DEV slot=0x6c alloc2 pc POISON size=0xffffffffffffffff align=0x10000 -> model fallback (RTC_ALLOC2_NO_POISON=1)
+DEV slot=0x6c alloc2 pc POISON size=0xffffffffffffffff align=0x10000 -> model fallback (RTC_ALLOC2_NO_POISON=1)
+DEV slot=0x6c alloc2 pc POISON size=0xffffffffffffffff align=0x10000 -> model fallback (RTC_ALLOC2_NO_POISON=1)
+DEV slot=0x6c alloc2 pc POISON size=0xffffffffffffffff align=0x10000 -> model fallback (RTC_ALLOC2_NO_POISON=1)
+DEV slot=0x6c alloc2 pc POISON size=0xffffffffffffffff align=0x10000 -> model fallback (RTC_ALLOC2_NO_POISON=1)
+DEV slot=0x6c alloc2 pc POISON size=0xffffffffffffffff align=0x10000 -> model fallback (RTC_ALLOC2_NO_POISON=1)
+DEV slot=0x6c alloc2 pc POISON size=0xffffffffffffffff align=0x10000 -> model fallback (RTC_ALLOC2_NO_POISON=1)
+DEV slot=0x6c alloc2 pc POISON size=0xffffffffffffffff align=0x10000 -> model fallback (RTC_ALLOC2_NO_POISON=1)
+DEV slot=0x6c alloc2 pc POISON size=0xffffffffffffffff align=0x10000 -> model fallback (RTC_ALLOC2_NO_POISON=1)
+DEV slot=0x6c alloc2 pc POISON size=0xffffffffffffffff align=0x10000 -> model fallback (RTC_ALLOC2_NO_POISON=1)
+DEV slot=0x6c alloc2 pc POISON size=0xffffffffffffffff align=0x10000 -> model fallback (RTC_ALLOC2_NO_POISON=1)
+DEV slot=0x6c alloc2 pc POISON size=0xffffffffffffffff align=0x10000 -> model fallback (RTC_ALLOC2_NO_POISON=1)
+DEV slot=0x6c alloc2 pc POISON size=0xffffffffffffffff align=0x10000 -> model fallback (RTC_ALLOC2_NO_POISON=1)
+DEV slot=0x6c alloc2 pc POISON size=0xffffffffffffffff align=0x10000 -> model fallback (RTC_ALLOC2_NO_POISON=1)
+DEV slot=0x6c alloc2 pc POISON size=0xffffffffffffffff align=0x10000 -> model fallback (RTC_ALLOC2_NO_POISON=1)
+DEV slot=0x6c alloc2 pc POISON size=0xffffffffffffffff align=0x10000 -> model fallback (RTC_ALLOC2_NO_POISON=1)
+DEV slot=0x6c alloc2 pc POISON size=0xffffffffffffffff align=0x10000 -> model fallback (RTC_ALLOC2_NO_POISON=1)
+DEV slot=0x6c alloc2 pc POISON size=0xffffffffffffffff align=0x10000 -> model fallback (RTC_ALLOC2_NO_POISON=1)
+DEV slot=0x6c alloc2 pc POISON size=0xffffffffffffffff align=0x10000 -> model fallback (RTC_ALLOC2_NO_POISON=1)
+DEV slot=0x6c alloc2 pc POISON size=0xffffffffffffffff align=0x10000 -> model fallback (RTC_ALLOC2_NO_POISON=1)
+DEV slot=0x6c alloc2 pc POISON size=0xffffffffffffffff align=0x10000 -> model fallback (RTC_ALLOC2_NO_POISON=1)
+DEV slot=0x6c alloc2 pc POISON size=0xffffffffffffffff align=0x10000 -> model fallback (RTC_ALLOC2_NO_POISON=1)
+DEV slot=0x6c alloc2 pc POISON size=0xffffffffffffffff align=0x10000 -> model fallback (RTC_ALLOC2_NO_POISON=1)
+DEV slot=0x6c alloc2 pc POISON size=0xffffffffffffffff align=0x10000 -> model fallback (RTC_ALLOC2_NO_POISON=1)
+DEV slot=0x6c alloc2 pc POISON size=0xffffffffffffffff align=0x10000 -> model fallback (RTC_ALLOC2_NO_POISON=1)
+DEV slot=0x6c alloc2 pc POISON size=0xffffffffffffffff align=0x10000 -> model fallback (RTC_ALLOC2_NO_POISON=1)
+DEV slot=0x6c alloc2 pc POISON size=0xffffffffffffffff align=0x10000 -> model fallback (RTC_ALLOC2_NO_POISON=1)
+DEV slot=0x6c alloc2 pc POISON size=0xffffffffffffffff align=0x10000 -> model fallback (RTC_ALLOC2_NO_POISON=1)
+DEV slot=0x6c alloc2 pc POISON size=0xffffffffffffffff align=0x10000 -> model fallback (RTC_ALLOC2_NO_POISON=1)
+DEV slot=0x6c alloc2 pc POISON size=0xffffffffffffffff align=0x10000 -> model fallback (RTC_ALLOC2_NO_POISON=1)
+DEV slot=0x6c alloc2 pc POISON size=0xffffffffffffffff align=0x10000 -> model fallback (RTC_ALLOC2_NO_POISON=1)
+DEV slot=0x6c alloc2 pc POISON size=0xffffffffffffffff align=0x10000 -> model fallback (RTC_ALLOC2_NO_POISON=1)
+DEV slot=0x6c alloc2 pc POISON size=0xffffffffffffffff align=0x10000 -> model fallback (RTC_ALLOC2_NO_POISON=1)
+DEV slot=0x6c alloc2 pc POISON size=0xffffffffffffffff align=0x10000 -> model fallback (RTC_ALLOC2_NO_POISON=1)
+DEV slot=0x6c alloc2 pc POISON size=0xffffffffffffffff align=0x10000 -> model fallback (RTC_ALLOC2_NO_POISON=1)
+DEV slot=0x6c alloc2 pc POISON size=0xffffffffffffffff align=0x10000 -> model fallback (RTC_ALLOC2_NO_POISON=1)
+DEV slot=0x6c alloc2 pc POISON size=0xffffffffffffffff align=0x10000 -> model fallback (RTC_ALLOC2_NO_POISON=1)
+DEV slot=0x6c alloc2 pc POISON size=0xffffffffffffffff align=0x10000 -> model fallback (RTC_ALLOC2_NO_POISON=1)
+DEV slot=0x6c alloc2 pc POISON size=0xffffffffffffffff align=0x10000 -> model fallback (RTC_ALLOC2_NO_POISON=1)
+DEV slot=0x6c alloc2 pc POISON size=0xffffffffffffffff align=0x10000 -> model fallback (RTC_ALLOC2_NO_POISON=1)
+DEV slot=0x6c alloc2 pc POISON size=0xffffffffffffffff align=0x10000 -> model fallback (RTC_ALLOC2_NO_POISON=1)
+DEV slot=0x6c alloc2 pc POISON size=0xffffffffffffffff align=0x10000 -> model fallback (RTC_ALLOC2_NO_POISON=1)
+DEV slot=0x6c alloc2 pc POISON size=0xffffffffffffffff align=0x10000 -> model fallback (RTC_ALLOC2_NO_POISON=1)
+DEV slot=0x6c alloc2 pc POISON size=0xffffffffffffffff align=0x10000 -> model fallback (RTC_ALLOC2_NO_POISON=1)
+DEV slot=0x6c alloc2 pc POISON size=0xffffffffffffffff align=0x10000 -> model fallback (RTC_ALLOC2_NO_POISON=1)
+DEV slot=0x6c alloc2 pc POISON size=0xffffffffffffffff align=0x10000 -> model fallback (RTC_ALLOC2_NO_POISON=1)
+DEV slot=0x6c alloc2 pc POISON size=0xffffffffffffffff align=0x10000 -> model fallback (RTC_ALLOC2_NO_POISON=1)
+DEV slot=0x6c alloc2 pc POISON size=0xffffffffffffffff align=0x10000 -> model fallback (RTC_ALLOC2_NO_POISON=1)
+DEV slot=0x6c alloc2 pc POISON size=0xffffffffffffffff align=0x10000 -> model fallback (RTC_ALLOC2_NO_POISON=1)
+DEV slot=0x6c alloc2 pc POISON size=0xffffffffffffffff align=0x10000 -> model fallback (RTC_ALLOC2_NO_POISON=1)
+DEV slot=0x6c alloc2 pc POISON size=0xffffffffffffffff align=0x10000 -> model fallback (RTC_ALLOC2_NO_POISON=1)
+DEV slot=0x6c alloc2 pc POISON size=0xffffffffffffffff align=0x10000 -> model fallback (RTC_ALLOC2_NO_POISON=1)
+DEV slot=0x6c alloc2 pc POISON size=0xffffffffffffffff align=0x10000 -> model fallback (RTC_ALLOC2_NO_POISON=1)
+DEV slot=0x6c alloc2 pc POISON size=0xffffffffffffffff align=0x10000 -> model fallback (RTC_ALLOC2_NO_POISON=1)
+DEV slot=0x6c alloc2 pc POISON size=0xffffffffffffffff align=0x10000 -> model fallback (RTC_ALLOC2_NO_POISON=1)
+DEV slot=0x6c alloc2 pc POISON size=0xffffffffffffffff align=0x10000 -> model fallback (RTC_ALLOC2_NO_POISON=1)
+DEV slot=0x6c alloc2 pc POISON size=0xffffffffffffffff align=0x10000 -> model fallback (RTC_ALLOC2_NO_POISON=1)
+DEV slot=0x6c alloc2 pc POISON size=0xffffffffffffffff align=0x10000 -> model fallback (RTC_ALLOC2_NO_POISON=1)
+DEV slot=0x6c alloc2 pc POISON size=0xffffffffffffffff align=0x10000 -> model fallback (RTC_ALLOC2_NO_POISON=1)
+DEV slot=0x6c alloc2 pc POISON size=0xffffffffffffffff align=0x10000 -> model fallback (RTC_ALLOC2_NO_POISON=1)
+DEV slot=0x6c alloc2 pc POISON size=0xffffffffffffffff align=0x10000 -> model fallback (RTC_ALLOC2_NO_POISON=1)
+DEV slot=0x6c alloc2 pc POISON size=0xffffffffffffffff align=0x10000 -> model fallback (RTC_ALLOC2_NO_POISON=1)
+DEV slot=0x6c alloc2 pc POISON size=0xffffffffffffffff align=0x10000 -> model fallback (RTC_ALLOC2_NO_POISON=1)
+DEV slot=0x6c alloc2 pc POISON size=0xffffffffffffffff align=0x10000 -> model fallback (RTC_ALLOC2_NO_POISON=1)
+DEV slot=0x6c alloc2 pc POISON size=0xffffffffffffffff align=0x10000 -> model fallback (RTC_ALLOC2_NO_POISON=1)
+DEV slot=0x6c alloc2 pc POISON size=0xffffffffffffffff align=0x10000 -> model fallback (RTC_ALLOC2_NO_POISON=1)
+DEV slot=0x6c alloc2 pc POISON size=0xffffffffffffffff align=0x10000 -> model fallback (RTC_ALLOC2_NO_POISON=1)
+DEV slot=0x6c alloc2 pc POISON size=0xffffffffffffffff align=0x10000 -> model fallback (RTC_ALLOC2_NO_POISON=1)
+DEV slot=0x6c alloc2 pc POISON size=0xffffffffffffffff align=0x10000 -> model fallback (RTC_ALLOC2_NO_POISON=1)
+DEV slot=0x6c alloc2 pc POISON size=0xffffffffffffffff align=0x10000 -> model fallback (RTC_ALLOC2_NO_POISON=1)
+DEV slot=0x6c alloc2 pc POISON size=0xffffffffffffffff align=0x10000 -> model fallback (RTC_ALLOC2_NO_POISON=1)
+DEV slot=0x6c alloc2 pc POISON size=0xffffffffffffffff align=0x10000 -> model fallback (RTC_ALLOC2_NO_POISON=1)
+DEV slot=0x6c alloc2 pc POISON size=0xffffffffffffffff align=0x10000 -> model fallback (RTC_ALLOC2_NO_POISON=1)
+DEV slot=0x6c alloc2 pc POISON size=0xffffffffffffffff align=0x10000 -> model fallback (RTC_ALLOC2_NO_POISON=1)
+DEV slot=0x6c alloc2 pc POISON size=0xffffffffffffffff align=0x10000 -> model fallback (RTC_ALLOC2_NO_POISON=1)
+DEV slot=0x6c alloc2 pc POISON size=0xffffffffffffffff align=0x10000 -> model fallback (RTC_ALLOC2_NO_POISON=1)
+DEV slot=0x6c alloc2 pc POISON size=0xffffffffffffffff align=0x10000 -> model fallback (RTC_ALLOC2_NO_POISON=1)
+DEV slot=0x6c alloc2 pc POISON size=0xffffffffffffffff align=0x10000 -> model fallback (RTC_ALLOC2_NO_POISON=1)
+DEV slot=0x6c alloc2 pc POISON size=0xffffffffffffffff align=0x10000 -> model fallback (RTC_ALLOC2_NO_POISON=1)
+DEV slot=0x6c alloc2 pc POISON size=0xffffffffffffffff align=0x10000 -> model fallback (RTC_ALLOC2_NO_POISON=1)
+DEV slot=0x6c alloc2 pc POISON size=0xffffffffffffffff align=0x10000 -> model fallback (RTC_ALLOC2_NO_POISON=1)
+DEV slot=0x6c alloc2 pc POISON size=0xffffffffffffffff align=0x10000 -> model fallback (RTC_ALLOC2_NO_POISON=1)
+DEV slot=0x6c alloc2 pc POISON size=0xffffffffffffffff align=0x10000 -> model fallback (RTC_ALLOC2_NO_POISON=1)
+DEV slot=0x6c alloc2 pc POISON size=0xffffffffffffffff align=0x10000 -> model fallback (RTC_ALLOC2_NO_POISON=1)
+DEV slot=0x6c alloc2 pc POISON size=0xffffffffffffffff align=0x10000 -> model fallback (RTC_ALLOC2_NO_POISON=1)
+DEV slot=0x6c alloc2 pc POISON size=0xffffffffffffffff align=0x10000 -> model fallback (RTC_ALLOC2_NO_POISON=1)
+DEV slot=0x6c alloc2 pc POISON size=0xffffffffffffffff align=0x10000 -> model fallback (RTC_ALLOC2_NO_POISON=1)
+DEV slot=0x6c alloc2 pc POISON size=0xffffffffffffffff align=0x10000 -> model fallback (RTC_ALLOC2_NO_POISON=1)
+DEV slot=0x6c alloc2 pc POISON size=0xffffffffffffffff align=0x10000 -> model fallback (RTC_ALLOC2_NO_POISON=1)
+DEV slot=0x6c alloc2 pc POISON size=0xffffffffffffffff align=0x10000 -> model fallback (RTC_ALLOC2_NO_POISON=1)
+DEV slot=0x6c alloc2 pc POISON size=0xffffffffffffffff align=0x10000 -> model fallback (RTC_ALLOC2_NO_POISON=1)
+DEV slot=0x6c alloc2 pc POISON size=0xffffffffffffffff align=0x10000 -> model fallback (RTC_ALLOC2_NO_POISON=1)
+DEV slot=0x6c alloc2 pc POISON size=0xffffffffffffffff align=0x10000 -> model fallback (RTC_ALLOC2_NO_POISON=1)
+DEV slot=0x6c alloc2 pc POISON size=0xffffffffffffffff align=0x10000 -> model fallback (RTC_ALLOC2_NO_POISON=1)
+DEV slot=0x6c alloc2 pc POISON size=0xffffffffffffffff align=0x10000 -> model fallback (RTC_ALLOC2_NO_POISON=1)
+DEV slot=0x6c alloc2 pc POISON size=0xffffffffffffffff align=0x10000 -> model fallback (RTC_ALLOC2_NO_POISON=1)
+DEV slot=0x6c alloc2 pc POISON size=0xffffffffffffffff align=0x10000 -> model fallback (RTC_ALLOC2_NO_POISON=1)
+DEV slot=0x6c alloc2 pc POISON size=0xffffffffffffffff align=0x10000 -> model fallback (RTC_ALLOC2_NO_POISON=1)
+DEV slot=0x6c alloc2 pc POISON size=0xffffffffffffffff align=0x10000 -> model fallback (RTC_ALLOC2_NO_POISON=1)
+DEV slot=0x6c alloc2 pc POISON size=0xffffffffffffffff align=0x10000 -> model fallback (RTC_ALLOC2_NO_POISON=1)
+DEV slot=0x6c alloc2 pc POISON size=0xffffffffffffffff align=0x10000 -> model fallback (RTC_ALLOC2_NO_POISON=1)
+DEV slot=0x6c alloc2 pc POISON size=0xffffffffffffffff align=0x10000 -> model fallback (RTC_ALLOC2_NO_POISON=1)
+DEV slot=0x6c alloc2 pc POISON size=0xffffffffffffffff align=0x10000 -> model fallback (RTC_ALLOC2_NO_POISON=1)
+DEV slot=0x6c alloc2 pc POISON size=0xffffffffffffffff align=0x10000 -> model fallback (RTC_ALLOC2_NO_POISON=1)
+DEV slot=0x6c alloc2 pc POISON size=0xffffffffffffffff align=0x10000 -> model fallback (RTC_ALLOC2_NO_POISON=1)
+DEV slot=0x6c alloc2 pc POISON size=0xffffffffffffffff align=0x10000 -> model fallback (RTC_ALLOC2_NO_POISON=1)
+DEV slot=0x6c alloc2 pc POISON size=0xffffffffffffffff align=0x10000 -> model fallback (RTC_ALLOC2_NO_POISON=1)
+DEV slot=0x6c alloc2 pc POISON size=0xffffffffffffffff align=0x10000 -> model fallback (RTC_ALLOC2_NO_POISON=1)
+DEV slot=0x6c alloc2 pc POISON size=0xffffffffffffffff align=0x10000 -> model fallback (RTC_ALLOC2_NO_POISON=1)
+DEV slot=0x6c alloc2 pc POISON size=0xffffffffffffffff align=0x10000 -> model fallback (RTC_ALLOC2_NO_POISON=1)
+DEV slot=0x6c alloc2 pc POISON size=0xffffffffffffffff align=0x10000 -> model fallback (RTC_ALLOC2_NO_POISON=1)
+DEV slot=0x6c alloc2 pc POISON size=0xffffffffffffffff align=0x10000 -> model fallback (RTC_ALLOC2_NO_POISON=1)
+DEV slot=0x6c alloc2 pc POISON size=0xffffffffffffffff align=0x10000 -> model fallback (RTC_ALLOC2_NO_POISON=1)
+DEV slot=0x6c alloc2 pc POISON size=0xffffffffffffffff align=0x10000 -> model fallback (RTC_ALLOC2_NO_POISON=1)
+DEV slot=0x6c alloc2 pc POISON size=0xffffffffffffffff align=0x10000 -> model fallback (RTC_ALLOC2_NO_POISON=1)
+DEV slot=0x6c alloc2 pc POISON size=0xffffffffffffffff align=0x10000 -> model fallback (RTC_ALLOC2_NO_POISON=1)
+DEV slot=0x6c alloc2 pc POISON size=0xffffffffffffffff align=0x10000 -> model fallback (RTC_ALLOC2_NO_POISON=1)
+DEV slot=0x6c alloc2 pc POISON size=0xffffffffffffffff align=0x10000 -> model fallback (RTC_ALLOC2_NO_POISON=1)
+DEV slot=0x6c alloc2 pc POISON size=0xffffffffffffffff align=0x10000 -> model fallback (RTC_ALLOC2_NO_POISON=1)
+DEV slot=0x6c alloc2 pc POISON size=0xffffffffffffffff align=0x10000 -> model fallback (RTC_ALLOC2_NO_POISON=1)
+DEV slot=0x6c alloc2 pc POISON size=0xffffffffffffffff align=0x10000 -> model fallback (RTC_ALLOC2_NO_POISON=1)
+DEV slot=0x6c alloc2 pc POISON size=0xffffffffffffffff align=0x10000 -> model fallback (RTC_ALLOC2_NO_POISON=1)
+DEV slot=0x6c alloc2 pc POISON size=0xffffffffffffffff align=0x10000 -> model fallback (RTC_ALLOC2_NO_POISON=1)
+DEV slot=0x6c alloc2 pc POISON size=0xffffffffffffffff align=0x10000 -> model fallback (RTC_ALLOC2_NO_POISON=1)
+DEV slot=0x6c alloc2 pc POISON size=0xffffffffffffffff align=0x10000 -> model fallback (RTC_ALLOC2_NO_POISON=1)
+DEV slot=0x6c alloc2 pc POISON size=0xffffffffffffffff align=0x10000 -> model fallback (RTC_ALLOC2_NO_POISON=1)
+DEV slot=0x6c alloc2 pc POISON size=0xffffffffffffffff align=0x10000 -> model fallback (RTC_ALLOC2_NO_POISON=1)
+DEV slot=0x6c alloc2 pc POISON size=0xffffffffffffffff align=0x10000 -> model fallback (RTC_ALLOC2_NO_POISON=1)
+DEV slot=0x6c alloc2 pc POISON size=0xffffffffffffffff align=0x10000 -> model fallback (RTC_ALLOC2_NO_POISON=1)
+DEV slot=0x6c alloc2 pc POISON size=0xffffffffffffffff align=0x10000 -> model fallback (RTC_ALLOC2_NO_POISON=1)
+DEV slot=0x6c alloc2 pc POISON size=0xffffffffffffffff align=0x10000 -> model fallback (RTC_ALLOC2_NO_POISON=1)
+DEV slot=0x6c alloc2 pc POISON size=0xffffffffffffffff align=0x10000 -> model fallback (RTC_ALLOC2_NO_POISON=1)
+DEV slot=0x6c alloc2 pc POISON size=0xffffffffffffffff align=0x10000 -> model fallback (RTC_ALLOC2_NO_POISON=1)
+DEV slot=0x6c alloc2 pc POISON size=0xffffffffffffffff align=0x10000 -> model fallback (RTC_ALLOC2_NO_POISON=1)
+DEV slot=0x6c alloc2 pc POISON size=0xffffffffffffffff align=0x10000 -> model fallback (RTC_ALLOC2_NO_POISON=1)
+DEV slot=0x6c alloc2 pc POISON size=0xffffffffffffffff align=0x10000 -> model fallback (RTC_ALLOC2_NO_POISON=1)
+DEV slot=0x6c alloc2 pc POISON size=0xffffffffffffffff align=0x10000 -> model fallback (RTC_ALLOC2_NO_POISON=1)
+DEV slot=0x6c alloc2 pc POISON size=0xffffffffffffffff align=0x10000 -> model fallback (RTC_ALLOC2_NO_POISON=1)
+DEV slot=0x6c alloc2 pc POISON size=0xffffffffffffffff align=0x10000 -> model fallback (RTC_ALLOC2_NO_POISON=1)
+DEV slot=0x6c alloc2 pc POISON size=0xffffffffffffffff align=0x10000 -> model fallback (RTC_ALLOC2_NO_POISON=1)
+DEV slot=0x6c alloc2 pc POISON size=0xffffffffffffffff align=0x10000 -> model fallback (RTC_ALLOC2_NO_POISON=1)
+DEV slot=0x6c alloc2 pc POISON size=0xffffffffffffffff align=0x10000 -> model fallback (RTC_ALLOC2_NO_POISON=1)
+DEV slot=0x6c alloc2 pc POISON size=0xffffffffffffffff align=0x10000 -> model fallback (RTC_ALLOC2_NO_POISON=1)
+DEV slot=0x6c alloc2 pc POISON size=0xffffffffffffffff align=0x10000 -> model fallback (RTC_ALLOC2_NO_POISON=1)
+DEV slot=0x6c alloc2 pc POISON size=0xffffffffffffffff align=0x10000 -> model fallback (RTC_ALLOC2_NO_POISON=1)
+DEV slot=0x6c alloc2 pc POISON size=0xffffffffffffffff align=0x10000 -> model fallback (RTC_ALLOC2_NO_POISON=1)
+DEV slot=0x6c alloc2 pc POISON size=0xffffffffffffffff align=0x10000 -> model fallback (RTC_ALLOC2_NO_POISON=1)
+DEV slot=0x6c alloc2 pc POISON size=0xffffffffffffffff align=0x10000 -> model fallback (RTC_ALLOC2_NO_POISON=1)
+DEV slot=0x6c alloc2 pc POISON size=0xffffffffffffffff align=0x10000 -> model fallback (RTC_ALLOC2_NO_POISON=1)
+DEV slot=0x6c alloc2 pc POISON size=0xffffffffffffffff align=0x10000 -> model fallback (RTC_ALLOC2_NO_POISON=1)
+DEV slot=0x6c alloc2 pc POISON size=0xffffffffffffffff align=0x10000 -> model fallback (RTC_ALLOC2_NO_POISON=1)
+DEV slot=0x6c alloc2 pc POISON size=0xffffffffffffffff align=0x10000 -> model fallback (RTC_ALLOC2_NO_POISON=1)
+DEV slot=0x6c alloc2 pc POISON size=0xffffffffffffffff align=0x10000 -> model fallback (RTC_ALLOC2_NO_POISON=1)
+DEV slot=0x6c alloc2 pc POISON size=0xffffffffffffffff align=0x10000 -> model fallback (RTC_ALLOC2_NO_POISON=1)
+DEV slot=0x6c alloc2 pc POISON size=0xffffffffffffffff align=0x10000 -> model fallback (RTC_ALLOC2_NO_POISON=1)
+DEV slot=0x6c alloc2 pc POISON size=0xffffffffffffffff align=0x10000 -> model fallback (RTC_ALLOC2_NO_POISON=1)
+DEV slot=0x6c alloc2 pc POISON size=0xffffffffffffffff align=0x10000 -> model fallback (RTC_ALLOC2_NO_POISON=1)
+DEV slot=0x6c alloc2 pc POISON size=0xffffffffffffffff align=0x10000 -> model fallback (RTC_ALLOC2_NO_POISON=1)
+DEV slot=0x6c alloc2 pc POISON size=0xffffffffffffffff align=0x10000 -> model fallback (RTC_ALLOC2_NO_POISON=1)
+DEV slot=0x6c alloc2 pc POISON size=0xffffffffffffffff align=0x10000 -> model fallback (RTC_ALLOC2_NO_POISON=1)
+DEV slot=0x6c alloc2 pc POISON size=0xffffffffffffffff align=0x10000 -> model fallback (RTC_ALLOC2_NO_POISON=1)
+DEV slot=0x6c alloc2 pc POISON size=0xffffffffffffffff align=0x10000 -> model fallback (RTC_ALLOC2_NO_POISON=1)
+DEV slot=0x6c alloc2 pc POISON size=0xffffffffffffffff align=0x10000 -> model fallback (RTC_ALLOC2_NO_POISON=1)
+DEV slot=0x6c alloc2 pc POISON size=0xffffffffffffffff align=0x10000 -> model fallback (RTC_ALLOC2_NO_POISON=1)
+DEV slot=0x6c alloc2 pc POISON size=0xffffffffffffffff align=0x10000 -> model fallback (RTC_ALLOC2_NO_POISON=1)
+DEV slot=0x6c alloc2 pc POISON size=0xffffffffffffffff align=0x10000 -> model fallback (RTC_ALLOC2_NO_POISON=1)
+DEV slot=0x6c alloc2 pc POISON size=0xffffffffffffffff align=0x10000 -> model fallback (RTC_ALLOC2_NO_POISON=1)
+DEV slot=0x6c alloc2 pc POISON size=0xffffffffffffffff align=0x10000 -> model fallback (RTC_ALLOC2_NO_POISON=1)
+DEV slot=0x6c alloc2 pc POISON size=0xffffffffffffffff align=0x10000 -> model fallback (RTC_ALLOC2_NO_POISON=1)
+DEV slot=0x6c alloc2 pc POISON size=0xffffffffffffffff align=0x10000 -> model fallback (RTC_ALLOC2_NO_POISON=1)
+DEV slot=0x6c alloc2 pc POISON size=0xffffffffffffffff align=0x10000 -> model fallback (RTC_ALLOC2_NO_POISON=1)
+DEV slot=0x6c alloc2 pc POISON size=0xffffffffffffffff align=0x10000 -> model fallback (RTC_ALLOC2_NO_POISON=1)
+DEV slot=0x6c alloc2 pc POISON size=0xffffffffffffffff align=0x10000 -> model fallback (RTC_ALLOC2_NO_POISON=1)
+DEV slot=0x6c alloc2 pc POISON size=0xffffffffffffffff align=0x10000 -> model fallback (RTC_ALLOC2_NO_POISON=1)
+DEV slot=0x6c alloc2 pc POISON size=0xffffffffffffffff align=0x10000 -> model fallback (RTC_ALLOC2_NO_POISON=1)
+DEV slot=0x6c alloc2 pc POISON size=0xffffffffffffffff align=0x10000 -> model fallback (RTC_ALLOC2_NO_POISON=1)
+DEV slot=0x6c alloc2 pc POISON size=0xffffffffffffffff align=0x10000 -> model fallback (RTC_ALLOC2_NO_POISON=1)
+DEV slot=0x6c alloc2 pc POISON size=0xffffffffffffffff align=0x10000 -> model fallback (RTC_ALLOC2_NO_POISON=1)
+DEV slot=0x6c alloc2 pc POISON size=0xffffffffffffffff align=0x10000 -> model fallback (RTC_ALLOC2_NO_POISON=1)
+DEV slot=0x6c alloc2 pc POISON size=0xffffffffffffffff align=0x10000 -> model fallback (RTC_ALLOC2_NO_POISON=1)
+DEV slot=0x6c alloc2 pc POISON size=0xffffffffffffffff align=0x10000 -> model fallback (RTC_ALLOC2_NO_POISON=1)
+DEV slot=0x6c alloc2 pc POISON size=0xffffffffffffffff align=0x10000 -> model fallback (RTC_ALLOC2_NO_POISON=1)
+DEV slot=0x6c alloc2 pc POISON size=0xffffffffffffffff align=0x10000 -> model fallback (RTC_ALLOC2_NO_POISON=1)
+DEV slot=0x6c alloc2 pc POISON size=0xffffffffffffffff align=0x10000 -> model fallback (RTC_ALLOC2_NO_POISON=1)
+DEV slot=0x6c alloc2 pc POISON size=0xffffffffffffffff align=0x10000 -> model fallback (RTC_ALLOC2_NO_POISON=1)
+DEV slot=0x6c alloc2 pc POISON size=0xffffffffffffffff align=0x10000 -> model fallback (RTC_ALLOC2_NO_POISON=1)
+DEV slot=0x6c alloc2 pc POISON size=0xffffffffffffffff align=0x10000 -> model fallback (RTC_ALLOC2_NO_POISON=1)
+DEV slot=0x6c alloc2 pc POISON size=0xffffffffffffffff align=0x10000 -> model fallback (RTC_ALLOC2_NO_POISON=1)
+DEV slot=0x6c alloc2 pc POISON size=0xffffffffffffffff align=0x10000 -> model fallback (RTC_ALLOC2_NO_POISON=1)
+DEV slot=0x6c alloc2 pc POISON size=0xffffffffffffffff align=0x10000 -> model fallback (RTC_ALLOC2_NO_POISON=1)
+DEV slot=0x6c alloc2 pc POISON size=0xffffffffffffffff align=0x10000 -> model fallback (RTC_ALLOC2_NO_POISON=1)
+DEV slot=0x6c alloc2 pc POISON size=0xffffffffffffffff align=0x10000 -> model fallback (RTC_ALLOC2_NO_POISON=1)
+DEV slot=0x6c alloc2 pc POISON size=0xffffffffffffffff align=0x10000 -> model fallback (RTC_ALLOC2_NO_POISON=1)
+DEV slot=0x6c alloc2 pc POISON size=0xffffffffffffffff align=0x10000 -> model fallback (RTC_ALLOC2_NO_POISON=1)
+DEV slot=0x6c alloc2 pc POISON size=0xffffffffffffffff align=0x10000 -> model fallback (RTC_ALLOC2_NO_POISON=1)
+DEV slot=0x6c alloc2 pc POISON size=0xffffffffffffffff align=0x10000 -> model fallback (RTC_ALLOC2_NO_POISON=1)
+DEV slot=0x6c alloc2 pc POISON size=0xffffffffffffffff align=0x10000 -> model fallback (RTC_ALLOC2_NO_POISON=1)
+DEV slot=0x6c alloc2 pc POISON size=0xffffffffffffffff align=0x10000 -> model fallback (RTC_ALLOC2_NO_POISON=1)
+DEV slot=0x6c alloc2 pc POISON size=0xffffffffffffffff align=0x10000 -> model fallback (RTC_ALLOC2_NO_POISON=1)
+DEV slot=0x6c alloc2 pc POISON size=0xffffffffffffffff align=0x10000 -> model fallback (RTC_ALLOC2_NO_POISON=1)
+DEV slot=0x6c alloc2 pc POISON size=0xffffffffffffffff align=0x10000 -> model fallback (RTC_ALLOC2_NO_POISON=1)
+DEV slot=0x6c alloc2 pc POISON size=0xffffffffffffffff align=0x10000 -> model fallback (RTC_ALLOC2_NO_POISON=1)
+DEV slot=0x6c alloc2 pc POISON size=0xffffffffffffffff align=0x10000 -> model fallback (RTC_ALLOC2_NO_POISON=1)
+DEV slot=0x6c alloc2 pc POISON size=0xffffffffffffffff align=0x10000 -> model fallback (RTC_ALLOC2_NO_POISON=1)
+DEV slot=0x6c alloc2 pc POISON size=0xffffffffffffffff align=0x10000 -> model fallback (RTC_ALLOC2_NO_POISON=1)
+DEV slot=0x6c alloc2 pc POISON size=0xffffffffffffffff align=0x10000 -> model fallback (RTC_ALLOC2_NO_POISON=1)
+DEV slot=0x6c alloc2 pc POISON size=0xffffffffffffffff align=0x10000 -> model fallback (RTC_ALLOC2_NO_POISON=1)
+DEV slot=0x6c alloc2 pc POISON size=0xffffffffffffffff align=0x10000 -> model fallback (RTC_ALLOC2_NO_POISON=1)
+DEV slot=0x6c alloc2 pc POISON size=0xffffffffffffffff align=0x10000 -> model fallback (RTC_ALLOC2_NO_POISON=1)
+DEV slot=0x6c alloc2 pc POISON size=0xffffffffffffffff align=0x10000 -> model fallback (RTC_ALLOC2_NO_POISON=1)
+DEV slot=0x6c alloc2 pc POISON size=0xffffffffffffffff align=0x10000 -> model fallback (RTC_ALLOC2_NO_POISON=1)
+DEV slot=0x6c alloc2 pc POISON size=0xffffffffffffffff align=0x10000 -> model fallback (RTC_ALLOC2_NO_POISON=1)
+DEV slot=0x6c alloc2 pc POISON size=0xffffffffffffffff align=0x10000 -> model fallback (RTC_ALLOC2_NO_POISON=1)
+DEV slot=0x6c alloc2 pc POISON size=0xffffffffffffffff align=0x10000 -> model fallback (RTC_ALLOC2_NO_POISON=1)
+DEV slot=0x6c alloc2 pc POISON size=0xffffffffffffffff align=0x10000 -> model fallback (RTC_ALLOC2_NO_POISON=1)
+DEV slot=0x6c alloc2 pc POISON size=0xffffffffffffffff align=0x10000 -> model fallback (RTC_ALLOC2_NO_POISON=1)
+DEV slot=0x6c alloc2 pc POISON size=0xffffffffffffffff align=0x10000 -> model fallback (RTC_ALLOC2_NO_POISON=1)
+DEV slot=0x6c alloc2 pc POISON size=0xffffffffffffffff align=0x10000 -> model fallback (RTC_ALLOC2_NO_POISON=1)
+DEV slot=0x6c alloc2 pc POISON size=0xffffffffffffffff align=0x10000 -> model fallback (RTC_ALLOC2_NO_POISON=1)
+DEV slot=0x6c alloc2 pc POISON size=0xffffffffffffffff align=0x10000 -> model fallback (RTC_ALLOC2_NO_POISON=1)
+DEV slot=0x6c alloc2 pc POISON size=0xffffffffffffffff align=0x10000 -> model fallback (RTC_ALLOC2_NO_POISON=1)
+DEV slot=0x6c alloc2 pc POISON size=0xffffffffffffffff align=0x10000 -> model fallback (RTC_ALLOC2_NO_POISON=1)
+DEV slot=0x6c alloc2 pc POISON size=0xffffffffffffffff align=0x10000 -> model fallback (RTC_ALLOC2_NO_POISON=1)
+DEV slot=0x6c alloc2 pc POISON size=0xffffffffffffffff align=0x10000 -> model fallback (RTC_ALLOC2_NO_POISON=1)
+DEV slot=0x6c alloc2 pc POISON size=0xffffffffffffffff align=0x10000 -> model fallback (RTC_ALLOC2_NO_POISON=1)
+DEV slot=0x6c alloc2 pc POISON size=0xffffffffffffffff align=0x10000 -> model fallback (RTC_ALLOC2_NO_POISON=1)
+DEV slot=0x6c alloc2 pc POISON size=0xffffffffffffffff align=0x10000 -> model fallback (RTC_ALLOC2_NO_POISON=1)
+DEV slot=0x6c alloc2 pc POISON size=0xffffffffffffffff align=0x10000 -> model fallback (RTC_ALLOC2_NO_POISON=1)
+DEV slot=0x6c alloc2 pc POISON size=0xffffffffffffffff align=0x10000 -> model fallback (RTC_ALLOC2_NO_POISON=1)
+DEV slot=0x6c alloc2 pc POISON size=0xffffffffffffffff align=0x10000 -> model fallback (RTC_ALLOC2_NO_POISON=1)
+DEV slot=0x6c alloc2 pc POISON size=0xffffffffffffffff align=0x10000 -> model fallback (RTC_ALLOC2_NO_POISON=1)
+DEV slot=0x6c alloc2 pc POISON size=0xffffffffffffffff align=0x10000 -> model fallback (RTC_ALLOC2_NO_POISON=1)
+DEV slot=0x6c alloc2 pc POISON size=0xffffffffffffffff align=0x10000 -> model fallback (RTC_ALLOC2_NO_POISON=1)
+DEV slot=0x6c alloc2 pc POISON size=0xffffffffffffffff align=0x10000 -> model fallback (RTC_ALLOC2_NO_POISON=1)
+DEV slot=0x6c alloc2 pc POISON size=0xffffffffffffffff align=0x10000 -> model fallback (RTC_ALLOC2_NO_POISON=1)
+DEV slot=0x6c alloc2 pc POISON size=0xffffffffffffffff align=0x10000 -> model fallback (RTC_ALLOC2_NO_POISON=1)
+DEV slot=0x6c alloc2 pc POISON size=0xffffffffffffffff align=0x10000 -> model fallback (RTC_ALLOC2_NO_POISON=1)
+DEV slot=0x6c alloc2 pc POISON size=0xffffffffffffffff align=0x10000 -> model fallback (RTC_ALLOC2_NO_POISON=1)
+DEV slot=0x6c alloc2 pc POISON size=0xffffffffffffffff align=0x10000 -> model fallback (RTC_ALLOC2_NO_POISON=1)
+DEV slot=0x6c alloc2 pc POISON size=0xffffffffffffffff align=0x10000 -> model fallback (RTC_ALLOC2_NO_POISON=1)
+DEV slot=0x6c alloc2 pc POISON size=0xffffffffffffffff align=0x10000 -> model fallback (RTC_ALLOC2_NO_POISON=1)
+ALIGNMIS n=3587 va=0x1f9cdcd1000 off=0x75cd1000 align=0x10000 dim=3 t_ms=31838812
+VEH memset-null guard t_ms=31839250 skipped VCRUNTIME memset(dst=0x0) call
+VEH memset-null guard t_ms=31839250 skipped VCRUNTIME memset(dst=0x0) call
+VEH memset-null guard t_ms=31839250 skipped VCRUNTIME memset(dst=0x0) call
+VEH memset-null guard t_ms=31839250 skipped VCRUNTIME memset(dst=0x0) call
+VEH memset-null guard t_ms=31839250 skipped VCRUNTIME memset(dst=0x0) call
+VEH memset-null guard t_ms=31839250 skipped VCRUNTIME memset(dst=0x0) call
+VEH memset-null guard t_ms=31839250 skipped VCRUNTIME memset(dst=0x0) call
+VEH memset-null guard t_ms=31839250 skipped VCRUNTIME memset(dst=0x0) call
+VEH memset-null guard t_ms=31839250 skipped VCRUNTIME memset(dst=0x0) call
+VEH memset-null guard t_ms=31839250 skipped VCRUNTIME memset(dst=0x0) call
+DEV slot=0x6c alloc2 pc POISON size=0xffffffffffffffff align=0x10000 -> model fallback (RTC_ALLOC2_NO_POISON=1)
+VEH t_ms=31843140 code=0x80000003 flags=0x0 at=IMG+0x131a2ad last_typed_call=none veh_owner=chad_x tid=21284 class=BREAKPOINT(int3; ExceptionAddress = адрес int3, PRECEDENT) flag_names=[-] key=0x7cc58275 n=1
+VEH bt[12]: PROXY+0xbfb7 <- NTDLL+0xc6e06 <- NTDLL+0xc65a5 <- NTDLL+0x16a48e <- IMG+0x131a2ad <- IMG+0x24740d5 <- IMG+0x2473903 <- IMG+0x3239287 <- IMG+0x221c29c <- IMG+0x2215eca <- KERNEL32+0x2dda7 <- NTDLL+0xc9c6c
+VEH regs rip=IMG+0x131a2ad rsp=0x192d7f9110 rax=0x0 rcx=0x981 rdx=0x0 r8=0x1ed56297e00 r9=0x7ffce2072954 rbx=0x2956 rbp=0x192d7fba00 rsi=0x1ed194ad450 rdi=0x2956 eflags=0x246 [rsp]=0x3c00b733aec9b638(no-module) [rsp+8]=0x282(no-module) [rsp+0x70]=0x1ed1ee1aee0 [rsp+0x78]=0x1ed1ee1ae80
+VEH code_bytes start=IMG+0x131a24d len=128 split_at_exception_address=96: 89440a10c5f82805079e7b09c5f829040ae9f7feffff66b8ffffe9eefeffffcccccccc564883ec200fb741104889ce25801f00003d800900007517e8833b620084c0741c488b4e304883c4205ee9210000003d00160000740ae845b2ba03ebe0 | ccebe1e83bb2ba03ebd6cccccccccccccccccc488b0189c283e20783fa027505
+VEH ledger[last 12]: dll=chad_x (empty)
+VEH summary: distinct=2 dropped=0 [0x000006d9/0x62757839@0x7ffd938556ca=x1 0x80000003/0x7cc58275@0x7ff65ae4a2ad=x1]
+VEH t_ms=31843140 code=0x80000003 flags=0x0 at=IMG+0x131a2ad last_typed_call=none veh_owner=audio_x tid=21284 class=BREAKPOINT(int3; ExceptionAddress = адрес int3, PRECEDENT) flag_names=[-] key=0x70109e55 n=1
+VEH bt[12]: PROXY+0xdb97 <- NTDLL+0xc6e06 <- NTDLL+0xc65a5 <- NTDLL+0x16a48e <- IMG+0x131a2ad <- IMG+0x24740d5 <- IMG+0x2473903 <- IMG+0x3239287 <- IMG+0x221c29c <- IMG+0x2215eca <- KERNEL32+0x2dda7 <- NTDLL+0xc9c6c
+VEH regs rip=IMG+0x131a2ad rsp=0x192d7f9110 rax=0x0 rcx=0x981 rdx=0x0 r8=0x1ed56297e00 r9=0x7ffce2072954 rbx=0x2956 rbp=0x192d7fba00 rsi=0x1ed194ad450 rdi=0x2956 eflags=0x246 [rsp]=0x3c00b733aec9b638(no-module) [rsp+8]=0x282(no-module) [rsp+0x70]=0x1ed1ee1aee0 [rsp+0x78]=0x1ed1ee1ae80
+VEH code_bytes start=IMG+0x131a24d len=128 split_at_exception_address=96: 89440a10c5f82805079e7b09c5f829040ae9f7feffff66b8ffffe9eefeffffcccccccc564883ec200fb741104889ce25801f00003d800900007517e8833b620084c0741c488b4e304883c4205ee9210000003d00160000740ae845b2ba03ebe0 | ccebe1e83bb2ba03ebd6cccccccccccccccccc488b0189c283e20783fa027505
+VEH ledger[last 12]: dll=audio_x (empty)
+VEH summary: distinct=2 dropped=0 [0x000006d9/0x55c09419@0x7ffd938556ca=x1 0x80000003/0x70109e55@0x7ff65ae4a2ad=x1]
+VEH t_ms=31843140 code=0x80000003 flags=0x0 at=IMG+0x131a2ad last_typed_call=none veh_owner=apu_x tid=21284 class=BREAKPOINT(int3; ExceptionAddress = адрес int3, PRECEDENT) flag_names=[-] key=0x5f1fcde5 n=1
+VEH bt[12]: PROXY+0x10b27 <- NTDLL+0xc6e06 <- NTDLL+0xc65a5 <- NTDLL+0x16a48e <- IMG+0x131a2ad <- IMG+0x24740d5 <- IMG+0x2473903 <- IMG+0x3239287 <- IMG+0x221c29c <- IMG+0x2215eca <- KERNEL32+0x2dda7 <- NTDLL+0xc9c6c
+VEH regs rip=IMG+0x131a2ad rsp=0x192d7f9110 rax=0x0 rcx=0x981 rdx=0x0 r8=0x1ed56297e00 r9=0x7ffce2072954 rbx=0x2956 rbp=0x192d7fba00 rsi=0x1ed194ad450 rdi=0x2956 eflags=0x246 [rsp]=0x3c00b733aec9b638(no-module) [rsp+8]=0x282(no-module) [rsp+0x70]=0x1ed1ee1aee0 [rsp+0x78]=0x1ed1ee1ae80
+VEH code_bytes start=IMG+0x131a24d len=128 split_at_exception_address=96: 89440a10c5f82805079e7b09c5f829040ae9f7feffff66b8ffffe9eefeffffcccccccc564883ec200fb741104889ce25801f00003d800900007517e8833b620084c0741c488b4e304883c4205ee9210000003d00160000740ae845b2ba03ebe0 | ccebe1e83bb2ba03ebd6cccccccccccccccccc488b0189c283e20783fa027505
+VEH ledger[last 12]: dll=apu_x (empty)
+VEH summary: distinct=2 dropped=0 [0x000006d9/0x44cfc3a9@0x7ffd938556ca=x1 0x80000003/0x5f1fcde5@0x7ff65ae4a2ad=x1]
+VEH t_ms=31843140 code=0x80000003 flags=0x0 at=IMG+0x131a2ad last_typed_call=XGCreateTextureComputer veh_owner=gfx_extra tid=21284 class=BREAKPOINT(int3; ExceptionAddress = адрес int3, PRECEDENT) flag_names=[-] key=0x7b02bc63 n=1
+VEH bt[12]: PROXY+0xf9a5 <- NTDLL+0xc6e06 <- NTDLL+0xc65a5 <- NTDLL+0x16a48e <- IMG+0x131a2ad <- IMG+0x24740d5 <- IMG+0x2473903 <- IMG+0x3239287 <- IMG+0x221c29c <- IMG+0x2215eca <- KERNEL32+0x2dda7 <- NTDLL+0xc9c6c
+VEH regs rip=IMG+0x131a2ad rsp=0x192d7f9110 rax=0x0 rcx=0x981 rdx=0x0 r8=0x1ed56297e00 r9=0x7ffce2072954 rbx=0x2956 rbp=0x192d7fba00 rsi=0x1ed194ad450 rdi=0x2956 eflags=0x246 [rsp]=0x3c00b733aec9b638(no-module) [rsp+8]=0x282(no-module) [rsp+0x70]=0x1ed1ee1aee0 [rsp+0x78]=0x1ed1ee1ae80
+VEH code_bytes start=IMG+0x131a24d len=128 split_at_exception_address=96: 89440a10c5f82805079e7b09c5f829040ae9f7feffff66b8ffffe9eefeffffcccccccc564883ec200fb741104889ce25801f00003d800900007517e8833b620084c0741c488b4e304883c4205ee9210000003d00160000740ae845b2ba03ebe0 | ccebe1e83bb2ba03ebd6cccccccccccccccccc488b0189c283e20783fa027505
+VEH ledger[last 12]: dll=gfx_extra #270 XGCreateTextureComputer tid=24148 t=318398111816 ret=? | #271 XGCreateTextureComputer tid=24148 t=318400739328 ret=? | #272 XGCreateTextureComputer tid=24148 t=318400744805 ret=? | #273 XGCreateTextureComputer tid=24148 t=318401397750 ret=? | #274 XGCreateTextureComputer tid=21284 t=318407850147 ret=? | #275 XGCreateTextureComputer tid=21284 t=318408087616 ret=? | #276 XGCreateTextureComputer tid=21284 t=318408398607 ret=? | #277 XGCreateTextureComputer tid=21284 t=318408500935 ret=? | #278 XGCreateTextureComputer tid=21284 t=318408599312 ret=? | #279 XGCreateTextureComputer tid=21284 t=318408941540 ret=? | #280 XGCreateTextureComputer tid=21284 t=318409115155 ret=? | #281 XGCreateTextureComputer tid=21284 t=318409270966 ret=?
+VEH summary: distinct=2 dropped=0 [0x000006d9/0x60b2b227@0x7ffd938556ca=x1 0x80000003/0x7b02bc63@0x7ff65ae4a2ad=x1]
+VEH t_ms=31843140 code=0x80000003 flags=0x0 at=IMG+0x131a2ad last_typed_call=XMemMapPhysicalPages veh_owner=alloc_shim tid=21284 class=BREAKPOINT(int3; ExceptionAddress = адрес int3, PRECEDENT) flag_names=[-] key=0x7c53edb9 n=1
+VEH bt[12]: PROXY+0x12afb <- NTDLL+0xc6e06 <- NTDLL+0xc65a5 <- NTDLL+0x16a48e <- IMG+0x131a2ad <- IMG+0x24740d5 <- IMG+0x2473903 <- IMG+0x3239287 <- IMG+0x221c29c <- IMG+0x2215eca <- KERNEL32+0x2dda7 <- NTDLL+0xc9c6c
+VEH regs rip=IMG+0x131a2ad rsp=0x192d7f9110 rax=0x0 rcx=0x981 rdx=0x0 r8=0x1ed56297e00 r9=0x7ffce2072954 rbx=0x2956 rbp=0x192d7fba00 rsi=0x1ed194ad450 rdi=0x2956 eflags=0x246 [rsp]=0x3c00b733aec9b638(no-module) [rsp+8]=0x282(no-module) [rsp+0x70]=0x1ed1ee1aee0 [rsp+0x78]=0x1ed1ee1ae80
+VEH code_bytes start=IMG+0x131a24d len=128 split_at_exception_address=96: 89440a10c5f82805079e7b09c5f829040ae9f7feffff66b8ffffe9eefeffffcccccccc564883ec200fb741104889ce25801f00003d800900007517e8833b620084c0741c488b4e304883c4205ee9210000003d00160000740ae845b2ba03ebe0 | ccebe1e83bb2ba03ebd6cccccccccccccccccc488b0189c283e20783fa027505
+VEH ledger[last 12]: dll=alloc_shim #9828 XMemMapPhysicalPages tid=21284 t=318431581438 ret=0x1 | #9829 XMemMapPhysicalPages tid=21284 t=318431581551 ret=0x1 | #9830 XMemMapPhysicalPages tid=21284 t=318431581666 ret=0x1 | #9831 XMemMapPhysicalPages tid=21284 t=318431581845 ret=0x1 | #9832 XMemMapPhysicalPages tid=21284 t=318431581980 ret=0x1 | #9833 XMemMapPhysicalPages tid=21284 t=318431582099 ret=0x1 | #9834 XMemMapPhysicalPages tid=21284 t=318431582247 ret=0x1 | #9835 XMemMapPhysicalPages tid=21284 t=318431582362 ret=0x1 | #9836 XMemMapPhysicalPages tid=21284 t=318431582485 ret=0x1 | #9837 XMemMapPhysicalPages tid=21284 t=318431582605 ret=0x1 | #9838 XMemMapPhysicalPages tid=21284 t=318431582719 ret=0x1 | #9839 XMemMapPhysicalPages tid=21284 t=318431582835 ret=0x1
+VEH summary: distinct=5 dropped=0 [0xe0000001/0xde45a661@0x7ffd938556ca=x3 0x80000003/0x9803cc70@0x7ff65b82336c=x1 0x80000003/0x38fe9266@0x7ff65bfaaf2d=x1 0x000006d9/0x6203e37d@0x7ffd938556ca=x1 0x80000003/0x7c53edb9@0x7ff65ae4a2ad=x1]
+MARKOBJ t_ms=31843140 obj=0x1ed194ad450 dw08=0x200000 w0c=0x2 w0e=0x48 w10=0x981 w12=0x31b b44=0x1 q18=0x0 q20=0x0 q30=0x1ed040d7168 node0=0x1ed040d7168 v=0x2 b10=0x0 aux=0x192d7fb980 a00=0x0 a10=0x1fcfe050000 a18=0x400000 a20=0x0
+VEH skip console assert t_ms=31843140 at=IMG+0x131a2ad -> rip=IMG+0x131a2ae (flags: RTC_MARK_SKIP_ASSERT=1)
+DEV slot=0x6c alloc2 pc POISON size=0xffffffffffffffff align=0x10000 -> model fallback (RTC_ALLOC2_NO_POISON=1)
+DEV slot=0x6c alloc2 pc POISON size=0xffffffffffffffff align=0x10000 -> model fallback (RTC_ALLOC2_NO_POISON=1)
+VEH t_ms=31843828 code=0x80000003 flags=0x0 at=IMG+0x131a2ad last_typed_call=none veh_owner=chad_x tid=21284 class=BREAKPOINT(int3; ExceptionAddress = адрес int3, PRECEDENT) flag_names=[-] key=0x7cc58275 n=2
+VEH bt[12]: PROXY+0xbfb7 <- NTDLL+0xc6e06 <- NTDLL+0xc65a5 <- NTDLL+0x16a48e <- IMG+0x131a2ad <- IMG+0x24740d5 <- IMG+0x2473903 <- IMG+0x3239287 <- IMG+0x221c29c <- IMG+0x2215eca <- KERNEL32+0x2dda7 <- NTDLL+0xc9c6c
+VEH regs rip=IMG+0x131a2ad rsp=0x192d7f9110 rax=0x0 rcx=0x981 rdx=0x0 r8=0x1ed56297e00 r9=0x7ffce2072954 rbx=0x2956 rbp=0x192d7fba00 rsi=0x1ed07574ff0 rdi=0x2956 eflags=0x246 [rsp]=0x3c00b733aec9b638(no-module) [rsp+8]=0x282(no-module) [rsp+0x70]=0x1ed1ee1aee0 [rsp+0x78]=0x1ed1ee1ae80
+VEH code_bytes start=IMG+0x131a24d len=128 split_at_exception_address=96: 89440a10c5f82805079e7b09c5f829040ae9f7feffff66b8ffffe9eefeffffcccccccc564883ec200fb741104889ce25801f00003d800900007517e8833b620084c0741c488b4e304883c4205ee9210000003d00160000740ae845b2ba03ebe0 | ccebe1e83bb2ba03ebd6cccccccccccccccccc488b0189c283e20783fa027505
+VEH ledger[last 12]: dll=chad_x (empty)
+VEH summary: distinct=2 dropped=0 [0x000006d9/0x62757839@0x7ffd938556ca=x1 0x80000003/0x7cc58275@0x7ff65ae4a2ad=x2]
+VEH t_ms=31843828 code=0x80000003 flags=0x0 at=IMG+0x131a2ad last_typed_call=none veh_owner=audio_x tid=21284 class=BREAKPOINT(int3; ExceptionAddress = адрес int3, PRECEDENT) flag_names=[-] key=0x70109e55 n=2
+VEH bt[12]: PROXY+0xdb97 <- NTDLL+0xc6e06 <- NTDLL+0xc65a5 <- NTDLL+0x16a48e <- IMG+0x131a2ad <- IMG+0x24740d5 <- IMG+0x2473903 <- IMG+0x3239287 <- IMG+0x221c29c <- IMG+0x2215eca <- KERNEL32+0x2dda7 <- NTDLL+0xc9c6c
+VEH regs rip=IMG+0x131a2ad rsp=0x192d7f9110 rax=0x0 rcx=0x981 rdx=0x0 r8=0x1ed56297e00 r9=0x7ffce2072954 rbx=0x2956 rbp=0x192d7fba00 rsi=0x1ed07574ff0 rdi=0x2956 eflags=0x246 [rsp]=0x3c00b733aec9b638(no-module) [rsp+8]=0x282(no-module) [rsp+0x70]=0x1ed1ee1aee0 [rsp+0x78]=0x1ed1ee1ae80
+VEH code_bytes start=IMG+0x131a24d len=128 split_at_exception_address=96: 89440a10c5f82805079e7b09c5f829040ae9f7feffff66b8ffffe9eefeffffcccccccc564883ec200fb741104889ce25801f00003d800900007517e8833b620084c0741c488b4e304883c4205ee9210000003d00160000740ae845b2ba03ebe0 | ccebe1e83bb2ba03ebd6cccccccccccccccccc488b0189c283e20783fa027505
+VEH ledger[last 12]: dll=audio_x (empty)
+VEH summary: distinct=2 dropped=0 [0x000006d9/0x55c09419@0x7ffd938556ca=x1 0x80000003/0x70109e55@0x7ff65ae4a2ad=x2]
+VEH t_ms=31843828 code=0x80000003 flags=0x0 at=IMG+0x131a2ad last_typed_call=none veh_owner=apu_x tid=21284 class=BREAKPOINT(int3; ExceptionAddress = адрес int3, PRECEDENT) flag_names=[-] key=0x5f1fcde5 n=2
+VEH bt[12]: PROXY+0x10b27 <- NTDLL+0xc6e06 <- NTDLL+0xc65a5 <- NTDLL+0x16a48e <- IMG+0x131a2ad <- IMG+0x24740d5 <- IMG+0x2473903 <- IMG+0x3239287 <- IMG+0x221c29c <- IMG+0x2215eca <- KERNEL32+0x2dda7 <- NTDLL+0xc9c6c
+VEH regs rip=IMG+0x131a2ad rsp=0x192d7f9110 rax=0x0 rcx=0x981 rdx=0x0 r8=0x1ed56297e00 r9=0x7ffce2072954 rbx=0x2956 rbp=0x192d7fba00 rsi=0x1ed07574ff0 rdi=0x2956 eflags=0x246 [rsp]=0x3c00b733aec9b638(no-module) [rsp+8]=0x282(no-module) [rsp+0x70]=0x1ed1ee1aee0 [rsp+0x78]=0x1ed1ee1ae80
+VEH code_bytes start=IMG+0x131a24d len=128 split_at_exception_address=96: 89440a10c5f82805079e7b09c5f829040ae9f7feffff66b8ffffe9eefeffffcccccccc564883ec200fb741104889ce25801f00003d800900007517e8833b620084c0741c488b4e304883c4205ee9210000003d00160000740ae845b2ba03ebe0 | ccebe1e83bb2ba03ebd6cccccccccccccccccc488b0189c283e20783fa027505
+VEH ledger[last 12]: dll=apu_x (empty)
+VEH summary: distinct=2 dropped=0 [0x000006d9/0x44cfc3a9@0x7ffd938556ca=x1 0x80000003/0x5f1fcde5@0x7ff65ae4a2ad=x2]
+VEH t_ms=31843828 code=0x80000003 flags=0x0 at=IMG+0x131a2ad last_typed_call=XGCreateTextureComputer veh_owner=gfx_extra tid=21284 class=BREAKPOINT(int3; ExceptionAddress = адрес int3, PRECEDENT) flag_names=[-] key=0x7b02bc63 n=2
+VEH bt[12]: PROXY+0xf9a5 <- NTDLL+0xc6e06 <- NTDLL+0xc65a5 <- NTDLL+0x16a48e <- IMG+0x131a2ad <- IMG+0x24740d5 <- IMG+0x2473903 <- IMG+0x3239287 <- IMG+0x221c29c <- IMG+0x2215eca <- KERNEL32+0x2dda7 <- NTDLL+0xc9c6c
+VEH regs rip=IMG+0x131a2ad rsp=0x192d7f9110 rax=0x0 rcx=0x981 rdx=0x0 r8=0x1ed56297e00 r9=0x7ffce2072954 rbx=0x2956 rbp=0x192d7fba00 rsi=0x1ed07574ff0 rdi=0x2956 eflags=0x246 [rsp]=0x3c00b733aec9b638(no-module) [rsp+8]=0x282(no-module) [rsp+0x70]=0x1ed1ee1aee0 [rsp+0x78]=0x1ed1ee1ae80
+VEH code_bytes start=IMG+0x131a24d len=128 split_at_exception_address=96: 89440a10c5f82805079e7b09c5f829040ae9f7feffff66b8ffffe9eefeffffcccccccc564883ec200fb741104889ce25801f00003d800900007517e8833b620084c0741c488b4e304883c4205ee9210000003d00160000740ae845b2ba03ebe0 | ccebe1e83bb2ba03ebd6cccccccccccccccccc488b0189c283e20783fa027505
+VEH ledger[last 12]: dll=gfx_extra #270 XGCreateTextureComputer tid=24148 t=318398111816 ret=? | #271 XGCreateTextureComputer tid=24148 t=318400739328 ret=? | #272 XGCreateTextureComputer tid=24148 t=318400744805 ret=? | #273 XGCreateTextureComputer tid=24148 t=318401397750 ret=? | #274 XGCreateTextureComputer tid=21284 t=318407850147 ret=? | #275 XGCreateTextureComputer tid=21284 t=318408087616 ret=? | #276 XGCreateTextureComputer tid=21284 t=318408398607 ret=? | #277 XGCreateTextureComputer tid=21284 t=318408500935 ret=? | #278 XGCreateTextureComputer tid=21284 t=318408599312 ret=? | #279 XGCreateTextureComputer tid=21284 t=318408941540 ret=? | #280 XGCreateTextureComputer tid=21284 t=318409115155 ret=? | #281 XGCreateTextureComputer tid=21284 t=318409270966 ret=?
+VEH summary: distinct=2 dropped=0 [0x000006d9/0x60b2b227@0x7ffd938556ca=x1 0x80000003/0x7b02bc63@0x7ff65ae4a2ad=x2]
+VEH t_ms=31843828 code=0x80000003 flags=0x0 at=IMG+0x131a2ad last_typed_call=XMemMapPhysicalPages veh_owner=alloc_shim tid=21284 class=BREAKPOINT(int3; ExceptionAddress = адрес int3, PRECEDENT) flag_names=[-] key=0x7c53edb9 n=2
+VEH bt[12]: PROXY+0x12afb <- NTDLL+0xc6e06 <- NTDLL+0xc65a5 <- NTDLL+0x16a48e <- IMG+0x131a2ad <- IMG+0x24740d5 <- IMG+0x2473903 <- IMG+0x3239287 <- IMG+0x221c29c <- IMG+0x2215eca <- KERNEL32+0x2dda7 <- NTDLL+0xc9c6c
+VEH regs rip=IMG+0x131a2ad rsp=0x192d7f9110 rax=0x0 rcx=0x981 rdx=0x0 r8=0x1ed56297e00 r9=0x7ffce2072954 rbx=0x2956 rbp=0x192d7fba00 rsi=0x1ed07574ff0 rdi=0x2956 eflags=0x246 [rsp]=0x3c00b733aec9b638(no-module) [rsp+8]=0x282(no-module) [rsp+0x70]=0x1ed1ee1aee0 [rsp+0x78]=0x1ed1ee1ae80
+VEH code_bytes start=IMG+0x131a24d len=128 split_at_exception_address=96: 89440a10c5f82805079e7b09c5f829040ae9f7feffff66b8ffffe9eefeffffcccccccc564883ec200fb741104889ce25801f00003d800900007517e8833b620084c0741c488b4e304883c4205ee9210000003d00160000740ae845b2ba03ebe0 | ccebe1e83bb2ba03ebd6cccccccccccccccccc488b0189c283e20783fa027505
+VEH ledger[last 12]: dll=alloc_shim #18164 XMemMapPhysicalPages tid=21284 t=318438421237 ret=0x1 | #18165 XMemMapPhysicalPages tid=21284 t=318438421378 ret=0x1 | #18166 XMemMapPhysicalPages tid=21284 t=318438421518 ret=0x1 | #18167 XMemMapPhysicalPages tid=21284 t=318438421877 ret=0x1 | #18168 XMemMapPhysicalPages tid=21284 t=318438422305 ret=0x1 | #18169 XMemMapPhysicalPages tid=21284 t=318438422526 ret=0x1 | #18170 XMemMapPhysicalPages tid=21284 t=318438422715 ret=0x1 | #18171 XMemMapPhysicalPages tid=21284 t=318438422859 ret=0x1 | #18172 XMemMapPhysicalPages tid=21284 t=318438423002 ret=0x1 | #18173 XMemMapPhysicalPages tid=21284 t=318438423175 ret=0x1 | #18174 XMemMapPhysicalPages tid=21284 t=318438423332 ret=0x1 | #18175 XMemMapPhysicalPages tid=21284 t=318438423478 ret=0x1
+VEH summary: distinct=5 dropped=0 [0xe0000001/0xde45a661@0x7ffd938556ca=x3 0x80000003/0x9803cc70@0x7ff65b82336c=x1 0x80000003/0x38fe9266@0x7ff65bfaaf2d=x1 0x000006d9/0x6203e37d@0x7ffd938556ca=x1 0x80000003/0x7c53edb9@0x7ff65ae4a2ad=x2]
+VEH skip console assert t_ms=31843828 at=IMG+0x131a2ad -> rip=IMG+0x131a2ae (flags: RTC_MARK_SKIP_ASSERT=1)
+DEV slot=0x6c alloc2 pc POISON size=0xffffffffffffffff align=0x10000 -> model fallback (RTC_ALLOC2_NO_POISON=1)
+DEV slot=0x6c alloc2 pc POISON size=0xffffffffffffffff align=0x10000 -> model fallback (RTC_ALLOC2_NO_POISON=1)
+VEH t_ms=31844718 code=0x80000003 flags=0x0 at=IMG+0x131a2ad last_typed_call=none veh_owner=chad_x tid=21284 class=BREAKPOINT(int3; ExceptionAddress = адрес int3, PRECEDENT) flag_names=[-] key=0x7cc58275 n=3
+VEH bt[12]: PROXY+0xbfb7 <- NTDLL+0xc6e06 <- NTDLL+0xc65a5 <- NTDLL+0x16a48e <- IMG+0x131a2ad <- IMG+0x24740d5 <- IMG+0x2473903 <- IMG+0x3239287 <- IMG+0x221c29c <- IMG+0x2215eca <- KERNEL32+0x2dda7 <- NTDLL+0xc9c6c
+VEH regs rip=IMG+0x131a2ad rsp=0x192d7f9110 rax=0x0 rcx=0x981 rdx=0x0 r8=0x1ed56297e00 r9=0x7ffce2072954 rbx=0x2956 rbp=0x192d7fba00 rsi=0x1ed19483280 rdi=0x2956 eflags=0x246 [rsp]=0x3c00b733aec9b638(no-module) [rsp+8]=0x282(no-module) [rsp+0x70]=0x1ed1ee1aee0 [rsp+0x78]=0x1ed1ee1ae80
+VEH code_bytes start=IMG+0x131a24d len=128 split_at_exception_address=96: 89440a10c5f82805079e7b09c5f829040ae9f7feffff66b8ffffe9eefeffffcccccccc564883ec200fb741104889ce25801f00003d800900007517e8833b620084c0741c488b4e304883c4205ee9210000003d00160000740ae845b2ba03ebe0 | ccebe1e83bb2ba03ebd6cccccccccccccccccc488b0189c283e20783fa027505
+VEH ledger[last 12]: dll=chad_x (empty)
+VEH summary: distinct=2 dropped=0 [0x000006d9/0x62757839@0x7ffd938556ca=x1 0x80000003/0x7cc58275@0x7ff65ae4a2ad=x3]
+VEH t_ms=31844718 code=0x80000003 flags=0x0 at=IMG+0x131a2ad last_typed_call=none veh_owner=audio_x tid=21284 class=BREAKPOINT(int3; ExceptionAddress = адрес int3, PRECEDENT) flag_names=[-] key=0x70109e55 n=3
+VEH bt[12]: PROXY+0xdb97 <- NTDLL+0xc6e06 <- NTDLL+0xc65a5 <- NTDLL+0x16a48e <- IMG+0x131a2ad <- IMG+0x24740d5 <- IMG+0x2473903 <- IMG+0x3239287 <- IMG+0x221c29c <- IMG+0x2215eca <- KERNEL32+0x2dda7 <- NTDLL+0xc9c6c
+VEH regs rip=IMG+0x131a2ad rsp=0x192d7f9110 rax=0x0 rcx=0x981 rdx=0x0 r8=0x1ed56297e00 r9=0x7ffce2072954 rbx=0x2956 rbp=0x192d7fba00 rsi=0x1ed19483280 rdi=0x2956 eflags=0x246 [rsp]=0x3c00b733aec9b638(no-module) [rsp+8]=0x282(no-module) [rsp+0x70]=0x1ed1ee1aee0 [rsp+0x78]=0x1ed1ee1ae80
+VEH code_bytes start=IMG+0x131a24d len=128 split_at_exception_address=96: 89440a10c5f82805079e7b09c5f829040ae9f7feffff66b8ffffe9eefeffffcccccccc564883ec200fb741104889ce25801f00003d800900007517e8833b620084c0741c488b4e304883c4205ee9210000003d00160000740ae845b2ba03ebe0 | ccebe1e83bb2ba03ebd6cccccccccccccccccc488b0189c283e20783fa027505
+VEH ledger[last 12]: dll=audio_x (empty)
+VEH summary: distinct=2 dropped=0 [0x000006d9/0x55c09419@0x7ffd938556ca=x1 0x80000003/0x70109e55@0x7ff65ae4a2ad=x3]
+VEH t_ms=31844718 code=0x80000003 flags=0x0 at=IMG+0x131a2ad last_typed_call=none veh_owner=apu_x tid=21284 class=BREAKPOINT(int3; ExceptionAddress = адрес int3, PRECEDENT) flag_names=[-] key=0x5f1fcde5 n=3
+VEH bt[12]: PROXY+0x10b27 <- NTDLL+0xc6e06 <- NTDLL+0xc65a5 <- NTDLL+0x16a48e <- IMG+0x131a2ad <- IMG+0x24740d5 <- IMG+0x2473903 <- IMG+0x3239287 <- IMG+0x221c29c <- IMG+0x2215eca <- KERNEL32+0x2dda7 <- NTDLL+0xc9c6c
+VEH regs rip=IMG+0x131a2ad rsp=0x192d7f9110 rax=0x0 rcx=0x981 rdx=0x0 r8=0x1ed56297e00 r9=0x7ffce2072954 rbx=0x2956 rbp=0x192d7fba00 rsi=0x1ed19483280 rdi=0x2956 eflags=0x246 [rsp]=0x3c00b733aec9b638(no-module) [rsp+8]=0x282(no-module) [rsp+0x70]=0x1ed1ee1aee0 [rsp+0x78]=0x1ed1ee1ae80
+VEH code_bytes start=IMG+0x131a24d len=128 split_at_exception_address=96: 89440a10c5f82805079e7b09c5f829040ae9f7feffff66b8ffffe9eefeffffcccccccc564883ec200fb741104889ce25801f00003d800900007517e8833b620084c0741c488b4e304883c4205ee9210000003d00160000740ae845b2ba03ebe0 | ccebe1e83bb2ba03ebd6cccccccccccccccccc488b0189c283e20783fa027505
+VEH ledger[last 12]: dll=apu_x (empty)
+VEH summary: distinct=2 dropped=0 [0x000006d9/0x44cfc3a9@0x7ffd938556ca=x1 0x80000003/0x5f1fcde5@0x7ff65ae4a2ad=x3]
+VEH t_ms=31844718 code=0x80000003 flags=0x0 at=IMG+0x131a2ad last_typed_call=XGCreateTextureComputer veh_owner=gfx_extra tid=21284 class=BREAKPOINT(int3; ExceptionAddress = адрес int3, PRECEDENT) flag_names=[-] key=0x7b02bc63 n=3
+VEH bt[12]: PROXY+0xf9a5 <- NTDLL+0xc6e06 <- NTDLL+0xc65a5 <- NTDLL+0x16a48e <- IMG+0x131a2ad <- IMG+0x24740d5 <- IMG+0x2473903 <- IMG+0x3239287 <- IMG+0x221c29c <- IMG+0x2215eca <- KERNEL32+0x2dda7 <- NTDLL+0xc9c6c
+VEH regs rip=IMG+0x131a2ad rsp=0x192d7f9110 rax=0x0 rcx=0x981 rdx=0x0 r8=0x1ed56297e00 r9=0x7ffce2072954 rbx=0x2956 rbp=0x192d7fba00 rsi=0x1ed19483280 rdi=0x2956 eflags=0x246 [rsp]=0x3c00b733aec9b638(no-module) [rsp+8]=0x282(no-module) [rsp+0x70]=0x1ed1ee1aee0 [rsp+0x78]=0x1ed1ee1ae80
+VEH code_bytes start=IMG+0x131a24d len=128 split_at_exception_address=96: 89440a10c5f82805079e7b09c5f829040ae9f7feffff66b8ffffe9eefeffffcccccccc564883ec200fb741104889ce25801f00003d800900007517e8833b620084c0741c488b4e304883c4205ee9210000003d00160000740ae845b2ba03ebe0 | ccebe1e83bb2ba03ebd6cccccccccccccccccc488b0189c283e20783fa027505
+VEH ledger[last 12]: dll=gfx_extra #270 XGCreateTextureComputer tid=24148 t=318398111816 ret=? | #271 XGCreateTextureComputer tid=24148 t=318400739328 ret=? | #272 XGCreateTextureComputer tid=24148 t=318400744805 ret=? | #273 XGCreateTextureComputer tid=24148 t=318401397750 ret=? | #274 XGCreateTextureComputer tid=21284 t=318407850147 ret=? | #275 XGCreateTextureComputer tid=21284 t=318408087616 ret=? | #276 XGCreateTextureComputer tid=21284 t=318408398607 ret=? | #277 XGCreateTextureComputer tid=21284 t=318408500935 ret=? | #278 XGCreateTextureComputer tid=21284 t=318408599312 ret=? | #279 XGCreateTextureComputer tid=21284 t=318408941540 ret=? | #280 XGCreateTextureComputer tid=21284 t=318409115155 ret=? | #281 XGCreateTextureComputer tid=21284 t=318409270966 ret=?
+VEH summary: distinct=2 dropped=0 [0x000006d9/0x60b2b227@0x7ffd938556ca=x1 0x80000003/0x7b02bc63@0x7ff65ae4a2ad=x3]
+VEH t_ms=31844718 code=0x80000003 flags=0x0 at=IMG+0x131a2ad last_typed_call=XMemMapPhysicalPages veh_owner=alloc_shim tid=21284 class=BREAKPOINT(int3; ExceptionAddress = адрес int3, PRECEDENT) flag_names=[-] key=0x7c53edb9 n=3
+VEH bt[12]: PROXY+0x12afb <- NTDLL+0xc6e06 <- NTDLL+0xc65a5 <- NTDLL+0x16a48e <- IMG+0x131a2ad <- IMG+0x24740d5 <- IMG+0x2473903 <- IMG+0x3239287 <- IMG+0x221c29c <- IMG+0x2215eca <- KERNEL32+0x2dda7 <- NTDLL+0xc9c6c
+VEH regs rip=IMG+0x131a2ad rsp=0x192d7f9110 rax=0x0 rcx=0x981 rdx=0x0 r8=0x1ed56297e00 r9=0x7ffce2072954 rbx=0x2956 rbp=0x192d7fba00 rsi=0x1ed19483280 rdi=0x2956 eflags=0x246 [rsp]=0x3c00b733aec9b638(no-module) [rsp+8]=0x282(no-module) [rsp+0x70]=0x1ed1ee1aee0 [rsp+0x78]=0x1ed1ee1ae80
+VEH code_bytes start=IMG+0x131a24d len=128 split_at_exception_address=96: 89440a10c5f82805079e7b09c5f829040ae9f7feffff66b8ffffe9eefeffffcccccccc564883ec200fb741104889ce25801f00003d800900007517e8833b620084c0741c488b4e304883c4205ee9210000003d00160000740ae845b2ba03ebe0 | ccebe1e83bb2ba03ebd6cccccccccccccccccc488b0189c283e20783fa027505
+VEH ledger[last 12]: dll=alloc_shim #25295 XMemMapPhysicalPages tid=21284 t=318447394863 ret=0x1 | #25296 XMemMapPhysicalPages tid=21284 t=318447395023 ret=0x1 | #25297 XMemMapPhysicalPages tid=21284 t=318447395186 ret=0x1 | #25298 XMemMapPhysicalPages tid=21284 t=318447395348 ret=0x1 | #25299 XMemMapPhysicalPages tid=21284 t=318447395509 ret=0x1 | #25300 XMemMapPhysicalPages tid=21284 t=318447395672 ret=0x1 | #25301 XMemMapPhysicalPages tid=21284 t=318447395842 ret=0x1 | #25302 XMemMapPhysicalPages tid=21284 t=318447396006 ret=0x1 | #25303 XMemMapPhysicalPages tid=21284 t=318447396170 ret=0x1 | #25304 XMemMapPhysicalPages tid=21284 t=318447396338 ret=0x1 | #25305 XMemMapPhysicalPages tid=21284 t=318447396503 ret=0x1 | #25306 XMemMapPhysicalPages tid=21284 t=318447396666 ret=0x1
+VEH summary: distinct=5 dropped=0 [0xe0000001/0xde45a661@0x7ffd938556ca=x3 0x80000003/0x9803cc70@0x7ff65b82336c=x1 0x80000003/0x38fe9266@0x7ff65bfaaf2d=x1 0x000006d9/0x6203e37d@0x7ffd938556ca=x1 0x80000003/0x7c53edb9@0x7ff65ae4a2ad=x3]
+VEH skip console assert t_ms=31844718 at=IMG+0x131a2ad -> rip=IMG+0x131a2ae (flags: RTC_MARK_SKIP_ASSERT=1)
+DEV slot=0x6c alloc2 pc POISON size=0xffffffffffffffff align=0x10000 -> model fallback (RTC_ALLOC2_NO_POISON=1)
+VEH t_ms=31846218 code=0x80000003 flags=0x0 at=IMG+0x131a2ad last_typed_call=none veh_owner=chad_x tid=21284 class=BREAKPOINT(int3; ExceptionAddress = адрес int3, PRECEDENT) flag_names=[-] key=0x7cc58275 n=4
+VEH bt[12]: PROXY+0xbfb7 <- NTDLL+0xc6e06 <- NTDLL+0xc65a5 <- NTDLL+0x16a48e <- IMG+0x131a2ad <- IMG+0x24740d5 <- IMG+0x2473903 <- IMG+0x3239287 <- IMG+0x221c29c <- IMG+0x2215eca <- KERNEL32+0x2dda7 <- NTDLL+0xc9c6c
+VEH regs rip=IMG+0x131a2ad rsp=0x192d7f9110 rax=0x0 rcx=0x981 rdx=0x0 r8=0x1ed56297e00 r9=0x7ffce2072954 rbx=0x2956 rbp=0x192d7fba00 rsi=0x1ed19480340 rdi=0x2956 eflags=0x246 [rsp]=0x3c00b733aec9b638(no-module) [rsp+8]=0x282(no-module) [rsp+0x70]=0x1ed1ee1aee0 [rsp+0x78]=0x1ed1ee1ae80
+VEH code_bytes start=IMG+0x131a24d len=128 split_at_exception_address=96: 89440a10c5f82805079e7b09c5f829040ae9f7feffff66b8ffffe9eefeffffcccccccc564883ec200fb741104889ce25801f00003d800900007517e8833b620084c0741c488b4e304883c4205ee9210000003d00160000740ae845b2ba03ebe0 | ccebe1e83bb2ba03ebd6cccccccccccccccccc488b0189c283e20783fa027505
+VEH ledger[last 12]: dll=chad_x (empty)
+VEH summary: distinct=2 dropped=0 [0x000006d9/0x62757839@0x7ffd938556ca=x1 0x80000003/0x7cc58275@0x7ff65ae4a2ad=x4]
+VEH t_ms=31846218 code=0x80000003 flags=0x0 at=IMG+0x131a2ad last_typed_call=none veh_owner=audio_x tid=21284 class=BREAKPOINT(int3; ExceptionAddress = адрес int3, PRECEDENT) flag_names=[-] key=0x70109e55 n=4
+VEH bt[12]: PROXY+0xdb97 <- NTDLL+0xc6e06 <- NTDLL+0xc65a5 <- NTDLL+0x16a48e <- IMG+0x131a2ad <- IMG+0x24740d5 <- IMG+0x2473903 <- IMG+0x3239287 <- IMG+0x221c29c <- IMG+0x2215eca <- KERNEL32+0x2dda7 <- NTDLL+0xc9c6c
+VEH regs rip=IMG+0x131a2ad rsp=0x192d7f9110 rax=0x0 rcx=0x981 rdx=0x0 r8=0x1ed56297e00 r9=0x7ffce2072954 rbx=0x2956 rbp=0x192d7fba00 rsi=0x1ed19480340 rdi=0x2956 eflags=0x246 [rsp]=0x3c00b733aec9b638(no-module) [rsp+8]=0x282(no-module) [rsp+0x70]=0x1ed1ee1aee0 [rsp+0x78]=0x1ed1ee1ae80
+VEH code_bytes start=IMG+0x131a24d len=128 split_at_exception_address=96: 89440a10c5f82805079e7b09c5f829040ae9f7feffff66b8ffffe9eefeffffcccccccc564883ec200fb741104889ce25801f00003d800900007517e8833b620084c0741c488b4e304883c4205ee9210000003d00160000740ae845b2ba03ebe0 | ccebe1e83bb2ba03ebd6cccccccccccccccccc488b0189c283e20783fa027505
+VEH ledger[last 12]: dll=audio_x (empty)
+VEH summary: distinct=2 dropped=0 [0x000006d9/0x55c09419@0x7ffd938556ca=x1 0x80000003/0x70109e55@0x7ff65ae4a2ad=x4]
+VEH t_ms=31846218 code=0x80000003 flags=0x0 at=IMG+0x131a2ad last_typed_call=none veh_owner=apu_x tid=21284 class=BREAKPOINT(int3; ExceptionAddress = адрес int3, PRECEDENT) flag_names=[-] key=0x5f1fcde5 n=4
+VEH bt[12]: PROXY+0x10b27 <- NTDLL+0xc6e06 <- NTDLL+0xc65a5 <- NTDLL+0x16a48e <- IMG+0x131a2ad <- IMG+0x24740d5 <- IMG+0x2473903 <- IMG+0x3239287 <- IMG+0x221c29c <- IMG+0x2215eca <- KERNEL32+0x2dda7 <- NTDLL+0xc9c6c
+VEH regs rip=IMG+0x131a2ad rsp=0x192d7f9110 rax=0x0 rcx=0x981 rdx=0x0 r8=0x1ed56297e00 r9=0x7ffce2072954 rbx=0x2956 rbp=0x192d7fba00 rsi=0x1ed19480340 rdi=0x2956 eflags=0x246 [rsp]=0x3c00b733aec9b638(no-module) [rsp+8]=0x282(no-module) [rsp+0x70]=0x1ed1ee1aee0 [rsp+0x78]=0x1ed1ee1ae80
+VEH code_bytes start=IMG+0x131a24d len=128 split_at_exception_address=96: 89440a10c5f82805079e7b09c5f829040ae9f7feffff66b8ffffe9eefeffffcccccccc564883ec200fb741104889ce25801f00003d800900007517e8833b620084c0741c488b4e304883c4205ee9210000003d00160000740ae845b2ba03ebe0 | ccebe1e83bb2ba03ebd6cccccccccccccccccc488b0189c283e20783fa027505
+VEH ledger[last 12]: dll=apu_x (empty)
+VEH summary: distinct=2 dropped=0 [0x000006d9/0x44cfc3a9@0x7ffd938556ca=x1 0x80000003/0x5f1fcde5@0x7ff65ae4a2ad=x4]
+VEH t_ms=31846218 code=0x80000003 flags=0x0 at=IMG+0x131a2ad last_typed_call=XGCreateTextureComputer veh_owner=gfx_extra tid=21284 class=BREAKPOINT(int3; ExceptionAddress = адрес int3, PRECEDENT) flag_names=[-] key=0x7b02bc63 n=4
+VEH bt[12]: PROXY+0xf9a5 <- NTDLL+0xc6e06 <- NTDLL+0xc65a5 <- NTDLL+0x16a48e <- IMG+0x131a2ad <- IMG+0x24740d5 <- IMG+0x2473903 <- IMG+0x3239287 <- IMG+0x221c29c <- IMG+0x2215eca <- KERNEL32+0x2dda7 <- NTDLL+0xc9c6c
+VEH regs rip=IMG+0x131a2ad rsp=0x192d7f9110 rax=0x0 rcx=0x981 rdx=0x0 r8=0x1ed56297e00 r9=0x7ffce2072954 rbx=0x2956 rbp=0x192d7fba00 rsi=0x1ed19480340 rdi=0x2956 eflags=0x246 [rsp]=0x3c00b733aec9b638(no-module) [rsp+8]=0x282(no-module) [rsp+0x70]=0x1ed1ee1aee0 [rsp+0x78]=0x1ed1ee1ae80
+VEH code_bytes start=IMG+0x131a24d len=128 split_at_exception_address=96: 89440a10c5f82805079e7b09c5f829040ae9f7feffff66b8ffffe9eefeffffcccccccc564883ec200fb741104889ce25801f00003d800900007517e8833b620084c0741c488b4e304883c4205ee9210000003d00160000740ae845b2ba03ebe0 | ccebe1e83bb2ba03ebd6cccccccccccccccccc488b0189c283e20783fa027505
+VEH ledger[last 12]: dll=gfx_extra #270 XGCreateTextureComputer tid=24148 t=318398111816 ret=? | #271 XGCreateTextureComputer tid=24148 t=318400739328 ret=? | #272 XGCreateTextureComputer tid=24148 t=318400744805 ret=? | #273 XGCreateTextureComputer tid=24148 t=318401397750 ret=? | #274 XGCreateTextureComputer tid=21284 t=318407850147 ret=? | #275 XGCreateTextureComputer tid=21284 t=318408087616 ret=? | #276 XGCreateTextureComputer tid=21284 t=318408398607 ret=? | #277 XGCreateTextureComputer tid=21284 t=318408500935 ret=? | #278 XGCreateTextureComputer tid=21284 t=318408599312 ret=? | #279 XGCreateTextureComputer tid=21284 t=318408941540 ret=? | #280 XGCreateTextureComputer tid=21284 t=318409115155 ret=? | #281 XGCreateTextureComputer tid=21284 t=318409270966 ret=?
+VEH summary: distinct=2 dropped=0 [0x000006d9/0x60b2b227@0x7ffd938556ca=x1 0x80000003/0x7b02bc63@0x7ff65ae4a2ad=x4]
+VEH t_ms=31846218 code=0x80000003 flags=0x0 at=IMG+0x131a2ad last_typed_call=XMemMapPhysicalPages veh_owner=alloc_shim tid=21284 class=BREAKPOINT(int3; ExceptionAddress = адрес int3, PRECEDENT) flag_names=[-] key=0x7c53edb9 n=4
+VEH bt[12]: PROXY+0x12afb <- NTDLL+0xc6e06 <- NTDLL+0xc65a5 <- NTDLL+0x16a48e <- IMG+0x131a2ad <- IMG+0x24740d5 <- IMG+0x2473903 <- IMG+0x3239287 <- IMG+0x221c29c <- IMG+0x2215eca <- KERNEL32+0x2dda7 <- NTDLL+0xc9c6c
+VEH regs rip=IMG+0x131a2ad rsp=0x192d7f9110 rax=0x0 rcx=0x981 rdx=0x0 r8=0x1ed56297e00 r9=0x7ffce2072954 rbx=0x2956 rbp=0x192d7fba00 rsi=0x1ed19480340 rdi=0x2956 eflags=0x246 [rsp]=0x3c00b733aec9b638(no-module) [rsp+8]=0x282(no-module) [rsp+0x70]=0x1ed1ee1aee0 [rsp+0x78]=0x1ed1ee1ae80
+VEH code_bytes start=IMG+0x131a24d len=128 split_at_exception_address=96: 89440a10c5f82805079e7b09c5f829040ae9f7feffff66b8ffffe9eefeffffcccccccc564883ec200fb741104889ce25801f00003d800900007517e8833b620084c0741c488b4e304883c4205ee9210000003d00160000740ae845b2ba03ebe0 | ccebe1e83bb2ba03ebd6cccccccccccccccccc488b0189c283e20783fa027505
+VEH ledger[last 12]: dll=alloc_shim #37928 XMemMapPhysicalPages tid=21284 t=318462392876 ret=0x1 | #37929 XMemMapPhysicalPages tid=21284 t=318462393082 ret=0x1 | #37930 XMemMapPhysicalPages tid=21284 t=318462393311 ret=0x1 | #37931 XMemMapPhysicalPages tid=21284 t=318462393523 ret=0x1 | #37932 XMemMapPhysicalPages tid=21284 t=318462393731 ret=0x1 | #37933 XMemMapPhysicalPages tid=21284 t=318462393936 ret=0x1 | #37934 XMemMapPhysicalPages tid=21284 t=318462394142 ret=0x1 | #37935 XMemMapPhysicalPages tid=21284 t=318462396969 ret=0x1 | #37936 XMemMapPhysicalPages tid=21284 t=318462397186 ret=0x1 | #37937 XMemMapPhysicalPages tid=21284 t=318462397397 ret=0x1 | #37938 XMemMapPhysicalPages tid=21284 t=318462397606 ret=0x1 | #37939 XMemMapPhysicalPages tid=21284 t=318462397812 ret=0x1
+VEH summary: distinct=5 dropped=0 [0xe0000001/0xde45a661@0x7ffd938556ca=x3 0x80000003/0x9803cc70@0x7ff65b82336c=x1 0x80000003/0x38fe9266@0x7ff65bfaaf2d=x1 0x000006d9/0x6203e37d@0x7ffd938556ca=x1 0x80000003/0x7c53edb9@0x7ff65ae4a2ad=x4]
+VEH skip console assert t_ms=31846218 at=IMG+0x131a2ad -> rip=IMG+0x131a2ae (flags: RTC_MARK_SKIP_ASSERT=1)
+SRVANOM nullres dest=0x1fada85fa60 desc=[ 0x78 0x4 0x1688 0x0 0x0 0x1 0x1 0x0 0x0 0x0 0x3 0x1ed ] t_ms=31848796
+SRVANOM nullres dest=0x1fada85fa80 desc=[ 0x77 0x4 0x1688 0x0 0x0 0x1 0x0 0x0 0x0 0x0 0x3 0x1ed ] t_ms=31848796
+SRVANOM nullres dest=0x1fada860220 desc=[ 0x73 0x4 0x1688 0x0 0x0 0x1 0x0 0x0 0x0 0x0 0x3 0x1ed ] t_ms=31848796
+SRVANOM nullres dest=0x1fada861740 desc=[ 0x78 0x4 0x1688 0x0 0x0 0x1 0x1 0x0 0x0 0x0 0x3 0x1ed ] t_ms=31848796
+SRVANOM nullres dest=0x1fada861760 desc=[ 0x77 0x4 0x1688 0x0 0x0 0x1 0x0 0x0 0x0 0x0 0x3 0x1ed ] t_ms=31848796
+SRVANOM nullres dest=0x1fada8648a0 desc=[ 0x56 0x4 0x1688 0x0 0x0 0x1 0x0 0x0 0x0 0x0 0x3 0x1ed ] t_ms=31848796
+VEH t_ms=31848828 code=0x80000003 flags=0x0 at=IMG+0x2474606 last_typed_call=none veh_owner=chad_x tid=26264 class=BREAKPOINT(int3; ExceptionAddress = адрес int3, PRECEDENT) flag_names=[-] key=0xa647b452 n=1
+VEH bt[18]: PROXY+0xbfb7 <- NTDLL+0xc6e06 <- NTDLL+0xc65a5 <- NTDLL+0x16a48e <- IMG+0x2474606 <- IMG+0x4e9b68d <- IMG+0xba37bd <- IMG+0x248411d <- IMG+0xce03df <- IMG+0xce039d <- IMG+0x120cf6 <- IMG+0x4fd1b76 <- IMG+0x4fd1ae5 <- IMG+0x23cf247 <- IMG+0x23cf104 <- IMG+0x2215eca <- KERNEL32+0x2dda7 <- NTDLL+0xc9c6c
+VEH regs rip=IMG+0x2474606 rsp=0x192f3ff960 rax=0x4a276499b2 rcx=0x0 rdx=0x4a32fe7414 r8=0x83 r9=0x7ffef000 rbx=0x887a0005 rbp=0x1 rsi=0x887a0005 rdi=0x99c eflags=0x297 [rsp]=ucrtbase.dll+0xad01 [rsp+8]=0x2(no-module) [rsp+0x70]=0x100000100000001 [rsp+0x78]=0x1
+VEH code_bytes start=IMG+0x24745a6 len=128 split_at_exception_address=96: 114040c5fc1005a7f24c08c5fc114020c5fc10057af24c08c5fc1100488b0d37572e06488b01c5f877ff9090010000488b0d6caa1605ba03000000488b01ff9020040000488b1517341705488b0d08341705e8a3b7ac034889f1ff15c2f33104 | cc488d0dca311705e89d949202904881c4980000005f5ec3cccce9fbaedaffcc
+VEH ledger[last 12]: dll=chad_x (empty)
+VEH summary: distinct=3 dropped=0 [0x000006d9/0x62757839@0x7ffd938556ca=x1 0x80000003/0x7cc58275@0x7ff65ae4a2ad=x4 0x80000003/0xa647b452@0x7ff65bfa4606=x1]
+VEH t_ms=31848828 code=0x80000003 flags=0x0 at=IMG+0x2474606 last_typed_call=none veh_owner=audio_x tid=26264 class=BREAKPOINT(int3; ExceptionAddress = адрес int3, PRECEDENT) flag_names=[-] key=0x9992d032 n=1
+VEH bt[18]: PROXY+0xdb97 <- NTDLL+0xc6e06 <- NTDLL+0xc65a5 <- NTDLL+0x16a48e <- IMG+0x2474606 <- IMG+0x4e9b68d <- IMG+0xba37bd <- IMG+0x248411d <- IMG+0xce03df <- IMG+0xce039d <- IMG+0x120cf6 <- IMG+0x4fd1b76 <- IMG+0x4fd1ae5 <- IMG+0x23cf247 <- IMG+0x23cf104 <- IMG+0x2215eca <- KERNEL32+0x2dda7 <- NTDLL+0xc9c6c
+VEH regs rip=IMG+0x2474606 rsp=0x192f3ff960 rax=0x4a276499b2 rcx=0x0 rdx=0x4a32fe7414 r8=0x83 r9=0x7ffef000 rbx=0x887a0005 rbp=0x1 rsi=0x887a0005 rdi=0x99c eflags=0x297 [rsp]=ucrtbase.dll+0xad01 [rsp+8]=0x2(no-module) [rsp+0x70]=0x100000100000001 [rsp+0x78]=0x1
+VEH code_bytes start=IMG+0x24745a6 len=128 split_at_exception_address=96: 114040c5fc1005a7f24c08c5fc114020c5fc10057af24c08c5fc1100488b0d37572e06488b01c5f877ff9090010000488b0d6caa1605ba03000000488b01ff9020040000488b1517341705488b0d08341705e8a3b7ac034889f1ff15c2f33104 | cc488d0dca311705e89d949202904881c4980000005f5ec3cccce9fbaedaffcc
+VEH ledger[last 12]: dll=audio_x (empty)
+VEH summary: distinct=3 dropped=0 [0x000006d9/0x55c09419@0x7ffd938556ca=x1 0x80000003/0x70109e55@0x7ff65ae4a2ad=x4 0x80000003/0x9992d032@0x7ff65bfa4606=x1]
+VEH t_ms=31848828 code=0x80000003 flags=0x0 at=IMG+0x2474606 last_typed_call=none veh_owner=apu_x tid=26264 class=BREAKPOINT(int3; ExceptionAddress = адрес int3, PRECEDENT) flag_names=[-] key=0x88a1ffc2 n=1
+VEH bt[18]: PROXY+0x10b27 <- NTDLL+0xc6e06 <- NTDLL+0xc65a5 <- NTDLL+0x16a48e <- IMG+0x2474606 <- IMG+0x4e9b68d <- IMG+0xba37bd <- IMG+0x248411d <- IMG+0xce03df <- IMG+0xce039d <- IMG+0x120cf6 <- IMG+0x4fd1b76 <- IMG+0x4fd1ae5 <- IMG+0x23cf247 <- IMG+0x23cf104 <- IMG+0x2215eca <- KERNEL32+0x2dda7 <- NTDLL+0xc9c6c
+VEH regs rip=IMG+0x2474606 rsp=0x192f3ff960 rax=0x4a276499b2 rcx=0x0 rdx=0x4a32fe7414 r8=0x83 r9=0x7ffef000 rbx=0x887a0005 rbp=0x1 rsi=0x887a0005 rdi=0x99c eflags=0x297 [rsp]=ucrtbase.dll+0xad01 [rsp+8]=0x2(no-module) [rsp+0x70]=0x100000100000001 [rsp+0x78]=0x1
+VEH code_bytes start=IMG+0x24745a6 len=128 split_at_exception_address=96: 114040c5fc1005a7f24c08c5fc114020c5fc10057af24c08c5fc1100488b0d37572e06488b01c5f877ff9090010000488b0d6caa1605ba03000000488b01ff9020040000488b1517341705488b0d08341705e8a3b7ac034889f1ff15c2f33104 | cc488d0dca311705e89d949202904881c4980000005f5ec3cccce9fbaedaffcc
+VEH ledger[last 12]: dll=apu_x (empty)
+VEH summary: distinct=3 dropped=0 [0x000006d9/0x44cfc3a9@0x7ffd938556ca=x1 0x80000003/0x5f1fcde5@0x7ff65ae4a2ad=x4 0x80000003/0x88a1ffc2@0x7ff65bfa4606=x1]
+VEH t_ms=31848828 code=0x80000003 flags=0x0 at=IMG+0x2474606 last_typed_call=XGCreateTextureComputer veh_owner=gfx_extra tid=26264 class=BREAKPOINT(int3; ExceptionAddress = адрес int3, PRECEDENT) flag_names=[-] key=0xa484ee40 n=1
+VEH bt[18]: PROXY+0xf9a5 <- NTDLL+0xc6e06 <- NTDLL+0xc65a5 <- NTDLL+0x16a48e <- IMG+0x2474606 <- IMG+0x4e9b68d <- IMG+0xba37bd <- IMG+0x248411d <- IMG+0xce03df <- IMG+0xce039d <- IMG+0x120cf6 <- IMG+0x4fd1b76 <- IMG+0x4fd1ae5 <- IMG+0x23cf247 <- IMG+0x23cf104 <- IMG+0x2215eca <- KERNEL32+0x2dda7 <- NTDLL+0xc9c6c
+VEH regs rip=IMG+0x2474606 rsp=0x192f3ff960 rax=0x4a276499b2 rcx=0x0 rdx=0x4a32fe7414 r8=0x83 r9=0x7ffef000 rbx=0x887a0005 rbp=0x1 rsi=0x887a0005 rdi=0x99c eflags=0x297 [rsp]=ucrtbase.dll+0xad01 [rsp+8]=0x2(no-module) [rsp+0x70]=0x100000100000001 [rsp+0x78]=0x1
+VEH code_bytes start=IMG+0x24745a6 len=128 split_at_exception_address=96: 114040c5fc1005a7f24c08c5fc114020c5fc10057af24c08c5fc1100488b0d37572e06488b01c5f877ff9090010000488b0d6caa1605ba03000000488b01ff9020040000488b1517341705488b0d08341705e8a3b7ac034889f1ff15c2f33104 | cc488d0dca311705e89d949202904881c4980000005f5ec3cccce9fbaedaffcc
+VEH ledger[last 12]: dll=gfx_extra #270 XGCreateTextureComputer tid=24148 t=318398111816 ret=? | #271 XGCreateTextureComputer tid=24148 t=318400739328 ret=? | #272 XGCreateTextureComputer tid=24148 t=318400744805 ret=? | #273 XGCreateTextureComputer tid=24148 t=318401397750 ret=? | #274 XGCreateTextureComputer tid=21284 t=318407850147 ret=? | #275 XGCreateTextureComputer tid=21284 t=318408087616 ret=? | #276 XGCreateTextureComputer tid=21284 t=318408398607 ret=? | #277 XGCreateTextureComputer tid=21284 t=318408500935 ret=? | #278 XGCreateTextureComputer tid=21284 t=318408599312 ret=? | #279 XGCreateTextureComputer tid=21284 t=318408941540 ret=? | #280 XGCreateTextureComputer tid=21284 t=318409115155 ret=? | #281 XGCreateTextureComputer tid=21284 t=318409270966 ret=?
+VEH summary: distinct=3 dropped=0 [0x000006d9/0x60b2b227@0x7ffd938556ca=x1 0x80000003/0x7b02bc63@0x7ff65ae4a2ad=x4 0x80000003/0xa484ee40@0x7ff65bfa4606=x1]
+VEH t_ms=31848828 code=0x80000003 flags=0x0 at=IMG+0x2474606 last_typed_call=XMemMapPhysicalPages veh_owner=alloc_shim tid=26264 class=BREAKPOINT(int3; ExceptionAddress = адрес int3, PRECEDENT) flag_names=[-] key=0xa5d61f96 n=1
+VEH bt[18]: PROXY+0x12afb <- NTDLL+0xc6e06 <- NTDLL+0xc65a5 <- NTDLL+0x16a48e <- IMG+0x2474606 <- IMG+0x4e9b68d <- IMG+0xba37bd <- IMG+0x248411d <- IMG+0xce03df <- IMG+0xce039d <- IMG+0x120cf6 <- IMG+0x4fd1b76 <- IMG+0x4fd1ae5 <- IMG+0x23cf247 <- IMG+0x23cf104 <- IMG+0x2215eca <- KERNEL32+0x2dda7 <- NTDLL+0xc9c6c
+VEH regs rip=IMG+0x2474606 rsp=0x192f3ff960 rax=0x4a276499b2 rcx=0x0 rdx=0x4a32fe7414 r8=0x83 r9=0x7ffef000 rbx=0x887a0005 rbp=0x1 rsi=0x887a0005 rdi=0x99c eflags=0x297 [rsp]=ucrtbase.dll+0xad01 [rsp+8]=0x2(no-module) [rsp+0x70]=0x100000100000001 [rsp+0x78]=0x1
+VEH code_bytes start=IMG+0x24745a6 len=128 split_at_exception_address=96: 114040c5fc1005a7f24c08c5fc114020c5fc10057af24c08c5fc1100488b0d37572e06488b01c5f877ff9090010000488b0d6caa1605ba03000000488b01ff9020040000488b1517341705488b0d08341705e8a3b7ac034889f1ff15c2f33104 | cc488d0dca311705e89d949202904881c4980000005f5ec3cccce9fbaedaffcc
+VEH ledger[last 12]: dll=alloc_shim #54633 XMemMapPhysicalPages tid=21284 t=318482005519 ret=0x1 | #54634 XMemMapPhysicalPages tid=21284 t=318482005773 ret=0x1 | #54635 XMemMapPhysicalPages tid=21284 t=318482006025 ret=0x1 | #54636 XMemMapPhysicalPages tid=21284 t=318482006278 ret=0x1 | #54637 XMemMapPhysicalPages tid=21284 t=318482006540 ret=0x1 | #54638 XMemMapPhysicalPages tid=21284 t=318482006796 ret=0x1 | #54639 XMemMapPhysicalPages tid=21284 t=318482007046 ret=0x1 | #54640 XMemMapPhysicalPages tid=21284 t=318482007296 ret=0x1 | #54641 XMemMapPhysicalPages tid=21284 t=318482007548 ret=0x1 | #54642 XMemMapPhysicalPages tid=21284 t=318482007801 ret=0x1 | #54643 XMemMapPhysicalPages tid=21284 t=318482008051 ret=0x1 | #54644 XMemMapPhysicalPages tid=21284 t=318482008301 ret=0x1
+VEH summary: distinct=6 dropped=0 [0xe0000001/0xde45a661@0x7ffd938556ca=x3 0x80000003/0x9803cc70@0x7ff65b82336c=x1 0x80000003/0x38fe9266@0x7ff65bfaaf2d=x1 0x000006d9/0x6203e37d@0x7ffd938556ca=x1 0x80000003/0x7c53edb9@0x7ff65ae4a2ad=x4 0x80000003/0xa5d61f96@0x7ff65bfa4606=x1]
+PSO THREAD WALL at=IMG+0x2474606 rva=0x2474606 tid=26264 ring:[(empty)]
+DEVREMOVED at=IMG+0x2474606 reason=0x887a0001 t_ms=31848828 tid=26264
+VEH t_ms=31848828 code=0x80000003 flags=0x0 at=IMG+0x2474606 last_typed_call=D3D12SerializeVersionedRootSignature veh_owner=gfx_x tid=26264 class=BREAKPOINT(int3; ExceptionAddress = адрес int3, PRECEDENT) flag_names=[-] key=0x2007f530 n=1
+VEH bt[18]: PROXY+0x60095 <- NTDLL+0xc6e06 <- NTDLL+0xc65a5 <- NTDLL+0x16a48e <- IMG+0x2474606 <- IMG+0x4e9b68d <- IMG+0xba37bd <- IMG+0x248411d <- IMG+0xce03df <- IMG+0xce039d <- IMG+0x120cf6 <- IMG+0x4fd1b76 <- IMG+0x4fd1ae5 <- IMG+0x23cf247 <- IMG+0x23cf104 <- IMG+0x2215eca <- KERNEL32+0x2dda7 <- NTDLL+0xc9c6c
+VEH regs rip=IMG+0x2474606 rsp=0x192f3ff960 rax=0x4a276499b2 rcx=0x0 rdx=0x4a32fe7414 r8=0x83 r9=0x7ffef000 rbx=0x887a0005 rbp=0x1 rsi=0x887a0005 rdi=0x99c eflags=0x297 [rsp]=ucrtbase.dll+0xad01 [rsp+8]=0x2(no-module) [rsp+0x70]=0x100000100000001 [rsp+0x78]=0x1
+VEH code_bytes start=IMG+0x24745a6 len=128 split_at_exception_address=96: 114040c5fc1005a7f24c08c5fc114020c5fc10057af24c08c5fc1100488b0d37572e06488b01c5f877ff9090010000488b0d6caa1605ba03000000488b01ff9020040000488b1517341705488b0d08341705e8a3b7ac034889f1ff15c2f33104 | cc488d0dca311705e89d949202904881c4980000005f5ec3cccce9fbaedaffcc
+VEH ledger[last 12]: dll=gfx_x #97 D3D12SerializeVersionedRootSignature tid=10024 t=318036379674 ret=0x0 | #98 D3D12SerializeVersionedRootSignature tid=10024 t=318036515374 ret=0x0 | #99 D3D12SerializeVersionedRootSignature tid=10024 t=318036832407 ret=0x0 | #100 D3D12SerializeVersionedRootSignature tid=10024 t=318036842125 ret=0x0 | #101 D3D12SerializeVersionedRootSignature tid=10024 t=318036851429 ret=0x0 | #102 D3D12SerializeVersionedRootSignature tid=10024 t=318036999923 ret=0x0 | #103 D3D12SerializeVersionedRootSignature tid=10024 t=318037011246 ret=0x0 | #104 D3D12SerializeVersionedRootSignature tid=10024 t=318037029542 ret=0x0 | #105 D3D12SerializeVersionedRootSignature tid=10024 t=318037039193 ret=0x0 | #106 D3D12SerializeVersionedRootSignature tid=10024 t=318037048539 ret=0x0 | #107 D3D12SerializeVersionedRootSignature tid=10024 t=318037056624 ret=0x0 | #108 D3D12SerializeVersionedRootSignature tid=10024 t=318037113342 ret=0x0
+VEH summary: distinct=3 dropped=0 [0xe0000001/0x58777bfb@0x7ffd938556ca=x3 0x000006d9/0xdc35b917@0x7ffd938556ca=x1 0x80000003/0x2007f530@0x7ff65bfa4606=x1]
+UEF reached t_ms=31848828 (no frame handler handled it) code=0x80000003 flags=0x0 at=IMG+0x2474606 last_typed_call=none veh_owner=chad_x tid=26264
+UEF reached t_ms=31848828 (no frame handler handled it) code=0x80000003 flags=0x0 at=IMG+0x2474606 last_typed_call=none veh_owner=audio_x tid=26264
+UEF reached t_ms=31848828 (no frame handler handled it) code=0x80000003 flags=0x0 at=IMG+0x2474606 last_typed_call=none veh_owner=apu_x tid=26264
+UEF reached t_ms=31848828 (no frame handler handled it) code=0x80000003 flags=0x0 at=IMG+0x2474606 last_typed_call=XGCreateTextureComputer veh_owner=gfx_extra tid=26264
+VEH t_ms=31849015 code=0xc0000005 flags=0x0 at=NTDLL+0x43aef last_typed_call=none veh_owner=chad_x tid=26240 class=ACCESS_VIOLATION flag_names=[-] key=0x3d92f825 n=1
+VEH bt[25]: PROXY+0xbfb7 <- NTDLL+0xc6e06 <- NTDLL+0xc65a5 <- NTDLL+0x16a48e <- NTDLL+0x43aef <- NTDLL+0x4395a <- NTDLL+0x430d2 <- NTDLL+0x429ae <- NTDLL+0x40969 <- NTDLL+0xea7b0 <- NTDLL+0x45828 <- NTDLL+0x44b7e <- NTDLL+0x4851a <- NTDLL+0xe5ae6 <- KERNEL32+0xd024 <- dbgcore.DLL+0x122bb <- dbgcore.DLL+0x113c1 <- dbgcore.DLL+0x1711b <- dbgcore.DLL+0x1b592 <- dbgcore.DLL+0xf638 <- dbgcore.DLL+0xfc5c <- IMG+0x55e971a <- IMG+0x55e8b9f <- KERNEL32+0x2dda7 <- NTDLL+0xc9c6c
+VEH regs rip=NTDLL+0x43aef rsp=0x192d5fcb10 rax=0x1f2069212e2 rcx=0x1f158010000 rdx=0x0 r8=0x2 r9=0x74a0 rbx=0x0 rbp=0xffffffff rsi=0x192d5fcc68 rdi=0x1f158010000 eflags=0x10206 [rsp]=unreadable [rsp+8]=unreadable [rsp+0x70]=0x1fc994cf308 [rsp+0x78]=0x192d5fcc68
+VEH av kind=read target=0x1f2069212e6
+VEH code_bytes start=NTDLL+0x43a8f len=128 split_at_exception_address=96: 60488b0511bb1a004833c448894424504c8bbc24b00000004d8bf1448b490c458bd8488bf94183f9200f8251010000837904200f824701000033dbbdffffffff4885d20f855c0100008b411085c00f84d60100004803c74885c00f84ca010000 | 448b40044585c00f84bd0100008b570c418bc8448b480848c1e104483bcd7709
+VEH ledger[last 12]: dll=chad_x (empty)
+VEH summary: distinct=4 dropped=0 [0x000006d9/0x62757839@0x7ffd938556ca=x1 0x80000003/0x7cc58275@0x7ff65ae4a2ad=x4 0x80000003/0xa647b452@0x7ff65bfa4606=x1 0xc0000005/0x3d92f825@0x7ffd96233aef=x1]
+VEH t_ms=31849015 code=0xc0000005 flags=0x0 at=NTDLL+0x43aef last_typed_call=none veh_owner=audio_x tid=26240 class=ACCESS_VIOLATION flag_names=[-] key=0x30de1405 n=1
+VEH bt[25]: PROXY+0xdb97 <- NTDLL+0xc6e06 <- NTDLL+0xc65a5 <- NTDLL+0x16a48e <- NTDLL+0x43aef <- NTDLL+0x4395a <- NTDLL+0x430d2 <- NTDLL+0x429ae <- NTDLL+0x40969 <- NTDLL+0xea7b0 <- NTDLL+0x45828 <- NTDLL+0x44b7e <- NTDLL+0x4851a <- NTDLL+0xe5ae6 <- KERNEL32+0xd024 <- dbgcore.DLL+0x122bb <- dbgcore.DLL+0x113c1 <- dbgcore.DLL+0x1711b <- dbgcore.DLL+0x1b592 <- dbgcore.DLL+0xf638 <- dbgcore.DLL+0xfc5c <- IMG+0x55e971a <- IMG+0x55e8b9f <- KERNEL32+0x2dda7 <- NTDLL+0xc9c6c
+VEH regs rip=NTDLL+0x43aef rsp=0x192d5fcb10 rax=0x1f2069212e2 rcx=0x1f158010000 rdx=0x0 r8=0x2 r9=0x74a0 rbx=0x0 rbp=0xffffffff rsi=0x192d5fcc68 rdi=0x1f158010000 eflags=0x10206 [rsp]=unreadable [rsp+8]=unreadable [rsp+0x70]=0x1fc994cf308 [rsp+0x78]=0x192d5fcc68
+VEH av kind=read target=0x1f2069212e6
+VEH code_bytes start=NTDLL+0x43a8f len=128 split_at_exception_address=96: 60488b0511bb1a004833c448894424504c8bbc24b00000004d8bf1448b490c458bd8488bf94183f9200f8251010000837904200f824701000033dbbdffffffff4885d20f855c0100008b411085c00f84d60100004803c74885c00f84ca010000 | 448b40044585c00f84bd0100008b570c418bc8448b480848c1e104483bcd7709
+VEH ledger[last 12]: dll=audio_x (empty)
+VEH summary: distinct=4 dropped=0 [0x000006d9/0x55c09419@0x7ffd938556ca=x1 0x80000003/0x70109e55@0x7ff65ae4a2ad=x4 0x80000003/0x9992d032@0x7ff65bfa4606=x1 0xc0000005/0x30de1405@0x7ffd96233aef=x1]
+VEH t_ms=31849015 code=0xc0000005 flags=0x0 at=NTDLL+0x43aef last_typed_call=none veh_owner=apu_x tid=26240 class=ACCESS_VIOLATION flag_names=[-] key=0x1fed4395 n=1
+VEH bt[25]: PROXY+0x10b27 <- NTDLL+0xc6e06 <- NTDLL+0xc65a5 <- NTDLL+0x16a48e <- NTDLL+0x43aef <- NTDLL+0x4395a <- NTDLL+0x430d2 <- NTDLL+0x429ae <- NTDLL+0x40969 <- NTDLL+0xea7b0 <- NTDLL+0x45828 <- NTDLL+0x44b7e <- NTDLL+0x4851a <- NTDLL+0xe5ae6 <- KERNEL32+0xd024 <- dbgcore.DLL+0x122bb <- dbgcore.DLL+0x113c1 <- dbgcore.DLL+0x1711b <- dbgcore.DLL+0x1b592 <- dbgcore.DLL+0xf638 <- dbgcore.DLL+0xfc5c <- IMG+0x55e971a <- IMG+0x55e8b9f <- KERNEL32+0x2dda7 <- NTDLL+0xc9c6c
+VEH regs rip=NTDLL+0x43aef rsp=0x192d5fcb10 rax=0x1f2069212e2 rcx=0x1f158010000 rdx=0x0 r8=0x2 r9=0x74a0 rbx=0x0 rbp=0xffffffff rsi=0x192d5fcc68 rdi=0x1f158010000 eflags=0x10206 [rsp]=unreadable [rsp+8]=unreadable [rsp+0x70]=0x1fc994cf308 [rsp+0x78]=0x192d5fcc68
+VEH av kind=read target=0x1f2069212e6
+VEH code_bytes start=NTDLL+0x43a8f len=128 split_at_exception_address=96: 60488b0511bb1a004833c448894424504c8bbc24b00000004d8bf1448b490c458bd8488bf94183f9200f8251010000837904200f824701000033dbbdffffffff4885d20f855c0100008b411085c00f84d60100004803c74885c00f84ca010000 | 448b40044585c00f84bd0100008b570c418bc8448b480848c1e104483bcd7709
+VEH ledger[last 12]: dll=apu_x (empty)
+VEH summary: distinct=4 dropped=0 [0x000006d9/0x44cfc3a9@0x7ffd938556ca=x1 0x80000003/0x5f1fcde5@0x7ff65ae4a2ad=x4 0x80000003/0x88a1ffc2@0x7ff65bfa4606=x1 0xc0000005/0x1fed4395@0x7ffd96233aef=x1]
+VEH t_ms=31849015 code=0xc0000005 flags=0x0 at=NTDLL+0x43aef last_typed_call=XGCreateTextureComputer veh_owner=gfx_extra tid=26240 class=ACCESS_VIOLATION flag_names=[-] key=0x3bd03213 n=1
+VEH bt[25]: PROXY+0xf9a5 <- NTDLL+0xc6e06 <- NTDLL+0xc65a5 <- NTDLL+0x16a48e <- NTDLL+0x43aef <- NTDLL+0x4395a <- NTDLL+0x430d2 <- NTDLL+0x429ae <- NTDLL+0x40969 <- NTDLL+0xea7b0 <- NTDLL+0x45828 <- NTDLL+0x44b7e <- NTDLL+0x4851a <- NTDLL+0xe5ae6 <- KERNEL32+0xd024 <- dbgcore.DLL+0x122bb <- dbgcore.DLL+0x113c1 <- dbgcore.DLL+0x1711b <- dbgcore.DLL+0x1b592 <- dbgcore.DLL+0xf638 <- dbgcore.DLL+0xfc5c <- IMG+0x55e971a <- IMG+0x55e8b9f <- KERNEL32+0x2dda7 <- NTDLL+0xc9c6c
+VEH regs rip=NTDLL+0x43aef rsp=0x192d5fcb10 rax=0x1f2069212e2 rcx=0x1f158010000 rdx=0x0 r8=0x2 r9=0x74a0 rbx=0x0 rbp=0xffffffff rsi=0x192d5fcc68 rdi=0x1f158010000 eflags=0x10206 [rsp]=unreadable [rsp+8]=unreadable [rsp+0x70]=0x1fc994cf308 [rsp+0x78]=0x192d5fcc68
+VEH av kind=read target=0x1f2069212e6
+VEH code_bytes start=NTDLL+0x43a8f len=128 split_at_exception_address=96: 60488b0511bb1a004833c448894424504c8bbc24b00000004d8bf1448b490c458bd8488bf94183f9200f8251010000837904200f824701000033dbbdffffffff4885d20f855c0100008b411085c00f84d60100004803c74885c00f84ca010000 | 448b40044585c00f84bd0100008b570c418bc8448b480848c1e104483bcd7709
+VEH ledger[last 12]: dll=gfx_extra #270 XGCreateTextureComputer tid=24148 t=318398111816 ret=? | #271 XGCreateTextureComputer tid=24148 t=318400739328 ret=? | #272 XGCreateTextureComputer tid=24148 t=318400744805 ret=? | #273 XGCreateTextureComputer tid=24148 t=318401397750 ret=? | #274 XGCreateTextureComputer tid=21284 t=318407850147 ret=? | #275 XGCreateTextureComputer tid=21284 t=318408087616 ret=? | #276 XGCreateTextureComputer tid=21284 t=318408398607 ret=? | #277 XGCreateTextureComputer tid=21284 t=318408500935 ret=? | #278 XGCreateTextureComputer tid=21284 t=318408599312 ret=? | #279 XGCreateTextureComputer tid=21284 t=318408941540 ret=? | #280 XGCreateTextureComputer tid=21284 t=318409115155 ret=? | #281 XGCreateTextureComputer tid=21284 t=318409270966 ret=?
+VEH summary: distinct=4 dropped=0 [0x000006d9/0x60b2b227@0x7ffd938556ca=x1 0x80000003/0x7b02bc63@0x7ff65ae4a2ad=x4 0x80000003/0xa484ee40@0x7ff65bfa4606=x1 0xc0000005/0x3bd03213@0x7ffd96233aef=x1]
+VEH t_ms=31849015 code=0xc0000005 flags=0x0 at=NTDLL+0x43aef last_typed_call=XMemMapPhysicalPages veh_owner=alloc_shim tid=26240 class=ACCESS_VIOLATION flag_names=[-] key=0x3d216369 n=1
+VEH bt[25]: PROXY+0x12afb <- NTDLL+0xc6e06 <- NTDLL+0xc65a5 <- NTDLL+0x16a48e <- NTDLL+0x43aef <- NTDLL+0x4395a <- NTDLL+0x430d2 <- NTDLL+0x429ae <- NTDLL+0x40969 <- NTDLL+0xea7b0 <- NTDLL+0x45828 <- NTDLL+0x44b7e <- NTDLL+0x4851a <- NTDLL+0xe5ae6 <- KERNEL32+0xd024 <- dbgcore.DLL+0x122bb <- dbgcore.DLL+0x113c1 <- dbgcore.DLL+0x1711b <- dbgcore.DLL+0x1b592 <- dbgcore.DLL+0xf638 <- dbgcore.DLL+0xfc5c <- IMG+0x55e971a <- IMG+0x55e8b9f <- KERNEL32+0x2dda7 <- NTDLL+0xc9c6c
+VEH regs rip=NTDLL+0x43aef rsp=0x192d5fcb10 rax=0x1f2069212e2 rcx=0x1f158010000 rdx=0x0 r8=0x2 r9=0x74a0 rbx=0x0 rbp=0xffffffff rsi=0x192d5fcc68 rdi=0x1f158010000 eflags=0x10206 [rsp]=unreadable [rsp+8]=unreadable [rsp+0x70]=0x1fc994cf308 [rsp+0x78]=0x192d5fcc68
+VEH av kind=read target=0x1f2069212e6
+VEH code_bytes start=NTDLL+0x43a8f len=128 split_at_exception_address=96: 60488b0511bb1a004833c448894424504c8bbc24b00000004d8bf1448b490c458bd8488bf94183f9200f8251010000837904200f824701000033dbbdffffffff4885d20f855c0100008b411085c00f84d60100004803c74885c00f84ca010000 | 448b40044585c00f84bd0100008b570c418bc8448b480848c1e104483bcd7709
+VEH ledger[last 12]: dll=alloc_shim #54633 XMemMapPhysicalPages tid=21284 t=318482005519 ret=0x1 | #54634 XMemMapPhysicalPages tid=21284 t=318482005773 ret=0x1 | #54635 XMemMapPhysicalPages tid=21284 t=318482006025 ret=0x1 | #54636 XMemMapPhysicalPages tid=21284 t=318482006278 ret=0x1 | #54637 XMemMapPhysicalPages tid=21284 t=318482006540 ret=0x1 | #54638 XMemMapPhysicalPages tid=21284 t=318482006796 ret=0x1 | #54639 XMemMapPhysicalPages tid=21284 t=318482007046 ret=0x1 | #54640 XMemMapPhysicalPages tid=21284 t=318482007296 ret=0x1 | #54641 XMemMapPhysicalPages tid=21284 t=318482007548 ret=0x1 | #54642 XMemMapPhysicalPages tid=21284 t=318482007801 ret=0x1 | #54643 XMemMapPhysicalPages tid=21284 t=318482008051 ret=0x1 | #54644 XMemMapPhysicalPages tid=21284 t=318482008301 ret=0x1
+VEH summary: distinct=7 dropped=0 [0xe0000001/0xde45a661@0x7ffd938556ca=x3 0x80000003/0x9803cc70@0x7ff65b82336c=x1 0x80000003/0x38fe9266@0x7ff65bfaaf2d=x1 0x000006d9/0x6203e37d@0x7ffd938556ca=x1 0x80000003/0x7c53edb9@0x7ff65ae4a2ad=x4 0x80000003/0xa5d61f96@0x7ff65bfa4606=x1 0xc0000005/0x3d216369@0x7ffd96233aef=x1]
+VEH t_ms=31849015 code=0xc0000005 flags=0x0 at=NTDLL+0x43aef last_typed_call=D3D12SerializeVersionedRootSignature veh_owner=gfx_x tid=26240 class=ACCESS_VIOLATION flag_names=[-] key=0xb7533903 n=1
+VEH bt[25]: PROXY+0x60095 <- NTDLL+0xc6e06 <- NTDLL+0xc65a5 <- NTDLL+0x16a48e <- NTDLL+0x43aef <- NTDLL+0x4395a <- NTDLL+0x430d2 <- NTDLL+0x429ae <- NTDLL+0x40969 <- NTDLL+0xea7b0 <- NTDLL+0x45828 <- NTDLL+0x44b7e <- NTDLL+0x4851a <- NTDLL+0xe5ae6 <- KERNEL32+0xd024 <- dbgcore.DLL+0x122bb <- dbgcore.DLL+0x113c1 <- dbgcore.DLL+0x1711b <- dbgcore.DLL+0x1b592 <- dbgcore.DLL+0xf638 <- dbgcore.DLL+0xfc5c <- IMG+0x55e971a <- IMG+0x55e8b9f <- KERNEL32+0x2dda7 <- NTDLL+0xc9c6c
+VEH regs rip=NTDLL+0x43aef rsp=0x192d5fcb10 rax=0x1f2069212e2 rcx=0x1f158010000 rdx=0x0 r8=0x2 r9=0x74a0 rbx=0x0 rbp=0xffffffff rsi=0x192d5fcc68 rdi=0x1f158010000 eflags=0x10206 [rsp]=unreadable [rsp+8]=unreadable [rsp+0x70]=0x1fc994cf308 [rsp+0x78]=0x192d5fcc68
+VEH av kind=read target=0x1f2069212e6
+VEH code_bytes start=NTDLL+0x43a8f len=128 split_at_exception_address=96: 60488b0511bb1a004833c448894424504c8bbc24b00000004d8bf1448b490c458bd8488bf94183f9200f8251010000837904200f824701000033dbbdffffffff4885d20f855c0100008b411085c00f84d60100004803c74885c00f84ca010000 | 448b40044585c00f84bd0100008b570c418bc8448b480848c1e104483bcd7709
+VEH ledger[last 12]: dll=gfx_x #97 D3D12SerializeVersionedRootSignature tid=10024 t=318036379674 ret=0x0 | #98 D3D12SerializeVersionedRootSignature tid=10024 t=318036515374 ret=0x0 | #99 D3D12SerializeVersionedRootSignature tid=10024 t=318036832407 ret=0x0 | #100 D3D12SerializeVersionedRootSignature tid=10024 t=318036842125 ret=0x0 | #101 D3D12SerializeVersionedRootSignature tid=10024 t=318036851429 ret=0x0 | #102 D3D12SerializeVersionedRootSignature tid=10024 t=318036999923 ret=0x0 | #103 D3D12SerializeVersionedRootSignature tid=10024 t=318037011246 ret=0x0 | #104 D3D12SerializeVersionedRootSignature tid=10024 t=318037029542 ret=0x0 | #105 D3D12SerializeVersionedRootSignature tid=10024 t=318037039193 ret=0x0 | #106 D3D12SerializeVersionedRootSignature tid=10024 t=318037048539 ret=0x0 | #107 D3D12SerializeVersionedRootSignature tid=10024 t=318037056624 ret=0x0 | #108 D3D12SerializeVersionedRootSignature tid=10024 t=318037113342 ret=0x0
+VEH summary: distinct=4 dropped=0 [0xe0000001/0x58777bfb@0x7ffd938556ca=x3 0x000006d9/0xdc35b917@0x7ffd938556ca=x1 0x80000003/0x2007f530@0x7ff65bfa4606=x1 0xc0000005/0xb7533903@0x7ffd96233aef=x1]
+VEH t_ms=31849015 code=0xc0000005 flags=0x0 at=NTDLL+0x43aef last_typed_call=none veh_owner=chad_x tid=26240 class=ACCESS_VIOLATION flag_names=[-] key=0x3d92fa2a n=1
+VEH bt[25]: PROXY+0xbfb7 <- NTDLL+0xc6e06 <- NTDLL+0xc65a5 <- NTDLL+0x16a48e <- NTDLL+0x43aef <- NTDLL+0x4395a <- NTDLL+0x430d2 <- NTDLL+0x429ae <- NTDLL+0x40969 <- NTDLL+0xea7b0 <- NTDLL+0x45828 <- NTDLL+0x44b7e <- NTDLL+0x4851a <- NTDLL+0xe5ae6 <- KERNEL32+0xd024 <- dbgcore.DLL+0x1249a <- dbgcore.DLL+0x113e7 <- dbgcore.DLL+0x1711b <- dbgcore.DLL+0x1b592 <- dbgcore.DLL+0xf638 <- dbgcore.DLL+0xfc5c <- IMG+0x55e971a <- IMG+0x55e8b9f <- KERNEL32+0x2dda7 <- NTDLL+0xc9c6c
+VEH regs rip=NTDLL+0x43aef rsp=0x192d5fc8c0 rax=0x1f2069212e2 rcx=0x1f158010000 rdx=0x0 r8=0x2 r9=0x74a0 rbx=0x0 rbp=0xffffffff rsi=0x192d5fca18 rdi=0x1f158010000 eflags=0x10206 [rsp]=0x192d5fc9a0(no-module) [rsp+8]=tsbx.dll+0x233c6 [rsp+0x70]=0x1fc994cf308 [rsp+0x78]=0x192d5fca18
+VEH av kind=read target=0x1f2069212e6
+VEH code_bytes start=NTDLL+0x43a8f len=128 split_at_exception_address=96: 60488b0511bb1a004833c448894424504c8bbc24b00000004d8bf1448b490c458bd8488bf94183f9200f8251010000837904200f824701000033dbbdffffffff4885d20f855c0100008b411085c00f84d60100004803c74885c00f84ca010000 | 448b40044585c00f84bd0100008b570c418bc8448b480848c1e104483bcd7709
+VEH ledger[last 12]: dll=chad_x (empty)
+VEH summary: distinct=5 dropped=0 [0x000006d9/0x62757839@0x7ffd938556ca=x1 0x80000003/0x7cc58275@0x7ff65ae4a2ad=x4 0x80000003/0xa647b452@0x7ff65bfa4606=x1 0xc0000005/0x3d92f825@0x7ffd96233aef=x1 0xc0000005/0x3d92fa2a@0x7ffd96233aef=x1]
+VEH t_ms=31849015 code=0xc0000005 flags=0x0 at=NTDLL+0x43aef last_typed_call=none veh_owner=audio_x tid=26240 class=ACCESS_VIOLATION flag_names=[-] key=0x30de160a n=1
+VEH bt[25]: PROXY+0xdb97 <- NTDLL+0xc6e06 <- NTDLL+0xc65a5 <- NTDLL+0x16a48e <- NTDLL+0x43aef <- NTDLL+0x4395a <- NTDLL+0x430d2 <- NTDLL+0x429ae <- NTDLL+0x40969 <- NTDLL+0xea7b0 <- NTDLL+0x45828 <- NTDLL+0x44b7e <- NTDLL+0x4851a <- NTDLL+0xe5ae6 <- KERNEL32+0xd024 <- dbgcore.DLL+0x1249a <- dbgcore.DLL+0x113e7 <- dbgcore.DLL+0x1711b <- dbgcore.DLL+0x1b592 <- dbgcore.DLL+0xf638 <- dbgcore.DLL+0xfc5c <- IMG+0x55e971a <- IMG+0x55e8b9f <- KERNEL32+0x2dda7 <- NTDLL+0xc9c6c
+VEH regs rip=NTDLL+0x43aef rsp=0x192d5fc8c0 rax=0x1f2069212e2 rcx=0x1f158010000 rdx=0x0 r8=0x2 r9=0x74a0 rbx=0x0 rbp=0xffffffff rsi=0x192d5fca18 rdi=0x1f158010000 eflags=0x10206 [rsp]=0x192d5fc9a0(no-module) [rsp+8]=tsbx.dll+0x233c6 [rsp+0x70]=0x1fc994cf308 [rsp+0x78]=0x192d5fca18
+VEH av kind=read target=0x1f2069212e6
+VEH code_bytes start=NTDLL+0x43a8f len=128 split_at_exception_address=96: 60488b0511bb1a004833c448894424504c8bbc24b00000004d8bf1448b490c458bd8488bf94183f9200f8251010000837904200f824701000033dbbdffffffff4885d20f855c0100008b411085c00f84d60100004803c74885c00f84ca010000 | 448b40044585c00f84bd0100008b570c418bc8448b480848c1e104483bcd7709
+VEH ledger[last 12]: dll=audio_x (empty)
+VEH summary: distinct=5 dropped=0 [0x000006d9/0x55c09419@0x7ffd938556ca=x1 0x80000003/0x70109e55@0x7ff65ae4a2ad=x4 0x80000003/0x9992d032@0x7ff65bfa4606=x1 0xc0000005/0x30de1405@0x7ffd96233aef=x1 0xc0000005/0x30de160a@0x7ffd96233aef=x1]
+VEH t_ms=31849015 code=0xc0000005 flags=0x0 at=NTDLL+0x43aef last_typed_call=none veh_owner=apu_x tid=26240 class=ACCESS_VIOLATION flag_names=[-] key=0x1fed459a n=1
+VEH bt[25]: PROXY+0x10b27 <- NTDLL+0xc6e06 <- NTDLL+0xc65a5 <- NTDLL+0x16a48e <- NTDLL+0x43aef <- NTDLL+0x4395a <- NTDLL+0x430d2 <- NTDLL+0x429ae <- NTDLL+0x40969 <- NTDLL+0xea7b0 <- NTDLL+0x45828 <- NTDLL+0x44b7e <- NTDLL+0x4851a <- NTDLL+0xe5ae6 <- KERNEL32+0xd024 <- dbgcore.DLL+0x1249a <- dbgcore.DLL+0x113e7 <- dbgcore.DLL+0x1711b <- dbgcore.DLL+0x1b592 <- dbgcore.DLL+0xf638 <- dbgcore.DLL+0xfc5c <- IMG+0x55e971a <- IMG+0x55e8b9f <- KERNEL32+0x2dda7 <- NTDLL+0xc9c6c
+VEH regs rip=NTDLL+0x43aef rsp=0x192d5fc8c0 rax=0x1f2069212e2 rcx=0x1f158010000 rdx=0x0 r8=0x2 r9=0x74a0 rbx=0x0 rbp=0xffffffff rsi=0x192d5fca18 rdi=0x1f158010000 eflags=0x10206 [rsp]=0x192d5fc9a0(no-module) [rsp+8]=tsbx.dll+0x233c6 [rsp+0x70]=0x1fc994cf308 [rsp+0x78]=0x192d5fca18
+VEH av kind=read target=0x1f2069212e6
+VEH code_bytes start=NTDLL+0x43a8f len=128 split_at_exception_address=96: 60488b0511bb1a004833c448894424504c8bbc24b00000004d8bf1448b490c458bd8488bf94183f9200f8251010000837904200f824701000033dbbdffffffff4885d20f855c0100008b411085c00f84d60100004803c74885c00f84ca010000 | 448b40044585c00f84bd0100008b570c418bc8448b480848c1e104483bcd7709
+VEH ledger[last 12]: dll=apu_x (empty)
+VEH summary: distinct=5 dropped=0 [0x000006d9/0x44cfc3a9@0x7ffd938556ca=x1 0x80000003/0x5f1fcde5@0x7ff65ae4a2ad=x4 0x80000003/0x88a1ffc2@0x7ff65bfa4606=x1 0xc0000005/0x1fed4395@0x7ffd96233aef=x1 0xc0000005/0x1fed459a@0x7ffd96233aef=x1]
+VEH t_ms=31849015 code=0xc0000005 flags=0x0 at=NTDLL+0x43aef last_typed_call=XGCreateTextureComputer veh_owner=gfx_extra tid=26240 class=ACCESS_VIOLATION flag_names=[-] key=0x3bd03418 n=1
+VEH bt[25]: PROXY+0xf9a5 <- NTDLL+0xc6e06 <- NTDLL+0xc65a5 <- NTDLL+0x16a48e <- NTDLL+0x43aef <- NTDLL+0x4395a <- NTDLL+0x430d2 <- NTDLL+0x429ae <- NTDLL+0x40969 <- NTDLL+0xea7b0 <- NTDLL+0x45828 <- NTDLL+0x44b7e <- NTDLL+0x4851a <- NTDLL+0xe5ae6 <- KERNEL32+0xd024 <- dbgcore.DLL+0x1249a <- dbgcore.DLL+0x113e7 <- dbgcore.DLL+0x1711b <- dbgcore.DLL+0x1b592 <- dbgcore.DLL+0xf638 <- dbgcore.DLL+0xfc5c <- IMG+0x55e971a <- IMG+0x55e8b9f <- KERNEL32+0x2dda7 <- NTDLL+0xc9c6c
+VEH regs rip=NTDLL+0x43aef rsp=0x192d5fc8c0 rax=0x1f2069212e2 rcx=0x1f158010000 rdx=0x0 r8=0x2 r9=0x74a0 rbx=0x0 rbp=0xffffffff rsi=0x192d5fca18 rdi=0x1f158010000 eflags=0x10206 [rsp]=0x192d5fc9a0(no-module) [rsp+8]=tsbx.dll+0x233c6 [rsp+0x70]=0x1fc994cf308 [rsp+0x78]=0x192d5fca18
+VEH av kind=read target=0x1f2069212e6
+VEH code_bytes start=NTDLL+0x43a8f len=128 split_at_exception_address=96: 60488b0511bb1a004833c448894424504c8bbc24b00000004d8bf1448b490c458bd8488bf94183f9200f8251010000837904200f824701000033dbbdffffffff4885d20f855c0100008b411085c00f84d60100004803c74885c00f84ca010000 | 448b40044585c00f84bd0100008b570c418bc8448b480848c1e104483bcd7709
+VEH ledger[last 12]: dll=gfx_extra #270 XGCreateTextureComputer tid=24148 t=318398111816 ret=? | #271 XGCreateTextureComputer tid=24148 t=318400739328 ret=? | #272 XGCreateTextureComputer tid=24148 t=318400744805 ret=? | #273 XGCreateTextureComputer tid=24148 t=318401397750 ret=? | #274 XGCreateTextureComputer tid=21284 t=318407850147 ret=? | #275 XGCreateTextureComputer tid=21284 t=318408087616 ret=? | #276 XGCreateTextureComputer tid=21284 t=318408398607 ret=? | #277 XGCreateTextureComputer tid=21284 t=318408500935 ret=? | #278 XGCreateTextureComputer tid=21284 t=318408599312 ret=? | #279 XGCreateTextureComputer tid=21284 t=318408941540 ret=? | #280 XGCreateTextureComputer tid=21284 t=318409115155 ret=? | #281 XGCreateTextureComputer tid=21284 t=318409270966 ret=?
+VEH summary: distinct=5 dropped=0 [0x000006d9/0x60b2b227@0x7ffd938556ca=x1 0x80000003/0x7b02bc63@0x7ff65ae4a2ad=x4 0x80000003/0xa484ee40@0x7ff65bfa4606=x1 0xc0000005/0x3bd03213@0x7ffd96233aef=x1 0xc0000005/0x3bd03418@0x7ffd96233aef=x1]
+VEH t_ms=31849015 code=0xc0000005 flags=0x0 at=NTDLL+0x43aef last_typed_call=XMemMapPhysicalPages veh_owner=alloc_shim tid=26240 class=ACCESS_VIOLATION flag_names=[-] key=0x3d21656e n=1
+VEH bt[25]: PROXY+0x12afb <- NTDLL+0xc6e06 <- NTDLL+0xc65a5 <- NTDLL+0x16a48e <- NTDLL+0x43aef <- NTDLL+0x4395a <- NTDLL+0x430d2 <- NTDLL+0x429ae <- NTDLL+0x40969 <- NTDLL+0xea7b0 <- NTDLL+0x45828 <- NTDLL+0x44b7e <- NTDLL+0x4851a <- NTDLL+0xe5ae6 <- KERNEL32+0xd024 <- dbgcore.DLL+0x1249a <- dbgcore.DLL+0x113e7 <- dbgcore.DLL+0x1711b <- dbgcore.DLL+0x1b592 <- dbgcore.DLL+0xf638 <- dbgcore.DLL+0xfc5c <- IMG+0x55e971a <- IMG+0x55e8b9f <- KERNEL32+0x2dda7 <- NTDLL+0xc9c6c
+VEH regs rip=NTDLL+0x43aef rsp=0x192d5fc8c0 rax=0x1f2069212e2 rcx=0x1f158010000 rdx=0x0 r8=0x2 r9=0x74a0 rbx=0x0 rbp=0xffffffff rsi=0x192d5fca18 rdi=0x1f158010000 eflags=0x10206 [rsp]=0x192d5fc9a0(no-module) [rsp+8]=tsbx.dll+0x233c6 [rsp+0x70]=0x1fc994cf308 [rsp+0x78]=0x192d5fca18
+VEH av kind=read target=0x1f2069212e6
+VEH code_bytes start=NTDLL+0x43a8f len=128 split_at_exception_address=96: 60488b0511bb1a004833c448894424504c8bbc24b00000004d8bf1448b490c458bd8488bf94183f9200f8251010000837904200f824701000033dbbdffffffff4885d20f855c0100008b411085c00f84d60100004803c74885c00f84ca010000 | 448b40044585c00f84bd0100008b570c418bc8448b480848c1e104483bcd7709
+VEH ledger[last 12]: dll=alloc_shim #54633 XMemMapPhysicalPages tid=21284 t=318482005519 ret=0x1 | #54634 XMemMapPhysicalPages tid=21284 t=318482005773 ret=0x1 | #54635 XMemMapPhysicalPages tid=21284 t=318482006025 ret=0x1 | #54636 XMemMapPhysicalPages tid=21284 t=318482006278 ret=0x1 | #54637 XMemMapPhysicalPages tid=21284 t=318482006540 ret=0x1 | #54638 XMemMapPhysicalPages tid=21284 t=318482006796 ret=0x1 | #54639 XMemMapPhysicalPages tid=21284 t=318482007046 ret=0x1 | #54640 XMemMapPhysicalPages tid=21284 t=318482007296 ret=0x1 | #54641 XMemMapPhysicalPages tid=21284 t=318482007548 ret=0x1 | #54642 XMemMapPhysicalPages tid=21284 t=318482007801 ret=0x1 | #54643 XMemMapPhysicalPages tid=21284 t=318482008051 ret=0x1 | #54644 XMemMapPhysicalPages tid=21284 t=318482008301 ret=0x1
+VEH summary: distinct=8 dropped=0 [0xe0000001/0xde45a661@0x7ffd938556ca=x3 0x80000003/0x9803cc70@0x7ff65b82336c=x1 0x80000003/0x38fe9266@0x7ff65bfaaf2d=x1 0x000006d9/0x6203e37d@0x7ffd938556ca=x1 0x80000003/0x7c53edb9@0x7ff65ae4a2ad=x4 0x80000003/0xa5d61f96@0x7ff65bfa4606=x1 0xc0000005/0x3d216369@0x7ffd96233aef=x1 0xc0000005/0x3d21656e@0x7ffd96233aef=x1]
+VEH t_ms=31849015 code=0xc0000005 flags=0x0 at=NTDLL+0x43aef last_typed_call=D3D12SerializeVersionedRootSignature veh_owner=gfx_x tid=26240 class=ACCESS_VIOLATION flag_names=[-] key=0xb7533b08 n=1
+VEH bt[25]: PROXY+0x60095 <- NTDLL+0xc6e06 <- NTDLL+0xc65a5 <- NTDLL+0x16a48e <- NTDLL+0x43aef <- NTDLL+0x4395a <- NTDLL+0x430d2 <- NTDLL+0x429ae <- NTDLL+0x40969 <- NTDLL+0xea7b0 <- NTDLL+0x45828 <- NTDLL+0x44b7e <- NTDLL+0x4851a <- NTDLL+0xe5ae6 <- KERNEL32+0xd024 <- dbgcore.DLL+0x1249a <- dbgcore.DLL+0x113e7 <- dbgcore.DLL+0x1711b <- dbgcore.DLL+0x1b592 <- dbgcore.DLL+0xf638 <- dbgcore.DLL+0xfc5c <- IMG+0x55e971a <- IMG+0x55e8b9f <- KERNEL32+0x2dda7 <- NTDLL+0xc9c6c
+VEH regs rip=NTDLL+0x43aef rsp=0x192d5fc8c0 rax=0x1f2069212e2 rcx=0x1f158010000 rdx=0x0 r8=0x2 r9=0x74a0 rbx=0x0 rbp=0xffffffff rsi=0x192d5fca18 rdi=0x1f158010000 eflags=0x10206 [rsp]=0x192d5fc9a0(no-module) [rsp+8]=tsbx.dll+0x233c6 [rsp+0x70]=0x1fc994cf308 [rsp+0x78]=0x192d5fca18
+VEH av kind=read target=0x1f2069212e6
+VEH code_bytes start=NTDLL+0x43a8f len=128 split_at_exception_address=96: 60488b0511bb1a004833c448894424504c8bbc24b00000004d8bf1448b490c458bd8488bf94183f9200f8251010000837904200f824701000033dbbdffffffff4885d20f855c0100008b411085c00f84d60100004803c74885c00f84ca010000 | 448b40044585c00f84bd0100008b570c418bc8448b480848c1e104483bcd7709
+VEH ledger[last 12]: dll=gfx_x #97 D3D12SerializeVersionedRootSignature tid=10024 t=318036379674 ret=0x0 | #98 D3D12SerializeVersionedRootSignature tid=10024 t=318036515374 ret=0x0 | #99 D3D12SerializeVersionedRootSignature tid=10024 t=318036832407 ret=0x0 | #100 D3D12SerializeVersionedRootSignature tid=10024 t=318036842125 ret=0x0 | #101 D3D12SerializeVersionedRootSignature tid=10024 t=318036851429 ret=0x0 | #102 D3D12SerializeVersionedRootSignature tid=10024 t=318036999923 ret=0x0 | #103 D3D12SerializeVersionedRootSignature tid=10024 t=318037011246 ret=0x0 | #104 D3D12SerializeVersionedRootSignature tid=10024 t=318037029542 ret=0x0 | #105 D3D12SerializeVersionedRootSignature tid=10024 t=318037039193 ret=0x0 | #106 D3D12SerializeVersionedRootSignature tid=10024 t=318037048539 ret=0x0 | #107 D3D12SerializeVersionedRootSignature tid=10024 t=318037056624 ret=0x0 | #108 D3D12SerializeVersionedRootSignature tid=10024 t=318037113342 ret=0x0
+VEH summary: distinct=5 dropped=0 [0xe0000001/0x58777bfb@0x7ffd938556ca=x3 0x000006d9/0xdc35b917@0x7ffd938556ca=x1 0x80000003/0x2007f530@0x7ff65bfa4606=x1 0xc0000005/0xb7533903@0x7ffd96233aef=x1 0xc0000005/0xb7533b08@0x7ffd96233aef=x1]

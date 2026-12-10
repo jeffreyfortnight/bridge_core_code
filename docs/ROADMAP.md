@@ -8,7 +8,7 @@ Progress is honest: a phase is at 100% only when its gate is MEASURED here, not 
 | Phase | Goal | Gate (MEASURED) | Progress |
 |---|---|---|---|
 | P0 Foundation | Reconstructed, builds, tests, check | `tools/verify.ps1` ALL PASS | 100% |
-| P1 First frame (E1k) | Image lives ≥ 2 s past `E1K firsttick` | marker + 2 s survival, all threads | E1k OPEN; 15 walls closed (J8's 2474606 returned on a new path post-J9g); PC device loss `0x887a0001` is the root symptom; exact fault source UNKNOWN |
+| P1 First frame (E1k) | Image lives ≥ 2 s past `E1K firsttick` | marker + 2 s survival, all threads | E1k OPEN; 16 walls closed (J8's 2474606 returned on a new path post-J9g; E6 closed the reopened scatter wall on the current stack); PC device loss `0x887a0001` is the root symptom; exact fault source UNKNOWN |
 | P1b PSO path | PC PSOs from a GFX10 ISA translator + colour-twin path for console DS\|UAV textures (PRECEDENT larp; not needed for E1k) | PC PSOs from translated microcode, twin writes/copies, first frame | 0% — decomposed below (P1b-1..5), blocked on the owner's D1 licence decision |
 | P2 Present (E2) | Present hook, `F` line, p50/p95/p99 | frame log with metrics | 0% |
 | P3 Audio | Real APU/DSP decode (replace silent bridge) | audible output, no assert | 0% |
@@ -36,8 +36,9 @@ Reconstruct the flat snapshot into `rtc/` + `proxy/`; green build/test/check. Ro
 GATE PASSED 2026-12-06: `tools/verify.ps1` ALL PASS (MEASURED).
 
 ## P1 — First frame (E1k) — current
-Fifteen walls are closed on the way (one line each in HISTORY.md; P-0027..P-0059, B3/B4, C2, D4a,
-J8, J9g); their gates are production defaults. The gate is measurable since A1 (`t_ms` on
+Sixteen walls are closed on the way (one line each in HISTORY.md; P-0027..P-0059, B3/B4, C2, D4a,
+J8, J9g, E6); their gates are production defaults except E6, which closed by disappearance with
+no code change. The gate is measurable since A1 (`t_ms` on
 firsttick/VEH/UEF, `survival_ms`/`e1k` in the runner).
 Current endpoint: `IMG+0x2474606` again, an abort after PC device loss
 `DXGI_ERROR_INVALID_CALL (0x887a0001)` ~41 s in, on the post-J9g path (J8 closed the original

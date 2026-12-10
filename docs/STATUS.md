@@ -43,8 +43,9 @@ NumElements=0 · placed-clear · desc-heap capacity (VIEWCAP) · direct resource
 SRV-skip · SIG-clamp · all-committed / commit layouts (J9h4) · debug layer as an instrument (J7) ·
 DRED (J5, unavailable here) · row-major layout (all 3 forms flip) · root-sig cache and real-device
 sink (both land on the init endpoint `0x247af2d`) · late queue-create sink (`j9h-sinkD`: unchanged).
-Scatter `IMG+0xf2cc4b` (~1/3 early deaths, worse at low free commit) and the watchdog
-`IMG+0x2215c35` stay OPEN (see Next).
+Scatter `IMG+0xf2cc4b` is CLOSED on the current stack (0/10 clean production + 0/3 labelled
+DIAG, no code change in E6, cause of disappearance UNKNOWN — `docs/evidence/e6/summary.md`).
+The watchdog `IMG+0x2215c35` stays OPEN (see Next).
 
 ## Migration track (R1 gate MEASURED)
 R0 is the additive C++ scaffold (CMake/Ninja/MSVC, `core/`, MASM trampoline probe). R1 lands the
@@ -60,7 +61,8 @@ until the R4 flip.
 ## Closed walls (see HISTORY.md)
 rip=0 (P-0027) / 0x555e3b1 (P-0028), 0x1d52fa1 (P-0032), 0xf2cc4b (P-0034), 0x6eb888 (P-0042),
 sentinel 0xffffffff00000001 (P-0045), 0x51fbd71 (P-0051), 0x344196 (P-0054), 0x56b69 (P-0059),
-`0x5707b8c` and `0xabfe1b` (B3/B4 + D4a), `0x14a6390` (C2), `0x501f808` (J9g). The B3/B4/C2/D4a
+`0x5707b8c` and `0xabfe1b` (B3/B4 + D4a), `0x14a6390` (C2), `0x501f808` (J9g), `0xf2cc4b` reopened
+(E6, closed by 0/10 production). The B3/B4/C2/D4a
 gates are PRODUCTION defaults; the old paths stay reproducible with `-NoReservedOk -NoReserveCommit
 -NoAlloc2NoPoison -NoDepthUavXlat -NoHeapFallback`.
 
@@ -128,9 +130,10 @@ PAGENUM unaligned=0, placed>=9, committed 30/30, skipassert logged (console-only
    remover; the gate and its switch are deleted.
 5. **E5 — WARP differential: DONE at 1 run** (same flip on WARP, see Current wall). One more run
    only if a discriminator needs the contrast.
-6. **E6 — scatter `IMG+0xf2cc4b`** (~1/3 early deaths): catch a failing run with `-DiagTrace`
-   (DIAG-hot, labelled), diff against a good one; oracle `placeholder_probe2`. Closes at >= 10
-   clean runs (intermittent).
+6. **E6 — DONE (CLOSED by disappearance), `docs/evidence/e6/summary.md`.** 0/10 clean production
+   (S0 + `e6-prod1..9`) and 0/3 labelled DIAG runs hit `f2cc4b`; no current-stack failing trace
+   was captured, so no diff and no code change. Historical failing traces are from older stacks.
+   E1k remains OPEN at `2474606`.
 7. **Watchdog `IMG+0x2215c35`**: E0 proved the existing hang dumps carry thread START addresses
    only (no RIP, no stacks; every title worker resolves to the `std::thread` trampoline
    `IMG+0x2215ea0`), so H-WD is neither confirmed nor refuted (`docs/evidence/e0/summary.md`).
@@ -169,6 +172,6 @@ be promised before P1b (console PSO microcode needs the GFX10 translator).
   cause UNKNOWN; the marking tail is proven innocent (markret A/B).
 - 3 of 7 recent runs hang after the fatal instead of exiting (runner kills the tree at 60 s, exit
   recorded as `killed`, never as a pass). Cause UNKNOWN.
-- `IMG+0x25a087d` (P-0046) and the intermittent `0xf2cc4b` are alternate endpoints that can
-  reappear; guard counts keep them visible. W1 (`IMG+0x1712b25`, memset of 2.19 MB to 0x217800) is
-  not reached now, open and unmeasured.
+- `IMG+0x25a087d` (P-0046) remains an alternate endpoint that can reappear; guard counts keep it
+  visible. W1 (`IMG+0x1712b25`, memset of 2.19 MB to 0x217800) is not reached now, open and
+  unmeasured.
