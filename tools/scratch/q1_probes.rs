@@ -1,8 +1,18 @@
-// J9h offline probes (external pack #2 Q1 candidates a-d + null SRV + SRV cast).
-// Real PC device only, no game. Each candidate runs as its own process invocation
-// (arg1) so a driver crash/removal in one cannot poison the others.
+// J9h offline probe toolbox: one real PC device per process invocation (arg1), so a driver
+// crash in one case cannot poison the others.
 // Build: rustc -O tools/scratch/q1_probes.rs -o tools/scratch/q1_probes.exe
-// Run:   q1_probes.exe <a|b|c|d|nullsrv|cast|heapstart>
+// Run:   q1_probes.exe <case> [args]
+//
+// Case -> verdict map (all MEASURED on this machine, evidence dirs in brackets):
+//   heapstart        slot 9/8 write through a hidden RDX out-param, not RAX  [SKILL 6]
+//   a|b|c|d          J8 candidate shapes (arg order / counter resource)       [j8-*]
+//   nullsrv|null1    depth-format null SRVs remove the device instantly        [j9h-external]
+//   cast|cast2|srvbuf|dsv1  view-desc cast matrix (SRV/RTV/DSV dim+fmt)        [j9h3]
+//   align1|align2    placement-offset alignment matrix                        [j9h-aln*, SKILL]
+//   defer1..7,9      deferred-removal discriminators (committed/placed mixes)  [j9h-*]
+//   warp1            real device on the WARP adapter                          [j9h-warp1]
+// Retired: dred/dred2 (DRED unavailable here, J5), defer8 (big file-section probe, charges
+// ~5 GiB of commit on NVIDIA and is forbidden by STATUS machine hygiene).
 #![allow(non_snake_case, dead_code, improper_ctypes, unsafe_op_in_unsafe_fn)]
 
 use std::ffi::c_void;
@@ -37,20 +47,6 @@ fn infoq_mode(dev: *mut c_void) {
     let (hr, ptr) = qi(dev, &IID_INFOQ1);
     println!("QI ID3D12InfoQueue1 (no debug layer): hr={hr:#x} ptr={ptr:p}");
     println!("reason={:#x}", reason(dev));
-}
-
-fn dred_mode() {
-    unsafe {
-        let mut settings: *mut c_void = null_mut();
-        let hr = D3D12GetDebugInterface(&IID_DRED_SETTINGS1, &mut settings);
-        println!("D3D12GetDebugInterface(Settings1): hr={hr:#x} ptr={settings:p}");
-        let dev = device();
-        let (hr2, ptr2) = qi(dev, &IID_DRED_DATA1);
-        println!("QI DeviceRemovedExtendedData1 on device: hr={hr2:#x} ptr={ptr2:p}");
-        if !settings.is_null() { release(settings); }
-        if !ptr2.is_null() { release(ptr2); }
-        release(dev);
-    }
 }
 
 #[repr(C)]
@@ -403,71 +399,6 @@ fn cast2(dev: *mut c_void, resfmt: u32, srvfmt: u32) {
     println!("srv fmt={srvfmt} on res fmt={resfmt} reason={:#x}", reason(dev));
     poll_removed(dev, "cast2");
     release(res); release(heap);
-}
-
-fn dred2() {
-    unsafe {
-        // Settings BEFORE device creation (documented requirement).
-        let mut settings: *mut c_void = null_mut();
-        let hr = D3D12GetDebugInterface(&IID_DRED_SETTINGS1, &mut settings);
-        println!("settings1 hr={hr:#x} ptr={settings:p}");
-        assert!(hr >= 0 && !settings.is_null());
-        let svt = *(settings as *const *const usize);
-        let set_bread: unsafe extern "system" fn(*mut c_void, u32) = core::mem::transmute(*(svt.add(3)));
-        let set_pf: unsafe extern "system" fn(*mut c_void, u32) = core::mem::transmute(*(svt.add(4)));
-        set_bread(settings, 2); // FORCED_ON
-        set_pf(settings, 2);
-        println!("dred forced on");
-        let dev = device();
-        // Invalid SRV cast to remove the device (fmt67 on R32_UINT resource).
-        let (heap, start, _inc) = make_heap(dev, 0, 8);
-        let (res, hr) = committed(dev, &tex2d(42, 1, 0), 0);
-        println!("res hr={hr:#x}");
-        let srv: ViewFn = core::mem::transmute(vt(dev, 18));
-        let mut vd = [0u32; 10]; vd[0] = 67; vd[1] = 4; vd[2] = 0x1688; vd[5] = 1;
-        srv(dev, res, vd.as_ptr(), start);
-        println!("after invalid srv reason={:#x}", reason(dev));
-        // ExtendedData1 outputs
-        let (hr2, ptr2) = qi(dev, &IID_DRED_DATA1);
-        println!("QI ExtData1 hr={hr2:#x} ptr={ptr2:p}");
-        if !ptr2.is_null() {
-            let evt = *(ptr2 as *const *const usize);
-            // GetAutoBreadcrumbsOutput1 slot5: fn(this, out:*mut usize) -> hr
-            let get_crumbs: unsafe extern "system" fn(*mut c_void, *mut usize) -> i32 =
-                core::mem::transmute(*evt.add(5));
-            let mut head: usize = 0;
-            let hrc = get_crumbs(ptr2, &mut head);
-            println!("GetAutoBreadcrumbsOutput1 hr={hrc:#x} head={head:#x}");
-            let mut node = head;
-            for i in 0..8 {
-                if node == 0 { break; }
-                let f = |off: usize| *(node as *const usize).add(off / 8);
-                let rd32 = |off: usize| *((node + off) as *const u32);
-                let name_a = f(0) as *const i8;
-                let name_q = f(16) as *const i8;
-                let n1 = if name_a.is_null() { String::new() } else { std::ffi::CStr::from_ptr(name_a).to_string_lossy().into_owned() };
-                let n2 = if name_q.is_null() { String::new() } else { std::ffi::CStr::from_ptr(name_q).to_string_lossy().into_owned() };
-                let cnt = rd32(48);
-                let hist = f(64) as *const u32;
-                let mut ops = String::new();
-                if !hist.is_null() {
-                    for k in 0..16 {
-                        ops += &format!("{} ", *hist.add(k));
-                    }
-                }
-                println!(" crumb[{i}] list={n1:?} queue={n2:?} count={cnt} hist=[{ops}]");
-                node = f(72);
-            }
-            // GetPageFaultAllocationOutput1 slot6
-            let get_pf: unsafe extern "system" fn(*mut c_void, *mut usize) -> i32 =
-                core::mem::transmute(*evt.add(6));
-            let mut pf = [0usize; 3];
-            let hrp = get_pf(ptr2, pf.as_mut_ptr());
-            println!("GetPageFaultAllocationOutput1 hr={hrp:#x} va={:#x} existing={:#x} freed={:#x}", pf[0], pf[1], pf[2]);
-            release(ptr2);
-        }
-        release(res); release(heap); release(dev);
-    }
 }
 
 fn align1(dev: *mut c_void, offset: u64, layout: u32) {
@@ -1067,76 +998,6 @@ fn defer7(dev: *mut c_void) {
         println!("no removal in 60s");
         for r in keep { release(r); }
         release(heap);
-    }
-}
-
-fn defer8(dev: *mut c_void) {
-    #[link(name = "psapi")]
-    extern "system" {
-        fn CreateFileMappingW(f: *mut c_void, a: *const c_void, p: u32, hi: u32, lo: u32, n: *const u16) -> *mut c_void;
-        fn MapViewOfFileEx(sec: *mut c_void, access: u32, off_hi: u32, off_lo: u32, size: usize, base: *mut c_void) -> *mut c_void;
-        fn UnmapViewOfFileEx(addr: *const c_void, flags: u32) -> i32;
-        fn CloseHandle(h: *mut c_void) -> i32;
-        fn GetPerformanceInfo(out: *mut u8, size: u32) -> i32;
-    }
-    unsafe {
-        let free_commit = |tag: &str| {
-            let mut buf = [0u8; 112];
-            if GetPerformanceInfo(buf.as_mut_ptr(), 112) != 0 {
-                let rd = |o: usize| u64::from_le_bytes([buf[o], buf[o+1], buf[o+2], buf[o+3], buf[o+4], buf[o+5], buf[o+6], buf[o+7]]);
-                let commit_total = rd(8);
-                let commit_limit = rd(16);
-                let page_size = rd(96);
-                println!("[{tag}] commit_free_gb={:.2}", (commit_limit - commit_total) as f64 * page_size as f64 / 1e9);
-            }
-        };
-        let mut dev3: *mut c_void = null_mut();
-        let qvt = *(dev as *const *const usize);
-        let qi: unsafe extern "system" fn(*mut c_void, *const Guid, *mut *mut c_void) -> i32 =
-            core::mem::transmute(*qvt);
-        let _ = qi(dev, &IID_DEVICE3, &mut dev3);
-        let d3vt = *(dev3 as *const *const usize);
-        let open_map: unsafe extern "system" fn(*mut c_void, *const c_void, *const Guid, *mut *mut c_void) -> i32 =
-            core::mem::transmute(*d3vt.add(49));
-        let place: unsafe extern "system" fn(*mut c_void, *mut c_void, u64, *const ResDesc, u32, *const c_void, *const Guid, *mut *mut c_void) -> i32 =
-            core::mem::transmute(vt(dev, 29));
-        free_commit("start");
-        let mut all_keep: Vec<*mut c_void> = Vec::new();
-        let mut all_heaps: Vec<*mut c_void> = Vec::new();
-        for s in 0..24u64 {
-            let sec = CreateFileMappingW(-1isize as *mut c_void, null_mut(), 0x0800_0004, 0, 256 << 20, null_mut());
-            if sec.is_null() || sec as isize == -1 { println!("sec{s} create failed"); break; }
-            let va = MapViewOfFileEx(sec, 0xF001F, 0, 0, 256 << 20, null_mut());
-            if va.is_null() { println!("sec{s} map failed"); break; }
-            let p = va as *mut u8;
-            let mut i = 0usize;
-            while i < (256 << 20) { std::ptr::write_volatile(p.add(i), 0xAB); i += 4096; }
-            let mut heap = null_mut();
-            let hr = open_map(dev3, sec, &IID_HEAPOBJ, &mut heap);
-            if heap.is_null() { println!("sec{s} heap open hr={hr:#x}"); UnmapViewOfFileEx(va, 0); CloseHandle(sec); continue; }
-            all_heaps.push(heap);
-            let mut ok = 0;
-            for n in 0..200u64 {
-                let d = ResDesc { dimension: 1, alignment: 0, width: 65536, height: 1, depth_or_array: 1, mip_levels: 1, format: 0, sample_count: 1, sample_quality: 0, layout: 1, flags: 0x14 };
-                let mut r = null_mut();
-                let hr = place(dev, heap, n * 65536, &d, 0, null_mut(), &IID_RESOURCE, &mut r);
-                if !r.is_null() { all_keep.push(r); ok += 1; }
-                else if n < 2 { println!("sec{s} n={n} place hr={hr:#x}"); }
-            }
-            UnmapViewOfFileEx(va, 0);
-            CloseHandle(sec);
-            free_commit(&format!("sec{s} ok={ok}"));
-            let r = reason(dev);
-            if r != 0 { println!("REMOVED after sec{s} reason={r:#010x}"); return; }
-        }
-        println!("polling 180s after {} sections, {} buffers...", all_heaps.len(), all_keep.len());
-        for t in 0..1800 {
-            let r = reason(dev);
-            if r != 0 { println!("REMOVED at +{}ms reason={r:#010x}", t * 100); return; }
-            Sleep(100);
-        }
-        free_commit("end");
-        println!("no removal in 180s");
     }
 }
 
@@ -2316,18 +2177,9 @@ fn defer13(dev: *mut c_void) {
 fn main() {
     let arg = std::env::args().nth(1).unwrap_or_else(|| "heapstart".into());
     println!("candidate={arg}");
-    if arg == "dred" {
-        dred_mode();
-        println!("final reason=n/a");
-        return;
-    }
     if arg == "warp1" {
         warp_probe();
         println!("final reason=n/a");
-        return;
-    }
-    if arg == "dred2" {
-        dred2();
         return;
     }
     let dev = device();
@@ -2373,7 +2225,6 @@ fn main() {
         "defer5" => defer5(dev),
         "defer6" => defer6(dev),
         "defer7" => defer7(dev),
-        "defer8" => defer8(dev),
         "defer9" => defer9(dev),
         "defer10" => defer10(dev),
         "defer13" => defer13(dev),

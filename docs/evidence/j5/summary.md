@@ -7,7 +7,8 @@ page-fault dump (`-DiagDevWatch -DiagDred`, S6), cold `trace_try` at DEVLOST
 
 ## Verdict: DRED unavailable on this runtime/driver — instrument inconclusive
 
-- Offline probe (`tools/scratch/dred_probe.rs`, System32 d3d12.dll 26100.9818,
+- Offline probe (retired by the S6 scratch policy; source in git history before commit S6,
+  System32 d3d12.dll 26100.9818,
   fresh device): QI `ID3D12DeviceRemovedExtendedDataSettings` and `...Settings1`
   both `0x80004002 E_NOINTERFACE`; QI `...ExtendedData` succeeds but
   `GetAutoBreadcrumbsOutput` on a healthy device = `0x887A0004`.
