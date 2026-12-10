@@ -43,6 +43,35 @@ pub fn mask_console_flags(flags: u32) -> (u32, u32) {
     (flags & !CONSOLE_FLAG_MASK, flags & CONSOLE_FLAG_MASK)
 }
 
+// E8: cold field census at the forward point (<= 16 lines per process). No pointer is dereferenced
+// here: readable_len uses VirtualQuery, and the byte counts are probe sizes derived from the
+// public structs (root parameter 24 B, static sampler 52 B as laid out in d3d12_xs.h).
+fn rootdesc_dump(desc: &VersionedDesc, stage: &str) {
+    use core::sync::atomic::{AtomicU32, Ordering::Relaxed};
+    static COUNT: AtomicU32 = AtomicU32::new(0);
+    if COUNT.fetch_add(1, Relaxed) >= 16 {
+        return;
+    }
+    let nparam = desc.desc.num_parameters as usize;
+    let nsamp = desc.desc.num_static_samplers as usize;
+    let pbytes = nparam.saturating_mul(24).min(4096);
+    let sbytes = nsamp.saturating_mul(52).min(4096);
+    trace_try(&format!(
+        "ROOTDESC stage={stage} ver={:#x} nparam={} pparam={:#x} nsamp={} psamp={:#x} \
+         flags={:#x} params_ok={}/{} samp_ok={}/{}",
+        desc.version,
+        nparam,
+        desc.desc.parameters as usize,
+        nsamp,
+        desc.desc.static_samplers as usize,
+        desc.desc.flags,
+        readable_len(desc.desc.parameters as usize, pbytes),
+        pbytes,
+        readable_len(desc.desc.static_samplers as usize, sbytes),
+        sbytes
+    ));
+}
+
 const SYMBOL: &str = "D3D12SerializeVersionedRootSignature";
 
 fn fwd_on() -> bool {
@@ -138,6 +167,7 @@ pub unsafe extern "system" fn rtc_typed_d3d12_serialize_versioned_root_signature
 
     let d: VersionedDesc = unsafe { core::ptr::read_unaligned(desc) };
     let (flags_pc, flags_dropped) = mask_console_flags(d.desc.flags);
+    rootdesc_dump(&d, "console");
 
     let mut masked = d;
     masked.desc.flags = flags_pc;

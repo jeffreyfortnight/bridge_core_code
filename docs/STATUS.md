@@ -131,16 +131,18 @@ PAGENUM unaligned=0, placed>=9, committed 30/30, skipassert logged (console-only
    `IMG+0x247af2d` in pre-change clean production `e6-prod6` and post-change `s5a-parity1/B2`
    (`docs/evidence/e6-audit/summary.md`). Neither is caused by S5a; both stay visible, neither is a
    wall closure.
-5. Other open leads (E1-E5 are refuted; no re-run): **root-sig family** — no-forward A/B is
-   REFUTED as an instrument (3/3 die before firsttick at `0x247af2d` with `0xe06d7363`, switch
-   deleted, `docs/evidence/rootsig-nofwd/summary.md`), but a real AV at
-   `D3D12SerializeVersionedRootSignature` with nvspcap64 frames is measured in
-   `docs/evidence/w1/summary.md`; the fix must translate console flags/nested structures, not drop
-   the call. HRDR ring with exact-tid budget (lesson J9h3) and the E0 placement-offset follow-up
+5. **E7 overlay/capture (open, ON baseline done).** 3/3 overlay-ON clean production runs end at
+   `IMG+0x247af2d` (firsttick=1, survival 2.0-3.3 s); cold `INJECTOR` census shows `rtsshooks64.dll`,
+   `nvldumdx.dll`, `nvspcap64.dll` loaded in all three (`docs/evidence/e7-on/summary.md`). The OFF
+   half needs the owner's machine action (NVIDIA in-game overlay OFF); no verdict until it exists.
+6. **Root-sig family (open).** no-forward A/B REFUTED as an instrument (3/3 pre-firsttick,
+   `docs/evidence/rootsig-nofwd/summary.md`); the E8 `0xFFF` flag translation is also REFUTED as a
+   no-op (`docs/evidence/e8-xlat/summary.md`): every dumped call has `flags=0x03000000`, already
+   reduced to 0 by PROD. The remaining suspect is the nested root-parameter structures
+   (`pParameters` readable, `nsamp=0`). HRDR exact-tid ring and the E0 placement-offset follow-up
    stay open. Fixes only after a measured verdict.
-6. Machine hygiene: free VA declines ~0.5-1 GiB/run (OpenExistingHeapFromFileMapping whole-section
-   charge, external lowtide-vi precedent, reboot-only cure). Preflight refuses below 12 GiB; do not
-   run big file-section probes; reboot between series when the drift bites (owner's time).
+7. Machine hygiene: after the reboot free commit is ~47 GiB; preflight still refuses below 12 GiB.
+   Do not run big file-section probes; a future reboot is the owner's time.
 A run with `fatal=0` after firsttick and `survival_ms >= 2000` is a PASS-candidate; confirm 5/5
 before tagging. The phase after E1k is E2 (present hook, `F` line, p50/p95/p99) — but no frame may
 be promised before P1b (console PSO microcode needs the GFX10 translator).
