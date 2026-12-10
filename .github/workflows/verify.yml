@@ -11,6 +11,6 @@ jobs:
         with:
           toolchain: 1.98.0
           targets: x86_64-pc-windows-msvc
-      - name: verify (no image check)
+      - name: verify (no image check, no AVX2 assumption)
         shell: pwsh
-        run: ./tools/verify.ps1 -SkipCheck
+        run: ./tools/verify.ps1 -SkipCheck -NoAvx2

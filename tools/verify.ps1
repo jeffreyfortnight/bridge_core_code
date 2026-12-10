@@ -1,7 +1,10 @@
 
 param(
     [string]$Exe = "C:/unreal_project/jeff_alpha_project/game_scarlett_master.exe",
-    [switch]$SkipCheck
+    [switch]$SkipCheck,
+    # CI runners are not guaranteed to have AVX2; the owner's Zen4 does. AGENTS §6: keep it a
+    # CMake option, never a global flag, and let the gate prove both paths.
+    [switch]$NoAvx2
 )
 
 $ErrorActionPreference = 'Continue'
@@ -62,11 +65,12 @@ Pop-Location
 # the Rust steps above stay the production gate while the oracle is frozen.
 . "$PSScriptRoot\vcvars.ps1"
 Push-Location $root
-Step 'cpp configure' { cmake --preset msvc-release }
+Step 'cpp configure' { cmake --preset msvc-release $(if ($NoAvx2) { '-DBRIDGE_ENABLE_AVX2=OFF' }) }
 Step 'cpp build' { cmake --build --preset msvc-release }
 Step 'cpp test' { ctest --preset msvc-release }
 Pop-Location
 
+Step 'device table map' { python "$root/tools/table_map.py" --gate }
 Step 'doc lint' { python "$root/tools/doc_lint.py" }
 Step 'flag lint' { python "$root/tools/flag_lint.py" }
 

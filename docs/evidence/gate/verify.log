@@ -28,6 +28,8 @@ PASS: cpp configure
 PASS: cpp build
 == cpp test
 PASS: cpp test
+== device table map
+PASS: device table map
 == doc lint
 PASS: doc lint
 == flag lint

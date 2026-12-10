@@ -8,6 +8,7 @@ Usage:
     python tools/table_map.py                 # print "slot<TAB>name"
     python tools/table_map.py --rust          # print a Rust array literal for the proxy
     python tools/table_map.py --check 0x85    # is this slot inside the table?
+    python tools/table_map.py --gate          # gate: the table must be 139 slots, 0x85 placed-create
 
 Read-only. The header is never modified.
 """
@@ -99,9 +100,35 @@ def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--rust", action="store_true")
     ap.add_argument("--check", default=None)
+    ap.add_argument("--gate", action="store_true")
     a = ap.parse_args()
     src = open(HEADER, encoding="utf-8", errors="replace").read()
     slots = table(src)
+    if a.gate:
+        # The whole slot ABI rests on these tables. Device: 139 slots, 0x85 placed-create,
+        # 0x56 CreatePipelineState (P1b-3). Queue: 38 slots, 0x20 PresentX (E2),
+        # 0x22 Signal2X, 0x23 ExecuteCommandLists2X (J4b).
+        bad = []
+        dev = {0x85: "CreatePlacedResourceX1", 0x56: "CreatePipelineState"}
+        que = {0x20: "PresentX", 0x22: "Signal2X", 0x23: "ExecuteCommandLists2X"}
+        if len(slots) != 139:
+            bad.append(f"device table_len={len(slots)} != 139")
+        for n, name in dev.items():
+            got = slots[n] if n < len(slots) else "OUT_OF_TABLE"
+            if got != name:
+                bad.append(f"device slot {n:#x} = {got}, expected {name}")
+        qslots = expand(src, "D3D12CommandQueue_Function_Table")
+        if len(qslots) != 38:
+            bad.append(f"queue table_len={len(qslots)} != 38")
+        for n, name in que.items():
+            got = qslots[n] if n < len(qslots) else "OUT_OF_TABLE"
+            if got != name:
+                bad.append(f"queue slot {n:#x} = {got}, expected {name}")
+        for b in bad:
+            print(f"table_map gate: {b}")
+        print("table_map: OK (device 139 slots, queue 38 slots, key slots named)"
+              if not bad else "table_map: FAIL")
+        return 0 if not bad else 1
     if a.check is not None:
         n = int(a.check, 16)
         inside = n < len(slots)
