@@ -1,0 +1,1 @@
+﻿MODE xg-full+mixed+alloc-exact+cmdlist-console+diag-dev-watch+diag-hrdr2skip TIMEOUT 60 FREE_BEFORE 42.15 FRAMES 960

@@ -1,0 +1,18 @@
+IDENT sha256 e95020b2fa4a721db3df59fdecf75621730ac559d8835252f6c3b658d5a08993
+proxy ok acphal.dll (360960 bytes)
+proxy ok chad.dll (317440 bytes)
+proxy ok d3d12_xs.dll (1273856 bytes)
+proxy ok xapu.dll (337408 bytes)
+proxy ok xcrdapi.dll (300032 bytes)
+proxy ok xg_xs.dll (335360 bytes)
+proxy ok xmem.dll (418304 bytes)
+PREFLIGHT free_commit=0xc875ee000 free_mb=51317 required_mb=8192
+PREFLIGHT verdict=OK
+T0 tick_ms=253156
+target pid 4560
+image base 0x7ff6f91d0000, entry point 0x7ff6fe871ec8
+reached entry point after 14 ms
+RUN_TIMEOUT after 55s (no exit; terminating)
+HANG dump pid=4560 threads=81 modules=133 -> C:\Users\ItcyP\AppData\Local/rtc/logs/hang-4560.log
+RUN_TIMEOUT hang_threads=81
+EXIT unknown TIMEOUT False DURATION_SEC 55.93 FREE_AFTER 50.14

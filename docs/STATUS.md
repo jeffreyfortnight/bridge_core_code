@@ -198,13 +198,20 @@ E1k gate still open: no post-J8 run has `fatal=0` (every run dies at 2474606 ~41
    budget now); HRDR2 identified checkpoint object = real D3D12Core device via DXGI
    GetDevice (retry loop x VEH tax — instrument retired);
    (2) rowmajor-layout A/B REFUTED (rowmajB5 flip unchanged — all 3 layout forms flip);
-   (3) WARP differential CONFOUNDED (deterministic init death at span assert on WARP);
+   (3) WARP differential: low-commit runs were confounded (warpB/B2, init span assert); the
+   endpoint-preserving run `j9h-warp1` (180 s timeout, 17.3 GiB free) reaches the SAME
+   `0x2474606` flip at 38.3 s — the latch reproduces on the software rasterizer, so it is a
+   runtime-level invalid call, not NVIDIA-deferred validation (1 run: HYPOTHESIS-strength,
+   `docs/evidence/j9h28/summary.md`);
    (4) no-framepace CONFOUNDED (init death IMG+0x2478dee — framepace hooks load-bearing);
    (5) all-committed zero-opens REFUTED H1/H3 (allcB2 flip with zero heap opens);
    (6) SRV-skip, SIG-clamp REFUTED; cmdsig family empty (5 creates/run);
    (7) PSO family REFUTED: PSO-skip gate confounded (title throws at init on failed
    creates); subst-all gate (every create = cached blob repeat) flips unchanged
-   (substallA). Census (censusB): compute PSO 2742, SRV 7406, DSV 1094, RTV 577,
+   (substallA). Root-sig-cache and real-device-sink discriminators closed as perturbations
+   (both land on the init endpoint `0x247af2d`); offline PSO replay retired (driver throws
+   on the recorded root/blob pairs; the in-game title catches the same throws itself).
+   Digest: `docs/evidence/j9h28/summary.md`. Census (censusB): compute PSO 2742, SRV 7406, DSV 1094, RTV 577,
    cmdlist 625, CheckFeatureSupport 3625, rootsig 106, cmdsig 5 per run.
    ETW done (owner elevated run etwrun2, 2026-12-09): D3D12-provider stream has a
    612 ms silent gap ending at the checkpoint (last Heap event at gap start);

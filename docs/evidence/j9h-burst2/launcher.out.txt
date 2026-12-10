@@ -1,0 +1,18 @@
+IDENT sha256 e95020b2fa4a721db3df59fdecf75621730ac559d8835252f6c3b658d5a08993
+proxy ok acphal.dll (354304 bytes)
+proxy ok chad.dll (310784 bytes)
+proxy ok d3d12_xs.dll (1231360 bytes)
+proxy ok xapu.dll (331776 bytes)
+proxy ok xcrdapi.dll (300032 bytes)
+proxy ok xg_xs.dll (328704 bytes)
+proxy ok xmem.dll (410624 bytes)
+PREFLIGHT free_commit=0x66a0be000 free_mb=26272 required_mb=8192
+PREFLIGHT verdict=OK
+T0 tick_ms=5013843
+target pid 10440
+image base 0x7ff722ed0000, entry point 0x7ff728571ec8
+reached entry point after 22 ms
+RUN_TIMEOUT after 55s (no exit; terminating)
+HANG dump pid=10440 threads=80 modules=133 -> C:\Users\ItcyP\AppData\Local/rtc/logs/hang-10440.log
+RUN_TIMEOUT hang_threads=80
+EXIT unknown TIMEOUT False DURATION_SEC 55.98 FREE_AFTER 25.5

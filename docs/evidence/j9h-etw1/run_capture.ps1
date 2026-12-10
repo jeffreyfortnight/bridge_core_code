@@ -21,23 +21,23 @@
 # (accept the volume for one ~60 s run).
 param([switch]$Start, [switch]$Stop, [switch]$Unfiltered)
 $ErrorActionPreference = 'Continue'
+try { Start-Transcript -Path (Join-Path $PSScriptRoot 'capture.log') -Force | Out-Null } catch {}
 $etl = Join-Path $PSScriptRoot 'game.etl'
 $csv = Join-Path $PSScriptRoot 'game.csv'
 if ($Start) {
     logman stop BridgeETW -ets 2>$null
+    # NOTE: this logman build rejects multiple -p clauses (E_INVALIDARG);
+    # use a -pf provider file instead (syntax-verified locally 2026-12-09).
+    $pf = Join-Path $PSScriptRoot 'providers.txt'
     if ($Unfiltered) {
-        logman create trace BridgeETW `
-            -p "{5d8087dd-3a9b-4f56-90df-49196cdc4f11}" 0 5 `
-            -p "{ca11c036-0102-4a2d-a6ad-f03cfed5d3c9}" 0 0 `
-            -p "{802ec45a-1e99-4b83-9920-87c98277ba9d}" 0 5 `
-            -o $etl -ets -nb 16 256
+        "Microsoft-Windows-Direct3D12 0 5`r`nMicrosoft-Windows-DXGI 0 0`r`nMicrosoft-Windows-DxgKrnl 0 5" | Set-Content -Path $pf -Encoding ascii
     } else {
-        logman create trace BridgeETW `
-            -p "{5d8087dd-3a9b-4f56-90df-49196cdc4f11}" 0x487 5 `
-            -p "{ca11c036-0102-4a2d-a6ad-f03cfed5d3c9}" 0x7 0 `
-            -p "{802ec45a-1e99-4b83-9920-87c98277ba9d}" 0x1f 5 `
-            -o $etl -ets -nb 16 256
+        "Microsoft-Windows-Direct3D12 0x48f 5`r`nMicrosoft-Windows-DXGI 0x7 0`r`nMicrosoft-Windows-DxgKrnl 0x1f 5" | Set-Content -Path $pf -Encoding ascii
     }
+    logman create trace BridgeETW -pf $pf -o $etl -ets -nb 16 256
+    Write-Host "create exit=$LASTEXITCODE"
+    logman query BridgeETW -ets
+    Write-Host "query exit=$LASTEXITCODE"
     Write-Host "capture started -> $etl"
 }
 if ($Stop) {
@@ -45,3 +45,4 @@ if ($Stop) {
     tracerpt $etl -o $csv -of CSV
     Write-Host "trace written -> $csv"
 }
+try { Stop-Transcript | Out-Null } catch {}

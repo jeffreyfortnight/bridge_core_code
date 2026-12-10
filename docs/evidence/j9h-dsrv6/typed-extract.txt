@@ -1,0 +1,76 @@
+﻿VEH t_ms=9837218 code=0xe0000001 flags=0x80 at=KERNELBASE+0xc569a last_typed_call=XMemVirtualAlloc veh_owner=alloc_shim tid=4268 class=APP-DEFINED(customer bit 29 set; смысл UNKNOWN) flag_names=[SOFTWARE_ORIGINATE] key=0x879e82c8 n=1
+VEH bt[32]: PROXY+0x107b2 <- NTDLL+0xc6df6 <- NTDLL+0xc6595 <- NTDLL+0x19f3d <- KERNELBASE+0xc569a <- msxml6.dll+0x3d920 <- msxml6.dll+0x77cab <- msxml6.dll+0x77ad5 <- msxml6.dll+0x3af6c <- msxml6.dll+0x8e19b <- msxml6.dll+0x3b09f <- msxml6.dll+0x3ab81 <- msxml6.dll+0x519e8 <- msxml6.dll+0x50571 <- msxml6.dll+0x34573 <- msxml6.dll+0x33c7a <- msxml6.dll+0x367c8 <- msxml6.dll+0x1fa8d <- msxml6.dll+0x1f867 <- msxml6.dll+0x20071 <- msxml6.dll+0x1c622 <- msxml6.dll+0x1c778 <- xgameruntime.dll+0x23d279 <- xgameruntime.dll+0x100b16 <- xgameruntime.dll+0x10026d <- xgameruntime.dll+0x1000bd <- xgameruntime.dll+0x1ac08 <- xgameruntime.dll+0x1a6f7 <- xgameruntime.dll+0x16aac <- xgameruntime.dll+0x182d5 <- IMG+0x55e2cca <- IMG+0x5a91bdd
+VEH t_ms=9837218 code=0xe0000001 flags=0x80 at=KERNELBASE+0xc569a last_typed_call=D3D12ConfigureVirtualMemoryX veh_owner=gfx_x tid=4268 class=APP-DEFINED(customer bit 29 set; смысл UNKNOWN) flag_names=[SOFTWARE_ORIGINATE] key=0x2b32f3be n=1
+VEH bt[32]: PROXY+0x578a8 <- NTDLL+0xc6df6 <- NTDLL+0xc6595 <- NTDLL+0x19f3d <- KERNELBASE+0xc569a <- msxml6.dll+0x3d920 <- msxml6.dll+0x77cab <- msxml6.dll+0x77ad5 <- msxml6.dll+0x3af6c <- msxml6.dll+0x8e19b <- msxml6.dll+0x3b09f <- msxml6.dll+0x3ab81 <- msxml6.dll+0x519e8 <- msxml6.dll+0x50571 <- msxml6.dll+0x34573 <- msxml6.dll+0x33c7a <- msxml6.dll+0x367c8 <- msxml6.dll+0x1fa8d <- msxml6.dll+0x1f867 <- msxml6.dll+0x20071 <- msxml6.dll+0x1c622 <- msxml6.dll+0x1c778 <- xgameruntime.dll+0x23d279 <- xgameruntime.dll+0x100b16 <- xgameruntime.dll+0x10026d <- xgameruntime.dll+0x1000bd <- xgameruntime.dll+0x1ac08 <- xgameruntime.dll+0x1a6f7 <- xgameruntime.dll+0x16aac <- xgameruntime.dll+0x182d5 <- IMG+0x55e2cca <- IMG+0x5a91bdd
+VEH t_ms=9837218 code=0xe0000001 flags=0x80 at=KERNELBASE+0xc569a last_typed_call=XMemVirtualAlloc veh_owner=alloc_shim tid=4268 class=APP-DEFINED(customer bit 29 set; смысл UNKNOWN) flag_names=[SOFTWARE_ORIGINATE] key=0x879e82c8 n=2
+VEH bt[32]: PROXY+0x107b2 <- NTDLL+0xc6df6 <- NTDLL+0xc6595 <- NTDLL+0x19f3d <- KERNELBASE+0xc569a <- msxml6.dll+0x3d920 <- msxml6.dll+0x77cab <- msxml6.dll+0x77ad5 <- msxml6.dll+0x3af6c <- msxml6.dll+0x8e19b <- msxml6.dll+0x3b09f <- msxml6.dll+0x3ab81 <- msxml6.dll+0x519e8 <- msxml6.dll+0x50571 <- msxml6.dll+0x34573 <- msxml6.dll+0x33c7a <- msxml6.dll+0x367c8 <- msxml6.dll+0x1fa8d <- msxml6.dll+0x1f867 <- msxml6.dll+0x20071 <- msxml6.dll+0x1c622 <- msxml6.dll+0x1c778 <- xgameruntime.dll+0x23d279 <- xgameruntime.dll+0x100b16 <- xgameruntime.dll+0x10026d <- xgameruntime.dll+0x1000bd <- xgameruntime.dll+0x1ac08 <- xgameruntime.dll+0x1a6f7 <- xgameruntime.dll+0x16aac <- xgameruntime.dll+0x182d5 <- IMG+0x55e2cca <- IMG+0x5a91bdd
+VEH t_ms=9837218 code=0xe0000001 flags=0x80 at=KERNELBASE+0xc569a last_typed_call=D3D12ConfigureVirtualMemoryX veh_owner=gfx_x tid=4268 class=APP-DEFINED(customer bit 29 set; смысл UNKNOWN) flag_names=[SOFTWARE_ORIGINATE] key=0x2b32f3be n=2
+VEH bt[32]: PROXY+0x578a8 <- NTDLL+0xc6df6 <- NTDLL+0xc6595 <- NTDLL+0x19f3d <- KERNELBASE+0xc569a <- msxml6.dll+0x3d920 <- msxml6.dll+0x77cab <- msxml6.dll+0x77ad5 <- msxml6.dll+0x3af6c <- msxml6.dll+0x8e19b <- msxml6.dll+0x3b09f <- msxml6.dll+0x3ab81 <- msxml6.dll+0x519e8 <- msxml6.dll+0x50571 <- msxml6.dll+0x34573 <- msxml6.dll+0x33c7a <- msxml6.dll+0x367c8 <- msxml6.dll+0x1fa8d <- msxml6.dll+0x1f867 <- msxml6.dll+0x20071 <- msxml6.dll+0x1c622 <- msxml6.dll+0x1c778 <- xgameruntime.dll+0x23d279 <- xgameruntime.dll+0x100b16 <- xgameruntime.dll+0x10026d <- xgameruntime.dll+0x1000bd <- xgameruntime.dll+0x1ac08 <- xgameruntime.dll+0x1a6f7 <- xgameruntime.dll+0x16aac <- xgameruntime.dll+0x182d5 <- IMG+0x55e2cca <- IMG+0x5a91bdd
+HEAPCAP heap=0x2be317b33e0 ty=0 num=1245184 base=0x2be54ba0000 inc=32 t_ms=9838750
+VEH t_ms=9838750 code=0x80000003 flags=0x0 at=IMG+0x1cf336c last_typed_call=XMemMapPhysicalPages veh_owner=alloc_shim tid=17656 class=BREAKPOINT(int3; ExceptionAddress = адрес int3, PRECEDENT) flag_names=[-] key=0x0e2ea8e7 n=1
+VEH bt[15]: PROXY+0x107b2 <- NTDLL+0xc6df6 <- NTDLL+0xc6595 <- NTDLL+0x16a47e <- IMG+0x1cf336c <- IMG+0x5cabb41 <- IMG+0x2478eba <- IMG+0x19f4f54 <- IMG+0x580437e <- IMG+0x43a4911 <- IMG+0x224070b <- IMG+0x23cf00a <- IMG+0x2215eca <- KERNEL32+0x2dda7 <- NTDLL+0xc9c5c
+VEH regs rip=IMG+0x1cf336c rsp=0xf030dff5d0 rax=0x2be54ba0000 rcx=0x2b0d06c0000 rdx=0x0 r8=0x2b0d05b5580 r9=0x30 rbx=0x2be3d9a0000 rbp=0x0 rsi=0x7ff6e5df7378 rdi=0x2600000 eflags=0x206 [rsp]=0x2bdaacb9310(no-module) [rsp+8]=0xffffffffff00(no-module) [rsp+0x70]=0xffffffffff00 [rsp+0x78]=0x7ff6e5df7300
+VEH code_bytes start=IMG+0x1cf330c len=128 split_at_exception_address=96: 50831a0385ed79384883c4505b5d5f5e415c415e415fc3488d1506f41b044c8d4424404c89f1e859c6f903eba6488d15f0f31b044c89f1e828c7f903b001ebba488b4c242848894e18488b01ff50484989c6488946204885db74064939de7401 | cc4c01f748897e284c89663041f6c701750c48b80000000000dddabaeb0e488b
+VEH ledger[last 12]: dll=alloc_shim #10 XMemVirtualAlloc tid=17656 t=98387603905 ret=? | #11 XMemVirtualAlloc tid=17656 t=98387604190 ret=? | #12 XMemVirtualAlloc tid=17656 t=98387604259 ret=? | #13 XMemVirtualAlloc tid=17656 t=98387604302 ret=? | #14 XMemVirtualAlloc tid=17656 t=98387604337 ret=? | #15 XMemVirtualAlloc tid=17656 t=98387604373 ret=? | #16 XMemAllocatePhysicalPages tid=17656 t=98387604408 ret=0x1 | #17 XMemMapPhysicalPages tid=17656 t=98387605765 ret=0x1 | #18 XMemMapPhysicalPages tid=17656 t=98387625006 ret=0x1 | #19 XMemMapPhysicalPages tid=17656 t=98387664445 ret=0x1 | #20 XMemMapPhysicalPages tid=17656 t=98387668563 ret=0x1 | #21 XMemMapPhysicalPages tid=17656 t=98387669019 ret=0x1
+VEH summary: distinct=2 dropped=0 [0xe0000001/0x879e82c8@0x7ff88af2569a=x3 0x80000003/0x0e2ea8e7@0x7ff6e050336c=x1]
+VEH skip console assert t_ms=9838750 at=IMG+0x1cf336c -> rip=IMG+0x1cf336d (flags: RTC_DESC_HEAP_SKIP_ASSERT=1)
+HEAPCAP heap=0x2be317b2fa0 ty=1 num=128 base=0x2be2f39ff00 inc=16 t_ms=9838750
+HEAPCAP heap=0x2be317b37e0 ty=1 num=128 base=0x2be3903eae0 inc=16 t_ms=9838750
+HEAPCAP heap=0x2be317b3760 ty=2 num=4096 base=0x2be3903faf0 inc=128 t_ms=9838750
+HEAPCAP heap=0x2be317b3820 ty=3 num=2048 base=0x2be39067b80 inc=128 t_ms=9838750
+SRVANOM nullres dest=0x2be54ba0000 desc=[ 0x2a 0x2 0x1688 0x0 0x0 0x0 0x0 0x0 0x0 0x0 0x0 0x0 ] t_ms=9838750
+SRVANOM nullres dest=0x2be54ba0020 desc=[ 0x2a 0x4 0x1688 0x0 0x0 0x0 0x0 0x0 0x0 0x0 0x0 0x0 ] t_ms=9838750
+SRVANOM nullres dest=0x2be54ba0040 desc=[ 0x2a 0x9 0x1688 0x0 0x0 0x0 0x0 0x0 0x0 0x0 0x0 0x0 ] t_ms=9838750
+SRVANOM nullres dest=0x2be54ba0060 desc=[ 0x2a 0x8 0x1688 0x0 0x0 0x0 0x0 0x0 0x0 0x0 0x0 0x0 ] t_ms=9838750
+SRVANOM nullres dest=0x2be54ba0080 desc=[ 0x2a 0x1 0x1688 0x0 0x0 0x0 0x0 0x0 0x0 0x0 0x0 0x0 ] t_ms=9838750
+VEH t_ms=9839078 code=0x80000003 flags=0x0 at=IMG+0x247af2d last_typed_call=XMemMapPhysicalPages veh_owner=alloc_shim tid=17656 class=BREAKPOINT(int3; ExceptionAddress = адрес int3, PRECEDENT) flag_names=[-] key=0x2a5b6edd n=1
+VEH bt[14]: PROXY+0x107b2 <- NTDLL+0xc6df6 <- NTDLL+0xc6595 <- NTDLL+0x16a47e <- IMG+0x247af2d <- IMG+0x2479430 <- IMG+0x19f4f54 <- IMG+0x580437e <- IMG+0x43a4911 <- IMG+0x224070b <- IMG+0x23cf00a <- IMG+0x2215eca <- KERNEL32+0x2dda7 <- NTDLL+0xc9c5c
+VEH regs rip=IMG+0x247af2d rsp=0xf030dff5b0 rax=0x4000000 rcx=0x2b08191ed80 rdx=0x0 r8=0x2be3921cad0 r9=0x2be54ba0300 rbx=0xf030dff610 rbp=0x80 rsi=0xf5c rdi=0xf030dff602 eflags=0x212 [rsp]=0x10(no-module) [rsp+8]=0xd80(no-module) [rsp+0x70]=0x0 [rsp+0x78]=0x4000000
+VEH code_bytes start=IMG+0x247aecd len=128 split_at_exception_address=96: 084a8b04e0488b4808c5f829b42480000000c7842490000000ff0f00004c89bc2494000000e829c31cff488b0db28a4c084a8904e149ffc48b05018a4c084939c40f827bffffff488b442478482b442470480305cbc01605483dffff1f007601 | cc488d152b7b22034889f1e8334b8103c5f828b424a00000004881c4b0000000
+VEH ledger[last 12]: dll=alloc_shim #10 XMemVirtualAlloc tid=17656 t=98387603905 ret=? | #11 XMemVirtualAlloc tid=17656 t=98387604190 ret=? | #12 XMemVirtualAlloc tid=17656 t=98387604259 ret=? | #13 XMemVirtualAlloc tid=17656 t=98387604302 ret=? | #14 XMemVirtualAlloc tid=17656 t=98387604337 ret=? | #15 XMemVirtualAlloc tid=17656 t=98387604373 ret=? | #16 XMemAllocatePhysicalPages tid=17656 t=98387604408 ret=0x1 | #17 XMemMapPhysicalPages tid=17656 t=98387605765 ret=0x1 | #18 XMemMapPhysicalPages tid=17656 t=98387625006 ret=0x1 | #19 XMemMapPhysicalPages tid=17656 t=98387664445 ret=0x1 | #20 XMemMapPhysicalPages tid=17656 t=98387668563 ret=0x1 | #21 XMemMapPhysicalPages tid=17656 t=98387669019 ret=0x1
+VEH summary: distinct=3 dropped=0 [0xe0000001/0x879e82c8@0x7ff88af2569a=x3 0x80000003/0x0e2ea8e7@0x7ff6e050336c=x1 0x80000003/0x2a5b6edd@0x7ff6e0c8af2d=x1]
+VEH skip console assert t_ms=9839078 at=IMG+0x247af2d -> rip=IMG+0x247af2e (flags: RTC_SPAN_SKIP_ASSERT=1)
+HEAPCAP heap=0x2be3986ecd0 ty=0 num=3128 base=0x2be5ac02580 inc=32 t_ms=9839109
+E1K firsttick t_ms=9842015 FRAME slot=0x50 WaitFrameEventX kind=0 period_us=33333 timeout_ms=0 flags=0x2 call#1 token=1 hr=0x1
+VIEWANOM kind=SRV res=0x2be5aff4080 dest=0x2be54ba0c80 vfmt=0x2a vdim=1 mip=0 rdim=1 rmips=1 rfmt=0x0 rflags=0x14 rdepth=1 arr_first=0 arr_count=1 dim_ok=true mip_ok=true fmt_ok=false arr_ok=true desc=[ 0x2a 0x1 0x1688 0x0 0x0 0x0 0x4 0x0 0x0 0x0 0xe4c0a690 0x7ff6 ] t_ms=9842234
+HEAPCAP heap=0x2be39205af0 ty=0 num=3128 base=0x2be5b03ae80 inc=32 t_ms=9842562
+HEAPCAP heap=0x2be39206430 ty=0 num=3128 base=0x2be5b087220 inc=32 t_ms=9842562
+HEAPCAP heap=0x2be39206730 ty=0 num=3128 base=0x2be5b129a80 inc=32 t_ms=9842562
+HEAPCAP heap=0x2be39206930 ty=0 num=3128 base=0x2be5b1fb060 inc=32 t_ms=9842562
+HEAPCAP heap=0x2be39206970 ty=0 num=3128 base=0x2be5b311040 inc=32 t_ms=9842562
+HEAPCAP heap=0x2be39206c30 ty=0 num=3128 base=0x2be5b38bfe0 inc=32 t_ms=9842578
+HEAPCAP heap=0x2be39206cb0 ty=0 num=3128 base=0x2be5b46b960 inc=32 t_ms=9842578
+HEAPCAP heap=0x2be39206cf0 ty=0 num=3128 base=0x2be5b4fe920 inc=32 t_ms=9842578
+HEAPCAP heap=0x2be39206b30 ty=0 num=3128 base=0x2be5b5918c0 inc=32 t_ms=9842578
+HEAPCAP heap=0x2be392064b0 ty=0 num=3128 base=0x2be5b640740 inc=32 t_ms=9842578
+VIEWANOM kind=SRV res=0x2bdaa9202f0 dest=0x2be54ba1260 vfmt=0x2a vdim=1 mip=0 rdim=1 rmips=1 rfmt=0x0 rflags=0x14 rdepth=1 arr_first=0 arr_count=1 dim_ok=true mip_ok=true fmt_ok=false arr_ok=true desc=[ 0x2a 0x1 0x1688 0x0 0x0 0x0 0x80000 0x0 0x0 0x0 0xe4c0a690 0x7ff6 ] t_ms=9843343
+VIEWANOM kind=SRV res=0x2bdaa921e20 dest=0x2be54ba12a0 vfmt=0x2a vdim=1 mip=0 rdim=1 rmips=1 rfmt=0x0 rflags=0x14 rdepth=1 arr_first=0 arr_count=1 dim_ok=true mip_ok=true fmt_ok=false arr_ok=true desc=[ 0x2a 0x1 0x1688 0x0 0x0 0x0 0x80000 0x0 0x0 0x0 0xe4c0a690 0x7ff6 ] t_ms=9843343
+VEH t_ms=9843906 code=0x80000003 flags=0x0 at=IMG+0xf2cc4b last_typed_call=none veh_owner=chad_x tid=10376 class=BREAKPOINT(int3; ExceptionAddress = адрес int3, PRECEDENT) flag_names=[-] key=0x49184b92 n=1
+VEH repeat code=0xc0000005 key=0x3c30a02a count=10
+VEH repeat code=0xc0000005 key=0x357a1d4a count=10
+VEH t_ms=9843906 code=0xc0000005 flags=0x0 at=NTDLL+0xdbd12 last_typed_call=none veh_owner=chad_x tid=10376 class=ACCESS_VIOLATION flag_names=[-] key=0x232264ad n=6
+VEH t_ms=9843906 code=0xc0000005 flags=0x0 at=NTDLL+0xdbd12 last_typed_call=none veh_owner=chad_x tid=10376 class=ACCESS_VIOLATION flag_names=[-] key=0x65118c02 n=1
+VEH t_ms=9843906 code=0xc0000005 flags=0x0 at=NTDLL+0xdbd12 last_typed_call=none veh_owner=chad_x tid=10376 class=ACCESS_VIOLATION flag_names=[-] key=0x65118c02 n=2
+VEH t_ms=9843906 code=0xc0000005 flags=0x0 at=NTDLL+0xdbd12 last_typed_call=none veh_owner=chad_x tid=10376 class=ACCESS_VIOLATION flag_names=[-] key=0x65118c02 n=3
+VEH t_ms=9843906 code=0xc0000005 flags=0x0 at=NTDLL+0xdbd12 last_typed_call=none veh_owner=chad_x tid=10376 class=ACCESS_VIOLATION flag_names=[-] key=0x65118c02 n=4
+VEH t_ms=9843906 code=0xc0000005 flags=0x0 at=NTDLL+0xdbd12 last_typed_call=none veh_owner=chad_x tid=10376 class=ACCESS_VIOLATION flag_names=[-] key=0x65118c02 n=5
+VEH t_ms=9843906 code=0xc0000005 flags=0x0 at=NTDLL+0xdbd12 last_typed_call=none veh_owner=chad_x tid=10376 class=ACCESS_VIOLATION flag_names=[-] key=0x65118c02 n=6
+VEH t_ms=9843906 code=0xc0000005 flags=0x0 at=NTDLL+0xdbd12 last_typed_call=none veh_owner=chad_x tid=10376 class=ACCESS_VIOLATION flag_names=[-] key=0x65118b90 n=1
+VEH t_ms=9843906 code=0xc0000005 flags=0x0 at=NTDLL+0xdbd12 last_typed_call=none veh_owner=chad_x tid=10376 class=ACCESS_VIOLATION flag_names=[-] key=0xdfdf1e2b n=1
+VEH t_ms=9843906 code=0xc0000005 flags=0x0 at=NTDLL+0xdbd12 last_typed_call=none veh_owner=chad_x tid=10376 class=ACCESS_VIOLATION flag_names=[-] key=0xdfdf1e2b n=2
+VEH t_ms=9843906 code=0xc0000005 flags=0x0 at=NTDLL+0xdbd12 last_typed_call=none veh_owner=chad_x tid=10376 class=ACCESS_VIOLATION flag_names=[-] key=0xdfdf1e2b n=3
+VEH t_ms=9843906 code=0xc0000005 flags=0x0 at=NTDLL+0xdbd12 last_typed_call=none veh_owner=chad_x tid=10376 class=ACCESS_VIOLATION flag_names=[-] key=0xdfdf1e2b n=4
+VEH t_ms=9843906 code=0xc0000005 flags=0x0 at=NTDLL+0xdbd12 last_typed_call=none veh_owner=chad_x tid=10376 class=ACCESS_VIOLATION flag_names=[-] key=0xdfdf1e2b n=5
+VEH t_ms=9843906 code=0xc0000005 flags=0x0 at=NTDLL+0xdbd12 last_typed_call=none veh_owner=chad_x tid=10376 class=ACCESS_VIOLATION flag_names=[-] key=0xdfdf1e2b n=6
+VEH t_ms=9843906 code=0xc0000005 flags=0x0 at=NTDLL+0xdbd12 last_typed_call=none veh_owner=chad_x tid=10376 class=ACCESS_VIOLATION flag_names=[-] key=0xdfdf1e2b n=7
+VEH t_ms=9843906 code=0xc0000005 flags=0x0 at=NTDLL+0xdbd12 last_typed_call=none veh_owner=chad_x tid=10376 class=ACCESS_VIOLATION flag_names=[-] key=0xdfdf1e2b n=8
+VEH t_ms=9843906 code=0xc0000005 flags=0x0 at=NTDLL+0xdbd12 last_typed_call=none veh_owner=chad_x tid=10376 class=ACCESS_VIOLATION flag_names=[-] key=0xc5b74aab n=1
+VEH t_ms=9843906 code=0xc0000005 flags=0x0 at=NTDLL+0xdbd12 last_typed_call=none veh_owner=chad_x tid=10376 class=ACCESS_VIOLATION flag_names=[-] key=0xc5b74aab n=2
+VEH repeat code=0xc0000005 key=0xdfdf1e2b count=10
+VEH t_ms=9843906 code=0xc0000005 flags=0x0 at=NTDLL+0xdbd12 last_typed_call=none veh_owner=chad_x tid=10376 class=ACCESS_VIOLATION flag_names=[-] key=0xc5b74aab n=3
+VEH t_ms=9843906 code=0xc0000005 flags=0x0 at=NTDLL+0xdbd12 last_typed_call=none veh_owner=chad_x tid=10376 class=ACCESS_VIOLATION flag_names=[-] key=0xc5b74aab n=4
+VEH t_ms=9843906 code=0xc0000005 flags=0x0 at=NTDLL+0xdbd12 last_typed_call=none veh_owner=chad_x tid=10376 class=ACCESS_VIOLATION flag_names=[-] key=0xc5b74aab n=5
+VEH t_ms=9843906 code=0xc0000005 flags=0x0 at=NTDLL+0xdbd12 last_typed_call=none veh_owner=chad_x tid=10376 class=ACCESS_VIOLATION flag_names=[-] key=0xc5b74aab n=6
+VEH t_ms=9843906 code=0xc0000005 flags=0x0 at=NTDLL+0xdbd12 last_typed_call=none veh_owner=chad_x tid=10376 class=ACCESS_VIOLATION flag_names=[-] key=0xc5b74aab n=7
+VEH t_ms=9843906 code=0xc0000005 flags=0x0 at=NTDLL+0xdbd12 last_typed_call=none veh_owner=chad_x tid=10376 class=ACCESS_VIOLATION flag_names=[-] key=0xc5b74aab n=8
+VEH t_ms=9843906 code=0xc00000fd flags=0x0 at=PROXY+0x86bb last_typed_call=none veh_owner=chad_x tid=10376 class=STACK_OVERFLOW flag_names=[-] key=0xc5b71936 n=1

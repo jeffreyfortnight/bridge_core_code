@@ -1,0 +1,3 @@
+Microsoft-Windows-Direct3D12 0x48f 5
+Microsoft-Windows-DXGI 0x7 0
+Microsoft-Windows-DxgKrnl 0x1f 5

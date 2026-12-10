@@ -18,6 +18,10 @@ __pycache__/
 # raw per-call typed.log (28-58 MB/run) stays in %TEMP%; only typed-extract.txt is committed
 docs/evidence/**/typed.log
 
+# raw capture artifacts (ETW .etl, exported .csv) stay local; the verdict summary is committed
+docs/evidence/**/*.etl
+docs/evidence/**/game.csv
+
 # local editor / OS
 .DS_Store
 Thumbs.db

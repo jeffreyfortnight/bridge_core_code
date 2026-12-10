@@ -1,0 +1,39 @@
+﻿**********************
+Начало записи сценария Windows PowerShell
+Время начала: 20261209190515
+Имя пользователя: ITCYPUP\ItcyP
+Запуск от имени пользователя: ITCYPUP\ItcyP
+Имя конфигурации: 
+Компьютер: ITCYPUP (Microsoft Windows NT 10.0.26300.0)
+Ведущее приложение: C:\WINDOWS\System32\WindowsPowerShell\v1.0\powershell.exe -NoProfile -ExecutionPolicy Bypass -File C:\unreal_project\bridge_core_2\docs\evidence\j9h-etw1\run_capture.ps1 -Stop
+ИД процесса: 14904
+PSVersion: 5.1.26100.10248
+PSEdition: Desktop
+PSCompatibleVersions: 1.0, 2.0, 3.0, 4.0, 5.0, 5.1.26100.10248
+BuildVersion: 10.0.26100.10248
+CLRVersion: 4.0.30319.42000
+WSManStackVersion: 3.0
+PSRemotingProtocolVersion: 2.3
+SerializationVersion: 1.1.0.1
+**********************
+Команда выполнена успешно.
+
+Ввод
+----------------
+Файл(ы):
+     C:\unreal_project\bridge_core_2\docs\evidence\j9h-etw1\game.etl
+
+Файл "C:\unreal_project\bridge_core_2\docs\evidence\j9h-etw1\game.csv" уже существует.  Перезаписать этот файл? [y (Да)/
+n (Нет) ] y
+100.00%
+
+Вывод
+----------------
+Файл дампа:         C:\unreal_project\bridge_core_2\docs\evidence\j9h-etw1\game.csv
+
+Команда выполнена успешно.
+trace written -> C:\unreal_project\bridge_core_2\docs\evidence\j9h-etw1\game.csv
+**********************
+Конец записи протокола Windows PowerShell
+Время окончания: 20261209190555
+**********************
