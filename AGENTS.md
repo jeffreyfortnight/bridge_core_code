@@ -43,6 +43,10 @@ welcome. Report measured state when he returns; walls that did not close stay op
   breakpoints (a single DR0, count-capped, DIAG-labeled in evidence) may be used for diagnosis;
   verdict runs always use the clean production stack, so the gate measurement stays valid.
 
+## 1a. Single tree
+Only `main` exists. No feature/wip branches; work is linear commits in main. Archived work may live
+only under `archive/*` tags. The reference and any foreign repo are quarantined, never merged.
+
 ## 2. Truth labels
 Every factual claim carries one: MEASURED (a command ran here — name it and the artifact), REPORTED
 (a document or external answer), HYPOTHESIS (say what would settle it), PRECEDENT (public practice,
