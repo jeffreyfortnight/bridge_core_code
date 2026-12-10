@@ -38,7 +38,11 @@ oracle (review decision 2026-12-09). Clean-HEAD C++ build fixed in b79fd69 (it p
 failed: `reswrap.cpp` called an undeclared `heapwrap::caller_desc`). The R2 gate (refdiff +
 `check` 0 missing + 3/3 guards) closes only when the C++ DLLs run the full stack.
 
-## Current wall (MEASURED, J9g)
+## Current wall (MEASURED, S0 baseline 2026-12-10)
+Baseline run `s0-baseline` (production stack, free 37.8 GiB): wall `IMG+0x2474606`,
+`firsttick=1`, `survival_ms=43156`, `fatal=8`, guards `2474606=13`, `131a2ad=28`, every other
+guard 0, `skipassert=16`, process hung after the fatal and was killed at 60 s. This is the parity
+reference for every mechanical step below.
 `IMG+0x2474606` device loss again (`0x887A0001`), on the new path: J9g reuses one section heap
 per section in slot 133 (`CreatePlacedResourceX1`), so checker A's epilogue call now returns
 S_OK (MARKDR `eax=0`, out written; evidence `docs/evidence/j9g-sect*`), the marker int3 drops

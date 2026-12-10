@@ -89,7 +89,7 @@ if ($stale.Count -gt 0) { Write-Host "PREFLIGHT REFUSE stale: $($stale.Id -join 
 # counters and doubles the census (MEASURED r1-cpp4: placed 452 instead of 226). One bounded
 # run at a time means every existing rtc-typed log belongs to a dead run: clear them.
 Get-ChildItem -Path $env:TEMP -Filter 'rtc-typed-*.log' -ErrorAction SilentlyContinue |
-  Remove-Item -Force -ErrorAction SilentlyContinue
+  ForEach-Object { Remove-Item -LiteralPath $_.FullName -Force -ErrorAction SilentlyContinue }
 
 # --- production stack (keep in sync with docs/STATUS.md "Reproduction") ---
 $env:RTC_FRAMEPACE_X= if ($NoFramePace) { "0" } else { "1" }; $env:RTC_GFX_DEVICE="real"; $env:RTC_GFX_VM="precedent"
