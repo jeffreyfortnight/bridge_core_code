@@ -111,9 +111,12 @@ PAGENUM unaligned=0, placed>=9, committed 30/30, skipassert logged (console-only
    J8-class argument defect does not exist for slots 20/21. Flag and skip handlers deleted.
    E0 closed the placement-offset lead first: 32/226 offsets are 4 KiB-granular under a 64 KiB
    alignment, and the rounding A/B leaves the wall unchanged (`docs/evidence/e0/summary.md`).
-2. **E2 — `-DiagSigNoFwd` x3**: is the `Signal` forward on the title's shared fences the deferred
-   trigger? (SIG-clamp changed only values, never the call.) Flip moves -> measure the Signal2X
-   (0x22) contract from the header, mirror + signal without the PC forward until P1b.
+2. **E2 — DONE (REFUTED as an instrument), `docs/evidence/e2-signofwd/summary.md`.** 3/3 identical:
+   no device loss at all, the title stalls and its own no-progress watchdog fires at
+   `IMG+0x2215c35` (deliberate write to address 0) after ~30.8 s. Killing the Signal forward kills
+   the workload, so the latch disappears with it — not evidence about the trigger. Two facts kept:
+   `0x2215c35` is a no-progress watchdog (same endpoint as the production watchdog stalls, so at
+   least some of them are an unsatisfiable wait), and the latch needs continued device use.
 3. **E3 — `-NoCmdSig` x3 repeat**: the J9h6 verdict was confounded by an early init throw; PROD has
    since gained `RTC_ALLOC_SKIP_ASSERT`. If still confounded, record "not a verdict" and delete the
    flag as an unusable instrument.

@@ -538,11 +538,6 @@ unsafe extern "system" fn queue_signal2_x(this: *mut c_void, fence: *mut c_void,
     unsafe { queue_signal_at(this, fence, value, 0x22) }
 }
 
-fn signofwd_on() -> bool {
-    static F: OnceLock<bool> = OnceLock::new();
-    *F.get_or_init(|| std::env::var("RTC_DIAG_SIG_NOFWD").map(|v| v == "1").unwrap_or(false))
-}
-
 fn sig_clamp_on() -> bool {
     static F: OnceLock<bool> = OnceLock::new();
     *F.get_or_init(|| std::env::var("RTC_DEV_SIG_CLAMP").map(|v| v == "1").unwrap_or(false))
@@ -569,10 +564,6 @@ unsafe fn sig_clamped_value(fence: *mut c_void, value: u64) -> u64 {
 
 unsafe fn queue_signal_at(this: *mut c_void, fence: *mut c_void, value: u64, slot: usize) -> i32 {
     let value = unsafe { sig_clamped_value(fence, value) };
-    if signofwd_on() {
-        crate::devwrap::gpu_ring::note_signal(value);
-        return 0;
-    }
     if this.is_null() {
         return E_POINTER;
     }
