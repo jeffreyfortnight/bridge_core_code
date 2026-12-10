@@ -110,6 +110,8 @@ PAGENUM unaligned=0, placed>=9, committed 30/30, skipassert logged (console-only
    never cleanly A/B'd. Falsification: the flip does not move 3/3 -> the family is closed and the
    flag is deleted. It moves -> bisect RTV vs DSV, then header-correct translation per GDKX
    `d3d12_xs.h` (arity/order of slots 20/21 against the PC), fix, 5/5.
+   E0 closed the placement-offset lead first: 32/226 offsets are 4 KiB-granular under a 64 KiB
+   alignment, and the rounding A/B leaves the wall unchanged (`docs/evidence/e0/summary.md`).
 2. **E2 — `-DiagSigNoFwd` x3**: is the `Signal` forward on the title's shared fences the deferred
    trigger? (SIG-clamp changed only values, never the call.) Flip moves -> measure the Signal2X
    (0x22) contract from the header, mirror + signal without the PC forward until P1b.
@@ -124,10 +126,11 @@ PAGENUM unaligned=0, placed>=9, committed 30/30, skipassert logged (console-only
 6. **E6 — scatter `IMG+0xf2cc4b`** (~1/3 early deaths): catch a failing run with `-DiagTrace`
    (DIAG-hot, labelled), diff against a good one; oracle `placeholder_probe2`. Closes at >= 10
    clean runs (intermittent).
-7. **Watchdog `IMG+0x2215c35`**: classify the stall from the existing hang dumps (E0 offline audit)
-   against the target module map (C4 protocol). If the stacks show the frame fence waiting on
-   console lists that never execute (`0x23 E_NOTIMPL`), the watchdog wall closes only with P1b —
-   record that honestly; disabling the title watchdog is not a fix.
+7. **Watchdog `IMG+0x2215c35`**: E0 proved the existing hang dumps carry thread START addresses
+   only (no RIP, no stacks; every title worker resolves to the `std::thread` trampoline
+   `IMG+0x2215ea0`), so H-WD is neither confirmed nor refuted (`docs/evidence/e0/summary.md`).
+   Next instrument: a stack-walking hang dump in the launcher (cold, hang timeout only). No wait-type
+   verdict may be written before it exists; disabling the title watchdog is not a fix.
 8. Machine hygiene: free VA declines ~0.5-1 GiB/run (OpenExistingHeapFromFileMapping whole-section
    charge, external lowtide-vi precedent, reboot-only cure). Preflight refuses below 12 GiB; do not
    run big file-section probes; reboot between series when the drift bites.
