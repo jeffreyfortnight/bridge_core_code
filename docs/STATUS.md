@@ -120,9 +120,10 @@ PAGENUM unaligned=0, placed>=9, committed 30/30, skipassert logged (console-only
 3. **E3 — `-NoCmdSig` x3 repeat**: the J9h6 verdict was confounded by an early init throw; PROD has
    since gained `RTC_ALLOC_SKIP_ASSERT`. If still confounded, record "not a verdict" and delete the
    flag as an unusable instrument.
-4. **E4 — `RTC_DEV_COMMITTED_CLEAR_DROP=1` x3** (new, default OFF): the J6 retry hides the FIRST
-   committed create with an OptimizedClearValue that fails `E_INVALIDARG` synchronously; a
-   synchronously rejected create can still leave a deferred trail. Flip moves -> promote after 5/5.
+4. **E4 — DONE (REFUTED), `docs/evidence/e4-commitclear/summary.md`.** Dropping the clear on the
+   first committed create: 2/3 runs at the production endpoint with guard counts identical to the S0
+   baseline (13/28/16), 1/3 at the known init endpoint. The first-attempt clear value is not the
+   remover; the gate and its switch are deleted.
 5. **E5 — WARP differential: DONE at 1 run** (same flip on WARP, see Current wall). One more run
    only if a discriminator needs the contrast.
 6. **E6 — scatter `IMG+0xf2cc4b`** (~1/3 early deaths): catch a failing run with `-DiagTrace`
