@@ -146,7 +146,16 @@ STATUS/HISTORY/AGENTS must exist (`tools/doc_lint.py`). Details and the recovery
   Primary sources for the shader translator: public AMD RDNA2 ISA guide, Microsoft DXIL spec,
   open-sourced validator hash, and our own measured captures. The reference supplies facts only.
 - Stack-walking hang dumps (DbgHelp) are DIAG-cold: allowed, fire only on hang; never on the hot
-  path, never in a verdict run.
+  path, never in a verdict run. W2 flip-stack capture (named event + launcher StackWalk64) is also
+  DIAG-cold and fires only at DEVLOST.
+- Injector/capture software (nvspcap64, RTSS, Discord/Steam overlay) is an ENVIRONMENTAL factor like
+  commit pressure: census it cold (INJECTOR lines), control it by A/B before micro-discrimination.
+  Disabling overlay is an owner machine action, asked once.
+- A discriminator whose ON runs die before firsttick is CONFOUNDED, not REFUTED: the family stays
+  open; the instrument is deleted; use an offline descriptor-acceptance probe instead.
+  `tools/verdict_audit.py` gates this classification.
+- P1b shader capture-at-create is cold; an unknown opcode is an honest create failure, never
+  garbage output.
 - Objects handed to the title carry the console's public inline-state region (header-derived, e.g.
   `D3D12XboxPutBuffer`, device `m_OutOfLineFlags`), full-size and zeroed; a wrapper smaller than that
   region is heap corruption. Cite the GDKX header and the interface.

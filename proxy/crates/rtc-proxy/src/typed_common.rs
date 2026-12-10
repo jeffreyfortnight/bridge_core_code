@@ -533,6 +533,72 @@ pub fn rq5_policy() -> &'static Rq5Policy {
 
 static INIT: Once = Once::new();
 
+// E7: cold, one-shot injector census. Overlay/capture DLLs are an environmental factor like
+// commit pressure; knowing which ones are loaded is required before micro-discrimination.
+#[cfg(windows)]
+#[link(name = "kernel32")]
+extern "system" {
+    fn CreateToolhelp32Snapshot(flags: u32, pid: u32) -> *mut c_void;
+    fn Module32FirstW(snap: *mut c_void, me: *mut ModuleEntry32W) -> i32;
+    fn Module32NextW(snap: *mut c_void, me: *mut ModuleEntry32W) -> i32;
+    fn CloseHandle(handle: *mut c_void) -> i32;
+    fn GetCurrentProcessId() -> u32;
+}
+
+#[cfg(windows)]
+#[repr(C)]
+struct ModuleEntry32W {
+    dw_size: u32,
+    th32_module_id: u32,
+    th32_process_id: u32,
+    glblcnt_usage: u32,
+    proccnt_usage: u32,
+    mod_base_addr: *mut u8,
+    mod_base_size: u32,
+    h_module: *mut c_void,
+    sz_module: [u16; 256],
+    sz_exe_path: [u16; 260],
+}
+
+#[cfg(windows)]
+fn log_injectors_once() {
+    use std::ffi::OsString;
+    use std::os::windows::ffi::OsStringExt;
+    static ONCE: Once = Once::new();
+    ONCE.call_once(|| unsafe {
+        const TH32CS_SNAPMODULE: u32 = 0x8;
+        const WATCH: [&str; 9] = [
+            "nvspcap64.dll", "nvspcap.dll", "gameoverlayrenderer64.dll", "rtsshooks64.dll",
+            "discordhook.dll", "graphicshook.dll", "eosoverlay.dll", "overlayrenderer.dll",
+            "nvldumdx.dll",
+        ];
+        let snap = CreateToolhelp32Snapshot(TH32CS_SNAPMODULE, GetCurrentProcessId());
+        if snap as isize == -1 {
+            return;
+        }
+        let mut me: ModuleEntry32W = core::mem::zeroed();
+        me.dw_size = core::mem::size_of::<ModuleEntry32W>() as u32;
+        if Module32FirstW(snap, &mut me) != 0 {
+            loop {
+                let name = OsString::from_wide(&me.sz_module)
+                    .to_string_lossy()
+                    .trim_end_matches('\0')
+                    .to_ascii_lowercase();
+                if WATCH.iter().any(|w| name == *w) {
+                    trace_try(&format!(
+                        "INJECTOR name={} base=0x{:x} size={}",
+                        name, me.mod_base_addr as usize, me.mod_base_size
+                    ));
+                }
+                if Module32NextW(snap, &mut me) == 0 {
+                    break;
+                }
+            }
+        }
+        CloseHandle(snap);
+    });
+}
+
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum ApuMode {
     Off,
@@ -578,6 +644,8 @@ pub fn ensure_init() -> &'static Policy {
                 trace(&format!("TYPED rq5 policy-warning {w}"));
             }
         }
+        #[cfg(windows)]
+        log_injectors_once();
         if p.veh {
             crate::diag_veh::install();
         }

@@ -111,7 +111,8 @@ PAGENUM unaligned=0, placed>=9, committed 30/30, skipassert logged (console-only
 1. **E1-E5 — DONE; verdicts stand, do not re-run (AGENTS §6a).** E1 `-ViewSkip` 3/3 UMD AV at
    2.6-2.7 s and RTV/DSV arity == PC (`docs/evidence/e1-viewskip/summary.md`); E2 Signal-no-forward
    3/3 kills the workload and lands on the title no-progress watchdog (`e2-signofwd/summary.md`);
-   E3 still confounded at `0x19f4f58`, flag deleted (`e3-nocmdsig/summary.md`); E4 first-attempt
+   E3 CONFOUNDED-early 4/4 at `0x19f4f58`, family REOPENED by `docs/evidence/verdict-audit/summary.md`
+   (instrument stays deleted); E4 first-attempt
    committed clear REFUTED 2/3 with S0 guards (`e4-commitclear/summary.md`); E5 WARP reaches the
    same flip in 1 run (`j9h28/summary.md`). E0 placement audit: 32/226 offsets are 4 KiB under a
    64 KiB alignment, rounding A/B leaves the wall (`e0/summary.md`). All those flags/handlers were

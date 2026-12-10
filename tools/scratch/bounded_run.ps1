@@ -71,6 +71,8 @@ $free0 = FreeCommitGiB
 if ($free0 -lt $MinCommitGiB) { Write-Host "PREFLIGHT REFUSE free=$free0 GiB min=$MinCommitGiB"; exit 3 }
 $stale = @(Get-Process -Name rtc-launcher,bridge_launcher,game_scarlett_master -ErrorAction SilentlyContinue)
 if ($stale.Count -gt 0) { Write-Host "PREFLIGHT REFUSE stale: $($stale.Id -join ',')"; exit 4 }
+$ov = Get-Process -Name "NVIDIA App","NVIDIA GeForce Experience","nvcontainer","RTSS","Discord" -ErrorAction SilentlyContinue
+if ($ov) { Write-Host "ENV overlay/capture processes: $($ov.Name -join ',')  (E7: overlay OFF is an owner machine action)" }
 # The proxy typed log is per-pid and append-only; a recycled PID inherits a previous run's
 # counters and doubles the census (MEASURED r1-cpp4: placed 452 instead of 226). One bounded
 # run at a time means every existing rtc-typed log belongs to a dead run: clear them.
@@ -268,7 +270,7 @@ if ($typed -and (Test-Path $typed)) {
 # Evidence keeps only the filtered extract; the raw per-call typed.log stays in %TEMP%
 # (raw logs were 28-58 MB each and bloated docs/evidence past 1 GB).
 if ($typed -and (Test-Path $typed)) {
-  $keep = 'VEH|UEF|DEVREMOVED|DEVLOST|DRED|CPPTHROW code=|RESWRAP INVALID|PCRING WALL|RESFR WALL|E1K firsttick|PSO THREAD WALL|SUBST|FALLBACK|ONESHOT|MARKOBJ|MARKDR|SRVANOM|VIEWANOM|VIEWCAP|HEAPCAP|MARKREDIR|ALIGNMIS|GETDEV|PHYSFAIL|FLIPTHR|BURSTREDIR|REALDEV|PHYSRING|PHYSRINGCHK|INFOQ|ALLCOMMIT|WARP|HRDR|HRDR3DEV|HRDR4RING|CMDSIGSKIP|REALDEVCOUNTS'
+  $keep = 'VEH|UEF|DEVREMOVED|DEVLOST|DRED|CPPTHROW code=|RESWRAP INVALID|PCRING WALL|RESFR WALL|E1K firsttick|PSO THREAD WALL|SUBST|FALLBACK|ONESHOT|MARKOBJ|MARKDR|SRVANOM|VIEWANOM|VIEWCAP|HEAPCAP|MARKREDIR|ALIGNMIS|GETDEV|PHYSFAIL|FLIPTHR|BURSTREDIR|REALDEV|PHYSRING|PHYSRINGCHK|INFOQ|ALLCOMMIT|WARP|HRDR|HRDR3DEV|HRDR4RING|CMDSIGSKIP|REALDEVCOUNTS|INJECTOR|ROOTDESC|SHADERBLOB|FLIPSTACK'
   [System.IO.File]::ReadLines($typed) | Where-Object { $_ -match $keep } |
     Set-Content -Encoding utf8 (Join-Path $evid "typed-extract.txt")
 }
