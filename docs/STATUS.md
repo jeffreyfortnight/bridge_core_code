@@ -43,9 +43,11 @@ NumElements=0 · placed-clear · desc-heap capacity (VIEWCAP) · direct resource
 SRV-skip · SIG-clamp · all-committed / commit layouts (J9h4) · debug layer as an instrument (J7) ·
 DRED (J5, unavailable here) · row-major layout (all 3 forms flip) · root-sig cache and real-device
 sink (both land on the init endpoint `0x247af2d`) · late queue-create sink (`j9h-sinkD`: unchanged).
-Scatter `IMG+0xf2cc4b` is CLOSED on the current stack (0/10 clean production + 0/3 labelled
-DIAG, no code change in E6, cause of disappearance UNKNOWN — `docs/evidence/e6/summary.md`).
-The watchdog `IMG+0x2215c35` stays OPEN (see Next).
+Scatter `IMG+0xf2cc4b` is CLOSED by demonstrated stack change: 0/10 clean production + 0/3 labelled
+DIAG, and an audit of all 64 historical hits shows `placed<=44`/untraced early init with `2474606=0`
+(`docs/evidence/e6/summary.md`, `docs/evidence/e6-audit/summary.md`). Cause of disappearance UNKNOWN;
+the guard stays in the per-run list. The watchdog `IMG+0x2215c35` and two alternate endpoints
+(`0x247af2d`, `0x258b000`) stay on the watch-list (see Next).
 
 ## Migration track (R1 gate MEASURED)
 R0 is the additive C++ scaffold (CMake/Ninja/MSVC, `core/`, MASM trampoline probe). R1 lands the
@@ -106,52 +108,46 @@ PAGENUM unaligned=0, placed>=9, committed 30/30, skipassert logged (console-only
 `0xabfe1b`, `0x34c0bd`, `0x14a6390` and `0x2474606` are counted separately: wall family, not guards.
 
 ## Next (order is the owner's priority: E1k today)
-1. **E1 — DONE (REFUTED as an instrument), `docs/evidence/e1-viewskip/summary.md`.** `-ViewSkip` x3
-   faults the NVIDIA UMD (`nvwgf2umx+0xad550c`, AV) 2.6-2.7 s in: with the descriptors missing the
-   driver dereferences nothing, so the treatment creates its own fault and the latch is never
-   reached. The header audit (GDKX `d3d12_xs.h`) shows console RTV/DSV arity/order == PC, so the
-   J8-class argument defect does not exist for slots 20/21. Flag and skip handlers deleted.
-   E0 closed the placement-offset lead first: 32/226 offsets are 4 KiB-granular under a 64 KiB
-   alignment, and the rounding A/B leaves the wall unchanged (`docs/evidence/e0/summary.md`).
-2. **E2 — DONE (REFUTED as an instrument), `docs/evidence/e2-signofwd/summary.md`.** 3/3 identical:
-   no device loss at all, the title stalls and its own no-progress watchdog fires at
-   `IMG+0x2215c35` (deliberate write to address 0) after ~30.8 s. Killing the Signal forward kills
-   the workload, so the latch disappears with it — not evidence about the trigger. Two facts kept:
-   `0x2215c35` is a no-progress watchdog (same endpoint as the production watchdog stalls, so at
-   least some of them are an unsatisfiable wait), and the latch needs continued device use.
-3. **E3 — DONE (still confounded, flag deleted), `docs/evidence/e3-nocmdsig/summary.md`.** 3/3 die
-   before firsttick at the known pool-commit endpoint `IMG+0x19f4f58`: failing the command-signature
-   create removes an object the title needs at init. `RTC_ALLOC_SKIP_ASSERT` did not change the
-   confound. No clean ON run is possible with a skip; a future test needs a translation fix against a
-   real symptom.
-4. **E4 — DONE (REFUTED), `docs/evidence/e4-commitclear/summary.md`.** Dropping the clear on the
-   first committed create: 2/3 runs at the production endpoint with guard counts identical to the S0
-   baseline (13/28/16), 1/3 at the known init endpoint. The first-attempt clear value is not the
-   remover; the gate and its switch are deleted.
-5. **E5 — WARP differential: DONE at 1 run** (same flip on WARP, see Current wall). One more run
-   only if a discriminator needs the contrast.
-6. **E6 — DONE (CLOSED by disappearance), `docs/evidence/e6/summary.md`.** 0/10 clean production
-   (S0 + `e6-prod1..9`) and 0/3 labelled DIAG runs hit `f2cc4b`; no current-stack failing trace
-   was captured, so no diff and no code change. Historical failing traces are from older stacks.
-   E1k remains OPEN at `2474606`.
-7. **Watchdog `IMG+0x2215c35`**: E0 proved the existing hang dumps carry thread START addresses
-   only (no RIP, no stacks; every title worker resolves to the `std::thread` trampoline
-   `IMG+0x2215ea0`), so H-WD is neither confirmed nor refuted (`docs/evidence/e0/summary.md`).
-   Next instrument: a stack-walking hang dump in the launcher (cold, hang timeout only). No wait-type
-   verdict may be written before it exists; disabling the title watchdog is not a fix.
-8. Machine hygiene: free VA declines ~0.5-1 GiB/run (OpenExistingHeapFromFileMapping whole-section
+1. **E1-E5 — DONE; verdicts stand, do not re-run (AGENTS §6a).** E1 `-ViewSkip` 3/3 UMD AV at
+   2.6-2.7 s and RTV/DSV arity == PC (`docs/evidence/e1-viewskip/summary.md`); E2 Signal-no-forward
+   3/3 kills the workload and lands on the title no-progress watchdog (`e2-signofwd/summary.md`);
+   E3 still confounded at `0x19f4f58`, flag deleted (`e3-nocmdsig/summary.md`); E4 first-attempt
+   committed clear REFUTED 2/3 with S0 guards (`e4-commitclear/summary.md`); E5 WARP reaches the
+   same flip in 1 run (`j9h28/summary.md`). E0 placement audit: 32/226 offsets are 4 KiB under a
+   64 KiB alignment, rounding A/B leaves the wall (`e0/summary.md`). All those flags/handlers were
+   deleted in their verdict commits; resurrection requires a NEW measurement, not a repeated A/B.
+2. **E6 — DONE (CLOSED by demonstrated stack change; cause UNKNOWN), `docs/evidence/e6/summary.md`,
+   audit `docs/evidence/e6-audit/summary.md`.** 0/10 clean production + 0/3 labelled DIAG hits; all
+   64 historical hits belong to the early-init stack (`placed<=44`/untraced, `2474606=0`). Guard
+   stays; E1k remains OPEN at `2474606`.
+3. **W1 — watchdog `IMG+0x2215c35` (live).** E0 proved the hang dumps carry thread START addresses
+   only (no RIP, no stacks; title workers resolve to `IMG+0x2215ea0`), so H-WD is neither confirmed
+   nor refuted (`docs/evidence/e0/summary.md`). Next instrument: DbgHelp `StackWalk64` in the
+   launcher hang dump, DIAG-cold (hang timeout only, AGENTS §6). One labelled `-DiagWatchdogQuit`
+   run, then classify the main-thread wait (fence/frame/present/PSO/DStorage). If it waits on a
+   frame fence that needs list execution, the watchdog wall is structurally a P1b item; disabling
+   the title watchdog is not a fix.
+4. **Alternate endpoints watch-list (intermittent, guards unchanged).** `IMG+0x258b000` is seen in
+   pre-change clean production `docs/evidence/e6-prod3/summary.txt` and post-change `s5a-parityB1`;
+   `IMG+0x247af2d` in pre-change clean production `e6-prod6` and post-change `s5a-parity1/B2`
+   (`docs/evidence/e6-audit/summary.md`). Neither is caused by S5a; both stay visible, neither is a
+   wall closure.
+5. Other open leads if E1-E5 stay refuted: root-sig family (106/run; INFOQ named a mismatch),
+   HRDR ring with an exact-tid budget (lesson J9h3), and the E0 placement-offset follow-up. Fixes
+   only after a measured verdict.
+6. Machine hygiene: free VA declines ~0.5-1 GiB/run (OpenExistingHeapFromFileMapping whole-section
    charge, external lowtide-vi precedent, reboot-only cure). Preflight refuses below 12 GiB; do not
-   run big file-section probes; reboot between series when the drift bites.
+   run big file-section probes; reboot between series when the drift bites (owner's time).
 A run with `fatal=0` after firsttick and `survival_ms >= 2000` is a PASS-candidate; confirm 5/5
 before tagging. The phase after E1k is E2 (present hook, `F` line, p50/p95/p99) — but no frame may
 be promised before P1b (console PSO microcode needs the GFX10 translator).
 
 ## Risks (top)
 - **P1b is the real blocker for a picture.** Console PSO cache is RDNA2 microcode (unusable on
-  NVIDIA), `shaders.rpf` is RPF9-encrypted, no DXIL via ReadFile/inflate. Clean-room GFX10->DXIL is
-  a multi-session subsystem; the fast path is vendoring the reference translator, which forces
-  MIT -> GPL-3.0-or-later. That licence decision is the owner's (D1, ROADMAP). Do not promise a
-  frame before it.
+  NVIDIA), `shaders.rpf` is RPF9-encrypted, no DXIL via ReadFile/inflate. D1 is CLOSED: MIT +
+  clean-room, no GPL vendoring, no reference code or names; our own `rtc-shader` crate follows public
+  AMD/Microsoft primary sources (PROVENANCE). This is weeks of sessions, not days. Do not promise a
+  frame before P1b.5.
 - **Quality debts with expiry phases** (AGENTS §0a): `RTC_APU=2` silent bridge -> P3 (real APU/DSP
   decode; a silent bridge may not survive the sound gate); `RTC_DEV_COMPUTE_PSO_SUBSTITUTE=0x9568`
   (garbage if dispatched) -> P1b; zeroed UAV descriptors (J8) -> P1b staging.

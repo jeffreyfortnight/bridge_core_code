@@ -9,7 +9,7 @@ Progress is honest: a phase is at 100% only when its gate is MEASURED here, not 
 |---|---|---|---|
 | P0 Foundation | Reconstructed, builds, tests, check | `tools/verify.ps1` ALL PASS | 100% |
 | P1 First frame (E1k) | Image lives ≥ 2 s past `E1K firsttick` | marker + 2 s survival, all threads | E1k OPEN; 16 walls closed (J8's 2474606 returned on a new path post-J9g; E6 closed the reopened scatter wall on the current stack); PC device loss `0x887a0001` is the root symptom; exact fault source UNKNOWN |
-| P1b PSO path | PC PSOs from a GFX10 ISA translator + colour-twin path for console DS\|UAV textures (PRECEDENT larp; not needed for E1k) | PC PSOs from translated microcode, twin writes/copies, first frame | 0% — decomposed below (P1b-1..5), blocked on the owner's D1 licence decision |
+| P1b PSO path | Own clean-room GFX10→DXIL translator (`rtc-shader`), descriptor staging, real submit | P1b.0..5 gates below | 0% — unblocked, own MIT path; no GPL vendoring (D1=NO) |
 | P2 Present (E2) | Present hook, `F` line, p50/p95/p99 | frame log with metrics | 0% |
 | P3 Audio | Real APU/DSP decode (replace silent bridge) | audible output, no assert | 0% |
 | P4 Picture | Fixed 1440p, DRS off, real RT passes | correct image, delta-time stable | 0% |
@@ -47,24 +47,41 @@ verdicts J1-J4/J4b/J7 and the J9h refutations (view descs, null/buffer SRV skips
 clear, heap capacity, direct resource calls) stand — do not re-run them. The next step is
 STATUS.md §Next. Rollback: drop the last flag. GATE: `E1K firsttick` + ≥ 2 s survival, all threads.
 
-## P1b — PSO path (decomposed 2026-12-10)
+## P1b — clean-room translator (D1 closed 2026-12-10: MIT, own code)
 
-The honest position: a clean-room GFX10->DXIL translator is a multi-session subsystem (the reference
-spent most of its code there). The fast path to a picture is **vendoring the reference translator**
-(`larp-shader` + `larp-pipeline`, Rust) as dependencies of our Rust proxy. That is legal only if this
-project's licence moves MIT -> **GPL-3.0-or-later**. It is the owner's decision (D1); nothing starts
-before an explicit yes. Our architecture already helps: production is Rust, so there is no C++/Rust
-FFI seam like the reference's.
+D1 = NO: the owner wants his own project with no foreign names. No GPL vendoring, no reference code,
+question closed. The honest price, stated once: the menu takes **weeks of sessions, not days**.
+The path is engineered, not magic: public AMD RDNA2 ISA for opcode semantics, public Microsoft DXIL
+spec and open validator hash for emission, and our own measured captures. Primary-source URLs are in
+`docs/PROVENANCE.md`; the GPL reference is facts-only DATA per AGENTS §7.
+
+Architecture (ours): new std-only crate `proxy/crates/rtc-shader` (offline, like the rest of proxy):
+
+```
+containers in the title's exe (read-only)
+  -> container parser (our measured format facts)
+  -> GFX10/RDNA2 disassembler (public AMD ISA)
+  -> our SSA IR -> lowering/optimisation
+  -> DXIL emitter (public Microsoft spec) -> validator hash
+  -> PC PSO through our device layer -> scoped cache: sha256(bytes) + translator version
+```
+
+Rules: translation runs cold/worker-side, zero-alloc hot path untouched; an unknown opcode is an
+honest create failure with logged arguments, never garbage; every translated shader is cached;
+wave32 matches NVIDIA warp32 natively (optimisation for the owner's hardware from day one); target
+SM6.6+, RT intrinsics in P4. The IR keeps the door open for SPIR-V/SM7 when it ships (REPORTED
+Microsoft direction); this is our advantage over a direct-DXIL emitter. Our edge over the reference:
+scoped cache and per-opcode golden vectors from public docs from day one, measured 5/5 gates per
+shader family, and a strict zero-alloc ABI path — not catching up, engineering cleaner.
 
 | Sub-gate | Work | Gate (MEASURED) | % |
 |---|---|---|---|
-| P1b-1 Licence + vendoring | LICENSE GPL-3.0-or-later, quarantine clone `larpcity-neo-full@30c1118` + submodule, vendored crate closure + offline source replacement, toolchain 1.98.1 | offline `cargo build`, licence/provenance files updated | 0% |
-| P1b-2 Honest compute PSO | kill the `0x9568` substitute: real compute PSO from the translated container, pipeline cache in `%LOCALAPPDATA%/rtc/cache` | first dispatch produces correct output | 0% |
-| P1b-3 Graphics PSO container | device slot 86 `CreatePipelineState` (currently unimplemented) | first graphics PSO accepted by the PC runtime | 0% |
-| P1b-4 Descriptor staging | console shadow heaps -> PC bind translation; retires the J8 zeroed-UAV debt | in-game views bind and read back correctly | 0% |
-| P1b-5 ExecuteCommandLists2X | PC submit + token fence **with real list contents** (J4b proved the token was never the blocker) | no guard revival, first frame | 0% |
-
-If the answer is no, P1b stays clean-room and the menu is **weeks, not days** — say that plainly.
+| P1b.0 | Census + disassembler: offline tool, containers from the exe, golden opcode vectors from AMD docs | N shaders parsed, 0 unknown opcodes in the compute subset | 0% |
+| P1b.1 | Compute subset IR→DXIL; first **real** compute PSO instead of `0x9568` | DXIL validator pass + first clean in-game dispatch, guards stable; substitute removed for covered shaders | 0% |
+| P1b.2 | Descriptor staging: console shadow heaps + bind translation (J8 readback) | real UAV creates, J8 wall does not return 5/5 | 0% |
+| P1b.3 | `ExecuteCommandLists2X` -> PC submit + token fence (contract measured in J4b) | `1d52fa1=0`, placed stable, exec ring non-empty — the title really submits lists | 0% |
+| P1b.4 | Graphics PSO + PresentX hook (merges with E2) | first honest frame, `F` line p50/p95/p99, no fake clear | 0% |
+| P1b.5 | Real main-menu screenshot (owner proof), input-poke welcome | screenshot + 5/5 stable runs before the menu | 0% |
 
 ### Principles where this project must stay ahead of the reference
 Measured 5/5 gates instead of "pending" patches; a bounded runner with a machine-pressure preflight

@@ -19,9 +19,11 @@ then E2/P1b toward a real main-menu screenshot (a white/blank screen does not co
 (4) maximum picture (incl. RT) and sound quality. A stub is acceptable only if it cannot degrade
 picture or sound; a quality-affecting stub is a debt with an explicit expiry phase in STATUS Risks
 and may not survive its phase gate. Hard limits below are never relaxed. When stuck: local GDKX
-(`gdkx/`, now fully committed), the reference mirror (`git.gtahub.st/gamingwithhomie69/larpcity-neo-full`,
-DATA per §7), then external research with cited sources and repo links. Report measured state;
-walls that did not close stay open.
+(`gdkx/`, now fully committed), the canonical reference
+`github.com/larpcity/larpcity-neo@30c1118` (gtahub mirror is secondary; DATA per §7), then
+external research with cited sources and repo links. D1 (2026-12-10): owner chose MIT + clean-room;
+no GPL vendoring, no reference code or names. Report measured state; walls that did not close stay
+open.
 
 ## 1. Never
 - Write to the target image: READ ONLY (no copies, renames, attribute or ACL changes). Ask before any
@@ -85,6 +87,11 @@ Since R0 it also runs the C++ scaffold (`. tools/vcvars.ps1`, `cmake --preset ms
 8. Close a wall only at ≥5/5 clean production runs; intermittent phenomena need ≥10. Below that the
    wall stays open and the refuted part is written down.
 9. Push after each step.
+10. A wall that disappeared without an explained cause is "monitoring", not closed: the guard stays,
+    BREAKWALLS is not incremented, HISTORY carries cause=UNKNOWN until a stack-change explanation
+    is measured. E6 is the recorded exception: all 64 historical `f2cc4b>0` hits were shown to be
+    pre-J9g (`placed<=44` or untraced early init, `2474606=0`), so the reopened wall is closed with
+    `cause=UNKNOWN`, guard kept, watch-list entry kept — MEASURED `docs/evidence/e6-audit/summary.md`.
 
 Local measurement precedes external advice. Never open an external request for something this repo can
 answer by reading its own code, running a test, or reading a public header (GDKX).
@@ -135,6 +142,11 @@ STATUS/HISTORY/AGENTS must exist (`tools/doc_lint.py`). Details and the recovery
   under the guard. Keep that gate strict; a diagnostic that allocates per call is DIAG-hot.
 - Clean-room: the GPL reference supplies facts/contracts only, expression is ours; provenance is
   recorded in `docs/PROVENANCE.md`.
+- D1 (2026-12-10): owner chose MIT + clean-room. No GPL vendoring, no reference code or names.
+  Primary sources for the shader translator: public AMD RDNA2 ISA guide, Microsoft DXIL spec,
+  open-sourced validator hash, and our own measured captures. The reference supplies facts only.
+- Stack-walking hang dumps (DbgHelp) are DIAG-cold: allowed, fire only on hang; never on the hot
+  path, never in a verdict run.
 - Objects handed to the title carry the console's public inline-state region (header-derived, e.g.
   `D3D12XboxPutBuffer`, device `m_OutOfLineFlags`), full-size and zeroed; a wrapper smaller than that
   region is heap corruption. Cite the GDKX header and the interface.
