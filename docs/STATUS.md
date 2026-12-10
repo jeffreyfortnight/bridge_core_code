@@ -25,7 +25,7 @@ env block with `proxy_dir` on PATH + `RTC_PROXY_DIR`, CreateProcess(SUSPENDED), 
 Gate: 3/3 bounded runs via `bounded_run.ps1 -CppLauncher` are identical to the Rust oracle — wall
 `IMG+0x2474606`, all 11 guards 0, `placed=226`, `committed=473`, exit `0x80000003`
 (MEASURED `docs/evidence/r1/gate-summary.md`, `r1-cpp{1,2,3}`). `tools/verify.ps1` ALL PASS incl.
-ctest (22 C++ unit tests); log `docs/evidence/r1/verify-gate.log`. Production is still the Rust
+ctest (22 C++ unit tests); gate summary `docs/evidence/r1/gate-summary.md`. Production is still the Rust
 stack until the R4 flip.
 R2 ports (MEASURED: `bridge_tests.exe` 201 tests, 0 failures, 2026-12-09; refdiff export tables +
 slot metadata identical to the Rust oracle on 7/7 modules): handler bodies ported for cred_x,

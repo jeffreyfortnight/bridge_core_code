@@ -23,9 +23,9 @@ P1b/P3/P4/P5 are implemented in R5, on C++.
 
 | Phase | Goal | Gate (MEASURED) | Progress |
 |---|---|---|---|
-| R0 Scaffold | CMake/Ninja/MSVC, `core/`, `tests/check.h`, MASM trampolines, CI job, gate step | `tools/verify.ps1` ALL PASS incl. ctest | 100% (12 tests; `docs/evidence/r0/verify.log`) |
-| R1 Loader | `loader/` (inject, crash, proxy_bridge, sha256 identity); IAT dispatch stays in R2 | 3/3 bounded runs, guards identical to the oracle | 100% (MEASURED `docs/evidence/r1/gate-summary.md`: wall `IMG+0x2474606`, 11/11 guards 0, `placed=226`, `committed=473`; `bridge_launcher` + `-CppLauncher`; 22 C++ tests at gate time (201 by 2026-12-09), verify ALL PASS `docs/evidence/r1/verify-gate.log`) |
-| R2 Proxy | abi/runtime/codegen + 7 DLLs | refdiff dispatch parity, `check` 0 missing, 3/3 guards | handlers ported module by module (MEASURED 201 ctest checks 2026-12-09; refdiff parity 7/7); gfx_x DLL typed entries still scaffold, devwrap port parked on `wip/r2-devwrap` — R2 frozen until E1k passes on Rust (2026-12-09) |
+| R0 Scaffold | CMake/Ninja/MSVC, `core/`, `tests/check.h`, MASM trampolines, CI job, gate step | `tools/verify.ps1` ALL PASS incl. ctest | 100% (12 tests at gate time; the log is retired by the S3 evidence policy — reproduce with `tools/verify.ps1`) |
+| R1 Loader | `loader/` (inject, crash, proxy_bridge, sha256 identity); IAT dispatch stays in R2 | 3/3 bounded runs, guards identical to the oracle | 100% (MEASURED `docs/evidence/r1/gate-summary.md`: wall `IMG+0x2474606`, 11/11 guards 0, `placed=226`, `committed=473`; `bridge_launcher` + `-CppLauncher`; 22 C++ tests at gate time (201 by 2026-12-09), verify ALL PASS — run log retired by the S3 evidence policy, gate summary kept) |
+| R2 Proxy | abi/runtime/codegen + 7 DLLs | refdiff dispatch parity, `check` 0 missing, 3/3 guards | handlers ported module by module (MEASURED 201 ctest checks 2026-12-09; refdiff parity 7/7); gfx_x DLL typed entries still scaffold, devwrap port parked at `d8bc1ee` (tag `archive/r2-devwrap`, branch deleted by S1) — R2 frozen until E1k passes on Rust |
 | R3 HLE/GPU | xmem/audio/dstorage/device/heap/fence contracts | 3/3 guards + wall identical, contract tests green | 0% |
 | R4 Flip | C++ production default, Rust oracle removed | 5/5 C++ production runs, guards stable | 0% |
 | R5 GPU/shader/formats | GFX10→IR→DXIL, bcpack/xma; E1k/J2 continue on C++ | wall movement, first frame | 0% |

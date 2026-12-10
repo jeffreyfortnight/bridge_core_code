@@ -17,7 +17,7 @@ C:\unreal_project\bridge_core_2\tools\verify.ps1:21 знак:20
     = note: `#[warn(unused_unsafe)]` (part of `#[warn(unused)]`) on by default
 
 warning: `rtc-launcher` (bin "rtc-launcher") generated 1 warning
-    Finished `release` profile [optimized + debuginfo] target(s) in 0.18s
+    Finished `release` profile [optimized + debuginfo] target(s) in 0.17s
 PASS: rtc build
 == rtc test
 cargo : warning: unnecessary `unsafe` block
@@ -38,7 +38,7 @@ C:\unreal_project\bridge_core_2\tools\verify.ps1:22 знак:19
     = note: `#[warn(unused_unsafe)]` (part of `#[warn(unused)]`) on by default
 
 warning: `rtc-launcher` (bin "rtc-launcher" test) generated 1 warning
-    Finished `release` profile [optimized + debuginfo] target(s) in 0.04s
+    Finished `release` profile [optimized + debuginfo] target(s) in 0.03s
      Running unittests src\main.rs (target\x86_64-pc-windows-msvc\release\deps\rtc_launcher-40de88ace224bd43.exe)
 
 running 2 tests
@@ -51,11 +51,11 @@ test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; fini
 
 running 6 tests
 test crashlog::tests::describe_falls_back_to_raw_for_foreign_modules ... ok
-test crashlog::tests::describe_prefers_image_offsets ... ok
 test example_config_tests::example_feeds_the_identity_check ... ok
-test example_config_tests::example_has_the_layer_keys_the_code_reads ... ok
 test example_config_tests::example_enables_at_least_one_module_with_one_slot ... ok
+test crashlog::tests::describe_prefers_image_offsets ... ok
 test example_config_tests::example_parses ... ok
+test example_config_tests::example_has_the_layer_keys_the_code_reads ... ok
 
 test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
 
@@ -95,27 +95,27 @@ ional, prefix it with an underscore: `_address`
      = note: `#[warn(unused_variables)]` (part of `#[warn(unused)]`) on by default
 
 warning: `rtc-proxy` (lib test) generated 2 warnings (run `cargo fix --lib -p rtc-proxy --tests` to apply 1 suggestion)
-    Finished `release` profile [optimized] target(s) in 3.79s
+    Finished `release` profile [optimized] target(s) in 3.39s
      Running unittests src\lib.rs (target\release\deps\rtc_proxy-e2e8e0064214961a.exe)
 
 running 75 tests
 test abi_pages::tests::aligned_numbers_survive_title_roundtrip ... ok
-test abi_pages::tests::census_flags_each_defect_once ... ok
-test abi_pages::tests::zero_and_unaligned_and_over_ceiling_are_rejected ... ok
-test abi_pages::tests::our_generator_stays_inside_the_field_for_a_full_pool ... ok
-test diag_veh::tests::key_table_dedups_by_code_and_stack ... ok
-test diag_veh::tests::noisy_code_cannot_starve_the_breakpoint ... ok
-test diag_veh::tests::flags_0x80_is_software_originate ... ok
 test abi_pages::tests::array_kind_covers_the_four_forms ... ok
-test diag_veh::tests::key_table_full_is_reported_not_silent ... ok
-test diag_veh::tests::levels ... ok
 test diag_veh::tests::alloc_class_reads_the_measured_byte ... ok
+test diag_veh::tests::flags_0x80_is_software_originate ... ok
+test diag_veh::tests::levels ... ok
 test diag_veh::tests::throw_budget_shows_the_first_eight_then_powers_of_ten ... ok
 test diag_veh::tests::classes_for_measured_codes ... ok
-test page_ledger::tests::site_names_are_stable ... ok
-test page_pool::tests::a_full_section_refuses_instead_of_overwriting ... ok
-test page_pool::tests::aligned_layout_prefers_the_reservation_offset ... ok
+test abi_pages::tests::our_generator_stays_inside_the_field_for_a_full_pool ... ok
+test diag_veh::tests::key_table_dedups_by_code_and_stack ... ok
+test abi_pages::tests::zero_and_unaligned_and_over_ceiling_are_rejected ... ok
+test diag_veh::tests::noisy_code_cannot_starve_the_breakpoint ... ok
+test abi_pages::tests::census_flags_each_defect_once ... ok
 test page_ledger::tests::checksum_separates_same_length_different_numbers ... ok
+test page_pool::tests::a_full_section_refuses_instead_of_overwriting ... ok
+test diag_veh::tests::key_table_full_is_reported_not_silent ... ok
+test page_ledger::tests::site_names_are_stable ... ok
+test page_pool::tests::aligned_layout_prefers_the_reservation_offset ... ok
 test page_pool::tests::default_layout_uses_the_home_index ... ok
 test page_pool::tests::page_is_sixteen_frames ... ok
 test page_pool::tests::page_numbers_are_multiples_of_sixteen ... ok
@@ -131,17 +131,17 @@ test phys_map::tests::placeholder_mapping_requires_the_split ... ok
 test phys_map::tests::scatter_plan_matches_the_measured_console_forms ... ok
 test phys_map::tests::serialize_flag_is_opt_in_only ... ok
 test phys_map::tests::single_page_is_one_run ... ok
-test page_pool::tests::aligned_runs_win_over_another_pages_home ... ok
 test phys_map::tests::the_measured_432_page_piece_is_one_run ... ok
-test page_pool::tests::sections_are_created_lazily_and_are_per_allocation ... ok
 test runtime::tests::abi_copies_are_byte_identical ... ok
-test page_pool::tests::bind_is_stable_across_later_mappings ... ok
 test runtime::tests::blank_override_falls_back_to_local_appdata ... ok
+test page_pool::tests::aligned_runs_win_over_another_pages_home ... ok
 test runtime::tests::forward_is_opt_in_only ... ok
-test phys_map::tests::a_reserved_section_maps_and_is_writable ... ok
+test page_pool::tests::sections_are_created_lazily_and_are_per_allocation ... ok
 test runtime::tests::no_directory_can_be_derived_means_trace_off ... ok
 test runtime::tests::override_directory_wins_and_trailing_separators_are_trimmed ... ok
+test page_pool::tests::bind_is_stable_across_later_mappings ... ok
 test runtime::tests::quoted_override_is_unquoted ... ok
+test phys_map::tests::a_reserved_section_maps_and_is_writable ... ok
 test runtime::tests::trace_gate_is_default_off ... ok
 test runtime::tests::trace_path_is_one_file_per_module ... ok
 test runtime::tests::wide_encoding_is_nul_terminated ... ok
@@ -240,29 +240,29 @@ warning: value assigned to `w` is never read
 
 warning: `rtc-proxy` (lib test) generated 6 warnings (run `cargo fix --lib -p rtc-proxy --tests` to apply 4 suggestions
 )
-    Finished `release` profile [optimized] target(s) in 7.49s
+    Finished `release` profile [optimized] target(s) in 7.43s
      Running unittests src\lib.rs (target\release\deps\rtc_proxy-e2e8e0064214961a.exe)
 
 running 119 tests
 test alloc_info::tests::a_1024_texture_uses_its_texel_size ... ok
-test alloc_info::tests::a_bc_texture_counts_bytes_per_block ... ok
 test alloc_info::tests::a_2160p_rgba_texture_counts_its_pixels ... ok
+test alloc_info::tests::a_bc_texture_counts_bytes_per_block ... ok
 test alloc_info::tests::a_buffer_rounds_up_to_64_kib ... ok
 test alloc_info::tests::a_full_mip_chain_stops_at_one_pixel ... ok
 test alloc_info::tests::a_tiny_multisampled_texture_takes_a_whole_4_mib ... ok
 test alloc_info::tests::an_unknown_format_is_a_documented_failure_not_a_guess ... ok
-test alloc_info::tests::block_compressed_formats_match_the_header ... ok
+test alloc_info::tests::a_multisampled_texture_aligns_to_4_mib ... ok
 test alloc_info::tests::a_short_placement_slice_is_refused ... ok
 test alloc_info::tests::a_single_description_starts_at_zero ... ok
-test alloc_info::tests::desc1_layout_matches_the_gdkx_header ... ok
-test alloc_info::tests::a_mip_chain_adds_its_levels ... ok
-test alloc_info::tests::a_multisampled_texture_aligns_to_4_mib ... ok
-test alloc_info::tests::a_small_buffer_still_gets_a_full_block ... ok
-test alloc_info::tests::an_empty_description_fails ... ok
 test alloc_info::tests::gdkx_extended_formats_are_factual_and_opt_in ... ok
-test alloc_info::tests::layout_matches_the_header ... ok
+test alloc_info::tests::an_empty_description_fails ... ok
+test alloc_info::tests::block_compressed_formats_match_the_header ... ok
+test alloc_info::tests::desc1_layout_matches_the_gdkx_header ... ok
 test alloc_info::tests::each_placement_lands_on_its_own_alignment ... ok
 test alloc_info::tests::more_descriptions_than_the_slot_answers_are_refused ... ok
+test alloc_info::tests::a_mip_chain_adds_its_levels ... ok
+test alloc_info::tests::a_small_buffer_still_gets_a_full_block ... ok
+test alloc_info::tests::layout_matches_the_header ... ok
 test alloc_info::tests::several_descriptions_stack_at_the_larger_alignment ... ok
 test alloc_info::tests::texture_formats_match_the_header ... ok
 test alloc_info::tests::the_failure_sentinel_has_a_nonzero_high_word ... ok
@@ -324,10 +324,10 @@ test runtime::tests::abi_copies_are_byte_identical ... ok
 test runtime::tests::blank_override_falls_back_to_local_appdata ... ok
 test runtime::tests::forward_is_opt_in_only ... ok
 test runtime::tests::no_directory_can_be_derived_means_trace_off ... ok
+test reswrap::tests::hook_forwards_and_keeps_object_identity ... ok
 test runtime::tests::override_directory_wins_and_trailing_separators_are_trimmed ... ok
 test runtime::tests::quoted_override_is_unquoted ... ok
 test runtime::tests::trace_gate_is_default_off ... ok
-test reswrap::tests::hook_forwards_and_keeps_object_identity ... ok
 test runtime::tests::trace_path_is_one_file_per_module ... ok
 test runtime::tests::wide_encoding_is_nul_terminated ... ok
 test runtime::tests::wide_encoding_reports_overflow_instead_of_truncating ... ok
@@ -385,37 +385,37 @@ ional, prefix it with an underscore: `_address`
      = note: `#[warn(unused_variables)]` (part of `#[warn(unused)]`) on by default
 
 warning: `rtc-proxy` (lib test) generated 1 warning (run `cargo fix --lib -p rtc-proxy --tests` to apply 1 suggestion)
-    Finished `release` profile [optimized] target(s) in 2.31s
+    Finished `release` profile [optimized] target(s) in 2.32s
      Running unittests src\lib.rs (target\release\deps\rtc_proxy-e2e8e0064214961a.exe)
 
 running 40 tests
 test diag_veh::tests::alloc_class_reads_the_measured_byte ... ok
-test diag_veh::tests::levels ... ok
-test diag_veh::tests::key_table_dedups_by_code_and_stack ... ok
-test diag_veh::tests::classes_for_measured_codes ... ok
-test runtime::tests::blank_override_falls_back_to_local_appdata ... ok
-test runtime::tests::override_directory_wins_and_trailing_separators_are_trimmed ... ok
 test diag_veh::tests::flags_0x80_is_software_originate ... ok
-test diag_veh::tests::noisy_code_cannot_starve_the_breakpoint ... ok
+test diag_veh::tests::key_table_dedups_by_code_and_stack ... ok
+test runtime::tests::blank_override_falls_back_to_local_appdata ... ok
+test diag_veh::tests::key_table_full_is_reported_not_silent ... ok
+test runtime::tests::trace_gate_is_default_off ... ok
 test diag_veh::tests::throw_budget_shows_the_first_eight_then_powers_of_ten ... ok
 test runtime::tests::abi_copies_are_byte_identical ... ok
-test diag_veh::tests::key_table_full_is_reported_not_silent ... ok
 test runtime::tests::forward_is_opt_in_only ... ok
-test runtime::tests::no_directory_can_be_derived_means_trace_off ... ok
-test runtime::tests::quoted_override_is_unquoted ... ok
-test runtime::tests::trace_gate_is_default_off ... ok
+test diag_veh::tests::levels ... ok
+test runtime::tests::override_directory_wins_and_trailing_separators_are_trimmed ... ok
+test diag_veh::tests::noisy_code_cannot_starve_the_breakpoint ... ok
 test runtime::tests::trace_path_is_one_file_per_module ... ok
+test diag_veh::tests::classes_for_measured_codes ... ok
 test runtime::tests::wide_encoding_is_nul_terminated ... ok
+test runtime::tests::no_directory_can_be_derived_means_trace_off ... ok
 test runtime::tests::wide_encoding_reports_overflow_instead_of_truncating ... ok
+test runtime::tests::quoted_override_is_unquoted ... ok
 test typed_common::tests::apu_mode_parses_only_the_documented_values ... ok
 test typed_common::tests::call_names_cover_all_ids ... ok
-test typed_common::tests::cpp_throw_flag_is_opt_in_only ... ok
+test typed_common::tests::ledger_orders_and_wraps ... ok
 test typed_common::tests::defaults_are_honest_and_conservative ... ok
 test typed_common::tests::ledger_format_is_readable ... ok
-test typed_common::tests::ledger_orders_and_wraps ... ok
+test typed_common::tests::cpp_throw_flag_is_opt_in_only ... ok
 test typed_common::tests::parses_and_warns ... ok
-test typed_common::tests::rq5_defaults_are_stub_identical ... ok
 test typed_common::tests::rq5_parses_modes_and_warns ... ok
+test typed_common::tests::rq5_defaults_are_stub_identical ... ok
 test typed_common::tests::writable_protect_accepts_only_write_bits ... ok
 test typed_gfx_extra::tests::bc1_512_plan_matches_the_derived_64kb_shape ... ok
 test typed_gfx_extra::tests::copy_plan_counts_whole_rows_and_tail ... ok
@@ -451,34 +451,34 @@ ional, prefix it with an underscore: `_address`
      = note: `#[warn(unused_variables)]` (part of `#[warn(unused)]`) on by default
 
 warning: `rtc-proxy` (lib test) generated 1 warning (run `cargo fix --lib -p rtc-proxy --tests` to apply 1 suggestion)
-    Finished `release` profile [optimized] target(s) in 2.56s
+    Finished `release` profile [optimized] target(s) in 2.49s
      Running unittests src\lib.rs (target\release\deps\rtc_proxy-e2e8e0064214961a.exe)
 
 running 34 tests
 test diag_veh::tests::alloc_class_reads_the_measured_byte ... ok
 test diag_veh::tests::classes_for_measured_codes ... ok
-test diag_veh::tests::key_table_dedups_by_code_and_stack ... ok
-test diag_veh::tests::noisy_code_cannot_starve_the_breakpoint ... ok
 test diag_veh::tests::levels ... ok
-test diag_veh::tests::flags_0x80_is_software_originate ... ok
-test runtime::tests::override_directory_wins_and_trailing_separators_are_trimmed ... ok
 test diag_veh::tests::key_table_full_is_reported_not_silent ... ok
-test diag_veh::tests::throw_budget_shows_the_first_eight_then_powers_of_ten ... ok
-test runtime::tests::forward_is_opt_in_only ... ok
-test runtime::tests::no_directory_can_be_derived_means_trace_off ... ok
+test diag_veh::tests::flags_0x80_is_software_originate ... ok
+test diag_veh::tests::noisy_code_cannot_starve_the_breakpoint ... ok
 test runtime::tests::quoted_override_is_unquoted ... ok
-test runtime::tests::trace_gate_is_default_off ... ok
-test runtime::tests::abi_copies_are_byte_identical ... ok
-test runtime::tests::wide_encoding_is_nul_terminated ... ok
-test runtime::tests::trace_path_is_one_file_per_module ... ok
+test diag_veh::tests::throw_budget_shows_the_first_eight_then_powers_of_ten ... ok
 test runtime::tests::blank_override_falls_back_to_local_appdata ... ok
+test runtime::tests::no_directory_can_be_derived_means_trace_off ... ok
+test runtime::tests::override_directory_wins_and_trailing_separators_are_trimmed ... ok
 test runtime::tests::wide_encoding_reports_overflow_instead_of_truncating ... ok
-test typed_apu::tests::allocation_alignment_is_token_relative ... ok
-test typed_apu::tests::apu_error_codes_match_the_header_macros ... ok
+test runtime::tests::abi_copies_are_byte_identical ... ok
+test runtime::tests::trace_gate_is_default_off ... ok
+test runtime::tests::trace_path_is_one_file_per_module ... ok
+test runtime::tests::forward_is_opt_in_only ... ok
+test runtime::tests::wide_encoding_is_nul_terminated ... ok
+test diag_veh::tests::key_table_dedups_by_code_and_stack ... ok
 test typed_apu::tests::arena_oom_and_rejects ... ok
-test typed_apu::tests::arena_align_split_free_coalesce ... ok
 test typed_apu::tests::console_64k_rounding_covers_the_measured_noncached_split ... ok
 test typed_apu::tests::shape_contexts_layout_is_the_packed_96_bytes ... ok
+test typed_apu::tests::arena_align_split_free_coalesce ... ok
+test typed_apu::tests::allocation_alignment_is_token_relative ... ok
+test typed_apu::tests::apu_error_codes_match_the_header_macros ... ok
 test typed_common::tests::apu_mode_parses_only_the_documented_values ... ok
 test typed_common::tests::call_names_cover_all_ids ... ok
 test typed_common::tests::cpp_throw_flag_is_opt_in_only ... ok
@@ -511,35 +511,35 @@ ional, prefix it with an underscore: `_address`
      = note: `#[warn(unused_variables)]` (part of `#[warn(unused)]`) on by default
 
 warning: `rtc-proxy` (lib test) generated 1 warning (run `cargo fix --lib -p rtc-proxy --tests` to apply 1 suggestion)
-    Finished `release` profile [optimized] target(s) in 2.18s
+    Finished `release` profile [optimized] target(s) in 2.16s
      Running unittests src\lib.rs (target\release\deps\rtc_proxy-e2e8e0064214961a.exe)
 
 running 34 tests
 test diag_veh::tests::alloc_class_reads_the_measured_byte ... ok
-test diag_veh::tests::flags_0x80_is_software_originate ... ok
-test diag_veh::tests::noisy_code_cannot_starve_the_breakpoint ... ok
-test runtime::tests::no_directory_can_be_derived_means_trace_off ... ok
-test diag_veh::tests::key_table_full_is_reported_not_silent ... ok
+test diag_veh::tests::classes_for_measured_codes ... ok
+test runtime::tests::abi_copies_are_byte_identical ... ok
 test diag_veh::tests::key_table_dedups_by_code_and_stack ... ok
-test runtime::tests::trace_path_is_one_file_per_module ... ok
+test diag_veh::tests::key_table_full_is_reported_not_silent ... ok
+test diag_veh::tests::noisy_code_cannot_starve_the_breakpoint ... ok
 test diag_veh::tests::throw_budget_shows_the_first_eight_then_powers_of_ten ... ok
-test runtime::tests::wide_encoding_is_nul_terminated ... ok
+test runtime::tests::blank_override_falls_back_to_local_appdata ... ok
+test diag_veh::tests::flags_0x80_is_software_originate ... ok
 test runtime::tests::forward_is_opt_in_only ... ok
 test runtime::tests::override_directory_wins_and_trailing_separators_are_trimmed ... ok
 test runtime::tests::quoted_override_is_unquoted ... ok
 test runtime::tests::trace_gate_is_default_off ... ok
-test typed_common::tests::apu_mode_parses_only_the_documented_values ... ok
-test runtime::tests::abi_copies_are_byte_identical ... ok
 test diag_veh::tests::levels ... ok
-test typed_common::tests::cpp_throw_flag_is_opt_in_only ... ok
-test diag_veh::tests::classes_for_measured_codes ... ok
-test runtime::tests::blank_override_falls_back_to_local_appdata ... ok
-test typed_common::tests::call_names_cover_all_ids ... ok
+test runtime::tests::trace_path_is_one_file_per_module ... ok
+test runtime::tests::no_directory_can_be_derived_means_trace_off ... ok
+test runtime::tests::wide_encoding_is_nul_terminated ... ok
 test runtime::tests::wide_encoding_reports_overflow_instead_of_truncating ... ok
-test typed_common::tests::parses_and_warns ... ok
+test typed_common::tests::apu_mode_parses_only_the_documented_values ... ok
+test typed_common::tests::call_names_cover_all_ids ... ok
+test typed_common::tests::cpp_throw_flag_is_opt_in_only ... ok
 test typed_common::tests::defaults_are_honest_and_conservative ... ok
 test typed_common::tests::ledger_format_is_readable ... ok
 test typed_common::tests::ledger_orders_and_wraps ... ok
+test typed_common::tests::parses_and_warns ... ok
 test typed_common::tests::rq5_defaults_are_stub_identical ... ok
 test typed_common::tests::rq5_parses_modes_and_warns ... ok
 test typed_common::tests::writable_protect_accepts_only_write_bits ... ok
@@ -571,34 +571,34 @@ ional, prefix it with an underscore: `_address`
      = note: `#[warn(unused_variables)]` (part of `#[warn(unused)]`) on by default
 
 warning: `rtc-proxy` (lib test) generated 1 warning (run `cargo fix --lib -p rtc-proxy --tests` to apply 1 suggestion)
-    Finished `release` profile [optimized] target(s) in 1.95s
+    Finished `release` profile [optimized] target(s) in 1.94s
      Running unittests src\lib.rs (target\release\deps\rtc_proxy-e2e8e0064214961a.exe)
 
 running 29 tests
 test diag_veh::tests::alloc_class_reads_the_measured_byte ... ok
-test diag_veh::tests::flags_0x80_is_software_originate ... ok
 test diag_veh::tests::classes_for_measured_codes ... ok
-test diag_veh::tests::key_table_dedups_by_code_and_stack ... ok
-test diag_veh::tests::levels ... ok
-test diag_veh::tests::key_table_full_is_reported_not_silent ... ok
-test runtime::tests::trace_path_is_one_file_per_module ... ok
-test diag_veh::tests::noisy_code_cannot_starve_the_breakpoint ... ok
-test diag_veh::tests::throw_budget_shows_the_first_eight_then_powers_of_ten ... ok
+test diag_veh::tests::flags_0x80_is_software_originate ... ok
 test runtime::tests::abi_copies_are_byte_identical ... ok
+test diag_veh::tests::key_table_full_is_reported_not_silent ... ok
+test runtime::tests::quoted_override_is_unquoted ... ok
+test runtime::tests::trace_path_is_one_file_per_module ... ok
+test diag_veh::tests::throw_budget_shows_the_first_eight_then_powers_of_ten ... ok
+test diag_veh::tests::key_table_dedups_by_code_and_stack ... ok
 test runtime::tests::blank_override_falls_back_to_local_appdata ... ok
 test runtime::tests::forward_is_opt_in_only ... ok
+test runtime::tests::wide_encoding_is_nul_terminated ... ok
+test diag_veh::tests::levels ... ok
+test runtime::tests::trace_gate_is_default_off ... ok
 test runtime::tests::no_directory_can_be_derived_means_trace_off ... ok
 test runtime::tests::override_directory_wins_and_trailing_separators_are_trimmed ... ok
-test runtime::tests::quoted_override_is_unquoted ... ok
-test runtime::tests::trace_gate_is_default_off ... ok
-test runtime::tests::wide_encoding_is_nul_terminated ... ok
-test runtime::tests::wide_encoding_reports_overflow_instead_of_truncating ... ok
+test diag_veh::tests::noisy_code_cannot_starve_the_breakpoint ... ok
 test typed_chad::tests::packed_layouts_match_the_header ... ok
-test typed_common::tests::apu_mode_parses_only_the_documented_values ... ok
-test typed_common::tests::call_names_cover_all_ids ... ok
 test typed_common::tests::cpp_throw_flag_is_opt_in_only ... ok
-test typed_common::tests::defaults_are_honest_and_conservative ... ok
+test typed_common::tests::apu_mode_parses_only_the_documented_values ... ok
+test runtime::tests::wide_encoding_reports_overflow_instead_of_truncating ... ok
+test typed_common::tests::call_names_cover_all_ids ... ok
 test typed_common::tests::ledger_format_is_readable ... ok
+test typed_common::tests::defaults_are_honest_and_conservative ... ok
 test typed_common::tests::ledger_orders_and_wraps ... ok
 test typed_common::tests::parses_and_warns ... ok
 test typed_common::tests::rq5_defaults_are_stub_identical ... ok
@@ -616,29 +616,29 @@ C:\unreal_project\bridge_core_2\tools\verify.ps1:39 знак:30
     + CategoryInfo          : NotSpecified: (   Compiling rt...ates\rtc-proxy):String) [], RemoteException
     + FullyQualifiedErrorId : NativeCommandError
  
-    Finished `release` profile [optimized] target(s) in 1.41s
+    Finished `release` profile [optimized] target(s) in 1.44s
      Running unittests src\lib.rs (target\release\deps\rtc_proxy-e2e8e0064214961a.exe)
 
 running 29 tests
 test inflate::tests::a_literal_decodes_with_an_empty_distance_tree ... ok
-test inflate::tests::an_incomplete_data_tree_is_rejected_beyond_the_single_code_case ... ok
-test inflate::tests::dynamic_block ... ok
-test inflate::tests::stored_block ... ok
-test inflate::tests::an_over_subscribed_tree_is_rejected_at_build ... ok
-test inflate::tests::binary_dynamic_block ... ok
-test runtime::tests::forward_is_opt_in_only ... ok
-test inflate::tests::a_single_symbol_literal_tree_uses_its_one_bit ... ok
 test inflate::tests::adler32_matches_zlib_on_a_long_input ... ok
+test inflate::tests::fixed_block ... ok
+test inflate::tests::binary_dynamic_block ... ok
+test inflate::tests::a_single_symbol_literal_tree_uses_its_one_bit ... ok
+test runtime::tests::blank_override_falls_back_to_local_appdata ... ok
+test inflate::tests::dynamic_block ... ok
+test inflate::tests::an_over_subscribed_tree_is_rejected_at_build ... ok
+test inflate::tests::stored_block ... ok
 test inflate::tests::the_code_length_tree_must_be_complete ... ok
 test inflate::tests::the_unused_code_of_a_single_symbol_tree_is_rejected ... ok
-test inflate::tests::truncated_stream_is_an_error ... ok
-test runtime::tests::abi_copies_are_byte_identical ... ok
-test runtime::tests::blank_override_falls_back_to_local_appdata ... ok
-test runtime::tests::quoted_override_is_unquoted ... ok
-test inflate::tests::fixed_block ... ok
-test runtime::tests::no_directory_can_be_derived_means_trace_off ... ok
+test inflate::tests::an_incomplete_data_tree_is_rejected_beyond_the_single_code_case ... ok
 test inflate::tests::corrupt_checksum_is_an_error ... ok
+test inflate::tests::truncated_stream_is_an_error ... ok
+test runtime::tests::forward_is_opt_in_only ... ok
+test runtime::tests::abi_copies_are_byte_identical ... ok
+test runtime::tests::no_directory_can_be_derived_means_trace_off ... ok
 test runtime::tests::override_directory_wins_and_trailing_separators_are_trimmed ... ok
+test runtime::tests::quoted_override_is_unquoted ... ok
 test runtime::tests::trace_gate_is_default_off ... ok
 test runtime::tests::trace_path_is_one_file_per_module ... ok
 test runtime::tests::wide_encoding_is_nul_terminated ... ok
@@ -663,7 +663,6 @@ C:\unreal_project\bridge_core_2\tools\verify.ps1:41 знак:22
  
      Running `target\release\rtc-proxy-build.exe build --out ../proxy-out`
 build alloc_shim -> xmem.dll
-   Compiling rtc-proxy v0.0.1 (C:\unreal_project\bridge_core_2\proxy\crates\rtc-proxy)
 warning: unnecessary `unsafe` block
    --> crates\rtc-proxy\src\typed_alloc_xmem.rs:421:25
     |
@@ -685,9 +684,8 @@ ional, prefix it with an underscore: `_address`
      = note: `#[warn(unused_variables)]` (part of `#[warn(unused)]`) on by default
 
 warning: `rtc-proxy` (lib) generated 2 warnings (run `cargo fix --lib -p rtc-proxy` to apply 1 suggestion)
-    Finished `release` profile [optimized] target(s) in 2.67s
+    Finished `release` profile [optimized] target(s) in 0.10s
 build gfx_x -> d3d12_xs.dll
-   Compiling rtc-proxy v0.0.1 (C:\unreal_project\bridge_core_2\proxy\crates\rtc-proxy)
 warning: unused variable: `address`
     --> crates\rtc-proxy\src\diag_veh.rs:1609:82
      |
@@ -732,9 +730,8 @@ warning: variable does not need to be mutable
      |         help: remove this `mut`
 
 warning: `rtc-proxy` (lib) generated 5 warnings (run `cargo fix --lib -p rtc-proxy` to apply 4 suggestions)
-    Finished `release` profile [optimized] target(s) in 6.03s
+    Finished `release` profile [optimized] target(s) in 0.10s
 build apu_x -> acphal.dll
-   Compiling rtc-proxy v0.0.1 (C:\unreal_project\bridge_core_2\proxy\crates\rtc-proxy)
 warning: unused variable: `address`
     --> crates\rtc-proxy\src\diag_veh.rs:1609:82
      |
@@ -745,9 +742,8 @@ ional, prefix it with an underscore: `_address`
      = note: `#[warn(unused_variables)]` (part of `#[warn(unused)]`) on by default
 
 warning: `rtc-proxy` (lib) generated 1 warning (run `cargo fix --lib -p rtc-proxy` to apply 1 suggestion)
-    Finished `release` profile [optimized] target(s) in 2.22s
+    Finished `release` profile [optimized] target(s) in 0.10s
 build audio_x -> xapu.dll
-   Compiling rtc-proxy v0.0.1 (C:\unreal_project\bridge_core_2\proxy\crates\rtc-proxy)
 warning: unused variable: `address`
     --> crates\rtc-proxy\src\diag_veh.rs:1609:82
      |
@@ -758,35 +754,33 @@ ional, prefix it with an underscore: `_address`
      = note: `#[warn(unused_variables)]` (part of `#[warn(unused)]`) on by default
 
 warning: `rtc-proxy` (lib) generated 1 warning (run `cargo fix --lib -p rtc-proxy` to apply 1 suggestion)
-    Finished `release` profile [optimized] target(s) in 1.93s
-build chad_x -> chad.dll
-   Compiling rtc-proxy v0.0.1 (C:\unreal_project\bridge_core_2\proxy\crates\rtc-proxy)
-warning: unused variable: `address`
-    --> crates\rtc-proxy\src\diag_veh.rs:1609:82
-     |
-1609 |     unsafe fn fault_ctx(info: *mut ExceptionPointers, rec: *mut ExceptionRecord, address: usize) {
-     |                                                                                  ^^^^^^^ help: if this is intent
-ional, prefix it with an underscore: `_address`
-     |
-     = note: `#[warn(unused_variables)]` (part of `#[warn(unused)]`) on by default
-
-warning: `rtc-proxy` (lib) generated 1 warning (run `cargo fix --lib -p rtc-proxy` to apply 1 suggestion)
-    Finished `release` profile [optimized] target(s) in 1.75s
-build gfx_extra -> xg_xs.dll
-   Compiling rtc-proxy v0.0.1 (C:\unreal_project\bridge_core_2\proxy\crates\rtc-proxy)
-warning: unused variable: `address`
-    --> crates\rtc-proxy\src\diag_veh.rs:1609:82
-     |
-1609 |     unsafe fn fault_ctx(info: *mut ExceptionPointers, rec: *mut ExceptionRecord, address: usize) {
-     |                                                                                  ^^^^^^^ help: if this is intent
-ional, prefix it with an underscore: `_address`
-     |
-     = note: `#[warn(unused_variables)]` (part of `#[warn(unused)]`) on by default
-
-warning: `rtc-proxy` (lib) generated 1 warning (run `cargo fix --lib -p rtc-proxy` to apply 1 suggestion)
-    Finished `release` profile [optimized] target(s) in 2.04s
-build cred_x -> xcrdapi.dll
     Finished `release` profile [optimized] target(s) in 0.11s
+build chad_x -> chad.dll
+warning: unused variable: `address`
+    --> crates\rtc-proxy\src\diag_veh.rs:1609:82
+     |
+1609 |     unsafe fn fault_ctx(info: *mut ExceptionPointers, rec: *mut ExceptionRecord, address: usize) {
+     |                                                                                  ^^^^^^^ help: if this is intent
+ional, prefix it with an underscore: `_address`
+     |
+     = note: `#[warn(unused_variables)]` (part of `#[warn(unused)]`) on by default
+
+warning: `rtc-proxy` (lib) generated 1 warning (run `cargo fix --lib -p rtc-proxy` to apply 1 suggestion)
+    Finished `release` profile [optimized] target(s) in 0.11s
+build gfx_extra -> xg_xs.dll
+warning: unused variable: `address`
+    --> crates\rtc-proxy\src\diag_veh.rs:1609:82
+     |
+1609 |     unsafe fn fault_ctx(info: *mut ExceptionPointers, rec: *mut ExceptionRecord, address: usize) {
+     |                                                                                  ^^^^^^^ help: if this is intent
+ional, prefix it with an underscore: `_address`
+     |
+     = note: `#[warn(unused_variables)]` (part of `#[warn(unused)]`) on by default
+
+warning: `rtc-proxy` (lib) generated 1 warning (run `cargo fix --lib -p rtc-proxy` to apply 1 suggestion)
+    Finished `release` profile [optimized] target(s) in 0.11s
+build cred_x -> xcrdapi.dll
+    Finished `release` profile [optimized] target(s) in 0.10s
 done: ../proxy-out
 PASS: proxy build
 == proxy pso-probe build
@@ -820,31 +814,31 @@ check: OK
 PASS: proxy check
 == cpp configure
 -- Configuring done (0.1s)
--- Generating done (0.3s)
+-- Generating done (0.2s)
 -- Build files have been written to: C:/unreal_project/bridge_core_2/build/msvc-release
 PASS: cpp configure
 == cpp build
 [1/176] Generating CXX dyndep file CMakeFiles\bridge_proxy_codegen.dir\CXX.dd
-[2/159] Generating CXX dyndep file CMakeFiles\loader.dir\CXX.dd
-[3/154] Generating CXX dyndep file CMakeFiles\bridge_launcher.dir\CXX.dd
-[4/153] Generating CXX dyndep file CMakeFiles\core.dir\CXX.dd
-[5/146] Generating CXX dyndep file CMakeFiles\bridge_proxy_apu_x.dir\CXX.dd
-[6/138] Generating CXX dyndep file CMakeFiles\bridge_proxy_audio_x.dir\CXX.dd
+[2/159] Generating CXX dyndep file CMakeFiles\core.dir\CXX.dd
+[3/153] Generating CXX dyndep file CMakeFiles\loader.dir\CXX.dd
+[4/148] Generating CXX dyndep file CMakeFiles\bridge_launcher.dir\CXX.dd
+[5/146] Generating CXX dyndep file CMakeFiles\bridge_proxy_audio_x.dir\CXX.dd
+[6/138] Generating CXX dyndep file CMakeFiles\bridge_proxy_apu_x.dir\CXX.dd
 [7/130] Generating CXX dyndep file CMakeFiles\bridge_proxy_chad_x.dir\CXX.dd
-[8/122] Generating CXX dyndep file CMakeFiles\bridge_proxy_gfx_extra.dir\CXX.dd
-[9/114] Generating CXX dyndep file CMakeFiles\bridge_proxy_cred_x.dir\CXX.dd
-[10/106] Generating CXX dyndep file CMakeFiles\bridge_proxy_alloc_shim.dir\CXX.dd
-[11/92] Generating CXX dyndep file CMakeFiles\bridge_proxy_gfx_x.dir\CXX.dd
+[8/122] Generating CXX dyndep file CMakeFiles\bridge_proxy_cred_x.dir\CXX.dd
+[9/114] Generating CXX dyndep file CMakeFiles\bridge_proxy_alloc_shim.dir\CXX.dd
+[10/100] Generating CXX dyndep file CMakeFiles\bridge_proxy_gfx_x.dir\CXX.dd
+[11/84] Generating CXX dyndep file CMakeFiles\bridge_proxy_gfx_extra.dir\CXX.dd
 [12/76] Generating CXX dyndep file CMakeFiles\bridge_tests.dir\CXX.dd
 PASS: cpp build
 == cpp test
 Test project C:/unreal_project/bridge_core_2/build/msvc-release
     Start 1: bridge_tests
-1/1 Test #1: bridge_tests .....................   Passed    0.21 sec
+1/1 Test #1: bridge_tests .....................   Passed    0.17 sec
 
 100% tests passed, 0 tests failed out of 1
 
-Total Test time (real) =   0.53 sec
+Total Test time (real) =   0.22 sec
 PASS: cpp test
 == flag lint
 flag_lint: OK

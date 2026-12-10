@@ -97,15 +97,22 @@ Document discipline (anti-drift):
   STATUS. A STATUS that reads like a journal is a bug.
 - The Reproduction stack in STATUS and the defaults in `tools/scratch/bounded_run.ps1` change only
   together, in one commit.
-- Evidence logs under `docs/evidence/` ARE committed; `.gitignore` carries a negation for them. A
-  `verify.log` referenced by HISTORY/STATUS must exist in the repository. Write new ones as UTF-8
-  (`powershell -NoProfile -File tools/verify.ps1 *>&1 | Out-File -Encoding utf8 <path>`): PowerShell
-  5.1's `Tee-Object` produces UTF-16, which plain `grep` cannot read (the pre-A1 logs are UTF-16 —
-  read them with `Get-Content` or `iconv -f UTF-16LE`). The raw per-call `typed.log` is never
-  committed: evidence carries the filtered `typed-extract.txt` + `summary.*` + `verify*.log`
-  only, and the raw log stays in `%TEMP%`.
+- Evidence follows §5a. New logs are UTF-8 (`Out-File -Encoding utf8`): PowerShell 5.1's
+  `Tee-Object` produces UTF-16, which plain `grep` cannot read (the pre-A1 logs were UTF-16 and
+  are gone). The raw per-call `typed.log` is never committed: evidence carries the filtered
+  `typed-extract.txt` + `summary.*` + `mode.txt` + `launcher.*.txt` only, and the raw log stays in
+  `%TEMP%`.
 - Every flag the code reads is listed in `docs/FLAGS.md`; every flag a script sets is read by code
   (`tools/flag_lint.py` fails the gate otherwise).
+
+## 5a. Evidence policy (replaces "every verify.log is committed")
+Committed per step: `summary.md`/`summary.txt`, `mode.txt`, `launcher.out.txt`, `launcher.err.txt`,
+`typed-extract.txt` and the small artifacts the verdict cites. Full `verify*.log` files are local;
+exactly one gate log is committed at `docs/evidence/gate/verify.log` (overwritten each gate, history
+is `git log`). Raw `typed.log` stays in `%TEMP%`; raw ETW captures (`.etl`, exported `.csv`) stay
+local. Duplicate sanity runs: keep one final directory per series. Every evidence path referenced by
+STATUS/HISTORY/AGENTS must exist (`tools/doc_lint.py`). Details and the recovery recipe:
+`docs/evidence/README.md`.
 
 ## 6. Code
 - Rust first; std-only in the proxy and layer crates. No fake returns: an unknown contract is an honest
