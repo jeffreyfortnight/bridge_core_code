@@ -7,7 +7,7 @@
 - Проект: https://github.com/jeffreyfortnight/bridge_core_code.
 - Референс, указанный владельцем: https://github.com/larpcity/larp — REPORTED (внешняя проверка Qwen, нами не повторена): актуальный адрес того же community-форка (переезд с `gamingwithhomie/larp`), stock-база `1c2a608`.
 - Референс, фактически читанный нами: https://github.com/gamingwithhomie/larp @ `84241f6` (GPL-3.0-or-later, read-only). Все PRECEDENT-ссылки в evidence указывают на этот измеренный коммит; номер версии в `larpcity` (v1.2.x) ничего не доказывает сам по себе.
-- GDKX: доверенный локальный справочник `C:\unreal_project\GDKX` (читать свободно, не собирать). Вендоренные заголовки в `gdkx/`: `d3d12_xs.h`, `xg_xs.h`, `xmem.h`, `apu.h`, `mf_x__xapu.h`, `mf_x__xdspaudio.h`.
+- GDKX: доверенный локальный справочник `C:\unreal_project\GDKX` (архив 21.9 ГБ, читать свободно, не собирать). С 2026-12-10 **всё нужное вендорено в репо**: `gdkx/headers/` — полное include-дерево (1016 файлов, путь основного заголовка `gdkx/headers/Microsoft GDK/261000/xbox/include/gen9/d3d12_xs.h`), `gdkx/docs/` — документация GDK в Markdown (5885 текстовых файлов). Бинарники (.lib/.dll/.exe, сэмплы, тулы), картинки документации и `GDK.chm` не коммитятся (AGENTS §1); манифест и обоснование исключений — `gdkx/README.md`.
 - Лицензии: larp — GPL-3.0, код и имена НЕ копировать, только контракты/паттерны clean-room; алгоритмы раскладки текстур — AMD addrlib (MIT, Mesa `src/amd/addrlib`) — можно reimplement с указанием provenance; байты форматов DXGI/XG — фактические данные. Карантин, лицензии чужих репо и нейтрализация их agent-файлов — AGENTS.md §7.
 
 ## 2. Рабочий цикл

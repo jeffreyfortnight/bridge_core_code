@@ -1,0 +1,82 @@
+﻿---
+author: sdgmiller
+title: "SerializeComputePipelineStateX (Xbox One family)"
+description: "Serializes a compute-pipeline state object to allow efficient loading at runtime. This method is called during offline creation of content, not at game runtime."
+kindex:
+- ID3D12Device::SerializeComputePipelineStateX
+- SerializeComputePipelineStateX
+ms.author: mattbron
+ms.topic: reference
+edited: '08/05/2019'
+quality: good
+ms.date: '08/01/2022'
+permissioned-type: secret
+---
+
+# ID3D12Device::SerializeComputePipelineStateX (Xbox One family)  
+
+Serializes a compute-pipeline state object to allow efficient loading at runtime. This method is called during offline creation of content, not at game runtime.
+
+## Syntax  
+  
+```cpp
+HRESULT SerializeComputePipelineStateX(  
+         ID3D12PipelineState* pPipelineState,  
+         UINT Flags,  
+         D3D12XBOX_SERIALIZE_COMPUTE_PIPELINE_STATE* pSerializeState  
+)  
+```  
+  
+### Parameters  
+  
+*pPipelineState* &nbsp;&nbsp;\_In\_  
+Type: ID3D12PipelineState*  
+  
+A pointer to the compute pipeline state to be serialized.  
+
+*Flags* &nbsp;&nbsp;\_In\_  
+Type: UINT  
+  
+Flags for controlling this operation, as a bitwise-OR'd combination of the D3D12XBOX_SERIALIZE_FLAGS enumeration constants. Currently, this parameter must be D3D12XBOX_SERIALIZE_FLAGS_NONE.  
+
+*pSerializeState* &nbsp;&nbsp;\_Out\_  
+Type: [D3D12XBOX_SERIALIZE_COMPUTE_PIPELINE_STATE*](../../../structs/d3d12xbox_serialize_compute_pipeline_state.md)  
+  
+The resulting serialized state.  
+  
+### Return value
+
+Type: HRESULT
+  
+One of the Direct3D 12 return codes.  
+  
+## Remarks  
+  
+This method serializes a pipeline state object (PSO) to allow efficient loading at runtime. The method is to be called as part of an offline creation of content, never at runtime of a game. Typically, the method would be used by a PC-based tool that invokes the PC-based UMD12_PC.DLL/XGS12_PC_XS.DLL implementation of the Xbox One Direct3D 12.x API, driver, and shader compiler. The method can also be called on Xbox One devkits when the [D3D12XBOX_PROCESS_DEBUG_FLAG_INSTRUMENTED](../../../enums/d3d12xbox_process_debug_flags.md) and D3D12_PROCESS_DEBUG_FLAG_DEBUG_LAYER_ENABLED flags are used: the flags that are enumeration constants in the [D3D12XBOX_PROCESS_DEBUG_FLAGS](../../../enums/d3d12xbox_process_debug_flags.md) enumeration.  
+
+Calling this method will serialize a PSO into its component pieces, in a form that [ID3D12Device::DeserializeComputePipelineStateX](./id3d12device_deserializecomputepipelinestatex.md) can efficiently load at runtime. To avoid wasting space on disk and in memory, callers are expected to de-duplicate the resulting components across their collection of PSOs. For example, multiple PSOs are likely to have exactly the same set of GPU instructions for a shader when only the shader limits are different between the objects. It's up to the developer to (1) perform a hash or a memory comparison across such invocations and (2) identify component pieces that can be shared. Developers will manage the placement and lifetime of all serialized PSO components at runtime, and they will specify the locations of the serialized PSO components in the call to **DeserializeComputePipelineStateX**, making it easy to facilitate such sharing.  
+
+For a typical game, most PSOs are created offline, by using this **SerializeComputePipelineStateX/DeserializeComputePipelineStateX** mechanism.  
+
+Deserialized shaders can be used in conjunction with [ID3D12Device::CreateDerivedComputePipelineStateX](../gc\reference\graphics\d3d12_x\interfaces\id3d12device/id3d12device.md), to allow for efficient creation of PSO variations at runtime. This means that it's not necessary to create all possible state permutations of PSOs by using **SerializeComputePipelineStateX**.  
+
+**SerializeComputePipelineStateX** returns [ID3DBlob](https://msdn.microsoft.com/library/windows/desktop/ff728743(v=vs.85).aspx) structures for each of the resulting component pieces. To query the resulting component buffers, the caller will call [ID3DBlob::GetBufferPointer](https://msdn.microsoft.com/library/windows/desktop/ff728744(v=vs.85).aspx) and [ID3DBlob::GetBufferSize](https://msdn.microsoft.com/library/windows/desktop/ff728745(v=vs.85).aspx); to free the memory after copying the results, the caller will call Release. 
+
+The blob pointers may be null for inactive shaders. Some shaders may have a **pGpuInstructions** blob but not a corresponding **pMetaData** blob. (**pGpuInstructions** and **pMetaData** are members of the [D3D12XBOX_SERIALIZE_SHADER](../../../structs/d3d12xbox_serialize_shader.md) structure). All component pieces must be persisted and supplied back to [ID3D12Device::DeserializeComputePipelineStateX](./id3d12device_deserializecomputepipelinestatex.md).  
+
+D3D12.x uses a CRC to ensure that all component pieces supplied to **DeserializeComputePipelineStateX** exactly match those generated by **SerializeComputePipelineStateX**.  
+
+Note that **SerializeComputePipelineStateX** can not be used to serialize a pipeline state object that has previously been deserialized via **DeserializeComputePipelineStateX**.
+  
+## Requirements  
+  
+**Header:** d3d12_x.h
+  
+**Library:** d3d12_x.lib
+  
+**Supported platforms:** Xbox One family  
+  
+## See also  
+[ID3D12Device](../gc\reference\graphics\d3d12\interfaces\id3d12device10/id3d12device10_public.md)
+
+

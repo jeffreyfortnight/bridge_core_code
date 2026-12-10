@@ -18,7 +18,7 @@ import argparse
 import re
 import sys
 
-HEADER = "gdkx/Microsoft GDK__261000__xbox__include__gen9__d3d12_xs.h"
+HEADER = "gdkx/headers/Microsoft GDK/261000/xbox/include/gen9/d3d12_xs.h"
 BASE_TABLE = "D3D12Object_Function_Table"
 
 

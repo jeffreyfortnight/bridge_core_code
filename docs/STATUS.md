@@ -226,7 +226,7 @@ E1k gate still open: no post-J8 run has `fatal=0` (every run dies at 2474606 ~41
    no SEH) — in-game most PSO creates throw+caught by title (CPPTHROW ~1450/run).
    (b) elevated ETW capture script filed at
    `docs/evidence/j9h-etw1/run_capture.ps1`; (c) WARP differential. Pack filed at
-   `docs/evidence/j9h-external/summary.md`. Owner rule: GDKX headers at `gdkx/headers/`.
+   `docs/evidence/j9h-external/summary.md`. Owner rule: GDKX fully vendored at `gdkx/` (headers + Markdown docs, manifest `gdkx/README.md`).
 2. Watchdog stall (IMG+0x2215c35): why the main loop stalls after the marker pass (thread stacks
    at stall from the launcher hang dump; suspect an unsignalled fence/frame wait — disabling the
    title watchdog itself is not a fix).

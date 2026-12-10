@@ -1,0 +1,29 @@
+﻿---
+title: "Multiplayer Manager (MPM) (contents)"
+description: "High-level API for adding multiplayer functionality by managing sessions, matchmaking, and game invites. Provides a state- and event-based programming model."
+kindex: Multiplayer Manager (MPM)
+author: joannaleecy
+ms.topic: article
+ms.date: 02/08/2019
+ms.localizationpriority: medium
+edited: 00/00/0000
+permissioned-type: public
+---
+
+# Multiplayer Manager (MPM)
+
+High-level API for adding multiplayer functionality by managing sessions, matchmaking, and game invites. Provides a state- and event-based programming model.
+
+## In this section  
+  
+[Multiplayer Manager overview](live-multiplayer-manager-overview.md)  
+Describes the high-level API for adding multiplayer functionality by managing sessions, matchmaking, and game invites. The API provides a state-based and an event-based programming model.  
+  
+[Concepts](../services\multiplayer\mpm\concepts/live-mm-concepts-nav.md)  
+Provides conceptual information about Multiplayer Manager.  
+  
+[Example code](../services\multiplayer\mpm\how-to/live-mm-howto-nav.md)  
+Example code for Multiplayer Manager.  
+  
+
+

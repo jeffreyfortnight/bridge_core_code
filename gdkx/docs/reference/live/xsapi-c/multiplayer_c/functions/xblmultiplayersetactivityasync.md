@@ -1,0 +1,61 @@
+﻿---
+author: joannaleecy
+title: "XblMultiplayerSetActivityAsync"
+description: "Sets the passed session as the user's current activity, which will be displayed in Xbox dashboard user experiences (e.g. friends and gamercard) as associated with the currently running title. If the session is joinable, it may also be displayed as such in those user experiences."
+kindex: XblMultiplayerSetActivityAsync
+ms.topic: reference
+edited: 00/00/0000
+applies-to: pc-gdk
+ms.date: '08/01/2022'
+permissioned-type: public
+---
+
+# XblMultiplayerSetActivityAsync  
+
+Sets the passed session as the user's current activity, which will be displayed in Xbox dashboard user experiences (e.g. friends and gamercard) as associated with the currently running title. If the session is joinable, it may also be displayed as such in those user experiences.  
+
+## Syntax  
+  
+```cpp
+HRESULT XblMultiplayerSetActivityAsync(  
+         XblContextHandle xblContext,  
+         const XblMultiplayerSessionReference* sessionReference,  
+         XAsyncBlock* async  
+)  
+```  
+  
+### Parameters  
+  
+*xblContext* &nbsp;&nbsp;\_In\_  
+Type: [XblContextHandle](../../types_c/handles/xblcontexthandle.md)  
+  
+Xbox live context for the local user.  
+  
+*sessionReference* &nbsp;&nbsp;\_In\_  
+Type: [XblMultiplayerSessionReference*](../structs/xblmultiplayersessionreference.md)  
+  
+An XblMultiplayerSessionReference for the session of the activity.  
+  
+*async* &nbsp;&nbsp;\_In\_  
+Type: XAsyncBlock*  
+  
+The AsyncBlock for this operation.  
+  
+  
+### Return value  
+Type: HRESULT
+  
+HRESULT return code for this API operation.
+  
+## Requirements  
+  
+**Header:** multiplayer_c.h
+  
+**Library:** Microsoft.Xbox.Services.14x.GDK.C.lib
+  
+## See also  
+[multiplayer_c](../reference\live\xsapi-c\multiplayer_c/multiplayer_c_members.md)  
+  
+  
+
+

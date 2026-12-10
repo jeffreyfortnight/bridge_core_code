@@ -1,0 +1,75 @@
+﻿---
+author: M-Stahl
+title: "SetShapeXmaInputBuffer0Valid"
+description: "Sets the validity flag of the left input buffer."
+kindex: SetShapeXmaInputBuffer0Valid
+ms.topic: reference
+edited: 06/27/2019
+ms.date: '08/01/2022'
+permissioned-type: private
+---
+
+# SetShapeXmaInputBuffer0Valid  
+
+Sets the validity flag of the left input buffer.  
+
+<a id="syntaxSection"></a>
+
+## Syntax  
+  
+```cpp
+HRESULT SetShapeXmaInputBuffer0Valid(  
+         SHAPE_XMA_CONTEXT* context,  
+         bool valid  
+)  
+```  
+  
+<a id="parametersSection"></a>
+
+### Parameters  
+  
+*context* &nbsp;&nbsp;\_Inout\_  
+Type: [SHAPE_XMA_CONTEXT](../structs/shape_xma_context.md)\*  
+  
+Pointer to a [SHAPE_XMA_CONTEXT](../structs/shape_xma_context.md) object.  
+
+*valid* &nbsp;&nbsp;  
+Type: bool  
+  
+True if the left input buffer is valid.  
+
+<a id="retvalSection"></a>
+
+### Return value  
+
+Type: HRESULT
+  
+HRESULT success or error code.  
+
+<a id="remarksSection"></a>
+
+## Remarks  
+
+To set the validity flag of the right input buffer, use [SetShapeXmaInputBuffer1Valid](./setshapexmainputbuffer1.md). 
+
+To get the validity flag of the left input buffer, use [GetShapeXmaInputBuffer0Valid](./getshapexmainputbuffer0valid.md).  
+
+For more information, see the [XMA](shape-overview.md#ID4EYD) section of [Overview of SHAPE](../features\console\audio\overviews/shape-overview.md). 
+
+<a id="requirementsSection"></a>
+
+## Requirements  
+  
+**Header:** shapexmacontext.h
+  
+**Supported platforms:** Xbox One family consoles and Xbox Series consoles  
+  
+<a id="seealsoSection"></a>
+
+## See also  
+
+[ShapeXmaContext](../reference\audio\shapexmacontext/shapexmacontext_members.md)  
+  
+
+
+

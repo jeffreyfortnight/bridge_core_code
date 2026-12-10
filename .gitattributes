@@ -1,0 +1,2 @@
+# Vendored reference trees keep their bytes exactly: no EOL conversion, no text normalization.
+gdkx/** -text

@@ -59,7 +59,9 @@ picture quality or sound; every shim is an ABI translation or a diagnostic, defa
     proxy/                 proxy-DLL workspace: one source tree, seven modules
     proxy/exports/*.txt    data-only export lists and return policy (grammar in rtc-proxy build.rs)
     proxy/modules.toml     module -> proxy DLL name map
-    gdkx/                  vendored Microsoft GDK headers (trusted local reference; see AGENTS.md §7); headers/ holds the extracted SDK include tree (git-ignored)
+    gdkx/                  vendored Microsoft GDKX 2026.10: complete include tree (headers/) and
+                           Markdown documentation (docs/); read-only reference, never built
+                           (manifest gdkx/README.md, rules AGENTS.md §7)
     tools/verify.ps1       the gate: build + test + check, stops at first failure
     tools/vcvars.ps1       imports the MSVC x64 environment for the C++ track
     tools/table_map.py     console device function table from the header (139 slots)

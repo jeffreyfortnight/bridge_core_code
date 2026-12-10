@@ -1,0 +1,1039 @@
+//------------------------------------------------------------------------------
+// File: AXExtend.idl
+//
+// Desc: Extended streaming interface definitions for the ActiveMovie
+//       streaming and synchronization architecture.  Core streaming
+//       interfaces are in AXCore.idl, and control interfaces for the
+//       type library are in Control.odl.
+//
+// Copyright (c) 1992 - 2000, Microsoft Corporation.  All rights reserved.
+//------------------------------------------------------------------------------
+
+
+cpp_quote("#include <winapifamily.h>")
+
+#pragma region Desktop Family
+cpp_quote("#if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_DESKTOP)")
+
+// include after unknwn.idl, objidl.idl and axcore.idl
+#include "icodecapi.idl"
+
+// Define for 'local' so that proxy-stubs can be generated for testing
+#ifndef AM_LOCAL
+#define AM_LOCAL local,
+#define AM_ANNOTATION(_x_) ,annotation(_x_)
+#endif
+
+// structure used to identify media types a pin handles. Used for
+// registration through IFilterMapper and IFilterMapper2
+//
+typedef struct REGPINTYPES
+{
+    const CLSID * clsMajorType;
+    const CLSID * clsMinorType;
+} REGPINTYPES;
+
+// describes pin for filter registration. Used for registration
+// through IFilterMapper and IFilterMapper2
+//
+typedef struct REGFILTERPINS
+{
+    LPWSTR           strName;
+
+    // The filter renders this input
+    BOOL             bRendered;
+
+    // This is an Output pin
+    BOOL             bOutput;
+
+    // OK to have zero instances of pin In this case you will have to
+    // Create a pin to have even one instance
+    BOOL             bZero;
+
+    // OK to create many instance of  pin
+    BOOL             bMany;
+
+    const CLSID *    clsConnectsToFilter;
+    const WCHAR *    strConnectsToPin;
+
+    UINT             nMediaTypes;
+    const REGPINTYPES * lpMediaType;
+} REGFILTERPINS;
+
+// mediums (as defined in the Windows NT DDK) for registration with
+// IFilterMapper2
+//
+typedef struct REGPINMEDIUM
+{
+    CLSID clsMedium;
+    DWORD dw1;
+    DWORD dw2;
+} REGPINMEDIUM;
+
+// flags for dwFlags in REFILTERPINS2
+enum
+{
+    // OK to have zero instances of pin In this case you will have to
+    // Create a pin to have even one instance
+    REG_PINFLAG_B_ZERO = 0x1,
+
+    // The filter renders this input
+    REG_PINFLAG_B_RENDERER = 0x2,
+
+    // OK to create many instance of  pin
+    REG_PINFLAG_B_MANY = 0x4,
+
+    // This is an Output pin
+    REG_PINFLAG_B_OUTPUT = 0x8
+};
+
+
+// describes pin for filter registration through IFilterMapper2
+typedef struct REGFILTERPINS2
+{
+    // combination of REG_PINFLAG flags
+    DWORD dwFlags;
+
+    // number of instances of the pin if known
+    UINT             cInstances;
+
+    UINT             nMediaTypes;
+    [size_is(nMediaTypes)] const REGPINTYPES * lpMediaType;
+
+    UINT             nMediums;
+    [size_is(nMediums)] const REGPINMEDIUM *lpMedium;
+
+    // pin category (for Kernel Streaming pins) as defined in the
+    // Windows NT DDK
+    const CLSID      *clsPinCategory;
+
+} REGFILTERPINS2;
+
+// describes filter for registration through IFilterMapper2
+typedef struct REGFILTER2
+{
+    DWORD dwVersion;            // 1 or 2
+    DWORD dwMerit;
+
+    /* unnamed union */
+    [switch_is(dwVersion)] [switch_type(DWORD)] union
+    {
+        [case(1)]
+
+            struct
+            {
+                ULONG cPins;
+                [size_is(cPins)] const REGFILTERPINS *rgPins;
+            };
+
+        [case(2)]
+
+            struct
+            {
+                ULONG cPins2;
+                [size_is(cPins2)] const REGFILTERPINS2 *rgPins2;
+            };
+    } ;
+
+} REGFILTER2;
+
+
+
+
+[
+AM_LOCAL
+object,
+uuid(6025A880-C0D5-11d0-BD4E-00A0C911CE86),
+pointer_default(unique)
+]
+interface IMediaPropertyBag : IPropertyBag
+{
+    import "ocidl.idl";
+
+    typedef IMediaPropertyBag *LPMEDIAPROPERTYBAG;
+
+    // return the i'th element in the property bag
+    HRESULT EnumProperty(
+        [in]  ULONG iProperty,
+        [in, out] VARIANT * pvarPropertyName,
+        [in, out] VARIANT * pvarPropertyValue
+        );
+
+}
+
+
+[
+AM_LOCAL
+object,
+uuid(5738E040-B67F-11d0-BD4D-00A0C911CE86),
+pointer_default(unique)
+]
+interface IPersistMediaPropertyBag : IPersist
+{
+    import "ocidl.idl";
+    import "unknwn.idl";
+
+    HRESULT InitNew(
+        void
+        );
+
+    HRESULT Load(
+        [in] IMediaPropertyBag * pPropBag,
+        [in] IErrorLog * pErrorLog
+        );
+
+    HRESULT Save(
+        [in] IMediaPropertyBag * pPropBag,
+        [in] BOOL fClearDirty,
+        [in] BOOL fSaveAllProperties
+        );
+
+
+    typedef IPersistMediaPropertyBag * LPPERSISTMEDIAPROPERTYBAG;
+}
+
+
+//
+// for DV
+//
+typedef struct DVINFO {
+    //for 1st 5/6 DIF seq.
+    DWORD dwDVAAuxSrc;
+    DWORD dwDVAAuxCtl;
+    //for 2nd  5/6 DIF seq.
+    DWORD dwDVAAuxSrc1;
+    DWORD dwDVAAuxCtl1;
+    //for video information
+    DWORD dwDVVAuxSrc;
+    DWORD dwDVVAuxCtl;
+    DWORD dwDVReserved[2];
+
+} DVINFO, *PDVINFO;
+
+// ------------------------------------------------------------------------
+//
+// IDVEnc interface
+//
+// Implemented by DV encoder filters to set Encoder format
+//
+// ------------------------------------------------------------------------
+enum _DVENCODERRESOLUTION {         //resolution
+    DVENCODERRESOLUTION_720x480     =   2012,
+    DVENCODERRESOLUTION_360x240     =   2013,
+    DVENCODERRESOLUTION_180x120     =   2014,
+    DVENCODERRESOLUTION_88x60       =   2015
+};
+enum _DVENCODERVIDEOFORMAT {        //PAL/ntsc
+    DVENCODERVIDEOFORMAT_NTSC       =   2000,
+    DVENCODERVIDEOFORMAT_PAL            =   2001
+};
+enum _DVENCODERFORMAT {     // dvsd/dvhd/dvsl
+    DVENCODERFORMAT_DVSD        =   2007,
+    DVENCODERFORMAT_DVHD        =   2008,
+    DVENCODERFORMAT_DVSL        =   2009
+};
+[
+        AM_LOCAL
+        object,
+        uuid(d18e17a0-aacb-11d0-afb0-00aa00b67a42),
+        pointer_default(unique)
+]
+interface IDVEnc : IUnknown
+{
+
+    HRESULT get_IFormatResolution (
+        [out AM_ANNOTATION("_Out_")] int *VideoFormat, //pal or ntsc
+        [out AM_ANNOTATION("_Out_")] int *DVFormat,        //dvsd dvhd dvsl
+        [out AM_ANNOTATION("_Out_")] int *Resolution,      //720, 360, 180,88
+        [in]  BYTE fDVInfo,     //TRUE: DVINFO structure exist, FALSE: Do not care DVINFO
+        [out AM_ANNOTATION("_Out_")] DVINFO *sDVInfo       //NULL if fDVInfo=FALSE,
+    );
+
+   HRESULT put_IFormatResolution (
+        [in] int VideoFormat,
+        [in] int DVFormat,
+        [in] int Resolution,
+        [in] BYTE fDVInfo,      //TRUE: DVINFO structure exist, FALSE: Do not care DVINFO
+        [in AM_ANNOTATION("_In_")] DVINFO *sDVInfo        //NULL if fDVInfo=FALSE,
+    );
+
+}
+
+// ------------------------------------------------------------------------
+//
+// IDVDec interface
+//
+// Implemented by DV decoder filters to set decoder size
+//
+// ------------------------------------------------------------------------
+enum _DVDECODERRESOLUTION {
+    DVDECODERRESOLUTION_720x480     =   1000,
+    DVDECODERRESOLUTION_360x240     =   1001,
+    DVDECODERRESOLUTION_180x120     =   1002,
+    DVDECODERRESOLUTION_88x60       =   1003
+};
+enum _DVRESOLUTION {
+    DVRESOLUTION_FULL       =   1000,
+    DVRESOLUTION_HALF       =   1001,
+    DVRESOLUTION_QUARTER        =   1002,
+    DVRESOLUTION_DC         =   1003
+};
+[
+        AM_LOCAL
+        object,
+        uuid(b8e8bd60-0bfe-11d0-af91-00aa00b67a42),
+        pointer_default(unique)
+]
+interface IIPDVDec : IUnknown
+{
+    HRESULT get_IPDisplay (
+            [out AM_ANNOTATION("_Out_")] int *displayPix       // The display pixels arrage
+                 );
+
+    HRESULT put_IPDisplay (
+             [in] int displayPix            // Change to this display pixel arrage
+                 ) ;
+}
+
+//------------------------------------------------------------------------
+//
+// IDVRGB219 interface
+//
+// Implemented by both the DV encoder and decoder filters
+// Used for enabling the 219 mode in which the Range of RGB24 either received
+// by the encoder or produced by the decoder becomes (16,16,16)--(235,235,235)
+// instead of (0,0,0)--(255,255,255).
+// The interface's method has no effect in case of any other color space than
+// RGB 24
+//
+//------------------------------------------------------------------------
+
+[
+        AM_LOCAL
+        object,
+        uuid(58473A19-2BC8-4663-8012-25F81BABDDD1),
+        pointer_default(unique)
+]
+interface IDVRGB219 : IUnknown
+{
+    HRESULT SetRGB219 ([in] BOOL bState);   // State = True   Turn 219 mode on else turn it off.
+}
+
+
+// ------------------------------------------------------------------------
+//
+// IDVSplitter interface
+//
+// Implemented by DV splitter filters
+//
+// ------------------------------------------------------------------------
+[
+    AM_LOCAL
+    object,
+    uuid(92a3a302-da7c-4a1f-ba7e-1802bb5d2d02)
+]
+interface IDVSplitter : IUnknown
+{
+    HRESULT DiscardAlternateVideoFrames(
+            [in] int nDiscard
+                 ) ;
+}
+
+//  Audio Renderer statistics params for IAMAudioRendererStats interface
+enum _AM_AUDIO_RENDERER_STAT_PARAM {
+    AM_AUDREND_STAT_PARAM_BREAK_COUNT = 1,     // audio breaks
+    AM_AUDREND_STAT_PARAM_SLAVE_MODE,          // current clock mode, see AM_AUDREND_SLAVE_MODEs
+    AM_AUDREND_STAT_PARAM_SILENCE_DUR,         // silence inserted due to gaps (ms)
+    AM_AUDREND_STAT_PARAM_LAST_BUFFER_DUR,     // duration of the last buffer received
+    AM_AUDREND_STAT_PARAM_DISCONTINUITIES,     // discontinuities seen since running
+    AM_AUDREND_STAT_PARAM_SLAVE_RATE,          // what rate are we currently slaving at? S_FALSE if not slaving
+    AM_AUDREND_STAT_PARAM_SLAVE_DROPWRITE_DUR, // for waveOut slaving - data dropped or added to stay in-sync
+                                               //       dwParam1 - dropped duration(ms)
+                                               //       dwParam2 - paused duration(ms)
+    AM_AUDREND_STAT_PARAM_SLAVE_HIGHLOWERROR,  // highest & lowest clock differences seen
+                                               //       dwParam1 - high err
+                                               //       dwParam2 - low err
+    AM_AUDREND_STAT_PARAM_SLAVE_LASTHIGHLOWERROR, // last high and low errs seen
+                                               //       dwParam1 - last high err
+                                               //       dwParam2 - last low err
+    AM_AUDREND_STAT_PARAM_SLAVE_ACCUMERROR,    // error between primary/secondary clocks
+    AM_AUDREND_STAT_PARAM_BUFFERFULLNESS,      // percent audio buffer fullness
+    AM_AUDREND_STAT_PARAM_JITTER               // input buffer jitter
+};
+
+//---------------------------------------------------------------------
+//
+// IAMAudioRendererStats interface
+//
+// Interface to get at statistical information that is optionally stored
+// in an audio renderer filter. Supported on the filter interface (although
+// this might be better for ksproxy if we define it as a pin interface?)
+//
+//---------------------------------------------------------------------
+
+[
+    AM_LOCAL
+    object,
+    uuid(22320CB2-D41A-11d2-BF7C-D7CB9DF0BF93),
+    pointer_default(unique)
+]
+interface IAMAudioRendererStats : IUnknown
+{
+    // Get value corresponding to the passed in parameter id
+    HRESULT GetStatParam(
+        [in]   DWORD     dwParam,
+        [out AM_ANNOTATION("_Out_")]  DWORD     *pdwParam1,
+        [out AM_ANNOTATION("_Out_")]  DWORD     *pdwParam2
+    );
+}
+
+//---------------------------------------------------------------------
+//
+// IAMLatency interface
+//
+// Allows a filter to report the expected latency associated with a data
+// stream flowing from its input to output pin. Supported on output pins.
+//
+//---------------------------------------------------------------------
+
+[
+    AM_LOCAL
+    object,
+    uuid(62EA93BA-EC62-11d2-B770-00C04FB6BD3D),
+    pointer_default(unique)
+]
+interface IAMLatency : IUnknown
+{
+    HRESULT GetLatency(
+        [in AM_ANNOTATION("_Out_")]   REFERENCE_TIME  *prtLatency
+    );
+}
+
+
+enum _AM_INTF_SEARCH_FLAGS {
+    AM_INTF_SEARCH_INPUT_PIN  = 0x00000001,   // search input pins
+    AM_INTF_SEARCH_OUTPUT_PIN = 0x00000002,   // search output pins
+    AM_INTF_SEARCH_FILTER     = 0x00000004    // search filters
+};
+
+//---------------------------------------------------------------------
+//
+// IAMGraphStreams interface
+//
+// Interface used to control or search over connected streams of data
+// flow within a filter graph.
+//
+//---------------------------------------------------------------------
+
+[
+    AM_LOCAL
+    object,
+    uuid(632105FA-072E-11d3-8AF9-00C04FB6BD3D),
+    pointer_default(unique)
+]
+interface IAMGraphStreams : IUnknown
+{
+    // Search upstream from the current pin, for the specified interface.
+    // dwFlags can be any combination of the AM_INTF_SEARCH_FLAGS, and allows
+    // control over what objects to search. A value of 0 means to search all.
+    HRESULT FindUpstreamInterface(
+        [in]                IPin *pPin,
+        [in]                REFIID riid,
+        [out, iid_is(riid) AM_ANNOTATION("_Out_")] void **ppvInterface,
+        [in]                DWORD dwFlags );
+
+    // Enable or disable the graph's setting of a timestamp offset
+    // on push sources.
+    HRESULT SyncUsingStreamOffset( [in] BOOL bUseStreamOffset );
+
+    // allow an app to set the maximum offset used on push source filters
+    HRESULT SetMaxGraphLatency( [in] REFERENCE_TIME rtMaxGraphLatency );
+}
+
+
+//
+// IAMOverlayFX
+//
+// This interface is exposed by the overlay mixer filter and allows
+// an application to apply various "effects" to the overlay surface
+// used by the overlay mixer.
+//
+// The effects that can be applied are described by the AMOVERLAYFX
+// enumeration.
+//
+enum AMOVERLAYFX {
+    // Normal (ie. top down, left to right) video
+    AMOVERFX_NOFX =             0x00000000,
+
+    // Mirror the overlay across the vertical axis
+    AMOVERFX_MIRRORLEFTRIGHT =  0x00000002,
+
+     // Mirror the overlay across the horizontal axis
+    AMOVERFX_MIRRORUPDOWN =     0x00000004,
+
+    // Deinterlace the overlay, if possible
+    AMOVERFX_DEINTERLACE =      0x00000008
+};
+
+[
+    AM_LOCAL
+    object,
+    uuid(62fae250-7e65-4460-bfc9-6398b322073c),
+    pointer_default(unique)
+]
+interface IAMOverlayFX : IUnknown
+{
+    // Use this method to determine what overlay effects are currently available
+    // for the overlay surface used by the overlay mixer filter.
+    //
+    HRESULT QueryOverlayFXCaps(
+        [out AM_ANNOTATION("_Out_")] DWORD *lpdwOverlayFXCaps
+        );
+
+    // Use this method to apply a new overlay effect to the overlay surface
+    // used by the overlay mixer filter.  This method can be called while the
+    // filter graph is running, the effect is applied immediately
+    //
+    HRESULT SetOverlayFX(
+        [in] DWORD dwOverlayFX
+        );
+
+    // Use this method to determine what effect (if any) is currently being
+    // applied to the overlay surface by the overlay mixer filter.
+    //
+    HRESULT GetOverlayFX(
+        [out AM_ANNOTATION("_Out_")] DWORD *lpdwOverlayFX
+        );
+}
+
+
+
+// IAMOpenProgress interface provides information about current progress through
+// a download
+
+[
+AM_LOCAL
+object,
+uuid(8E1C39A1-DE53-11cf-AA63-0080C744528D),
+pointer_default(unique)
+]
+
+interface IAMOpenProgress : IUnknown
+{
+    // QueryProgress can be used to query the source filter which supports this interface
+    // for progress information during a renderfile operation.
+    HRESULT QueryProgress(
+          [out AM_ANNOTATION("_Out_")] LONGLONG* pllTotal,
+          [out AM_ANNOTATION("_Out_")] LONGLONG* pllCurrent
+         );
+
+    // AbortOperation can be used to request an abort of RenderFile operation
+    // causing it to stop downloading. This methods instructs the exporter of
+    // the IAMOpenProgress interface to hold up their internal abort flag until
+    // further notice.
+    HRESULT AbortOperation(
+        );
+}
+
+
+/*++
+    IMpeg2Demultiplexer
+
+    This interface is implemented by the MPEG-2 Demultiplexer filter,
+    irrespective of program vs. transport stream splitting functionality.
+--*/
+[
+    object,
+    local,
+    uuid (436eee9c-264f-4242-90e1-4e330c107512),
+    pointer_default(unique)
+]
+interface IMpeg2Demultiplexer : IUnknown
+{
+    /*++
+        ------------------------------------------------------------------------
+        purpose:    Creates an output pin of the specified media type.
+
+        pMediaType      media type specifier for the new pin
+        pszPinName      pin name; cannot be a duplicate of an existing pin
+        ppIPin          IPin interface pointer to the newly created pin
+    --*/
+    HRESULT
+    CreateOutputPin (
+        [in]    AM_MEDIA_TYPE * pMediaType,
+        [in, annotation("_In_")]    LPWSTR          pszPinName,
+        [out, annotation("_Out_")]   IPin **         ppIPin
+        ) ;
+
+    /*++
+        ------------------------------------------------------------------------
+        purpose:    Updates the media type of the specified output pin.  If no
+                      connection exists, the media type is updated always.  If
+                      the pin is connected, the success/failure of the call will
+                      depend on downstream input pin's accetance/rejection of
+                      the specified media type, and subsequent success/failure
+                      of a reconnect.
+
+        pszPinName      pin name
+        pMediaType      new media type specifier
+    --*/
+    HRESULT
+    SetOutputPinMediaType (
+        [in, annotation("_In_")]    LPWSTR          pszPinName,
+        [in, annotation("_In_")]    AM_MEDIA_TYPE * pMediaType
+        ) ;
+
+    /*++
+        ------------------------------------------------------------------------
+        purpose:    Deletes the specified output pin.
+
+        pszPinName      pin name
+    --*/
+    HRESULT
+    DeleteOutputPin (
+        [in, annotation("_In_")]    LPWSTR  pszPinName
+        ) ;
+} ;
+
+
+//---------------------------------------------------------------------
+// IEnumStreamIdMap interface
+//---------------------------------------------------------------------
+
+cpp_quote("#define MPEG2_PROGRAM_STREAM_MAP                 0x00000000")
+cpp_quote("#define MPEG2_PROGRAM_ELEMENTARY_STREAM          0x00000001")
+cpp_quote("#define MPEG2_PROGRAM_DIRECTORY_PES_PACKET       0x00000002")
+cpp_quote("#define MPEG2_PROGRAM_PACK_HEADER                0x00000003")
+cpp_quote("#define MPEG2_PROGRAM_PES_STREAM                 0x00000004")
+cpp_quote("#define MPEG2_PROGRAM_SYSTEM_HEADER              0x00000005")
+
+cpp_quote("#define SUBSTREAM_FILTER_VAL_NONE                0x10000000")
+
+typedef struct STREAM_ID_MAP {
+    ULONG   stream_id ;                     //  mpeg-2 stream_id
+    DWORD   dwMediaSampleContent ;          //  #define'd above
+    ULONG   ulSubstreamFilterValue ;        //  filtering value
+    int     iDataOffset ;                   //  offset to elementary stream
+} STREAM_ID_MAP ;
+
+/*++
+    Enumerates the StreamIds mapped on a pin
+--*/
+[
+    object,
+    local,
+    uuid (945C1566-6202-46fc-96C7-D87F289C6534),
+    pointer_default(unique)
+]
+interface IEnumStreamIdMap : IUnknown
+{
+    HRESULT
+    Next (
+        [in]                            ULONG           cRequest,
+        [in, out, size_is (cRequest), annotation("_Out_writes_to_(cRequest, *pcReceived)")]   STREAM_ID_MAP * pStreamIdMap,
+        [out, annotation("_Out_opt_")]                           ULONG *         pcReceived
+        ) ;
+
+    HRESULT
+    Skip (
+        [in]    ULONG   cRecords
+        ) ;
+
+    HRESULT
+    Reset (
+        ) ;
+
+    HRESULT
+    Clone (
+        [out, annotation("_Out_")]   IEnumStreamIdMap **  ppIEnumStreamIdMap
+        ) ;
+} ;
+
+/*++
+    Implemented on the output pin.
+
+    Provides the ability to map/unmap a stream_id to/from an output pin.
+--*/
+[
+    object,
+    local,
+    uuid (D0E04C47-25B8-4369-925A-362A01D95444),
+    pointer_default(unique)
+]
+interface IMPEG2StreamIdMap : IUnknown
+{
+    HRESULT
+    MapStreamId (
+        [in]    ULONG   ulStreamId,                 //  mpeg-2 stream_id
+        [in]    DWORD   MediaSampleContent,         //  #define'd above IEnumStreamIdMap
+        [in]    ULONG   ulSubstreamFilterValue,     //  filter value
+        [in]    int     iDataOffset                 //  elementary stream offset
+        ) ;
+
+    HRESULT
+    UnmapStreamId (
+        [in]    ULONG   culStreamId,                //  number of stream_id's in pulStreamId
+        [in, annotation("_In_reads_(culStreamId)")]    ULONG * pulStreamId                 //  array of stream_id's to unmap
+        ) ;
+
+    HRESULT
+    EnumStreamIdMap (
+        [out, annotation("_Out_")]   IEnumStreamIdMap ** ppIEnumStreamIdMap
+        ) ;
+} ;
+
+
+//  Register a service provider with the filter graph
+[
+        object,
+        local,
+        uuid(7B3A2F01-0751-48DD-B556-004785171C54),
+        pointer_default(unique)
+]
+interface IRegisterServiceProvider : IUnknown
+{
+        // registers one service into it's internal table.. Object is refcounted.
+        //   register a NULL value to remove the service
+        HRESULT RegisterService([in] REFGUID guidService, [in] IUnknown *pUnkObject);
+};
+
+
+
+//---------------------------------------------------------------------
+//
+// IAMClockSlave interface
+//
+// When the audio renderer is slaving to a separate graph clock this
+// interface provides a way for an app to specify how closely in sync
+// the slaving renderer should try to stay to the graph clock. Note that
+// using a larger tolerance for a video & audio playback graph will likely
+// result in looser a/v sync, so it recommended not to change this setting
+// except under special circumstances.
+//
+//---------------------------------------------------------------------
+
+//
+// Used to set/get the error tolerance used by a slaving audio renderer
+//
+[
+    AM_LOCAL
+    object,
+    uuid(9FD52741-176D-4b36-8F51-CA8F933223BE),
+    pointer_default(unique)
+]
+interface IAMClockSlave : IUnknown
+{
+    // set millisecond value to use for slaving tolerance
+    // the allowed range is 1 to 1000ms
+    HRESULT SetErrorTolerance (
+        [in]  DWORD dwTolerance
+    );
+
+    // get millisecond value currently being used for slaving tolerance
+    HRESULT GetErrorTolerance (
+        [out AM_ANNOTATION("_Out_")]  DWORD *pdwTolerance
+    );
+};
+
+
+
+//---------------------------------------------------------------------
+//
+// IAMGraphBuilderCallback interface
+//
+// Interface which gives the app a chance to configure filters
+// before a connection is attempted.
+//
+// If this interface is supported by the site passed in to the graph
+// via IObjectWithSite::SetSite, the graph will call back with each
+// filter it creates as part of the Render or Connect process. Does
+// not call back for source filters. Filter may be discarded and not
+// used in graph or may be connected and disconnected more than once
+//
+// The callback occurs with the graph lock held, so do not call into
+// the graph again and do not wait on other threads calling into the
+// graph.
+//
+//---------------------------------------------------------------------
+
+[
+    object,
+    uuid(4995f511-9ddb-4f12-bd3b-f04611807b79),
+    local,
+    pointer_default(unique)
+]
+interface IAMGraphBuilderCallback : IUnknown
+{
+    // graph builder selected a filter to create and attempt to
+    // connect. failure indicates filter should be rejected.
+    HRESULT SelectedFilter(
+        [in] IMoniker *pMon
+        );
+
+    // app configures filter during this call. failure indicates
+    // filter should be rejected.
+    HRESULT CreatedFilter(
+        [in] IBaseFilter *pFil
+        );
+};
+
+cpp_quote("#ifdef __cplusplus")
+cpp_quote("#ifndef _IAMFilterGraphCallback_")
+cpp_quote("#define _IAMFilterGraphCallback_")
+cpp_quote("// Note: Because this interface was not defined as a proper interface it is")
+cpp_quote("//       supported under C++ only. Methods aren't stdcall.")
+cpp_quote("EXTERN_GUID(IID_IAMFilterGraphCallback,0x56a868fd,0x0ad4,0x11ce,0xb0,0xa3,0x0,0x20,0xaf,0x0b,0xa7,0x70);")
+cpp_quote("interface IAMFilterGraphCallback : public IUnknown")
+cpp_quote("{")
+cpp_quote("    // S_OK means rendering complete, S_FALSE means retry now.")
+cpp_quote("    virtual HRESULT UnableToRender(IPin *pPin) = 0;")
+cpp_quote(" ")
+cpp_quote("};")
+cpp_quote("#endif // _IAMFilterGraphCallback_")
+cpp_quote("#endif")
+
+//------------------------------------------------------------------------------
+// File: EncAPI.idl
+//
+// Desc: Encoder (and future decoder) interface definitions.
+//
+// Copyright (c) 1992 - 2002, Microsoft Corporation.  All rights reserved.
+//------------------------------------------------------------------------------
+
+[
+        object,
+        local,
+        uuid(a8809222-07bb-48ea-951c-33158100625b),
+        pointer_default(unique)
+]
+interface IGetCapabilitiesKey : IUnknown
+{
+        HRESULT GetCapabilitiesKey( [out, annotation("_Out_")] HKEY* pHKey );
+};
+
+// -----------------------------------------------------------------------------------------
+// From this point on, this is retained for backwards compatiblity only
+// Do not use this for future encoders
+// -----------------------------------------------------------------------------------------
+[
+    AM_LOCAL
+    object,
+    uuid(70423839-6ACC-4b23-B079-21DBF08156A5),
+    pointer_default(unique)
+]
+interface IEncoderAPI : IUnknown
+{
+    HRESULT IsSupported ( [in] const GUID *Api );
+    HRESULT IsAvailable ( [in] const GUID *Api );
+    HRESULT GetParameterRange ( [in] const GUID *Api,
+        [out AM_ANNOTATION("_Out_")] VARIANT *ValueMin, [out AM_ANNOTATION("_Out_")] VARIANT *ValueMax,
+        [out AM_ANNOTATION("_Out_")] VARIANT *SteppingDelta );
+    HRESULT GetParameterValues ( [in] const GUID *Api,
+        [out, size_is(,*ValuesCount) AM_ANNOTATION("_Out_writes_(*ValuesCount)")] VARIANT **Values,
+        [out AM_ANNOTATION("_Out_")] ULONG *ValuesCount );
+    HRESULT GetDefaultValue ( [in] const GUID *Api, [out AM_ANNOTATION("_Out_")] VARIANT *Value );
+    HRESULT GetValue ( [in] const GUID *Api, [out AM_ANNOTATION("_Out_")] VARIANT *Value );
+    HRESULT SetValue ( [in] const GUID *Api, [in AM_ANNOTATION("_In_")] VARIANT *Value );
+}
+
+[
+    AM_LOCAL
+    object,
+    uuid(02997C3B-8E1B-460e-9270-545E0DE9563E),
+    pointer_default(unique)
+]
+interface IVideoEncoder : IEncoderAPI
+{
+}
+//---------------------------------------------------------------------
+//
+// Old Encoder API Interfaces
+//
+//---------------------------------------------------------------------
+
+cpp_quote ("#ifndef __ENCODER_API_DEFINES__")
+cpp_quote ("#define __ENCODER_API_DEFINES__")
+
+typedef enum VIDEOENCODER_BITRATE_MODE {
+
+    //
+    // Bit rate used for encoding is constant
+    //
+    ConstantBitRate = 0,
+
+    //
+    // Bit rate used for encoding is variable with the specified bitrate used
+    // as a guaranteed average over a specified window.  The default window
+    // size is considered to be 5 minutes.
+    //
+    VariableBitRateAverage,
+
+    //
+    // Bit rate used for encoding is variable with the specified bitrate used
+    // as a peak rate over a specified window.  The default window size
+    // is considered to be 500ms (classically one GOP).
+    //
+    VariableBitRatePeak
+
+} VIDEOENCODER_BITRATE_MODE;
+
+cpp_quote ("#endif // __ENCODER_API_DEFINES__")
+
+cpp_quote("#define AM_GETDECODERCAP_QUERY_VMR_SUPPORT   0x00000001")
+cpp_quote("#define      VMR_NOTSUPPORTED                0x00000000")
+cpp_quote("#define      VMR_SUPPORTED                   0x00000001")
+
+cpp_quote("#define AM_QUERY_DECODER_VMR_SUPPORT         0x00000001")
+cpp_quote("#define AM_QUERY_DECODER_DXVA_1_SUPPORT      0x00000002")
+
+cpp_quote("#define AM_QUERY_DECODER_DVD_SUPPORT         0x00000003")
+cpp_quote("#define AM_QUERY_DECODER_ATSC_SD_SUPPORT     0x00000004")
+cpp_quote("#define AM_QUERY_DECODER_ATSC_HD_SUPPORT     0x00000005")
+cpp_quote("#define AM_GETDECODERCAP_QUERY_VMR9_SUPPORT  0x00000006")
+cpp_quote("#define AM_GETDECODERCAP_QUERY_EVR_SUPPORT   0x00000007")
+
+cpp_quote("#define      DECODER_CAP_NOTSUPPORTED        0x00000000")
+cpp_quote("#define      DECODER_CAP_SUPPORTED           0x00000001")
+
+[
+        object,
+        local,
+        uuid(c0dff467-d499-4986-972b-e1d9090fa941),
+        pointer_default(unique)
+]
+interface IAMDecoderCaps : IUnknown
+{
+        HRESULT GetDecoderCaps([in] DWORD dwCapIndex, [out, annotation("_Out_")] DWORD* lpdwCap);
+};
+
+///////////////////////////////////////////////////////////////////////////////
+//
+// IAMCertifiedOutputProtection
+//
+///////////////////////////////////////////////////////////////////////////////
+typedef struct _AMCOPPSignature {
+    BYTE        Signature[256];
+} AMCOPPSignature;
+
+typedef struct _AMCOPPCommand {
+    GUID    macKDI;             //   16 bytes
+    GUID    guidCommandID;      //   16 bytes
+    DWORD   dwSequence;         //    4 bytes
+    DWORD   cbSizeData;         //    4 bytes
+    BYTE    CommandData[4056];  // 4056 bytes (4056+4+4+16+16 = 4096)
+}  AMCOPPCommand, *LPAMCOPPCommand;
+
+typedef struct _AMCOPPStatusInput {
+    GUID    rApp;               //   16 bytes
+    GUID    guidStatusRequestID;//   16 bytes
+    DWORD   dwSequence;         //    4 bytes
+    DWORD   cbSizeData;         //    4 bytes
+    BYTE    StatusData[4056];   // 4056 bytes (4056+4+4+16+16 = 4096)
+} AMCOPPStatusInput, *LPAMCOPPStatusInput;
+
+typedef struct _AMCOPPStatusOutput {
+    GUID    macKDI;             //   16 bytes
+    DWORD   cbSizeData;         //    4 bytes
+    BYTE    COPPStatus[4076];   // 4076 bytes (4076+16+4 = 4096)
+} AMCOPPStatusOutput, *LPAMCOPPStatusOutput;
+
+
+[
+        object,
+        local,
+        uuid(6feded3e-0ff1-4901-a2f1-43f7012c8515),
+        pointer_default(unique)
+]
+interface IAMCertifiedOutputProtection : IUnknown
+{
+    HRESULT KeyExchange (
+        [out, annotation("_Out_")]   GUID*  pRandom,             // 128-bit random number generated by Graphics Driver
+        [out, annotation("_Outptr_result_bytebuffer_(*pdwLengthCertGH)")]   BYTE** VarLenCertGH,        // Graphics Hardware certificate, memory released by CoTaskMemFree
+        [out, annotation("_Out_")]   DWORD* pdwLengthCertGH);    // Length of Graphics Hardware certificate
+
+    HRESULT SessionSequenceStart(
+        [in]    AMCOPPSignature*pSig);      // Concatenation of 128-bit random data security session key,
+                                            // 128-bit random data integrity session key, 32-bit random
+                                            // starting status sequence number and 32-bit random starting
+                                            // command sequence number encrypted with the public key of
+                                            // the graphic hardware. This value is 2048 bits long.
+
+    HRESULT ProtectionCommand(
+        [in]    const AMCOPPCommand* cmd);  // Encrypted command
+
+    HRESULT ProtectionStatus(
+        [in]    const AMCOPPStatusInput* pStatusInput,  // Encrypted Status request
+        [out, annotation("_Out_")]   AMCOPPStatusOutput* pStatusOutput);     // Encrypted Status results
+};
+
+//  Can be implemented by implementors of IAsyncReader on a Filter's output pin
+//  fRaw = TRUE means sample timestamp = byte position
+//  fRaw = FALSE (default) means sample timestamp = 10000000 * (byte position)
+[
+        object,
+        local,
+        uuid(cf7b26fc-9a00-485b-8147-3e789d5e8f67),
+        pointer_default(unique)
+]
+interface IAMAsyncReaderTimestampScaling : IUnknown
+{
+    HRESULT GetTimestampMode([annotation("_Out_")] BOOL *pfRaw);
+    HRESULT SetTimestampMode(BOOL fRaw);
+};
+
+//
+//  Control DirectShow plugins
+//
+
+//
+//  This interface is implemented by filter monikers
+//  Objects are controlled by CLSID for regular filter and DMOs
+//  and by DLL name for legacy ACM and ICM codecs
+//
+//  This interface is implemented by the CLSID_DirectShowPluginControl 
+//  COM object
+//
+
+[
+    object,
+    local,
+    uuid(0e26a181-f40c-4635-8786-976284b52981),
+    pointer_default(unique)
+]
+interface IAMPluginControl : IUnknown
+{
+   HRESULT GetPreferredClsid(
+               [annotation("_In_")] REFGUID subType,
+               [annotation("_Out_")] CLSID *clsid
+               );
+   HRESULT GetPreferredClsidByIndex(
+               DWORD index,
+               [annotation("_Out_")] GUID *subType,
+               [annotation("_Out_")] CLSID *clsid
+               );
+   HRESULT SetPreferredClsid(
+               [annotation("_In_")] REFGUID subType,
+               [annotation("_In_opt_")] const CLSID *clsid
+               );
+   HRESULT IsDisabled(
+               REFCLSID clsid
+               );
+   HRESULT GetDisabledByIndex(
+               DWORD index,
+               [annotation("_Out_")] CLSID *clsid
+               );
+   HRESULT SetDisabled(
+               REFCLSID clsid,
+               BOOL disabled
+               );
+   HRESULT IsLegacyDisabled(
+               LPCWSTR dllName
+               );
+}
+
+
+
+
+cpp_quote("#endif /* WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_DESKTOP) */")
+#pragma endregion
+

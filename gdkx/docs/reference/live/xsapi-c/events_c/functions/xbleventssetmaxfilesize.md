@@ -1,0 +1,54 @@
+﻿---
+author: joannaleecy
+title: "XblEventsSetMaxFileSize"
+description: "Set the maximum file size for pending events files."
+kindex: XblEventsSetMaxFileSize
+ms.topic: reference
+edited: 00/00/0000
+applies-to: pc-gdk
+quality: good
+ms.date: '08/01/2022'
+permissioned-type: public
+---
+
+# XblEventsSetMaxFileSize  
+
+Set the maximum file size for pending events files.  
+
+## Syntax  
+  
+```cpp
+HRESULT XblEventsSetMaxFileSize(  
+         uint64_t maxFileSizeInByes  
+)  
+```  
+  
+### Parameters  
+  
+*maxFileSizeInByes* &nbsp;&nbsp;  
+Type: uint64_t  
+  
+The maximum size (in bytes) for pending events files.  
+  
+  
+### Return value  
+Type: HRESULT
+  
+HRESULT return code for this API operation.
+  
+## Remarks  
+  
+The files will be read into memory all at once. Note that this is a global setting and will apply to all Xbox Live contexts. The default value is 128KB.
+  
+## Requirements  
+  
+**Header:** events_c.h
+  
+**Library:** Microsoft.Xbox.Services.14x.GDK.C.lib
+  
+## See also  
+[events_c](../reference\live\xsapi-c\events_c/events_c_members.md)  
+  
+  
+
+

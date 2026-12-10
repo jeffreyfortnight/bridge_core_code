@@ -1,0 +1,53 @@
+---
+author: sdgmiller
+title: "ShareWithHost"
+description: "Unused on Xbox"
+kindex: ID3D12VirtualizationGuestDevice::ShareWithHost
+ms.author: xgdev
+ms.topic: reference
+edited: 00/00/0000
+ms.ghast.git.hash: 83a5e1477f7ac288683d2246557e0598a167b447
+ms.ghast.git.reporelativepath: sdk-api-src/content/d3d12/nf-d3d12-id3d12virtualizationguestdevice-sharewithhost.md
+ms.ghast.git.repourl: https://github.com/MicrosoftDocs/sdk-api.git
+ms.ghast.translator.version: 1
+permissioned-type: secret
+---
+
+# ID3D12VirtualizationGuestDevice::ShareWithHost
+
+Unused on Xbox
+
+## Syntax
+
+```cpp
+HRESULT ShareWithHost(
+    ID3D12DeviceChild  pObject,
+    HANDLE  pHandle
+)
+```
+
+### Parameters
+*pObject*  
+Type: ID3D12DeviceChild *
+
+
+
+*pHandle*  
+Type: HANDLE *
+
+
+
+### Return value
+Type: HRESULT
+
+
+
+## Remarks
+
+## Requirements
+
+**Header:** d3d12_xs.h or d3d12_x.h  
+**Library:** d3d12_xs.lib or d3d12_x.lib  
+**Supported Platforms**: Xbox Series consoles and Xbox One family
+
+## See Also

@@ -1,0 +1,55 @@
+﻿---
+author: joannaleecy
+title: "XblPresenceRecordGetXuid"
+description: "Get the Xuid for the user a presence record is associated with."
+kindex: XblPresenceRecordGetXuid
+ms.topic: reference
+edited: 00/00/0000
+applies-to: pc-gdk
+ms.date: '08/01/2022'
+permissioned-type: public
+---
+
+# XblPresenceRecordGetXuid  
+
+Get the Xuid for the user a presence record is associated with.  
+
+## Syntax  
+  
+```cpp
+HRESULT XblPresenceRecordGetXuid(  
+         XblPresenceRecordHandle handle,  
+         uint64_t* xuid  
+)  
+```  
+  
+### Parameters  
+  
+*handle* &nbsp;&nbsp;\_In\_  
+Type: [XblPresenceRecordHandle](../handles/xblpresencerecordhandle.md)  
+  
+Handle for the presence record returned from a GetPresence API.  
+  
+*xuid* &nbsp;&nbsp;\_Out\_  
+Type: uint64_t*  
+  
+Passes back the Xuid the record is associated with.  
+  
+  
+### Return value  
+Type: HRESULT
+  
+HRESULT return code for this API operation.
+  
+## Requirements  
+  
+**Header:** presence_c.h
+  
+**Library:** Microsoft.Xbox.Services.14x.GDK.C.lib
+  
+## See also  
+[presence_c](../reference\live\xsapi-c\presence_c/presence_c_members.md)  
+  
+  
+
+

@@ -24,8 +24,13 @@ copyrightable expression; no line of code from the reference is copied or adapte
 
 ## GDKX
 
-`C:\unreal_project\GDKX` and the vendored subset in `gdkx/` are Microsoft GDK headers: a trusted
-local reference (read, not built). Header-derived constants cite the header and the interface.
+`C:\unreal_project\GDKX` (the 21.9 GB vendor archive, outside the repo) and the vendored tree in
+`gdkx/` are Microsoft GDKX 2026.10 / `10.0.26100.9661`: a trusted local reference (read, not built).
+Since 2026-12-10 the repository carries the **complete include tree** (`gdkx/headers/`, 1016 files)
+and the **Markdown documentation** (`gdkx/docs/`, 5885 text files) by direct owner order; binaries
+(`.lib/.dll/.exe`, samples, tools), documentation images and `GDK.chm` stay out per AGENTS §1.
+Manifest and exclusions: `gdkx/README.md`. Header-derived constants cite the header and the
+interface.
 
 ## Rust oracle
 
