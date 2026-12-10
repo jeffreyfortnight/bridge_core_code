@@ -3693,19 +3693,6 @@ unsafe extern "system" fn create_command_signature_x(
     static CALLS: AtomicU32 = AtomicU32::new(0);
     let n = CALLS.fetch_add(1, Relaxed) + 1;
     pc_ring_note(41, this as usize, desc as usize, root as usize, out as usize);
-    // J9h A/B (RTC_DEV_CMDSIG_SKIP=1): fail cmdsig creates without forwarding.
-    // Discriminator for the deferred INVALID_CALL latch (translated descs sync-
-    // accepted by the driver, possibly latched at finalization).
-    static CMDSIG_SKIP: OnceLock<bool> = OnceLock::new();
-    if *CMDSIG_SKIP.get_or_init(|| crate::devwrap::env_flag(&["RTC_DEV_CMDSIG_SKIP"])) {
-        if n <= 16 {
-            crate::typed_common::trace_try(&format!("CMDSIGSKIP n={n} t_ms={}", crate::typed_common::tick_ms()));
-        }
-        if !out.is_null() {
-            unsafe { *out = null_mut() };
-        }
-        return E_FAIL;
-    }
     let dump = cmdsig_dump_enabled();
     let xlat = cmdsig_xlat_enabled();
     let mut owned: Vec<u8> = Vec::new();

@@ -74,7 +74,6 @@ Defaults live in the code; the production values live in `tools/scratch/bounded_
 | RTC_DEV_PSO_SUBST_ALL | 0 | J9h A/B: substitute every compute PSO with the last compiled blob for the same root (mismatch forwards original). Tests deferred shader-compile validation. Default OFF (-PsoSubstAll) |
 | RTC_DEV_PSO_SKIP | 0 | J9h A/B: fail compute-PSO creates without forwarding (2742/run). Tests PSO/root-sig deferred validation as latch source. Default OFF (-PsoSkip) |
 | RTC_DEV_SIG_CLAMP | 0 | J9h A/B: forward Signal values clamped to the fence mirror max (no PC-side regressions). Default OFF (-SigClamp) |
-| RTC_DEV_CMDSIG_SKIP | 0 | J9h A/B: fail CreateCommandSignature without forwarding. Tests translated cmdsig descs as deferred-latch source. Default OFF (-NoCmdSig) |
 | RTC_DIAG_HRDR4 | 0 | J9h DIAG: DR0 on D3D12Core CreateCommandQueue impl (any device object); ring of this+caller, per-thread budget 64. Default OFF (-DiagHrDr4) |
 | RTC_DIAG_QCREATE_SINK_AFTER | -1 (off) | J9h DIAG: in the real-device CreateCommandQueue trampoline, fail creates after N with E_FAIL without forwarding. Sync-point vs timer latch discriminator. Default OFF (-DiagQCreateSink = 6) |
 | RTC_DIAG_HRDR3 | 0 | J9h DIAG: cold DR0 on d3d12.dll!D3D12CreateDevice; logs every in-process device creation (adapter, caller). Default OFF (-DiagHrDr3) |

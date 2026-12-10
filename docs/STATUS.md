@@ -117,9 +117,11 @@ PAGENUM unaligned=0, placed>=9, committed 30/30, skipassert logged (console-only
    the workload, so the latch disappears with it — not evidence about the trigger. Two facts kept:
    `0x2215c35` is a no-progress watchdog (same endpoint as the production watchdog stalls, so at
    least some of them are an unsatisfiable wait), and the latch needs continued device use.
-3. **E3 — `-NoCmdSig` x3 repeat**: the J9h6 verdict was confounded by an early init throw; PROD has
-   since gained `RTC_ALLOC_SKIP_ASSERT`. If still confounded, record "not a verdict" and delete the
-   flag as an unusable instrument.
+3. **E3 — DONE (still confounded, flag deleted), `docs/evidence/e3-nocmdsig/summary.md`.** 3/3 die
+   before firsttick at the known pool-commit endpoint `IMG+0x19f4f58`: failing the command-signature
+   create removes an object the title needs at init. `RTC_ALLOC_SKIP_ASSERT` did not change the
+   confound. No clean ON run is possible with a skip; a future test needs a translation fix against a
+   real symptom.
 4. **E4 — DONE (REFUTED), `docs/evidence/e4-commitclear/summary.md`.** Dropping the clear on the
    first committed create: 2/3 runs at the production endpoint with guard counts identical to the S0
    baseline (13/28/16), 1/3 at the known init endpoint. The first-attempt clear value is not the
