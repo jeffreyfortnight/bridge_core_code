@@ -69,11 +69,6 @@ Defaults live in the code; the production values live in `tools/scratch/bounded_
 | RTC_DIAG_DRED | 0 | J5: force-enable DRED auto-breadcrumbs + page-fault reporting on the real PC device; cold dump (`DRED crumbs`/`DRED pagefault` via trace_try) at the DEVLOST transition. Pair with -DiagDevWatch. Default OFF (-DiagDred) |
 | RTC_OBJ_FREE | 0 | S10 A/B: free ObjWrap/ListObj/HeapWrap boxes on final Release (leak fix under test; fence mirror box never freed). Default OFF (-ObjFree) |
 | RTC_DIAG_MEMSET_GUARD | 1 (default; `0` = A/B kill-switch) | J9: VEH skips VCRUNTIME memset-to-null calls from the title image (dst global null); narrow gates (write-to-null + VCRUNTIME140 + return into title image) |
-| RTC_DEV_BURST_COMMIT | 0 | J9h A/B: redirect slot-133 placements with call number > RTC_DEV_BURST_FROM (default 3900) to committed creates. Tests the deterministic 642-call burst ending ~0.62 s before every flip. Default OFF (-BurstCommit) |
-| RTC_DEV_ALL_COMMITTED | 0 | J9h decisive A/B: every slot-133 placement committed, zero heap opens. Tests external H1/H3 (section-heap finalization / scatter-under-heap). Default OFF (-AllCommitted) |
-| RTC_DEV_PSO_SUBST_ALL | 0 | J9h A/B: substitute every compute PSO with the last compiled blob for the same root (mismatch forwards original). Tests deferred shader-compile validation. Default OFF (-PsoSubstAll) |
-| RTC_DEV_PSO_SKIP | 0 | J9h A/B: fail compute-PSO creates without forwarding (2742/run). Tests PSO/root-sig deferred validation as latch source. Default OFF (-PsoSkip) |
-| RTC_DEV_SIG_CLAMP | 0 | J9h A/B: forward Signal values clamped to the fence mirror max (no PC-side regressions). Default OFF (-SigClamp) |
 | RTC_DIAG_HRDR4 | 0 | J9h DIAG: DR0 on D3D12Core CreateCommandQueue impl (any device object); ring of this+caller, per-thread budget 64. Default OFF (-DiagHrDr4) |
 | RTC_DIAG_QCREATE_SINK_AFTER | -1 (off) | J9h DIAG: in the real-device CreateCommandQueue trampoline, fail creates after N with E_FAIL without forwarding. Sync-point vs timer latch discriminator. Default OFF (-DiagQCreateSink = 6) |
 | RTC_DIAG_HRDR3 | 0 | J9h DIAG: cold DR0 on d3d12.dll!D3D12CreateDevice; logs every in-process device creation (adapter, caller). Default OFF (-DiagHrDr3) |
@@ -85,12 +80,7 @@ Defaults live in the code; the production values live in `tools/scratch/bounded_
 | RTC_DIAG_WATCHDOG_QUIT | 0 | J9h DIAG: worker sets title watchdog quit byte (IMG+0x71b6340) every 500 ms (larp pattern) so a stalled title hangs to the launcher dump instead of dying at 30 s. Diagnostic only, never a fix. Default OFF (-DiagWatchdogQuit) |
 | RTC_DIAG_GETDEV_LOG | 0 | J9h DIAG: log-only GetDevice (slot 7) on wrapped children (objwrap kinds + reswrap resources/heaps), capped at 64 lines. Detects real-device acquisition bypass. Default OFF (-DiagGetDevLog) |
 | RTC_DIAG_MARK_DR | 0 | J9g: one-shot DR0 on the marker thread at checker-A epilogue IMG+0x193e2d4; dumps target object/vtable module then HRESULT (MARKDR lines). DIAG-cold, default OFF (-DiagMarkDr) |
-| RTC_DEV_NULLSRV_SKIP | 0 | J9g A/B: do not forward null-resource SRV creates (slot 18 override; skipped call leaves a zero descriptor = PC null SRV). REFUTED as the J9g remover (nsrv1: same wall/timing). Default OFF (-NullSrvSkip) |
-| RTC_DEV_BUFSRV0_SKIP | 0 | J9h A/B: do not forward BUFFER SRVs with NumElements==0 (all VIEWANOM SRV hits share NumElements=0 on UNKNOWN-format buffers). REFUTED as remover (buf0-1/2 same wall). Default OFF (-BufSrv0Skip) |
-| RTC_DEV_PLACED_CLEAR_DROP | 0 | J9h A/B: pass no OptimizedClearValue to PC placed creates (slot 133). REFUTED as remover (clr1/2 same wall). Default OFF (-PlacedClearDrop) |
-| RTC_DEV_COMMIT_LAYOUT_UNKNOWN | 0 | J9h A/B: strip texture layout to UNKNOWN in committed-fallback creates (both paths). Tests kept console swizzle layout as the post-J9g 0x887A0001 source. Default OFF (-CommitLayoutUnknown) |
 | RTC_DEV_TEX_ALIGN | 0 | J9h A/B: round texture placement heap offsets up to their allocation alignment (buffers already round to 64 KiB). Tests misaligned-placement deferred removal. Default OFF (-TexAlign) |
-| RTC_DEV_MARK133_SKIP | 0 | J9h A/B: redirect slot-133 placements whose caller is checker-A epilogue (return IMG+0x193e2db, count>4000) to the committed path instead of the section heap. Discriminator for placements as the post-J9g 0x887A0001 source. Default OFF (-Mark133Skip) |
 | RTC_COMMIT_TRACE | 0 | P-0037: launcher-only, after the target has exited — samples free commit at +8/+30/+120 s to separate the kernel-teardown artifact from real drift. No per-call cost; default OFF |
 
 ## A/B gates (default OFF; the old path stays reproducible)
@@ -136,6 +126,11 @@ RTC_DEV_COMPUTE_PSO_SKIP, RTC_DESC_HEAP_CONSOLE, RTC_DEV_SLOT15_FWD. One more fl
 dead because no code ever read it (a texture-computer selector that the old repro scripts assigned and
 the old repro stack documented); its exact name is recorded in the A5 audit commit message, not
 repeated here, so that a grep for live flags stays clean.
+REMOVED S5a (2026-12-10, REFUTED discriminators): RTC_DEV_NULLSRV_SKIP, RTC_DEV_BUFSRV0_SKIP,
+RTC_DEV_PLACED_CLEAR_DROP, RTC_DEV_MARK133_SKIP, RTC_DEV_BURST_COMMIT (+ RTC_DEV_BURST_FROM),
+RTC_DEV_ALL_COMMITTED, RTC_DEV_PSO_SUBST_ALL, RTC_DEV_PSO_SKIP, RTC_DEV_SIG_CLAMP,
+RTC_DEV_COMMIT_LAYOUT_UNKNOWN. Removed as a triple (code branch + runner switch + registry row);
+verdicts and measurements stay in SKILL/HISTORY/evidence. Do not resurrect without a new result.
 
 ## INFRA / compile-time (whitelisted by flag_lint)
 RTC_PROXY_MODULE, RTC_PROXY_ALIAS, RTC_CONFIG, RTC_PROXY_DIR, RTC_PROXY_TRACE_DIR,

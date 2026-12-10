@@ -1524,11 +1524,6 @@ fn vtbl_ptr() -> *const usize {
 // ring is armed these thin wrappers forward with the SAME arguments (the forward stub does not
 // translate them either) and note the slot; the production vtable keeps the naked stub, so an
 // ordinary run pays nothing. Console slot numbers == PC slot numbers for 17/18/19 (d3d12.h).
-fn nullsrv_skip() -> bool {
-    static F: OnceLock<bool> = OnceLock::new();
-    *F.get_or_init(|| std::env::var("RTC_DEV_NULLSRV_SKIP").map(|v| v == "1").unwrap_or(false))
-}
-
 /// J9h: depth-format SRV translation is the production default (kill-switch =0).
 /// MEASURED offline (tools/scratch/q1_probes.rs): CreateShaderResourceView with a
 /// depth format {40,45,55,118,119,120,121} or typeless-depth {39,19,44} removes
@@ -1542,41 +1537,6 @@ fn depth_srv_on() -> bool {
 }
 
 const DEPTH_SRV_FMTS: &[u32] = &[40, 45, 55, 118, 119, 120, 121, 39, 19, 44];
-
-fn bufsrv0_skip() -> bool {
-    static F: OnceLock<bool> = OnceLock::new();
-    *F.get_or_init(|| std::env::var("RTC_DEV_BUFSRV0_SKIP").map(|v| v == "1").unwrap_or(false))
-}
-
-/// J9h A/B (RTC_DEV_MARK133_SKIP=1): refuse slot-133 placements whose caller is
-/// checker-A's epilogue (return IMG+0x193e2db). Discriminator: if the post-J9g
-/// 0x887A0001 flip comes from the marker-phase placements, refusing them moves
-/// the wall (back to the null-out dispatch); if it persists, placements are innocent.
-fn mark133_skip() -> bool {
-    static F: OnceLock<bool> = OnceLock::new();
-    *F.get_or_init(|| std::env::var("RTC_DEV_MARK133_SKIP").map(|v| v == "1").unwrap_or(false))
-}
-
-fn all_committed_on() -> bool {
-    static F: OnceLock<bool> = OnceLock::new();
-    *F.get_or_init(|| crate::devwrap::env_flag(&["RTC_DEV_ALL_COMMITTED"]))
-}
-
-/// J9h A/B (RTC_DEV_BURST_COMMIT=1, RTC_DEV_BURST_FROM=<n>): redirect slot-133
-/// placements with call number > FROM to the committed path. PcRing MEASURED:
-/// a deterministic burst of exactly 642 slot-133 calls ends 610-625 ms before
-/// every flip (4/4 stacks). If the wall moves/vanishes -> the burst placements
-/// (section/address heaps) are the remover; if unchanged -> placements exonerated.
-fn burst_commit_from() -> u64 {
-    static F: OnceLock<u64> = OnceLock::new();
-    *F.get_or_init(|| {
-        if crate::devwrap::env_flag(&["RTC_DEV_BURST_COMMIT"]) {
-            std::env::var("RTC_DEV_BURST_FROM").ok().and_then(|v| v.parse().ok()).unwrap_or(3900)
-        } else {
-            u64::MAX
-        }
-    })
-}
 
 /// J9h DIAG: descriptor-heap capacity accounting (pso-thread overrides only).
 /// Records (heap, type, num, cpu_base, inc) at CreateDescriptorHeap; view
@@ -1817,29 +1777,6 @@ unsafe extern "system" fn dev_create_srv(
     // SRV union is 8-aligned (BUFFER_SRV.FirstElement is UINT64): mip fields @16+
     unsafe { view_anomaly_check("SRV", res, desc, dest, 16) };
     viewcap_check("SRV", dest);
-    // J9g A/B (RTC_DEV_NULLSRV_SKIP=1): do not forward null-resource SRV creates.
-    // The 0x887A0001 flip lands in the same ms as a run of null SRVs (depth-class
-    // formats 115/119/120 captured); a skipped null SRV leaves a zero descriptor,
-    // which is the PC form of a null SRV.
-    if nullsrv_skip() && res.is_null() {
-        pso_thread::note(18, S_OK, dest as u64);
-        return;
-    }
-    // J9h A/B (RTC_DEV_BUFSRV0_SKIP=1): do not forward BUFFER SRVs with
-    // NumElements==0 (all VIEWANOM SRV hits share it; console accepts it as
-    // whole-buffer, PC validity is the question under test).
-    if bufsrv0_skip()
-        && !res.is_null()
-        && !desc.is_null()
-        && readable(desc as usize, 24)
-    {
-        let dim = unsafe { core::ptr::read_unaligned((desc as usize + 4) as *const u32) };
-        let num = unsafe { core::ptr::read_unaligned((desc as usize + 20) as *const u32) };
-        if dim == 1 && num == 0 {
-            pso_thread::note(18, S_OK, dest as u64);
-            return;
-        }
-    }
     // J9h: depth-format SRVs remove the device on this driver (measured offline:
     // every depth fmt incl. typed-on-typed and typeless). Rewrite to R32_FLOAT
     // only on 32-bit depth resources (fmt 39/40, probe-safe); skip forwarding
@@ -1956,7 +1893,7 @@ fn ensure_vtbl() {
                 26 => STUB_SRET[1] as usize,
                 14 if pso_thread::enabled() => dev_create_desc_heap as usize,
                 17 if pso_thread::enabled() => dev_create_cbv as usize,
-                18 if pso_thread::enabled() || nullsrv_skip() || bufsrv0_skip() || depth_srv_on() => dev_create_srv as usize,
+                18 if pso_thread::enabled() || depth_srv_on() => dev_create_srv as usize,
                 19 if pso_thread::enabled() => dev_create_uav as usize,
                 20 if pso_thread::enabled() => dev_create_rtv as usize,
                 21 if pso_thread::enabled() => dev_create_dsv as usize,
@@ -3629,11 +3566,6 @@ fn parse_skip_sizes(value: &str) -> Vec<usize> {
         .collect()
 }
 
-fn pso_subst_all_on() -> bool {
-    static F: OnceLock<bool> = OnceLock::new();
-    *F.get_or_init(|| crate::devwrap::env_flag(&["RTC_DEV_PSO_SUBST_ALL"]))
-}
-
 fn compute_pso_substitute_sizes() -> &'static [usize] {
     static SIZES: OnceLock<Vec<usize>> = OnceLock::new();
     SIZES.get_or_init(|| {
@@ -4754,18 +4686,6 @@ unsafe extern "system" fn create_compute_pso_x(
     pc_ring_note(0x3e, this as usize, desc as usize, ext_count as usize, ext as usize);
     static CALLS: AtomicU32 = AtomicU32::new(0);
     let n = CALLS.fetch_add(1, Relaxed) + 1;
-    // J9h A/B (RTC_DEV_PSO_SKIP=1): fail compute-PSO creates without forwarding
-    // (2742 creates/run, censusB; debug layer names root-sig mismatches on them).
-    static PSO_SKIP: OnceLock<bool> = OnceLock::new();
-    if *PSO_SKIP.get_or_init(|| crate::devwrap::env_flag(&["RTC_DEV_PSO_SKIP"])) {
-        if n <= 16 {
-            crate::typed_common::trace_try(&format!("PSOSKIP n={n} t_ms={}", crate::typed_common::tick_ms()));
-        }
-        if !out.is_null() {
-            unsafe { *out = null_mut() };
-        }
-        return E_FAIL;
-    }
     if out.is_null() {
         return E_POINTER;
     }
@@ -4799,13 +4719,7 @@ unsafe extern "system" fn create_compute_pso_x(
 
     dump_compute_container(n, head);
 
-    // J9h A/B (RTC_DEV_PSO_SUBST_ALL=1): substitute EVERY compute PSO with the
-    // last compiled blob for the same root (mismatch/none -> forward original).
-    // Collapses 2742 unique compiles to cache repeats; tests deferred shader-
-    // compile validation as the latch source without breaking init.
-    let subst_all = pso_subst_all_on();
-    'subst: {
-    if subst_all || compute_pso_substitute_sizes().contains(&head.size) {
+    if compute_pso_substitute_sizes().contains(&head.size) {
         let cached = LAST_COMPILED
             .lock()
             .ok()
@@ -4852,15 +4766,9 @@ unsafe extern "system" fn create_compute_pso_x(
                     head.size,
                     head.root as usize
                 );
-                if subst_all {
-                    break 'subst;
-                }
                 return E_NOTIMPL;
             }
             None => {
-                if subst_all {
-                    break 'subst;
-                }
                 subst_log(&format!("n={n} size={:#x} -> E_NOTIMPL (nothing cached)", head.size));
                 dlog!(
                     "DEV slot=0x1f0 (#{n}) SUBSTITUTE requested size={:#x}: nothing compiled yet -> \
@@ -4870,7 +4778,6 @@ unsafe extern "system" fn create_compute_pso_x(
                 return E_NOTIMPL;
             }
         }
-    }
     }
 
     let mem_on = env_flag(&["RTC_DEV_COMPUTE_PSO_MEM"]);
@@ -5316,7 +5223,7 @@ unsafe fn committed_from_desc(
     unsafe {
         core::ptr::copy_nonoverlapping(desc as *const u8, d.as_mut_ptr() as *mut u8, RESOURCE_DESC_PC_BYTES);
     }
-    if old_layout > 3 || commit_layout_unknown() {
+    if old_layout > 3 {
         d[5] &= 0xffff_ffff;
     }
     d[6] = (d[6] & !0xffff_ffff) | (pc_flags & !RESOURCE_FLAG_ALLOW_CROSS_ADAPTER) as u64;
@@ -5440,20 +5347,9 @@ fn slot85_msaa_committed() -> bool {
     })
 }
 
-fn commit_layout_unknown() -> bool {
-    static F: OnceLock<bool> = OnceLock::new();
-    *F.get_or_init(|| std::env::var("RTC_DEV_COMMIT_LAYOUT_UNKNOWN").map(|v| v == "1").unwrap_or(false))
-}
-
 fn tex_align_on() -> bool {
     static F: OnceLock<bool> = OnceLock::new();
     *F.get_or_init(|| std::env::var("RTC_DEV_TEX_ALIGN").map(|v| v == "1").unwrap_or(false))
-}
-
-/// J9h A/B: pass no OptimizedClearValue to PC placed creates (see call site).
-fn placed_clear_drop() -> bool {
-    static FLAG: OnceLock<bool> = OnceLock::new();
-    *FLAG.get_or_init(|| std::env::var("RTC_DEV_PLACED_CLEAR_DROP").map(|v| v == "1").unwrap_or(false))
 }
 
 /// P-0039 (default OFF): reuse one opened heap per allocation base instead of opening a fresh
@@ -5781,65 +5677,6 @@ unsafe extern "system" fn create_placed_resource_x_impl(
         subst_log(&format!("0x85 #{n} desc words={:x?}", w));
     }
 
-    // J9h A/B v2 (RTC_DEV_MARK133_SKIP=1): marker-epilogue placements go to the
-    // committed path instead of the section heap (out still written, so no
-    // null-out dispatch confound). Flip gone -> section placements implicated;
-    // flip unchanged -> placements innocent.
-    if mark133_skip()
-        && n > 4000
-        && unsafe { crate::heapwrap::caller_desc() }.ends_with("+0x193e2db")
-    {
-        let w = unsafe { &*(this as *const DevWrap) };
-        if !w.real.is_null() {
-            static MARKREDIR: AtomicU32 = AtomicU32::new(0);
-            if MARKREDIR.fetch_add(1, Relaxed) < 16 {
-                crate::typed_common::trace_try(&format!(
-                    "MARKREDIR n={n} va={va:#x} t_ms={}",
-                    crate::typed_common::tick_ms()
-                ));
-            }
-            subst_log(&format!("0x85 #{n} marker-epilogue placement -> committed redirect (A/B)"));
-            let rvt = unsafe { *(w.real as *const *const usize) };
-            return unsafe { committed_from_desc(w.real, rvt, desc, state, clear, iid, out, n) };
-        }
-    }
-
-    // J9h decisive A/B (RTC_DEV_ALL_COMMITTED=1): EVERY slot-133 placement goes
-    // committed; zero OpenExistingHeap* calls. External research H1/H3: if the
-    // flip persists with no section/address heap opens at all, heap-open
-    // finalization/scatter-under-heap mechanisms are dead.
-    if all_committed_on() {
-        let w = unsafe { &*(this as *const DevWrap) };
-        if !w.real.is_null() {
-            static ALLCOMMIT: AtomicU32 = AtomicU32::new(0);
-            if ALLCOMMIT.fetch_add(1, Relaxed) < 16 {
-                crate::typed_common::trace_try(&format!(
-                    "ALLCOMMIT n={n} va={va:#x} t_ms={}",
-                    crate::typed_common::tick_ms()
-                ));
-            }
-            let rvt = unsafe { *(w.real as *const *const usize) };
-            return unsafe { committed_from_desc(w.real, rvt, desc, state, clear, iid, out, n) };
-        }
-    }
-
-    // J9h A/B: burst placements -> committed (see burst_commit_from).
-    if (n as u64) > burst_commit_from() {
-        let w = unsafe { &*(this as *const DevWrap) };
-        if !w.real.is_null() {
-            static BURSTREDIR: AtomicU32 = AtomicU32::new(0);
-            if BURSTREDIR.fetch_add(1, Relaxed) < 16 {
-                crate::typed_common::trace_try(&format!(
-                    "BURSTREDIR n={n} va={va:#x} t_ms={}",
-                    crate::typed_common::tick_ms()
-                ));
-            }
-            subst_log(&format!("0x85 #{n} burst placement -> committed redirect (A/B)"));
-            let rvt = unsafe { *(w.real as *const *const usize) };
-            return unsafe { committed_from_desc(w.real, rvt, desc, state, clear, iid, out, n) };
-        }
-    }
-
     let mut mbi = MemoryBasicInformation::default();
     let got = VirtualQuery(va as *const c_void, &mut mbi, core::mem::size_of::<MemoryBasicInformation>());
     let reserved_ok = slot85_reserved_ok();
@@ -6143,15 +5980,7 @@ unsafe extern "system" fn create_placed_resource_x_impl(
         }
     }
     let mut res: *mut c_void = null_mut();
-    // J9h A/B (RTC_DEV_PLACED_CLEAR_DROP=1): pass no OptimizedClearValue to PC
-    // placed creates. The post-J9g flip lands after placements carrying clear
-    // values (MARKDR samples); committed paths already retry without clear (S8).
-    let clear_arg = if placed_clear_drop() {
-        core::ptr::null()
-    } else {
-        clear
-    };
-    let hr = place(real, heap, heap_offset, desc_copy.as_ptr() as *const c_void, st, clear_arg, iid, &mut res);
+    let hr = place(real, heap, heap_offset, desc_copy.as_ptr() as *const c_void, st, clear, iid, &mut res);
     dlog!("DEV slot=0x85 (#{}) REAL CreatePlacedResource hr={:#x} res={:p} off={:#x}", n, hr as u32, res, heap_offset);
     if create_log_enabled() {
         let width = unsafe { core::ptr::read_unaligned((desc as *const u64).add(2)) };
@@ -6193,7 +6022,7 @@ unsafe extern "system" fn create_placed_resource_x_impl(
                     RESOURCE_DESC_PC_BYTES,
                 );
             }
-            if old_layout > 3 || commit_layout_unknown() {
+            if old_layout > 3 {
                 committed[5] &= 0xffff_ffff;
             }
 

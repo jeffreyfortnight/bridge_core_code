@@ -538,32 +538,7 @@ unsafe extern "system" fn queue_signal2_x(this: *mut c_void, fence: *mut c_void,
     unsafe { queue_signal_at(this, fence, value, 0x22) }
 }
 
-fn sig_clamp_on() -> bool {
-    static F: OnceLock<bool> = OnceLock::new();
-    *F.get_or_init(|| std::env::var("RTC_DEV_SIG_CLAMP").map(|v| v == "1").unwrap_or(false))
-}
-
-/// J9h A/B (RTC_DEV_SIG_CLAMP=1): forward max(title value, fence mirror) so the
-/// PC fence never sees a regressed Signal value (title-side mirror already
-/// clamps reads; PC-side forwarding was raw).
-unsafe fn sig_clamped_value(fence: *mut c_void, value: u64) -> u64 {
-    if !sig_clamp_on() {
-        return value;
-    }
-    let wp = unsafe { book(fence) };
-    if wp.is_null() {
-        return value;
-    }
-    let w = unsafe { &*wp };
-    if w.aux == 0 {
-        return value;
-    }
-    let m = unsafe { (*(w.aux as *const AtomicU64)).load(std::sync::atomic::Ordering::Relaxed) };
-    value.max(m)
-}
-
 unsafe fn queue_signal_at(this: *mut c_void, fence: *mut c_void, value: u64, slot: usize) -> i32 {
-    let value = unsafe { sig_clamped_value(fence, value) };
     if this.is_null() {
         return E_POINTER;
     }
@@ -850,7 +825,6 @@ unsafe extern "system" fn fence_signal(this: *mut c_void, value: u64) -> i32 {
     }
     let vt = *(w.real as *const *const usize);
     let f: unsafe extern "system" fn(*mut c_void, u64) -> i32 = core::mem::transmute(*vt.add(10));
-    let value = unsafe { sig_clamped_value(this, value) };
     let hr = f(w.real, value);
     // Mirror only after a successful PC Signal (was: before, regardless of hr —
     // a failed signal left the mirror claiming a value the PC fence never reached).

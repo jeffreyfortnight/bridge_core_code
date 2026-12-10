@@ -1,5 +1,5 @@
 <!-- STATS:START (tools/stats.py) -->
-*Clean LOC: 51,851 in 200 tracked source files (incl. 2,858 test lines), excluding vendored `gdkx/` and `docs/evidence/`. Breakwalls closed: 16 (`docs/HISTORY.md`). Phase, wall and percentages: `docs/STATUS.md` and `docs/ROADMAP.md` — the only sources. Regenerate: `python tools/stats.py`.*
+*Clean LOC: 51,622 in 200 tracked source files (incl. 2,858 test lines), excluding vendored `gdkx/` and `docs/evidence/`. Breakwalls closed: 16 (`docs/HISTORY.md`). Phase, wall and percentages: `docs/STATUS.md` and `docs/ROADMAP.md` — the only sources. Regenerate: `python tools/stats.py`.*
 <!-- STATS:END -->
 
 # bridge_core_2
