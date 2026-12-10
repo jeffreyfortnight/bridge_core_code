@@ -22,7 +22,6 @@ param(
   [switch]$ObjFree,        # S10 A/B: free wrapper boxes on final Release (default OFF)
   [switch]$MarkRet,        # J9f: RTC_MARK_SKIP_ASSERT=2 (return without marking tail)
   [switch]$DiagMarkDr,     # J9g: RTC_DIAG_MARK_DR=1 (one-shot DR0 at checker-A epilogue)
-  [switch]$ViewSkip,       # J9g: RTC_DEV_VIEW_SKIP=1 (do not forward RTV/DSV creates)
   [switch]$NullSrvSkip,    # J9g: RTC_DEV_NULLSRV_SKIP=1 (do not forward null-resource SRVs)
   [switch]$BufSrv0Skip,    # J9h: RTC_DEV_BUFSRV0_SKIP=1 (do not forward NumElements=0 buffer SRVs)
   [switch]$PlacedClearDrop,# J9h: RTC_DEV_PLACED_CLEAR_DROP=1 (no clear value on placed creates)
@@ -126,7 +125,6 @@ $env:RTC_DIAG_PC_RING = if ($DiagPcRing) { "1" } else { "0" }
 $env:RTC_DIAG_RES_WRAP = if ($DiagResWrap) { "1" } else { "0" }
 $env:RTC_DIAG_TRACE = if ($DiagTrace) { "1" } else { "0" }
 $env:RTC_DIAG_MARK_DR = if ($DiagMarkDr) { "1" } else { "0" }
-$env:RTC_DEV_VIEW_SKIP = if ($ViewSkip) { "1" } else { "0" }
 $env:RTC_DEV_NULLSRV_SKIP = if ($NullSrvSkip) { "1" } else { "0" }
 $env:RTC_DEV_BUFSRV0_SKIP = if ($BufSrv0Skip) { "1" } else { "0" }
 $env:RTC_DEV_PLACED_CLEAR_DROP = if ($PlacedClearDrop) { "1" } else { "0" }
@@ -196,7 +194,6 @@ if ($DiagDred) { $mode += "diag-dred" }
 if ($ObjFree) { $mode += "obj-free" }
 if ($MarkRet) { $mode += "mark-ret" }
 if ($DiagMarkDr) { $mode += "diag-markdr" }
-if ($ViewSkip) { $mode += "view-skip" }
 if ($NullSrvSkip) { $mode += "nullsrv-skip" }
 if ($BufSrv0Skip) { $mode += "bufsrv0-skip" }
 if ($PlacedClearDrop) { $mode += "placed-clear-drop" }

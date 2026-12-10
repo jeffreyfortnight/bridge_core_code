@@ -104,12 +104,11 @@ PAGENUM unaligned=0, placed>=9, committed 30/30, skipassert logged (console-only
 `0xabfe1b`, `0x34c0bd`, `0x14a6390` and `0x2474606` are counted separately: wall family, not guards.
 
 ## Next (order is the owner's priority: E1k today)
-1. **E1 — `-ViewSkip` x3** (first runnable discriminator of this series). HYPOTHESIS: forwarding
-   RTV/DSV creates (slots 20/21) is a remover of the same class as the J8 UAV family — console
-   descriptors the PC driver accepts synchronously but latches later. It is the only view family
-   never cleanly A/B'd. Falsification: the flip does not move 3/3 -> the family is closed and the
-   flag is deleted. It moves -> bisect RTV vs DSV, then header-correct translation per GDKX
-   `d3d12_xs.h` (arity/order of slots 20/21 against the PC), fix, 5/5.
+1. **E1 — DONE (REFUTED as an instrument), `docs/evidence/e1-viewskip/summary.md`.** `-ViewSkip` x3
+   faults the NVIDIA UMD (`nvwgf2umx+0xad550c`, AV) 2.6-2.7 s in: with the descriptors missing the
+   driver dereferences nothing, so the treatment creates its own fault and the latch is never
+   reached. The header audit (GDKX `d3d12_xs.h`) shows console RTV/DSV arity/order == PC, so the
+   J8-class argument defect does not exist for slots 20/21. Flag and skip handlers deleted.
    E0 closed the placement-offset lead first: 32/226 offsets are 4 KiB-granular under a 64 KiB
    alignment, and the rounding A/B leaves the wall unchanged (`docs/evidence/e0/summary.md`).
 2. **E2 — `-DiagSigNoFwd` x3**: is the `Signal` forward on the title's shared fences the deferred

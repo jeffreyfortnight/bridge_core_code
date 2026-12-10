@@ -1,0 +1,1 @@
+﻿MODE xg-full+mixed+alloc-exact+cmdlist-console+view-skip TIMEOUT 60 FREE_BEFORE 36.46 FRAMES 960

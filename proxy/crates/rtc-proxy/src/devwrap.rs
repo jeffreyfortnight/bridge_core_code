@@ -1578,32 +1578,6 @@ fn burst_commit_from() -> u64 {
     })
 }
 
-/// J9g A/B (RTC_DEV_VIEW_SKIP=1): do not forward RTV/DSV creation to PC.
-/// Discriminator for the post-J9g device loss: if the burst of forwarded
-/// view creates is what removes the device, skipping them moves the wall.
-fn view_skip() -> bool {
-    static F: OnceLock<bool> = OnceLock::new();
-    *F.get_or_init(|| std::env::var("RTC_DEV_VIEW_SKIP").map(|v| v == "1").unwrap_or(false))
-}
-
-unsafe extern "system" fn dev_create_rtv_skip(
-    _this: *mut c_void,
-    _res: *mut c_void,
-    _desc: *const c_void,
-    dest: usize,
-) {
-    pso_thread::note(20, S_OK, dest as u64);
-}
-
-unsafe extern "system" fn dev_create_dsv_skip(
-    _this: *mut c_void,
-    _res: *mut c_void,
-    _desc: *const c_void,
-    dest: usize,
-) {
-    pso_thread::note(21, S_OK, dest as u64);
-}
-
 /// J9h DIAG: descriptor-heap capacity accounting (pso-thread overrides only).
 /// Records (heap, type, num, cpu_base, inc) at CreateDescriptorHeap; view
 /// overrides check dest handles against the recorded ranges (first 16 misses).
@@ -1984,8 +1958,6 @@ fn ensure_vtbl() {
                 17 if pso_thread::enabled() => dev_create_cbv as usize,
                 18 if pso_thread::enabled() || nullsrv_skip() || bufsrv0_skip() || depth_srv_on() => dev_create_srv as usize,
                 19 if pso_thread::enabled() => dev_create_uav as usize,
-                20 if view_skip() => dev_create_rtv_skip as usize,
-                21 if view_skip() => dev_create_dsv_skip as usize,
                 20 if pso_thread::enabled() => dev_create_rtv as usize,
                 21 if pso_thread::enabled() => dev_create_dsv as usize,
                 i if i < PC_SLOTS => STUB_LO[i] as usize,
