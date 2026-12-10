@@ -1,0 +1,1 @@
+﻿MODE xg-full+mixed+alloc-exact+cmdlist-console+diag-wdquit+cpp-launcher TIMEOUT 60 FREE_BEFORE 13.86 FRAMES 960

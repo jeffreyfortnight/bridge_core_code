@@ -3,6 +3,7 @@
 #include "core/sha256.h"
 
 #include <windows.h>
+#include <dbghelp.h>
 #include <tlhelp32.h>
 #include <winternl.h>
 
@@ -567,10 +568,69 @@ std::vector<TargetModule> target_modules(u32 pid) {
   return modules;
 }
 
+// DIAG-cold: only called when the bounded runner has already declared a hang. No symbols are
+// loaded from disk; frames are reported as module+RVA using the target's module snapshot.
+struct ModuleHit {
+  std::string name = "?";
+  usize offset = 0;
+};
+
+ModuleHit module_for(usize pc, const std::vector<TargetModule>& modules) {
+  for (const auto& module : modules) {
+    if (pc >= module.base && pc - module.base < module.size) {
+      char offset[32] = {};
+      std::snprintf(offset, sizeof offset, "%llx", static_cast<unsigned long long>(pc - module.base));
+      return {narrow(module.name), static_cast<usize>(std::strtoull(offset, nullptr, 16))};
+    }
+  }
+  return {};
+}
+
+void append_stack_frames(HANDLE process, HANDLE thread, const std::vector<TargetModule>& modules,
+                         std::string& lines) {
+  if (SuspendThread(thread) == static_cast<DWORD>(-1)) {
+    lines += "  STACK suspend-failed\n";
+    return;
+  }
+  CONTEXT context{};
+  context.ContextFlags = CONTEXT_FULL;
+  if (!GetThreadContext(thread, &context)) {
+    lines += "  STACK context-failed\n";
+  } else {
+    STACKFRAME64 frame{};
+    frame.AddrPC.Offset = context.Rip;
+    frame.AddrPC.Mode = AddrModeFlat;
+    frame.AddrStack.Offset = context.Rsp;
+    frame.AddrStack.Mode = AddrModeFlat;
+    frame.AddrFrame.Offset = context.Rbp;
+    frame.AddrFrame.Mode = AddrModeFlat;
+    DWORD walked = 0;
+    for (; walked < 24; ++walked) {
+      if (!StackWalk64(IMAGE_FILE_MACHINE_AMD64, process, thread, &frame, &context, nullptr,
+                       SymFunctionTableAccess64, SymGetModuleBase64, nullptr)) {
+        break;
+      }
+      const usize pc = static_cast<usize>(frame.AddrPC.Offset);
+      if (pc == 0) break;
+      const ModuleHit hit = module_for(pc, modules);
+      char line[256] = {};
+      std::snprintf(line, sizeof line, "  STACK #%lu pc=0x%llx module=%s+0x%llx\n",
+                    static_cast<unsigned long>(walked + 1), static_cast<unsigned long long>(pc),
+                    hit.name.c_str(), static_cast<unsigned long long>(hit.offset));
+      lines += line;
+      if (frame.AddrReturn.Offset == 0) break;
+    }
+    if (walked == 0) lines += "  STACK walk-unavailable\n";
+  }
+  (void)ResumeThread(thread);
+}
+
 usize dump_hang_threads(u32 pid) {
   const HANDLE snapshot = CreateToolhelp32Snapshot(TH32CS_SNAPTHREAD, 0);
   if (snapshot == INVALID_HANDLE_VALUE) return 0;
   const auto modules = target_modules(pid);
+  HANDLE process = OpenProcess(PROCESS_QUERY_INFORMATION | PROCESS_VM_READ, FALSE, pid);
+  const bool symbols = process != nullptr && SymInitialize(process, nullptr, TRUE) != FALSE;
   std::string lines;
   usize count = 0;
   THREADENTRY32 entry{};
@@ -581,10 +641,10 @@ usize dump_hang_threads(u32 pid) {
       usize start = 0;
       std::string module_name = "?";
       const HANDLE thread =
-          OpenThread(THREAD_QUERY_INFORMATION | THREAD_QUERY_LIMITED_INFORMATION, FALSE, entry.th32ThreadID);
+          OpenThread(THREAD_QUERY_LIMITED_INFORMATION | THREAD_GET_CONTEXT | THREAD_SUSPEND_RESUME,
+                     FALSE, entry.th32ThreadID);
       if (thread != nullptr) {
         (void)NtQueryInformationThread(thread, static_cast<THREADINFOCLASS>(9), &start, sizeof start, nullptr);
-        CloseHandle(thread);
       }
       if (start != 0) {
         for (const auto& module : modules) {
@@ -600,10 +660,22 @@ usize dump_hang_threads(u32 pid) {
       std::snprintf(line, sizeof line, "HANG tid=%lu start=0x%llx module=%s\n", entry.th32ThreadID,
                     static_cast<unsigned long long>(start), module_name.c_str());
       lines += line;
+      if (thread != nullptr) {
+        if (symbols) {
+          append_stack_frames(process, thread, modules, lines);
+        } else {
+          lines += "  STACK unavailable (process open or SymInitialize failed)\n";
+        }
+        CloseHandle(thread);
+      }
       ++count;
     } while (Thread32Next(snapshot, &entry));
   }
   CloseHandle(snapshot);
+  if (process != nullptr) {
+    if (symbols) SymCleanup(process);
+    CloseHandle(process);
+  }
 
   wchar_t local_app_data[512] = {};
   const DWORD n = GetEnvironmentVariableW(L"LOCALAPPDATA", local_app_data, static_cast<DWORD>(std::size(local_app_data)));

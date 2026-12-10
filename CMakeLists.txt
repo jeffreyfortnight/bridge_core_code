@@ -52,7 +52,7 @@ add_library(loader STATIC
   loader/proxy_bridge.cpp
   loader/tramp.cpp
   loader/tramp.asm)
-target_link_libraries(loader PUBLIC core ntdll)
+target_link_libraries(loader PUBLIC core ntdll dbghelp)
 bridge_defaults(loader)
 
 # R1 gate: same bounded-run contract as rtc-launcher (entry spin, child env,

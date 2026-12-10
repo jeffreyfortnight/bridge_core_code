@@ -120,21 +120,23 @@ PAGENUM unaligned=0, placed>=9, committed 30/30, skipassert logged (console-only
    audit `docs/evidence/e6-audit/summary.md`.** 0/10 clean production + 0/3 labelled DIAG hits; all
    64 historical hits belong to the early-init stack (`placed<=44`/untraced, `2474606=0`). Guard
    stays; E1k remains OPEN at `2474606`.
-3. **W1 — watchdog `IMG+0x2215c35` (live).** E0 proved the hang dumps carry thread START addresses
-   only (no RIP, no stacks; title workers resolve to `IMG+0x2215ea0`), so H-WD is neither confirmed
-   nor refuted (`docs/evidence/e0/summary.md`). Next instrument: DbgHelp `StackWalk64` in the
-   launcher hang dump, DIAG-cold (hang timeout only, AGENTS §6). One labelled `-DiagWatchdogQuit`
-   run, then classify the main-thread wait (fence/frame/present/PSO/DStorage). If it waits on a
-   frame fence that needs list execution, the watchdog wall is structurally a P1b item; disabling
-   the title watchdog is not a fix.
+3. **W1 — watchdog `IMG+0x2215c35` (live).** DbgHelp `StackWalk64` (module+RVA, 24 frames) is now in
+   the C++ launcher's timeout-only hang dump, DIAG-cold, gate ALL PASS; but 3 bounded runs
+   (`w1-stack1..3`, two `-DiagWatchdogQuit`) all exited before the hang timeout, so the walk was not
+   exercised on a real hang and H-WD stays unmeasured (`docs/evidence/w1/summary.md`). Disabling the
+   title watchdog is not a fix; the next hang dump must be classified before any verdict.
 4. **Alternate endpoints watch-list (intermittent, guards unchanged).** `IMG+0x258b000` is seen in
    pre-change clean production `docs/evidence/e6-prod3/summary.txt` and post-change `s5a-parityB1`;
    `IMG+0x247af2d` in pre-change clean production `e6-prod6` and post-change `s5a-parity1/B2`
    (`docs/evidence/e6-audit/summary.md`). Neither is caused by S5a; both stay visible, neither is a
    wall closure.
-5. Other open leads if E1-E5 stay refuted: root-sig family (106/run; INFOQ named a mismatch),
-   HRDR ring with an exact-tid budget (lesson J9h3), and the E0 placement-offset follow-up. Fixes
-   only after a measured verdict.
+5. Other open leads (E1-E5 are refuted; no re-run): **root-sig family** — no-forward A/B is
+   REFUTED as an instrument (3/3 die before firsttick at `0x247af2d` with `0xe06d7363`, switch
+   deleted, `docs/evidence/rootsig-nofwd/summary.md`), but a real AV at
+   `D3D12SerializeVersionedRootSignature` with nvspcap64 frames is measured in
+   `docs/evidence/w1/summary.md`; the fix must translate console flags/nested structures, not drop
+   the call. HRDR ring with exact-tid budget (lesson J9h3) and the E0 placement-offset follow-up
+   stay open. Fixes only after a measured verdict.
 6. Machine hygiene: free VA declines ~0.5-1 GiB/run (OpenExistingHeapFromFileMapping whole-section
    charge, external lowtide-vi precedent, reboot-only cure). Preflight refuses below 12 GiB; do not
    run big file-section probes; reboot between series when the drift bites (owner's time).

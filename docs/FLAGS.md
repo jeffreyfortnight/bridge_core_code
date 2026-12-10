@@ -31,7 +31,7 @@ Defaults live in the code; the production values live in `tools/scratch/bounded_
 | RTC_DEV_CMDSIG_XLAT | 1 | command signature translation |
 | RTC_DEV_PAGE_POOL | 1 | page pool |
 | RTC_DEV_SAMPLER_UNBOUNDED | 1 | unbounded sampler |
-| RTC_PROXY_FWD_GFX_X_D3D12SERIALIZEVERSIONEDROOTSIGNATURE | 1 | forward root-sig serialize to PC |
+| RTC_PROXY_FWD_GFX_X_D3D12SERIALIZEVERSIONEDROOTSIGNATURE | 1 | forward root-sig serialize to PC; `0` (no-forward A/B) REFUTED as an instrument 3/3 before-firsttick, do not resurrect (`docs/evidence/rootsig-nofwd/summary.md`) |
 | RTC_DEV_CBV_RAW | 1 | raw CBV |
 | RTC_MAP_PLACEHOLDER | late | placeholder mapping |
 | RTC_APU | 2 | DIAG silent-audio bridge (no decode; P3 replaces) |
