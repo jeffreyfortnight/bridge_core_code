@@ -7,14 +7,24 @@ param(
 $ErrorActionPreference = 'Continue'
 $root = Split-Path -Parent $PSScriptRoot
 
+# AGENTS 5a: the committed gate log is the verdict (step lines), not the compiler chatter.
+# The full transcript goes wherever the caller redirects stdout; this file stays small.
+$gateLog = Join-Path $root 'docs/evidence/gate/verify.log'
+$gateLines = New-Object System.Collections.Generic.List[string]
+
 function Step($name, [scriptblock]$body) {
     Write-Host "== $name" -ForegroundColor Cyan
+    $gateLines.Add("== $name")
     & $body
     if ($LASTEXITCODE -ne 0) {
         Write-Host "FAIL: $name (exit $LASTEXITCODE)" -ForegroundColor Red
+        $gateLines.Add("FAIL: $name (exit $LASTEXITCODE)")
+        New-Item -ItemType Directory -Force -Path (Split-Path -Parent $gateLog) | Out-Null
+        $gateLines | Set-Content -Encoding utf8 $gateLog
         exit 1
     }
     Write-Host "PASS: $name" -ForegroundColor Green
+    $gateLines.Add("PASS: $name")
 }
 
 Push-Location "$root/rtc"
@@ -57,6 +67,10 @@ Step 'cpp build' { cmake --build --preset msvc-release }
 Step 'cpp test' { ctest --preset msvc-release }
 Pop-Location
 
+Step 'doc lint' { python "$root/tools/doc_lint.py" }
 Step 'flag lint' { python "$root/tools/flag_lint.py" }
 
+$gateLines.Add("ALL PASS")
+New-Item -ItemType Directory -Force -Path (Split-Path -Parent $gateLog) | Out-Null
+$gateLines | Set-Content -Encoding utf8 $gateLog
 Write-Host "ALL PASS" -ForegroundColor Green

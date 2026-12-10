@@ -5,8 +5,8 @@
 ## 1. Ссылки и источники
 
 - Проект: https://github.com/jeffreyfortnight/bridge_core_code.
-- Референс, указанный владельцем: https://github.com/larpcity/larp — REPORTED (внешняя проверка Qwen, нами не повторена): актуальный адрес того же community-форка (переезд с `gamingwithhomie/larp`), stock-база `1c2a608`.
-- Референс, фактически читанный нами: https://github.com/gamingwithhomie/larp @ `84241f6` (GPL-3.0-or-later, read-only). Все PRECEDENT-ссылки в evidence указывают на этот измеренный коммит; номер версии в `larpcity` (v1.2.x) ничего не доказывает сам по себе.
+- **Основной референс (с 2026-12-10)**: `git.gtahub.st/gamingwithhomie69/larpcity-neo-full` @ `30c1118` (neo-t5; submodule `third_party/larp` @ `06c7b857`), GPL-3.0-or-later, READ-ONLY, карантин при клоне (AGENTS §7). Все новые PRECEDENT-ссылки — на этот пин.
+- Исторические пины (не удалять, на них ссылается старое evidence): `gamingwithhomie/larp` @ `84241f6` (фактически читанный нами), `larpcity/larpcity-neo` @ `f266312` (первый клон карантина). Номер версии в `larpcity` (v1.2.x) сам по себе ничего не доказывает.
 - GDKX: доверенный локальный справочник `C:\unreal_project\GDKX` (архив 21.9 ГБ, читать свободно, не собирать). С 2026-12-10 **всё нужное вендорено в репо**: `gdkx/headers/` — полное include-дерево (1016 файлов, путь основного заголовка `gdkx/headers/Microsoft GDK/261000/xbox/include/gen9/d3d12_xs.h`), `gdkx/docs/` — документация GDK в Markdown (5885 текстовых файлов). Бинарники (.lib/.dll/.exe, сэмплы, тулы), картинки документации и `GDK.chm` не коммитятся (AGENTS §1); манифест и обоснование исключений — `gdkx/README.md`.
 - Лицензии: larp — GPL-3.0, код и имена НЕ копировать, только контракты/паттерны clean-room; алгоритмы раскладки текстур — AMD addrlib (MIT, Mesa `src/amd/addrlib`) — можно reimplement с указанием provenance; байты форматов DXGI/XG — фактические данные. Карантин, лицензии чужих репо и нейтрализация их agent-файлов — AGENTS.md §7.
 
@@ -14,7 +14,7 @@
 
 Правила цикла (измерение до правки, A/B, закрытие ≥5/5, коммит и пуш) — AGENTS.md §5, единственный источник. Здесь только знание.
 
-## 3. Протокол измерения (знание; правило — AGENTS.md §1)
+## 3. Протокол измерения (правило — AGENTS.md §1)
 
 - Замер идёт только одним bounded-прогоном за раз (`tools/scratch/bounded_run.ps1`). Правило
   (preflight commit ≥12 GiB, hard timeout + kill дерева, cooldown) живёт в AGENTS.md §1; здесь —
@@ -38,7 +38,7 @@
 - int3 сразу после `jmp` — ловушка «сюда не ходим», не проверка значения. «Возврат 0» может быть нормой для void/BOOL — проверить, потребляет ли вызывающий возврат как указатель, прежде чем считать фейлом.
 - Полезные офлайн-инструменты: `tools/disasm.py` (границы функций из `.pdata`), `tools/resolve_rva.py` (/MAP), `tools/scatter_race.py`, `tools/scratch/create_ab.py`, страничный ledger, `dmp_exc.py`.
 
-## 5. Доказанные контракты ABI (пополнять агенту)
+## 5. Контракты (вечное: доказанный ABI; пополнять агенту)
 
 Объектная модель:
 - Консольный объект = указатель на таблицу функций в `+0` (`m_pFunction`), не COM-vtable (MEASURED, GDKX). Полная кумулятивная таблица устройства = **139 слотов (0..138)**, MEASURED парсом `tools/table_map.py` по `d3d12_xs.h` (A4; каждая `DeviceN_Function_Table` повторяет предыдущий префикс, парсер это проверяет и падает при расхождении):
@@ -92,20 +92,14 @@
   `Flags`; void, GDKX `d3d12_xs.h`); PC-эквивалента у frame-pipeline token нет (PRECEDENT larp
   `queues.rs`: обычный PC `ExecuteCommandLists`). Слот 0x23 никогда не зови «unknown» — имя
   подтверждено заголовком (docs/evidence/d2/).
-- D4b (MEASURED, ОПРОВЕРГНУТО): консольный queue-слот `0x23 ExecuteCommandLists2X` НЕ является
-  причиной `IMG+0x2474606`. Gated-перевод в обычный PC `ExecuteCommandLists` (токен и флаги
-  `NO_SWITCH_BUFFER`/`CHAIN_SEGMENTS` не эмулируются) не снял стену ни в одном прогоне и в 3/3
-  чистых ON вернул закрытый guard `IMG+0x1d52fa1` (placed 3 вместо 226). Код и флаг удалены,
-  «на всякий случай default OFF» не оставлять. Причинный триггер abort'а остаётся V-C
-  (docs/evidence/d4b/).
-- B2/J4b (MEASURED, ОПРОВЕРГНУТО повторно, `docs/evidence/b2-ecl2x/`): контракт `0x23` измерен
-  (GDKX `d3d12_xs.h`: Token=u64, Flags NONE=0/NO_SWITCH_BUFFER=1/CHAIN_SEGMENTS=2; факт:
-  count∈{1,2}, flags∈{0,3}, token монотонный парами 1→276). Верный перевод (unwrap → PC
-  slot 10 + fence Signal(token)) всё равно в 5/5 ON оживляет `0x1d52fa1` и роняет placed
-  226→3 (OFF 3/3 — стена та же, guards 0): блокер — исполнение консольного содержимого списков
-  на PC (P1b), не token/flags. Гейт, флаги `RTC_DEV_ECL2X`/`RTC_DIAG_ECL2X_ARGS` и свитчи
-  раннера удалены тем же шагом. Queue-слоты по заголовку: `0x1f`=CopyPageMappingsBatchX,
-  `0x20`=PresentX, `0x22`=Signal2X, `0x23`=ExecuteCommandLists2X.
+- D4b + B2/J4b (MEASURED, ОПРОВЕРГНУТО дважды, `docs/evidence/d4b/`, `b2-ecl2x/`): консольный
+  queue-слот `0x23 ExecuteCommandLists2X` НЕ причина `IMG+0x2474606`. Контракт измерен (GDKX
+  `d3d12_xs.h`: Token=u64, Flags NONE=0/NO_SWITCH_BUFFER=1/CHAIN_SEGMENTS=2; факт: count∈{1,2},
+  flags∈{0,3}, token монотонный парами 1→276). Верный перевод (PC `ExecuteCommandLists` + fence
+  `Signal(token)`) в 5/5 ON оживляет `0x1d52fa1` и роняет placed 226→3 — блокер в исполнении
+  консольного содержимого списков на PC (P1b), не в token/flags. Гейт, флаги и свитчи удалены тем
+  же шагом. Queue-слоты по заголовку: `0x1f` CopyPageMappingsBatchX, `0x20` PresentX, `0x22`
+  Signal2X, `0x23` ExecuteCommandLists2X.
 - D3 (MEASURED): `RTC_DIAG_PSO_THREAD` — DIAG-hot per-thread ring; на стене печатает
   `PSO THREAD WALL ... ring:[...]`. Слот 133/0x85, 0x6c, queue 0x12/0x13 и view-слоты
   17/18/19 видны в ring; failing 0x85 теперь тоже note-ится. Стены семейства heap/create
@@ -181,17 +175,12 @@
   ~0.84-0.91 с после `firsttick` и за ~20-22 с до `DEVREMOVED reason=0x887a0001`. canary/high/no-orig
   = 0, стена и guards не изменились (3/3 OFF vs 5/5 ON). Причинность `Map -> 0x887a0001` НЕ
   доказана (другой HRESULT и ~20 с тишины): нужен отдельный gated A/B фик мэппимого backing.
-- J3a (MEASURED, `docs/evidence/j3/summary.md`): отдельный `exec_ring` N=64 с monotonic seq
-  (`RTC_DIAG_DEV_WATCH`, default OFF) снимает вытеснение EXEC из общего 16-слотового gpu_ring.
-  В 5/5 ON-прогонах с `-DiagDevWatch -DiagResWrap` дамп `DEVLOST` содержит `execs:[(empty)]`:
-  наш PC `ExecuteCommandLists` (queue slot 0x0a) до потери не вызывался, поэтому назвать
-  forwarding-submit нельзя. Синхронный `GetDeviceRemovedReason` после submit (§1.3 ТЗ) не
-  добавлен: проверять нечего, а пертурбация запрещена без сохранения endpoint. Ведущий
-  кандидат — асинхронный fault вне обёрнутой PC-очереди, включая консольный slot 0x23
-  (`E_NOTIMPL`) и D3D12Core. Причинность device-loss измеряется на unperturbed стеке; debug
-  layer (`RTC_D3D12_DEBUG=2`) уже MEASURED уводит endpoint на `0x247af2d`/`0x87d` — включать
-  вслепую запрещено. Утверждение, что J2-логи содержат `recent_gpu`, REFUTED
-  (MEASURED: 0 совпадений в 5 логах); не источник данных.
+- J3a/J3b (MEASURED, `docs/evidence/j3/summary.md`, `j3b/summary.md`): dedicated `exec_ring` N=64
+  (monotonic seq) в 5/5 даёт `execs:[(empty)]` — наш PC `ExecuteCommandLists` до потери не
+  вызывался, назвать forwarding-submit нельзя (синхронный `GetDeviceRemovedReason` после submit не
+  добавлен: проверять нечего, пертурбация запрещена). `Map` не причина: с невыданным PC `Map` стена
+  та же 9/9, оба честных перевода отвергнуты PC API (`0x80070057`). Утверждение, что J2-логи
+  содержат `recent_gpu`, REFUTED (0 совпадений в 5 логах).
 - Map на DEFAULT-хэпе (MEASURED чтением `committed_from_desc` + J2): D4a fallback-текстуры
   создаются с `heap_props=[1,0,0,0,0]` (GPU-only DEFAULT), а консоль мэпит unified memory;
   PC `Map` slot 8 отвечает `0x80070057`. Корректный PC-перевод — staging + `WriteToSubresource`
@@ -231,7 +220,7 @@ XG-компьютер (`xg_xs.h`, доверенный):
 - Аудио one-shot init latch (TLS +0x1440/+0x1438): фейл create оставляет latch → ассерт 0x1d52fa1 (P-0032).
 - Командный поток тайтла (`IMG+0x56a20`, MEASURED P-0056/P-0059): объект, который тайтл берёт из `[ctx+0x127c8]`, он сам использует как писатель 16-байтных записей — `m_Putter.m_pCurrent` +0x18 (курсор), `m_Putter.m_pLimit_Draw` +0x28 (конец блока), `m_cpuState` +0x140/+0x141/+0x143 (флаги), рост через слот 14 таблицы функций (`[vtbl+0x70]` = `Dispatch`). Проверок `0`/`-1` нет, только беззнаковое `cmp cursor,[+0x28] / jb`, поэтому `-1` туда не попадает никогда. Inline-путь `Dispatch` пишет 4 dword: `D3D12XBOX_PACKET_DISPATCH` 0x4002c400 (или `..._NO_SHMEM` 0x4002e800|wave32<<2) + три счётчика групп = ровно 16 байт; иначе — out-of-line вызов таблицы. Записи вида `0x4002c400` / `0x4002e800|bit` — type-1 заголовки, не указатели. Фикс P-0059: держать `put/limits = 0`, тогда все команды идут out-of-line таблицей (MEASURED: `Dispatch` приходит как вызов слота 14 с аргументами), а объект несёт полную консольную inline-область. `access=read target=-1` в VEH — остаток `CR2` при non-canonical `#GP`, а не sentinel: не читать его как значение поля.
 
-## 6. Типичные ловушки (чек-лист перед фиксом)
+## 6. Ловушки (чек-лист перед фиксом)
 
 - Яд `0x80004001` в UINT64-возвратах; линейный memcpy вместо tile/detile; отсутствующий формат в таблице байт.
 - Per-call Release кэшированного COM-объекта; новая куча на каждый placement.
@@ -243,22 +232,55 @@ XG-компьютер (`xg_xs.h`, доверенный):
 - Не чинить горячий путь без измеренной причинности.
 - Обёртка меньше публичной inline-области консольного объекта — порча кучи (P-0059: 0x38-байтный `ObjWrap` под `List` дал `IMG+0x56b69`). Для resource/heap inline-области нет, но фейковый указатель всё равно unsafe (J2 AV на `IMG+0x1cf336c`): хукай реальный vtbl in-place.
 - `Map` на DEFAULT (GPU-only) ресурсе = `E_INVALIDARG` (J3b, MEASURED). CPU-перевод невозможен на этих текстурах: `ReadFromSubresource`/`WriteToSubresource` дают `0x80070057` при верном footprint, а `CreateCommittedResource` на UPLOAD-heap отвергается 474/474 (`0x80070057`). Честный путь — copy-queue upload (UPLOAD-buffer + `CopyTextureRegion` + fence), а не CPU `Map`; `S_OK` без реального коммита запрещён (AGENTS §1).
-- Device loss не привязан ни к одному форварднутому submit (J3a: `exec_ring` пуст 5/5) и не к `Map` (J3b: PC `Map` не выдавался, стена та же 9/9). Слот `0x23` как кандидат ОПРОВЕРГНУТ (J4b/B2: верный PC-перевод с токеном всё равно оживляет guard; блокер — содержимое списков, P1b). Остаётся async fault вне wrapped PC queue; инструмент там пертурбирует, поэтому только с сохранением endpoint.
-- J4 (MEASURED, `docs/evidence/j4/summary.md`): `cpp_throw_trace` уже декодирует `obj_plus8` (u64; low32 = HRESULT `_com_error`, high32 — следующее поле, не часть HRESULT), `type0` и bt — анализировать офлайн (`tools/throw_report.py`), не считать «unexplained» и не плодить кольца. Факт: 1452–1464 `CPPTHROW code=` линий/прогон на 6 VEH-хендлеров (физических в границах [253–260, всего], не 32); единственный тип `.?AV_com_error@@`, бросается и ловится внутри D3D12Core/d3d12; `0x887a0001` отсутствует, `0x887a0005` — пост-loss симптом (в `j3-exec{2,3}` все после `DEVREMOVED`). Throw-причина опровергнута без нового запуска; SEH-щит (ветка C) не обоснован.
-- Debug layer именует невалидные вызовы, но сдвигает endpoint (I1/I2, `IMG+0x247af2d`). Не включать вслепую: сначала доказать, что endpoint сохранён, иначе вердикт невалиден.
-- J5 (MEASURED, `docs/evidence/j5/summary.md`): DRED на этой машине недоступен — Settings QI `E_NOINTERFACE` (офлайн-проб `tools/scratch/dred_probe.rs`, System32 d3d12 26100), crumbs/pagefault `0x887A0004` на стене и во всех ретраях поллера; Agility не спасает (нужны экспорт SDK-версии у exe тайтла + папка `D3D12\` рядом, а образ read-only). Утечки настоящего девайса/очереди через GetDevice/QI опровергнуты; J1 воспроизведён на текущем стеке. Причина `0x887A0001` остаётся UNKNOWN; следующий инструмент — HRESULT-capturing create ring.
-- J6 (MEASURED, `docs/evidence/j6/summary.md` + S8): checked-create ledger чист, кроме последних create у стен; PC отвергает непустой OptimizedClearValue для fmt53-класса синхронно `E_INVALIDARG` (офлайн-проб `tools/scratch/ds2048_probe.rs`: любой clear на fmt53 → `E_INVALIDARG`, depth fmt40+clear40 принят) → committed-пути retry один раз без clear (`RTC_DEV_CLEAR_RETRY`).
-- J7 (MEASURED): debug layer (`RTC_D3D12_DEBUG=2`/`-InfoQ` и режим 1) сдвигает endpoint на `IMG+0x247af2d` и умирает ~2.5 с до маркерной фазы; INFOQ — невалидный инструмент для `0x887a0001`.
-- J8 (MEASURED): консольный слот 19 UAV — `counterResource` ПЕРЕД `desc` (GDKX `d3d12_xs.h`), у PC наоборот; форвард с чужим порядком снимал устройство, даже исправленный порядок крашит init на обратном чтении PC-дескрипторов → создание UAV на PC НЕ форвардится (`RTC_DEV_UAV_ARGS=1`), дескрипторы остаются занулёнными до P1b.
-- J9f (MEASURED): маркерный int3 `IMG+0x131a2ad` — checker A/B вернул false, int3, затем jmp на success-путь метки узла; пропуск по шаблону (`RTC_MARK_SKIP_ASSERT`, хвост `e8 45 b2 ba 03 eb e0`). Режим возврата без метки (mode 2) умирает на той же следующей стене — метка невиновна.
-- J9g (MEASURED): секционная ветка слота 133 открывала свежую PC-кучу на каждый вызов: 125 успехов на секции `0x24f4`, дальше `OpenExistingHeapFromFileMapping` = `E_OUTOFMEMORY` на каждом маркерном создании → checker false, out-слот объекта (`+0x240`) null → AV `IMG+0x501f808`. Фикс: одна переиспользуемая куча на секцию в HEAP_CACHE (ключ section|top-bit); после фикса checker S_OK (MARKDR eax=0, out записан).
+- Device loss не привязан ни к одному форварднутому submit (J3a: `exec_ring` пуст 5/5) и не к
+  `Map` (J3b: PC `Map` не выдавался, стена та же 9/9; `Read/WriteToSubresource` = `0x80070057`,
+  UPLOAD-heap create отвергнут 474/474 — честный путь только copy-queue upload, fake `S_OK`
+  запрещён). Слот `0x23` как кандидат ОПРОВЕРГНУТ (J4b/B2). Остаётся async fault вне wrapped PC
+  queue; инструмент там пертурбирует — только с сохранением endpoint.
+- J4 (MEASURED, `docs/evidence/j4/summary.md`): `cpp_throw_trace` декодирует `obj_plus8` (low32 =
+  HRESULT `_com_error`), `type0` и bt — анализировать офлайн (`tools/throw_report.py`), не плодить
+  кольца. 1452–1464 `CPPTHROW code=`/прогон, единственный тип `.?AV_com_error@@`, бросается и
+  ловится внутри D3D12Core; `0x887a0001` отсутствует, `0x887a0005` — пост-loss симптом. Throw-причина
+  опровергнута без нового запуска; SEH-щит не обоснован.
+- J5 (MEASURED, `docs/evidence/j5/summary.md`): DRED недоступен (Settings QI `E_NOINTERFACE`,
+  crumbs `0x887A0004`; Agility не спасает — нужны экспорт SDK-версии у exe и папка `D3D12\`, образ
+  read-only). Утечки девайса/очереди через GetDevice/QI опровергнуты.
+- J6 (MEASURED, `docs/evidence/j6/summary.md`): checked-create ledger чист, кроме последних create
+  у стен; PC отвергает непустой OptimizedClearValue для fmt53 синхронно `E_INVALIDARG` (офлайн-проб
+  `ds2048_probe.rs`; depth fmt40+clear40 принят) → retry без clear (`RTC_DEV_CLEAR_RETRY`).
+- J7 (MEASURED): debug layer (режим 1 и 2) сдвигает endpoint на `IMG+0x247af2d` ~2.5 с до маркерной
+  фазы; INFOQ — невалидный инструмент для `0x887a0001`, включать только с доказанным endpoint.
+- J8 (MEASURED): консольный слот 19 UAV — `counterResource` ПЕРЕД `desc` (GDKX `d3d12_xs.h`), у PC
+  наоборот; форвард снимал устройство даже с исправленным порядком (краш init на обратном чтении
+  PC-дескрипторов) → UAV на PC НЕ форвардится (`RTC_DEV_UAV_ARGS=1`), дескрипторы занулены до P1b.
+- J9f (MEASURED): маркерный int3 `IMG+0x131a2ad` — checker A/B вернул false, затем jmp на success-путь
+  метки; пропуск по шаблону (`RTC_MARK_SKIP_ASSERT`, хвост `e8 45 b2 ba 03 eb e0`). Возврат без
+  метки (mode 2) умирает на той же следующей стене — метка невиновна.
+- J9g (MEASURED): секционная ветка слота 133 открывала свежую PC-кучу на каждый вызов (125 успехов
+  на секции `0x24f4`, затем `E_OUTOFMEMORY`) → checker false, out-слот `+0x240` null, AV
+  `IMG+0x501f808`. Фикс: одна куча на секцию в HEAP_CACHE (ключ section|top-bit); MARKDR `eax=0`.
 - J9h (MEASURED, ОПРОВЕРГНУТО как remover для post-J9g `0x887a0001`): пропуск null-SRV, пропуск буферных SRV с NumElements=0, пропуск placed-clear, dash-аномалии представлений SRV/RTV/DSV (dim/mip/fmt-compat, верные смещения), переполнение дескрипторных куч (VIEWCAP: все dest внутри записанных куч), прямые вызовы ресурсов (RESFR чист на флипе). Флип по замороженному кольцу — после размещений слотом 133, во внутренней работе титула; причина UNKNOWN.
-- J9h2 (MEASURED 2026-12-09): post-J9g `0x887a0001` (INVALID_CALL) защёлкивается через ~610-625 мс ПОСЛЕ последнего вызова устройства и последнего scatter-map загрузки; окно полностью пусто по всем каналам (полный PcRing со всеми override-слотами, REALDEV vtable-hook настоящей трубки/очередей, phys-кольцо scatter; потоки титула в ожидании по FLIPTHR). Опровергнуто: burst-размещения slot133 -> committed (гейт включён с #3901), no-swizzle раскладка размещений, все остальные классы J9h. All-committed (ноль открытий куч) конфаундится смертью на allocator-null `IMG+0x2474680` раньше флипа. Офлайн: классы дескрипторов burst на committed/DEFAULT по 120 с чисты; 3000 буферов на address-куче чисты за 180 с; placed на file-куче требует тронутых страниц + `ALLOW_CROSS_ADAPTER` (иначе синхронный E_INVALIDARG), SEC_RESERVE-секция для OpenExistingHeapFromFileMapping отказана синхронно; VirtualFree внутри живой address-кучи отказывается gle=87 и на NVIDIA. Внешняя гипотеза (REPORTED, lowtide-vi): NVIDIA держит whole-section commit-charge после FileMapping-куч даже после выхода процесса — совпадает с нашим падением free VA ~0.5-1 GiB/запуск; лечится только перезагрузкой.
-- J9h3 (MEASURED 2026-12-09): HRDR DR0 на враппере `IMG+0x4e9b660` — спам-вызывающий `IMG+0x193e2e4` (checker-регион) жжёт бюджет за один тик; бюджет только по точному tid (коллизии tid&255 отключают checkpoint-поток). Офлайн-уроки: placed на file-куче требует тронутых страниц; SRV-проба на committed снимает устройство артефактом обвязки (в игре тот же вызов успешен); размерности представлений: SRV/RTV консольные (TEXTURE2D=4), DSV PC (TEXTURE2D=3). Машинный charge: FileMapping-кучи NVIDIA держат whole-section commit после выхода процесса (lowtide-vi, REPORTED) — defer8 зарядил ~5 GiB одной пробой, свободная VA упала 53->8 GiB за сессию, лечится перезагрузкой.
-- J9h4 (MEASURED 2026-12-09, censusB REALDEVCOUNTS): за прогон настоящий девайс видит allocator 450, compute PSO 2742, cmdlist 625, CheckFeatureSupport 3625, desc-heap 16, root sig 106, CBV 128, SRV 7406, RTV 577, DSV 1094, CopyDescriptorsSimple 256, committed 1218, placed 4589, fence 5, cmdsig 5, queue-create 6 (только init). Checkpoint-объект ctx+0x60 — настоящий девайс D3D12Core (HRDR2: vtbl в D3D12Core, slot8fn оригинал). Все три раскладки placed (swizzle/UNKNOWN/ROW_MAJOR) флипают одинаково; all-committed (ноль OpenExistingHeap*) флипает — H1/H3 мертвы. SRV-skip и SIG-clamp гейты флип не двигают.
-- J9h5 (REPORTED внешнее исследование 2026-12-09, цитаты в evidence): документированная семантика D3D12 — ошибка может защёлкиваться при наблюдающем вызове (CPUEfficiency: DEVICE_REMOVED может всплыть на Resource Creation/Map/Present/GetDeviceRemovedReason); таймерного валидатора ~600 мс не найдено; ETW-события причины удаления не существует — ETW доказывает только тайминг (Heap 72-74, BackgroundWork 132-134). Гипотеза-setter: асинхронная финализация/матурация в драйвере ~0.6 с после всплеска.
-- J9h6 (MEASURED 2026-12-09): семейства PSO/SRV/Signal закрыты гейтами (subst-all флипает, SRV-skip флипает, SIG-clamp флипает); PSO-skip и cmdsig-skip конфаундятся ранним throw титула на init. ETW не содержит события причины удаления (внешнее исследование, GUID провайдеров верифицированы `logman query providers` на этой машине) — захват доказывает только тайминг BackgroundWork (task 57, IDs 132-134) и Heap (72-74) относительно защёлкивания.
-- J9h7 (MEASURED ETW 2026-12-09, elevated capture by owner): в потоке провайдера Direct3D12 тихая пауза 612 мс кончается контрольной точкой; Heap-события обрываются на старте паузы; BackgroundWork у защёлкивания ноль (только init); CommandQueueStart на чекпоинте нет (создание падает до эмитта драйвера). Сеттер не оставляет следа в захваченных провайдерах. Офлайн: корректные пары root/blob для PSO вызывают C++ throw драйвера (в игре титул ловит, ~1450 throw/прогон) — replay без SEH невозможен.
+- J9h2–J9h7 (MEASURED 2026-12-09, сводка; детали — `docs/evidence/j9h*`, STATUS):
+  защёлка `0x887A0001` наступает через ~610-625 мс ПОСЛЕ последнего вызова устройства и последнего
+  scatter-map, в окне, пустом по всем каналам (полный PcRing, REALDEV-hook настоящей трубки/очередей,
+  phys-кольцо; потоки титула ждут по FLIPTHR). Census за прогон (REALDEVCOUNTS): allocator 450,
+  compute PSO 2742, cmdlist 625, CheckFeatureSupport 3625, desc-heap 16, root sig 106, CBV 128,
+  SRV 7406, RTV 577, DSV 1094, CopyDescriptorsSimple 256, committed 1218, placed 4589, fence 5,
+  cmdsig 5, queue-create 6 (только init); checkpoint-объект ctx+0x60 — настоящий девайс D3D12Core.
+  Все три раскладки placed (swizzle/UNKNOWN/ROW_MAJOR) флипают одинаково; all-committed (ноль
+  `OpenExistingHeap*`) флипает — H1/H3 мертвы; SRV-skip, SIG-clamp, subst-all, burst-commit,
+  no-swizzle флип не двигают. ETW (owner-elevated): 612 мс тишины провайдера кончаются чекпоинтом,
+  Heap обрывается на старте паузы, BackgroundWork у защёлки ноль, CommandQueueStart на чекпоинте
+  нет; события причины удаления в ETW не существует (внешнее исследование, GUID проверены
+  `logman query providers`) — ETW доказывает только тайминг. WARP-дифференциал (`j9h-warp1`):
+  тот же флип на software rasterizer → невалидный вызов уровня рантайма, не отложенная валидация
+  NVIDIA (1 прогон). HRDR DR0: спам-вызывающий `IMG+0x193e2e4` жжёт бюджет за тик — бюджет только
+  по точному tid; инструмент снят. Офлайн: placed на file-куче требует тронутых страниц +
+  `ALLOW_CROSS_ADAPTER`; VirtualFree внутри живой address-кучи отказывается gle=87 и на NVIDIA;
+  корректные пары root/blob вызывают C++ throw драйвера (в игре титул ловит ~1450/прогон) — replay
+  без SEH невозможен. Машинный charge (REPORTED lowtide-vi): NVIDIA держит whole-section commit
+  после FileMapping-куч даже после выхода процесса — совпадает с падением free VA ~0.5-1 GiB/прогон,
+  лечится только перезагрузкой (defer8 зарядил ~5 GiB одной пробой).
 - Watchdog (MEASURED статика, функция `IMG+0x2215a60`): heartbeat qword `IMG+0x71b6338`, quit-флаг byte `IMG+0x71b6340` (проверяется в голове цикла `0x2215ab8` и в счётных ветках; установка в 1 → выход в cleanup `0x2215dce`), колбэк фатальной записи `IMG+0x71b6348`; trap `mov dword [0],0` в `0x2215c35` и `0x2215da9` после вызова колбэка. Раскладка кластера совпадает с референсным билдом larp (heartbeat+8=quit). Отключение watchdog — не фикс: причина stall (несигнализированное ограждение) остаётся открытой.
 - Heap ABI (MEASURED пробой `tools/scratch/q1_probes.rs`): `ID3D12DescriptorHeap::GetCPUDescriptorHandleForHeapStart` (слот 9) на D3D12Core пишет handle через скрытый out-параметр в RDX (`mov rax,[rcx+0xe0]; mov [rdx],rax; mov rax,rdx; ret`), НЕ возвращает в RAX; `GetDesc` (слот 8) пишет 16 байт по тому же out. Вызов как `fn(this)->usize` крашит драйвер. Офлайн: null-SRV с глубинными форматами {40,45,55,118,119,120,121} TEXTURE2D мгновенно снимает устройство, не-глубинные — нет (в игре скип null-SRV стену не сдвинул: есть второй remover в той же фазе).
 
@@ -268,7 +290,7 @@ XG-компьютер (`xg_xs.h`, доверенный):
 - Класс важен: DIAG-cold (срабатывает на fault/init) допустим в боевом стеке, DIAG-hot (лог или ловушка на каждый вызов) — никогда: он двигает тайминг и стены.
 - `RTC_XMEM_SCATTER_LOCK=1` — инструмент A/B, не лечение (P-0049: 10/10 с и без флага, причинность не доказана).
 - Раннер пишет `mode.txt` отдельно от `launcher.out.txt` (иначе `Start-Process` затирает MODE), а exit-code берёт из строки `TARGET exit_code=` лаунчера: в PowerShell 5.1 `Process.ExitCode` после `Start-Process -PassThru` пустой.
-- `docs/evidence/**/verify.log` — UTF-16 (Tee-Object в PS 5.1): обычный `grep` его не видит, читать через `Get-Content`/`iconv -f UTF-16LE`. Новые логи писать через `Out-File -Encoding utf8`.
+- Логи писать только UTF-8 (`Out-File -Encoding utf8`): PS 5.1 `Tee-Object` даёт UTF-16, который `grep` не видит. Живой гейт-лог один — `docs/evidence/gate/verify.log` (AGENTS §5a).
 
 ## 8. Отчёт владельцу
 

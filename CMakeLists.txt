@@ -11,6 +11,10 @@ endif()
 
 enable_language(ASM_MASM)
 
+# AGENTS §6c: static CRT, matching the Rust oracle (static CRT, `-Ctarget-feature=+crt-static`).
+# A block is freed by the module that allocated it; no CRT object crosses a module boundary.
+set(CMAKE_MSVC_RUNTIME_LIBRARY "MultiThreaded$<$<CONFIG:Debug>:Debug>")
+
 # One strict flag set for every C++ target. Warnings are errors from R0 on: the
 # per-call ABI path must stay warning-clean, not "warning-tolerated".
 set(BRIDGE_CXX_FLAGS /W4 /WX /permissive- /Zc:__cplusplus /Zc:preprocessor /utf-8
